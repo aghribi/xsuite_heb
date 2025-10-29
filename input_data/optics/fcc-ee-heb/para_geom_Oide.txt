@@ -1,0 +1,22 @@
+{
+    "name_ip": ["IP.1", "FRF.2", "IP.3", "FRF.4", "IP.5", "FRF.6", "IP.7", "FRF.8"],
+    "theta0": 15e-3,
+    "theta0_ip": [0, 0, 0, 0, 0, 0, 0, 0],
+    "offset_ip": [-10, 0.3, -10, 0.3, -10, 0.3, -10, 0.3],
+    "ds_ip_left": [1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500],
+    "ds_ip_right": [1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500],
+    "l_dipole": 11.1,
+    "ndip": 2,
+    "dl_circ": -0,
+    "ncells_arc": [164, 164, 164, 164, 164, 164, 164, 164],
+    "ncells_ds": [10, 10, 10, 10, 10, 10, 10, 10],
+    "ds_dipoles": 0.4,
+    "offset_allowed": 0.3,
+    "l1_min": 1.6,
+    "l1_max": 4,
+    "separation": 150e-3,
+    "var_angle": false,
+    "symmetry": true,
+    "same_ds": false,
+    "svy_file": "fcc_col_oide_ring.svy"
+}

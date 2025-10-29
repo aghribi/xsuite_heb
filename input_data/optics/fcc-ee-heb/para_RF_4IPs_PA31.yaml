@@ -1,0 +1,96 @@
+LRFcavity400: 2.85
+LRFcavity800: 1.875
+LRFcell400: 0.375
+LRFcell800: 0.1875
+RFVoltage400:
+  H: 2000
+  W: 750
+  Z: 140
+  tt: 2000
+RFVoltage800:
+  H: 0
+  W: 0
+  Z: 0
+  tt: 8930
+RF_sections:
+- - H: 17
+    W: 7
+    Z: 2
+    freq: 400
+    nmax: 17
+    tt: 17
+  - H: 0
+    W: 0
+    Z: 0
+    freq: 400
+    nmax: 35
+    tt: 0
+  - H: 0
+    W: 0
+    Z: 0
+    freq: 400
+    nmax: 35
+    tt: 0
+  - H: 17
+    W: 6
+    Z: 1
+    freq: 400
+    nmax: 17
+    tt: 17
+- - H: 0
+    W: 0
+    Z: 0
+    freq: 800
+    nmax: 60
+    tt: 60
+  - H: 0
+    W: 0
+    Z: 0
+    freq: 800
+    nmax: 48
+    tt: 0
+  - H: 0
+    W: 0
+    Z: 0
+    freq: 800
+    nmax: 48
+    tt: 0
+  - H: 0
+    W: 0
+    Z: 0
+    freq: 800
+    nmax: 60
+    tt: 60
+RFgapModules400: 0.4
+RFgapModules800: 0.3
+beam_energy:
+  H: 120
+  W: 80
+  Z: 45.6
+  tt: 182.5
+cavitiesPerModule400: 4
+cavitiesPerModule800: 4
+circumference: 91172.691308
+dir_out: 'optics_4IPs_PA31_withRF/'
+driftInCavity: 0.
+l_cell: 104
+l_cell_ms: 89.75
+label_sec: null
+length_ess: 2160
+length_sss: 2.5
+length_sss2: 2
+modulesPerHalfCell: 5
+name_sections:
+- ESS_8
+- ESS_6
+ncell:
+- 3
+- 0.5
+ncell_ms: 1
+noRFcells400: 4
+noRFcells800: 5
+posRF400: null
+posRF800: null
+ref_pos:
+- null
+- null

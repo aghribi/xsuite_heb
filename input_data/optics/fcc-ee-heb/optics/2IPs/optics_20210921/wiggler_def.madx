@@ -1,0 +1,46 @@
+!======================================================================
+! WIGGLER DEFINITION
+!----------------------------------------------------------------------
+! - on-axis oscillation
+! - optimised by t. tydecks
+! - calculations by b. haerer
+! - modified by antoine chance and hervé de grandsaignes d'hauterives
+! - important: design has been modified to fit eq emittance
+!----------------------------------------------------------------------
+! definiton of variables
+!----------------------------------------------------------------------
+print, text="!----------------------------------------------------------------------";
+print, text="wiggler parameters";
+print, text="!----------------------------------------------------------------------";
+
+real const lpole_wig = 0.09; ! m
+real const ldist_wig = 0.02; ! m
+real const width_wig = 0.035; ! m
+real const gap_wig = 0.05; ! m
+real const bpole_wig = 1.8; ! t
+int const nb_pole_wig = 85;
+
+lambda_wig := 2*(lpole_wig+ldist_wig);
+bfield_wig := bpole_wig/ cosh(pi*gap_wig/lambda_wig);
+e0_wig := beam->energy*1e9; ! ev
+theta_wig := lpole_wig * clight * bfield_wig / e0_wig; ! rad
+value, e0_wig, lambda_wig, bpole_wig, bfield_wig, theta_wig;
+!
+rho_wig := lpole_wig/theta_wig;
+gammal := beam->energy/emass;
+omegac_wig := 3*clight*gammal^3/2/rho_wig;
+ec_wig := hbar*1e9 * omegac_wig; ! hbar is in units of gev*s -> ec_wig now in ev
+value, rho_wig, omegac_wig, ec_wig;
+!
+l_wig := (nb_pole_wig + 0.5) * lpole_wig + (nb_pole_wig - 1) * ldist_wig;
+value, l_wig;
+
+print, text="!----------------------------------------------------------------------";
+!----------------------------------------------------------------------
+! undulator magnets
+!----------------------------------------------------------------------
+mbwigp : tkicker, l:=lpole_wig, hkick:= theta_wig, apertype=rectangle, aperture={width_wig,0.5*gap};
+mbwign : tkicker, l:=lpole_wig, hkick:=-theta_wig, apertype=rectangle, aperture={width_wig,0.5*gap};
+mbwig01 : tkicker, l:=lpole_wig*0.25, hkick:= theta_wig*0.25, apertype=rectangle, aperture={width_wig,0.5*gap};
+mbwig02 : tkicker, l:=lpole_wig*0.75, hkick:=-theta_wig*0.75, apertype=rectangle, aperture={width_wig,0.5*gap};
+!----------------------------------------------------------------------

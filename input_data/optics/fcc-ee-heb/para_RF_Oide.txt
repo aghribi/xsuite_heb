@@ -1,0 +1,41 @@
+{
+    "RF_cavities": [
+        {
+            "freq": 400e6,
+            "L_cell": 0.375,
+            "L_cavity": 2.85,
+            "nb_cells": 4,
+            "nb_cavity_module": 4,
+            "gap_module": 0.4,
+            "drift_cavity": 0.46875,
+            "modules_half_cell": 5,
+            "pos_cav": null
+            },
+        {
+            "freq": 800e6,
+            "L_cell": 0.1875,
+            "L_cavity": 1.875,
+            "nb_cells": 5,
+            "nb_cavity_module": 4,
+            "gap_module": 0.3,
+            "drift_cavity": 0.46875,
+            "modules_half_cell": 5,
+            "pos_cav": null
+            }                        
+        ],
+    "label_sec": null,
+    "RF_sections": [[
+        {"nmax": 17, "type": 0, "n": [2, 7, 17, 17]},
+        {"nmax": 35, "type": 0, "n": [0, 0, 0, 0]},
+        {"nmax": 35, "type": 0, "n": [0, 0, 0, 0]},
+        {"nmax": 17, "type": 0, "n": [1, 6, 17, 17]}
+        ],[
+        {"nmax": 60, "type": 1, "n": [0, 0, 0, 60]},
+        {"nmax": 48, "type": 1, "n": [0, 0, 0, 0]},
+        {"nmax": 48, "type": 1, "n": [0, 0, 0, 0]},
+        {"nmax": 60, "type": 1, "n": [0, 0, 0, 60]}
+        ]],
+    "name_sections": ["insertion_8", "insertion_6"],
+	"ncell": [3, 0.5],
+    "ref_pos": [null, null]
+}

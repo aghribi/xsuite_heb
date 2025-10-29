@@ -1,0 +1,110 @@
+!**********************************************************************
+title, "fcc-ee booster version 4";
+!**********************************************************************
+! author, antoine chance, barbara dalena, université paris-saclay, cea;
+! author, bastian haerer, kit;
+!**********************************************************************
+! email, antoine.chance@cea.fr;
+!**********************************************************************
+set, format="12d", "20.12g", "-18s";
+option, rbarc=false, warn,-info,-echo;
+
+!**********************************************************************
+!************************* MACRO DEFINITIONS **************************
+!**********************************************************************
+call, file = "FCCee_heb_misc_macros.madx";
+call, file = "FCCee_heb_matching_macros.madx";
+!**********************************************************************
+beam_mode = 3;
+injection_mode = 1;
+with_radiate = 0;
+exec, load_beam();
+exec, tws_select();
+
+!**********************************************************************
+!********************THIN SEQUENCE DEFINITIONS ************************
+!**********************************************************************
+call, file = "FCCee_heb_modeZ_thin.seq";
+
+use, sequence = fcc_heb;
+exec, extract_thin_seq();
+switch_rf_on = 1;
+tol_tar = 1e-16;
+! here some variable used for matching
+mux_ins = 0.25; muy_ins = 0.25;
+mux_a1 = 0.25; muy_a1 = 0.25;
+mux_a2 = 0.25; muy_a2 = 0.25;
+mux_a3 = 0.25; muy_a3 = 0.25;
+mux_a4 = 0.25; muy_a4 = 0.25;
+mux_a5 = 0.25; muy_a5 = 0.25;
+mux_a6 = 0.25; muy_a6 = 0.25;
+mux_a7 = 0.25; muy_a7 = 0.25;
+mux_a8 = 0.25; muy_a8 = 0.25;
+mux_dsl_a1 = 0.25; muy_dsl_a1 = 0.25;
+mux_dsl_a2 = 0.25; muy_dsl_a2 = 0.25;
+mux_dsl_a3 = 0.25; muy_dsl_a3 = 0.25;
+mux_dsl_a4 = 0.25; muy_dsl_a4 = 0.25;
+mux_dsl_a5 = 0.25; muy_dsl_a5 = 0.25;
+mux_dsl_a6 = 0.25; muy_dsl_a6 = 0.25;
+mux_dsl_a7 = 0.25; muy_dsl_a7 = 0.25;
+mux_dsl_a8 = 0.25; muy_dsl_a8 = 0.25;
+mux_dsr_a1 = 0.25; muy_dsr_a1 = 0.25;
+mux_dsr_a2 = 0.25; muy_dsr_a2 = 0.25;
+mux_dsr_a3 = 0.25; muy_dsr_a3 = 0.25;
+mux_dsr_a4 = 0.25; muy_dsr_a4 = 0.25;
+mux_dsr_a5 = 0.25; muy_dsr_a5 = 0.25;
+mux_dsr_a6 = 0.25; muy_dsr_a6 = 0.25;
+mux_dsr_a7 = 0.25; muy_dsr_a7 = 0.25;
+mux_dsr_a8 = 0.25; muy_dsr_a8 = 0.25;
+betxmax_dis1 = 120; betymax_dis1 = 120;
+betxmax_dis2 = 230; betymax_dis2 = 230;
+betxmax_dis3 = 120; betymax_dis3 = 120;
+betxmax_dis4 = 230; betymax_dis4 = 230;
+betxmax_dis5 = 120; betymax_dis5 = 120;
+betxmax_dis6 = 230; betymax_dis6 = 230;
+betxmax_dis7 = 120; betymax_dis7 = 120;
+betxmax_dis8 = 230; betymax_dis8 = 230;
+betxmax_sec1 = 120; betymax_sec1 = 120;
+betxmax_sec2 = 230; betymax_sec2 = 230;
+betxmax_sec3 = 120; betymax_sec3 = 120;
+betxmax_sec4 = 230; betymax_sec4 = 230;
+betxmax_sec5 = 120; betymax_sec5 = 120;
+betxmax_sec6 = 230; betymax_sec6 = 230;
+betxmax_sec7 = 120; betymax_sec7 = 120;
+betxmax_sec8 = 230; betymax_sec8 = 230;
+dxmax_dis1 = 0.4; dxmin_dis1 = -0.4;
+dxmax_dis2 = 0.4; dxmin_dis2 = -0.4;
+dxmax_dis3 = 0.4; dxmin_dis3 = -0.4;
+dxmax_dis4 = 0.4; dxmin_dis4 = -0.4;
+dxmax_dis5 = 0.4; dxmin_dis5 = -0.4;
+dxmax_dis6 = 0.4; dxmin_dis6 = -0.4;
+dxmax_dis7 = 0.4; dxmin_dis7 = -0.4;
+dxmax_dis8 = 0.4; dxmin_dis8 = -0.4;
+
+
+!**********************************************************************
+!************************MATCH LINEAR TUNES        ********************
+!**********************************************************************
+thin = 0;
+exec, match_linear_heb_ring();
+qx_tar = 415.225;
+qy_tar = 416.29;
+round_tune = 1;
+exec, match_tune_sec();
+
+!**********************************************************************
+!************************MATCH LINEAR CHROMATICITY ********************
+!**********************************************************************
+match, chrom, sequence=fcc_heb;
+vary, name=k2sd, step=1E-6;
+vary, name=k2sf, step=1E-6;
+global, sequence=fcc_heb, dq1=0;
+global, sequence=fcc_heb, dq2=0;
+LMDIF, calls=100, tolerance=1.0E-12;
+endmatch;
+
+!use, sequence = fcc_heb;
+twiss,chrom, centre, file = "FCCee_heb_modett_thin_match.tfs";
+
+
+

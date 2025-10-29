@@ -1,0 +1,33 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: emit_x, unit: m, datatype: float64}
+# - {name: emit_y, unit: m, datatype: float64}
+# - {name: emit_s, unit: m, datatype: float64}
+# meta: !!omap
+# - {wake: true}
+# - __serialized_columns__:
+#     emit_s:
+#       __class__: astropy.units.quantity.Quantity
+#       unit: &id001 !astropy.units.Unit {unit: m}
+#       value: !astropy.table.SerializedColumn {name: emit_s}
+#     emit_x:
+#       __class__: astropy.units.quantity.Quantity
+#       unit: *id001
+#       value: !astropy.table.SerializedColumn {name: emit_x}
+#     emit_y:
+#       __class__: astropy.units.quantity.Quantity
+#       unit: *id001
+#       value: !astropy.table.SerializedColumn {name: emit_y}
+# schema: astropy-2.0
+emit_x emit_y emit_s
+2.559909507732406e-10 2.677622204153048e-10 2.0509057709621397e-06
+2.5598532775911115e-10 2.6784751024855705e-10 2.155353425701446e-06
+2.559521593982305e-10 2.677635923984823e-10 2.372776586823919e-06
+2.559711069796368e-10 2.678535826883688e-10 2.6803155311580823e-06
+2.559544714810843e-10 2.6778684830007895e-10 3.07236687551156e-06
+2.559873642945532e-10 2.6774921603359723e-10 3.5801117647785886e-06
+2.5602273285756436e-10 2.678839995722924e-10 4.319513603821181e-06
+2.560433175830198e-10 2.678418459811327e-10 5.60379704839478e-06
+2.559668770708862e-10 2.6795765863706566e-10 6.977749839580005e-06
+2.559800964567344e-10 2.6780633992625825e-10 8.396692104382054e-06

@@ -1,0 +1,3 @@
+#module load Programming_Languages/anaconda/3.11
+conda activate /pbs/throng/m4cast/environment/env_fccee/ACC
+module load openmpi

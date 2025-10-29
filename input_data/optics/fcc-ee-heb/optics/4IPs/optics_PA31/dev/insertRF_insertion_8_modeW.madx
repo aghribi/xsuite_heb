@@ -1,0 +1,236 @@
+!======================================================================
+! install cavities for 80.00 gev beam energy (booster v3.1)
+!======================================================================
+
+!
+use, sequence = insertion_8;
+seqedit, sequence=insertion_8;
+flatten;
+!----------------------------------------------------------------------
+install, element=cavcell400, at= 530.1369108889678;
+install, element=cavcell400, at= 530.6994108889678;
+install, element=cavcell400, at= 531.2619108889678;
+install, element=cavcell400, at= 531.8244108889678;
+install, element=cavcell400, at= 532.9869108889678;
+install, element=cavcell400, at= 533.5494108889678;
+install, element=cavcell400, at= 534.1119108889678;
+install, element=cavcell400, at= 534.6744108889678;
+install, element=cavcell400, at= 535.8369108889679;
+install, element=cavcell400, at= 536.3994108889679;
+install, element=cavcell400, at= 536.9619108889679;
+install, element=cavcell400, at= 537.5244108889679;
+install, element=cavcell400, at= 538.6869108889679;
+install, element=cavcell400, at= 539.2494108889679;
+install, element=cavcell400, at= 539.8119108889679;
+install, element=cavcell400, at= 540.3744108889679;
+
+install, element=cavcell400, at= 542.3369108889679;
+install, element=cavcell400, at= 542.8994108889679;
+install, element=cavcell400, at= 543.4619108889679;
+install, element=cavcell400, at= 544.0244108889679;
+install, element=cavcell400, at= 545.1869108889679;
+install, element=cavcell400, at= 545.7494108889679;
+install, element=cavcell400, at= 546.3119108889679;
+install, element=cavcell400, at= 546.8744108889679;
+install, element=cavcell400, at= 548.0369108889679;
+install, element=cavcell400, at= 548.5994108889679;
+install, element=cavcell400, at= 549.1619108889679;
+install, element=cavcell400, at= 549.7244108889679;
+install, element=cavcell400, at= 550.8869108889679;
+install, element=cavcell400, at= 551.4494108889679;
+install, element=cavcell400, at= 552.0119108889679;
+install, element=cavcell400, at= 552.5744108889679;
+
+install, element=cavcell400, at= 557.7369108889677;
+install, element=cavcell400, at= 558.2994108889677;
+install, element=cavcell400, at= 558.8619108889677;
+install, element=cavcell400, at= 559.4244108889677;
+install, element=cavcell400, at= 560.5869108889677;
+install, element=cavcell400, at= 561.1494108889677;
+install, element=cavcell400, at= 561.7119108889677;
+install, element=cavcell400, at= 562.2744108889677;
+install, element=cavcell400, at= 563.4369108889678;
+install, element=cavcell400, at= 563.9994108889678;
+install, element=cavcell400, at= 564.5619108889678;
+install, element=cavcell400, at= 565.1244108889678;
+install, element=cavcell400, at= 566.2869108889678;
+install, element=cavcell400, at= 566.8494108889678;
+install, element=cavcell400, at= 567.4119108889678;
+install, element=cavcell400, at= 567.9744108889678;
+
+install, element=cavcell400, at= 569.9369108889678;
+install, element=cavcell400, at= 570.4994108889678;
+install, element=cavcell400, at= 571.0619108889678;
+install, element=cavcell400, at= 571.6244108889678;
+install, element=cavcell400, at= 572.7869108889678;
+install, element=cavcell400, at= 573.3494108889678;
+install, element=cavcell400, at= 573.9119108889678;
+install, element=cavcell400, at= 574.4744108889678;
+install, element=cavcell400, at= 575.6369108889678;
+install, element=cavcell400, at= 576.1994108889678;
+install, element=cavcell400, at= 576.7619108889678;
+install, element=cavcell400, at= 577.3244108889678;
+install, element=cavcell400, at= 578.4869108889678;
+install, element=cavcell400, at= 579.0494108889678;
+install, element=cavcell400, at= 579.6119108889678;
+install, element=cavcell400, at= 580.1744108889678;
+
+install, element=cavcell400, at= 582.1369108889678;
+install, element=cavcell400, at= 582.6994108889678;
+install, element=cavcell400, at= 583.2619108889678;
+install, element=cavcell400, at= 583.8244108889678;
+install, element=cavcell400, at= 584.9869108889678;
+install, element=cavcell400, at= 585.5494108889678;
+install, element=cavcell400, at= 586.1119108889678;
+install, element=cavcell400, at= 586.6744108889678;
+install, element=cavcell400, at= 587.8369108889679;
+install, element=cavcell400, at= 588.3994108889679;
+install, element=cavcell400, at= 588.9619108889679;
+install, element=cavcell400, at= 589.5244108889679;
+install, element=cavcell400, at= 590.6869108889679;
+install, element=cavcell400, at= 591.2494108889679;
+install, element=cavcell400, at= 591.8119108889679;
+install, element=cavcell400, at= 592.3744108889679;
+
+install, element=cavcell400, at= 594.3369108889679;
+install, element=cavcell400, at= 594.8994108889679;
+install, element=cavcell400, at= 595.4619108889679;
+install, element=cavcell400, at= 596.0244108889679;
+install, element=cavcell400, at= 597.1869108889679;
+install, element=cavcell400, at= 597.7494108889679;
+install, element=cavcell400, at= 598.3119108889679;
+install, element=cavcell400, at= 598.8744108889679;
+install, element=cavcell400, at= 600.0369108889679;
+install, element=cavcell400, at= 600.5994108889679;
+install, element=cavcell400, at= 601.1619108889679;
+install, element=cavcell400, at= 601.7244108889679;
+install, element=cavcell400, at= 602.8869108889679;
+install, element=cavcell400, at= 603.4494108889679;
+install, element=cavcell400, at= 604.0119108889679;
+install, element=cavcell400, at= 604.5744108889679;
+
+install, element=cavcell400, at= 609.7369108889677;
+install, element=cavcell400, at= 610.2994108889677;
+install, element=cavcell400, at= 610.8619108889677;
+install, element=cavcell400, at= 611.4244108889677;
+install, element=cavcell400, at= 612.5869108889677;
+install, element=cavcell400, at= 613.1494108889677;
+install, element=cavcell400, at= 613.7119108889677;
+install, element=cavcell400, at= 614.2744108889677;
+install, element=cavcell400, at= 615.4369108889678;
+install, element=cavcell400, at= 615.9994108889678;
+install, element=cavcell400, at= 616.5619108889678;
+install, element=cavcell400, at= 617.1244108889678;
+install, element=cavcell400, at= 618.2869108889678;
+install, element=cavcell400, at= 618.8494108889678;
+install, element=cavcell400, at= 619.4119108889678;
+install, element=cavcell400, at= 619.9744108889678;
+
+install, element=cavcell400, at= 1530.3369108889679;
+install, element=cavcell400, at= 1530.8994108889679;
+install, element=cavcell400, at= 1531.4619108889679;
+install, element=cavcell400, at= 1532.0244108889679;
+install, element=cavcell400, at= 1533.1869108889678;
+install, element=cavcell400, at= 1533.7494108889678;
+install, element=cavcell400, at= 1534.3119108889678;
+install, element=cavcell400, at= 1534.8744108889678;
+install, element=cavcell400, at= 1536.0369108889677;
+install, element=cavcell400, at= 1536.5994108889677;
+install, element=cavcell400, at= 1537.1619108889677;
+install, element=cavcell400, at= 1537.7244108889677;
+install, element=cavcell400, at= 1538.8869108889676;
+install, element=cavcell400, at= 1539.4494108889676;
+install, element=cavcell400, at= 1540.0119108889676;
+install, element=cavcell400, at= 1540.5744108889676;
+
+install, element=cavcell400, at= 1545.7369108889677;
+install, element=cavcell400, at= 1546.2994108889677;
+install, element=cavcell400, at= 1546.8619108889677;
+install, element=cavcell400, at= 1547.4244108889677;
+install, element=cavcell400, at= 1548.5869108889676;
+install, element=cavcell400, at= 1549.1494108889676;
+install, element=cavcell400, at= 1549.7119108889676;
+install, element=cavcell400, at= 1550.2744108889676;
+install, element=cavcell400, at= 1551.4369108889675;
+install, element=cavcell400, at= 1551.9994108889675;
+install, element=cavcell400, at= 1552.5619108889675;
+install, element=cavcell400, at= 1553.1244108889675;
+install, element=cavcell400, at= 1554.2869108889674;
+install, element=cavcell400, at= 1554.8494108889674;
+install, element=cavcell400, at= 1555.4119108889674;
+install, element=cavcell400, at= 1555.9744108889674;
+
+install, element=cavcell400, at= 1557.9369108889678;
+install, element=cavcell400, at= 1558.4994108889678;
+install, element=cavcell400, at= 1559.0619108889678;
+install, element=cavcell400, at= 1559.6244108889678;
+install, element=cavcell400, at= 1560.7869108889677;
+install, element=cavcell400, at= 1561.3494108889677;
+install, element=cavcell400, at= 1561.9119108889677;
+install, element=cavcell400, at= 1562.4744108889677;
+install, element=cavcell400, at= 1563.6369108889676;
+install, element=cavcell400, at= 1564.1994108889676;
+install, element=cavcell400, at= 1564.7619108889676;
+install, element=cavcell400, at= 1565.3244108889676;
+install, element=cavcell400, at= 1566.4869108889675;
+install, element=cavcell400, at= 1567.0494108889675;
+install, element=cavcell400, at= 1567.6119108889675;
+install, element=cavcell400, at= 1568.1744108889675;
+
+install, element=cavcell400, at= 1570.1369108889678;
+install, element=cavcell400, at= 1570.6994108889678;
+install, element=cavcell400, at= 1571.2619108889678;
+install, element=cavcell400, at= 1571.8244108889678;
+install, element=cavcell400, at= 1572.9869108889677;
+install, element=cavcell400, at= 1573.5494108889677;
+install, element=cavcell400, at= 1574.1119108889677;
+install, element=cavcell400, at= 1574.6744108889677;
+install, element=cavcell400, at= 1575.8369108889676;
+install, element=cavcell400, at= 1576.3994108889676;
+install, element=cavcell400, at= 1576.9619108889676;
+install, element=cavcell400, at= 1577.5244108889676;
+install, element=cavcell400, at= 1578.6869108889675;
+install, element=cavcell400, at= 1579.2494108889675;
+install, element=cavcell400, at= 1579.8119108889675;
+install, element=cavcell400, at= 1580.3744108889675;
+
+install, element=cavcell400, at= 1582.3369108889679;
+install, element=cavcell400, at= 1582.8994108889679;
+install, element=cavcell400, at= 1583.4619108889679;
+install, element=cavcell400, at= 1584.0244108889679;
+install, element=cavcell400, at= 1585.1869108889678;
+install, element=cavcell400, at= 1585.7494108889678;
+install, element=cavcell400, at= 1586.3119108889678;
+install, element=cavcell400, at= 1586.8744108889678;
+install, element=cavcell400, at= 1588.0369108889677;
+install, element=cavcell400, at= 1588.5994108889677;
+install, element=cavcell400, at= 1589.1619108889677;
+install, element=cavcell400, at= 1589.7244108889677;
+install, element=cavcell400, at= 1590.8869108889676;
+install, element=cavcell400, at= 1591.4494108889676;
+install, element=cavcell400, at= 1592.0119108889676;
+install, element=cavcell400, at= 1592.5744108889676;
+
+install, element=cavcell400, at= 1597.7369108889677;
+install, element=cavcell400, at= 1598.2994108889677;
+install, element=cavcell400, at= 1598.8619108889677;
+install, element=cavcell400, at= 1599.4244108889677;
+install, element=cavcell400, at= 1600.5869108889676;
+install, element=cavcell400, at= 1601.1494108889676;
+install, element=cavcell400, at= 1601.7119108889676;
+install, element=cavcell400, at= 1602.2744108889676;
+install, element=cavcell400, at= 1603.4369108889675;
+install, element=cavcell400, at= 1603.9994108889675;
+install, element=cavcell400, at= 1604.5619108889675;
+install, element=cavcell400, at= 1605.1244108889675;
+install, element=cavcell400, at= 1606.2869108889674;
+install, element=cavcell400, at= 1606.8494108889674;
+install, element=cavcell400, at= 1607.4119108889674;
+install, element=cavcell400, at= 1607.9744108889674;
+
+!----------------------------------------------------------------------
+!----------------------------------------------------------------------
+flatten;
+endedit;
+use, sequence = insertion_8;
+!======================================================================

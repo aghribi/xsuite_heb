@@ -1,0 +1,1307 @@
+!**********************************************************************
+save_ip(num): macro = {
+   use, sequence = cell_snum;
+   savebeta, label=tw_ipnum, place=ipnum;
+   print,text="saves twiss functions at ipnum";
+   twiss;
+   value, tw_ipnum->alfx,tw_ipnum->betx,tw_ipnum->alfy,tw_ipnum->bety,tw_ipnum->dx,tw_ipnum->dpx,tw_ipnum->dy,tw_ipnum->dpy;
+   alfx_tw_ipnum = tw_ipnum->alfx;
+   betx_tw_ipnum = tw_ipnum->betx;
+   alfy_tw_ipnum = tw_ipnum->alfy;
+   bety_tw_ipnum = tw_ipnum->bety;
+   dx_tw_ipnum = tw_ipnum->dx;
+   dpx_tw_ipnum = tw_ipnum->dpx;
+   dy_tw_ipnum = tw_ipnum->dy;
+   dpy_tw_ipnum = tw_ipnum->dpy;
+};
+!**********************************************************************
+save_ips(): macro = {
+   exec, save_ip(1);
+   exec, save_ip(2);
+   exec, save_ip(3);
+   exec, save_ip(4);
+   exec, save_ip(5);
+   exec, save_ip(6);
+   exec, save_ip(7);
+   exec, save_ip(8);
+};
+!**********************************************************************
+match_cell_s(num, qx_tar, qy_tar): macro = {
+   use, sequence = cell_snum;
+   match, sequence = cell_snum;
+   vary, name=k1f.snum, lower=0;
+   vary, name=k1d.snum, upper=0;
+   global,sequence=cell_snum,q1=qx_tar,q2=qy_tar;
+   jacobian,calls=10,tolerance=tol_tar;
+   endmatch;
+   exec, save_ip(num);
+};
+!**********************************************************************
+match_cell_ips(qx_tar, qy_tar): macro = {
+   exec, match_cell_s(1, qx_tar, qy_tar);
+   exec, match_cell_s(2, qx_tar, qy_tar);
+   exec, match_cell_s(3, qx_tar, qy_tar);
+   exec, match_cell_s(4, qx_tar, qy_tar);
+   exec, match_cell_s(5, qx_tar, qy_tar);
+   exec, match_cell_s(6, qx_tar, qy_tar);
+   exec, match_cell_s(7, qx_tar, qy_tar);
+   exec, match_cell_s(8, qx_tar, qy_tar);
+};
+!**********************************************************************
+save_cell_sar: macro = {
+   use, sequence = cell_sar;
+   savebeta, label=tw_cell_sar, place=#e;
+   savebeta, label=tw_cell_lss_sar, place=m.sss_sar;
+   print,text="saves twiss functions in cell sar";
+   twiss;
+   value, tw_cell_sar->alfx,tw_cell_sar->betx,tw_cell_sar->alfy,tw_cell_sar->bety,tw_cell_sar->dx,tw_cell_sar->dpx,tw_cell_sar->dy,tw_cell_sar->dpy;
+   alfx_tw_cell_sar = tw_cell_sar->alfx;
+   betx_tw_cell_sar = tw_cell_sar->betx;
+   alfy_tw_cell_sar = tw_cell_sar->alfy;
+   bety_tw_cell_sar = tw_cell_sar->bety;
+   dx_tw_cell_sar = tw_cell_sar->dx;
+   dpx_tw_cell_sar = tw_cell_sar->dpx;
+   dy_tw_cell_sar = tw_cell_sar->dy;
+   dpy_tw_cell_sar = tw_cell_sar->dpy;
+};
+!**********************************************************************
+save_cell_lar: macro = {
+   use, sequence = cell_lar;
+   savebeta, label=tw_cell_lar, place=#e;
+   savebeta, label=tw_cell_lss_lar, place=m.sss_lar;
+   print,text="saves twiss functions in cell lar";
+   twiss;
+   value, tw_cell_lar->alfx,tw_cell_lar->betx,tw_cell_lar->alfy,tw_cell_lar->bety,tw_cell_lar->dx,tw_cell_lar->dpx,tw_cell_lar->dy,tw_cell_lar->dpy;
+   alfx_tw_cell_lar = tw_cell_lar->alfx;
+   betx_tw_cell_lar = tw_cell_lar->betx;
+   alfy_tw_cell_lar = tw_cell_lar->alfy;
+   bety_tw_cell_lar = tw_cell_lar->bety;
+   dx_tw_cell_lar = tw_cell_lar->dx;
+   dpx_tw_cell_lar = tw_cell_lar->dpx;
+   dy_tw_cell_lar = tw_cell_lar->dy;
+   dpy_tw_cell_lar = tw_cell_lar->dpy;
+};
+!**********************************************************************
+match_cell_sar(qx_tar, qy_tar): macro = {
+   use, sequence = cell_sar;
+   match, sequence = cell_sar;
+   vary, name=k1f_sar, lower=0;
+   vary, name=k1d_sar, upper=0;
+   global,sequence=cell_sar,q1=qx_tar,q2=qy_tar;
+   jacobian,calls=10,tolerance=tol_tar;
+   endmatch;
+   exec, save_cell_sar();
+};
+!**********************************************************************
+match_cell_lar(qx_tar, qy_tar): macro = {
+   use, sequence = cell_lar;
+   match, sequence = cell_lar;
+   vary, name=k1f_lar, lower=0;
+   vary, name=k1d_lar, upper=0;
+   global,sequence=cell_lar,q1=qx_tar,q2=qy_tar;
+   jacobian,calls=10,tolerance=tol_tar;
+   endmatch;
+   exec, save_cell_lar();
+};
+!**********************************************************************
+save_cell_dis_sar: macro = {
+   use, sequence = cell_dis_sar;
+   savebeta, label=tw_cell_dis_sar, place=#e;
+   savebeta, label=tw_cell_dis_lss_sar, place=m.sss_dis_sar;
+   print,text="saves twiss functions in dis cell sar";
+   twiss;
+   value, tw_cell_dis_sar->alfx,tw_cell_dis_sar->betx,tw_cell_dis_sar->alfy,tw_cell_dis_sar->bety,tw_cell_dis_sar->dx,tw_cell_dis_sar->dpx,tw_cell_dis_sar->dy,tw_cell_dis_sar->dpy;
+   alfx_tw_cell_dis_sar = tw_cell_dis_sar->alfx;
+   betx_tw_cell_dis_sar = tw_cell_dis_sar->betx;
+   alfy_tw_cell_dis_sar = tw_cell_dis_sar->alfy;
+   bety_tw_cell_dis_sar = tw_cell_dis_sar->bety;
+   dx_tw_cell_dis_sar = tw_cell_dis_sar->dx;
+   dpx_tw_cell_dis_sar = tw_cell_dis_sar->dpx;
+   dy_tw_cell_dis_sar = tw_cell_dis_sar->dy;
+   dpy_tw_cell_dis_sar = tw_cell_dis_sar->dpy;
+};
+!**********************************************************************
+save_cell_dis_lar: macro = {
+   use, sequence = cell_dis_lar;
+   savebeta, label=tw_cell_dis_lar, place=#e;
+   savebeta, label=tw_cell_dis_lss_lar, place=m.sss_dis_lar;
+   print,text="saves twiss functions in dis cell lar";
+   twiss;
+   value, tw_cell_dis_lar->alfx,tw_cell_dis_lar->betx,tw_cell_dis_lar->alfy,tw_cell_dis_lar->bety,tw_cell_dis_lar->dx,tw_cell_dis_lar->dpx,tw_cell_dis_lar->dy,tw_cell_dis_lar->dpy;
+   alfx_tw_cell_dis_lar = tw_cell_dis_lar->alfx;
+   betx_tw_cell_dis_lar = tw_cell_dis_lar->betx;
+   alfy_tw_cell_dis_lar = tw_cell_dis_lar->alfy;
+   bety_tw_cell_dis_lar = tw_cell_dis_lar->bety;
+   dx_tw_cell_dis_lar = tw_cell_dis_lar->dx;
+   dpx_tw_cell_dis_lar = tw_cell_dis_lar->dpx;
+   dy_tw_cell_dis_lar = tw_cell_dis_lar->dy;
+   dpy_tw_cell_dis_lar = tw_cell_dis_lar->dpy;
+};
+!**********************************************************************
+match_cell_dis_sar(qx_tar, qy_tar): macro = {
+   use, sequence = cell_dis_sar;
+   match, sequence = cell_dis_sar;
+   vary, name=k1fds_sar, lower=0;
+   vary, name=k1dds_sar, upper=0;
+   global,sequence=cell_dis_sar,q1=qx_tar,q2=qy_tar;
+   jacobian,calls=10,tolerance=tol_tar;
+   endmatch;
+   exec, save_cell_dis_sar();
+};
+!**********************************************************************
+match_cell_dis_lar(qx_tar, qy_tar): macro = {
+   use, sequence = cell_dis_lar;
+   match, sequence = cell_dis_lar;
+   vary, name=k1fds_lar, lower=0;
+   vary, name=k1dds_lar, upper=0;
+   global,sequence=cell_dis_lar,q1=qx_tar,q2=qy_tar;
+   jacobian,calls=10,tolerance=tol_tar;
+   endmatch;
+   exec, save_cell_dis_lar();
+};
+!**********************************************************************
+match_arc_dis_sar(): macro = {
+   use, sequence = match_dis_sar;
+   match, sequence = match_dis_sar, beta0=tw_cell_dis_sar;
+   vary, name=k1ds_sar.9, upper=0;
+   vary, name=k1ds_sar.10, lower=0;
+   vary, name=k1ds_sar.11, upper=0;
+   vary, name=k1ds_sar.12, lower=0;
+   vary, name=k1ds_sar.13, upper=0;
+   vary, name=k1ds_sar.14, lower=0;
+   constraint, range=#e, alfx = tw_cell_sar->alfx;
+   constraint, range=#e, betx = tw_cell_sar->betx;
+   constraint, range=#e, alfy = tw_cell_sar->alfy;
+   constraint, range=#e, bety = tw_cell_sar->bety;
+   constraint, range=#e, dx = tw_cell_sar->dx;
+   constraint, range=#e, dpx = tw_cell_sar->dpx;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_arc_dis_lar(): macro = {
+   use, sequence = match_dis_lar;
+   match, sequence = match_dis_lar, beta0=tw_cell_dis_lar;
+   vary, name=k1ds_lar.9, upper=0;
+   vary, name=k1ds_lar.10, lower=0;
+   vary, name=k1ds_lar.11, upper=0;
+   vary, name=k1ds_lar.12, lower=0;
+   vary, name=k1ds_lar.13, upper=0;
+   vary, name=k1ds_lar.14, lower=0;
+   constraint, range=#e, alfx = tw_cell_lar->alfx;
+   constraint, range=#e, betx = tw_cell_lar->betx;
+   constraint, range=#e, alfy = tw_cell_lar->alfy;
+   constraint, range=#e, bety = tw_cell_lar->bety;
+   constraint, range=#e, dx = tw_cell_lar->dx;
+   constraint, range=#e, dpx = tw_cell_lar->dpx;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec1(thin): macro = {
+   use, sequence = left_match_sec1;
+   match, sequence = left_match_sec1, 
+   betx = tw_ip1->betx, bety = tw_ip1->bety,
+   alfx =-tw_ip1->alfx, alfy =-tw_ip1->alfy,
+   dx = tw_ip1->dx, dpx =-tw_ip1->dpx,
+   dy = tw_ip1->dy, dpy =-tw_ip1->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s1.l1, lower=0.;
+   vary, name=k1.s1.l2, upper=0.;
+   vary, name=k1dsr.a8.1, upper=0;
+   vary, name=k1dsr.a8.2, lower=0;
+   vary, name=k1dsr.a8.3, upper=0;
+   vary, name=k1dsr.a8.4, lower=0;
+   vary, name=k1dsr.a8.5, upper=0;
+   vary, name=k1dsr.a8.6, lower=0;
+   vary, name=k1dsr.a8.7, upper=0;
+   vary, name=k1dsr.a8.8, lower=0;
+   constraint, range=#s/e.dis_right.a8, betx < betxmax_sec1*fac, bety < betymax_sec1*fac;
+   constraint, range=e.dis_right.a8/#e, betx < betxmax_dis1*fac, bety < betymax_dis1*fac, dx < dxmax_dis1*fac, dx > dxmin_dis1*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_sar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_sar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_sar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec1, 
+      muy=dqy_left_sec1;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec1(thin): macro = {
+   use, sequence = right_match_sec1;
+   match, sequence = right_match_sec1, 
+   betx = tw_ip1->betx, bety = tw_ip1->bety,
+   alfx = tw_ip1->alfx, alfy = tw_ip1->alfy,
+   dx = tw_ip1->dx, dpx = tw_ip1->dpx,
+   dy = tw_ip1->dy, dpy = tw_ip1->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s1.r1, lower=0.;
+   vary, name=k1.s1.r2, upper=0.;
+   vary, name=k1dsl.a1.1, upper=0;
+   vary, name=k1dsl.a1.2, lower=0;
+   vary, name=k1dsl.a1.3, upper=0;
+   vary, name=k1dsl.a1.4, lower=0;
+   vary, name=k1dsl.a1.5, upper=0;
+   vary, name=k1dsl.a1.6, lower=0;
+   vary, name=k1dsl.a1.7, upper=0;
+   vary, name=k1dsl.a1.8, lower=0;
+   constraint, range=#s/s.dis_left.a1, betx < betxmax_sec1*fac, bety < betymax_sec1*fac;
+   constraint, range=s.dis_left.a1/#e, betx < betxmax_dis1*fac, bety < betymax_dis1*fac, dx < dxmax_dis1*fac, dx > dxmin_dis1*fac;
+   constraint, range=#e, betx = tw_cell_dis_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_sar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_sar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_sar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec1, 
+      muy=dqy_right_sec1;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec2(thin): macro = {
+   use, sequence = left_match_sec2;
+   match, sequence = left_match_sec2, 
+   betx = tw_ip2->betx, bety = tw_ip2->bety,
+   alfx =-tw_ip2->alfx, alfy =-tw_ip2->alfy,
+   dx = tw_ip2->dx, dpx =-tw_ip2->dpx,
+   dy = tw_ip2->dy, dpy =-tw_ip2->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s2.l1, lower=0.;
+   vary, name=k1.s2.l2, upper=0.;
+   vary, name=k1dsr.a1.1, upper=0;
+   vary, name=k1dsr.a1.2, lower=0;
+   vary, name=k1dsr.a1.3, upper=0;
+   vary, name=k1dsr.a1.4, lower=0;
+   vary, name=k1dsr.a1.5, upper=0;
+   vary, name=k1dsr.a1.6, lower=0;
+   vary, name=k1dsr.a1.7, upper=0;
+   vary, name=k1dsr.a1.8, lower=0;
+   constraint, range=#s/e.dis_right.a1, betx < betxmax_sec2*fac, bety < betymax_sec2*fac;
+   constraint, range=e.dis_right.a1/#e, betx < betxmax_dis2*fac, bety < betymax_dis2*fac, dx < dxmax_dis2*fac, dx > dxmin_dis2*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_sar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_sar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_sar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec2, 
+      muy=dqy_left_sec2;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec2(thin): macro = {
+   use, sequence = right_match_sec2;
+   match, sequence = right_match_sec2, 
+   betx = tw_ip2->betx, bety = tw_ip2->bety,
+   alfx = tw_ip2->alfx, alfy = tw_ip2->alfy,
+   dx = tw_ip2->dx, dpx = tw_ip2->dpx,
+   dy = tw_ip2->dy, dpy = tw_ip2->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s2.r1, lower=0.;
+   vary, name=k1.s2.r2, upper=0.;
+   vary, name=k1dsl.a2.1, upper=0;
+   vary, name=k1dsl.a2.2, lower=0;
+   vary, name=k1dsl.a2.3, upper=0;
+   vary, name=k1dsl.a2.4, lower=0;
+   vary, name=k1dsl.a2.5, upper=0;
+   vary, name=k1dsl.a2.6, lower=0;
+   vary, name=k1dsl.a2.7, upper=0;
+   vary, name=k1dsl.a2.8, lower=0;
+   constraint, range=#s/s.dis_left.a2, betx < betxmax_sec2*fac, bety < betymax_sec2*fac;
+   constraint, range=s.dis_left.a2/#e, betx < betxmax_dis2*fac, bety < betymax_dis2*fac, dx < dxmax_dis2*fac, dx > dxmin_dis2*fac;
+   constraint, range=#e, betx = tw_cell_dis_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_lar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_lar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec2, 
+      muy=dqy_right_sec2;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec3(thin): macro = {
+   use, sequence = left_match_sec3;
+   match, sequence = left_match_sec3, 
+   betx = tw_ip3->betx, bety = tw_ip3->bety,
+   alfx =-tw_ip3->alfx, alfy =-tw_ip3->alfy,
+   dx = tw_ip3->dx, dpx =-tw_ip3->dpx,
+   dy = tw_ip3->dy, dpy =-tw_ip3->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s3.l1, lower=0.;
+   vary, name=k1.s3.l2, upper=0.;
+   vary, name=k1dsr.a2.1, upper=0;
+   vary, name=k1dsr.a2.2, lower=0;
+   vary, name=k1dsr.a2.3, upper=0;
+   vary, name=k1dsr.a2.4, lower=0;
+   vary, name=k1dsr.a2.5, upper=0;
+   vary, name=k1dsr.a2.6, lower=0;
+   vary, name=k1dsr.a2.7, upper=0;
+   vary, name=k1dsr.a2.8, lower=0;
+   constraint, range=#s/e.dis_right.a2, betx < betxmax_sec3*fac, bety < betymax_sec3*fac;
+   constraint, range=e.dis_right.a2/#e, betx < betxmax_dis3*fac, bety < betymax_dis3*fac, dx < dxmax_dis3*fac, dx > dxmin_dis3*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_lar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_lar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_lar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec3, 
+      muy=dqy_left_sec3;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec3(thin): macro = {
+   use, sequence = right_match_sec3;
+   match, sequence = right_match_sec3, 
+   betx = tw_ip3->betx, bety = tw_ip3->bety,
+   alfx = tw_ip3->alfx, alfy = tw_ip3->alfy,
+   dx = tw_ip3->dx, dpx = tw_ip3->dpx,
+   dy = tw_ip3->dy, dpy = tw_ip3->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s3.r1, lower=0.;
+   vary, name=k1.s3.r2, upper=0.;
+   vary, name=k1dsl.a3.1, upper=0;
+   vary, name=k1dsl.a3.2, lower=0;
+   vary, name=k1dsl.a3.3, upper=0;
+   vary, name=k1dsl.a3.4, lower=0;
+   vary, name=k1dsl.a3.5, upper=0;
+   vary, name=k1dsl.a3.6, lower=0;
+   vary, name=k1dsl.a3.7, upper=0;
+   vary, name=k1dsl.a3.8, lower=0;
+   constraint, range=#s/s.dis_left.a3, betx < betxmax_sec3*fac, bety < betymax_sec3*fac;
+   constraint, range=s.dis_left.a3/#e, betx < betxmax_dis3*fac, bety < betymax_dis3*fac, dx < dxmax_dis3*fac, dx > dxmin_dis3*fac;
+   constraint, range=#e, betx = tw_cell_dis_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_lar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_lar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec3, 
+      muy=dqy_right_sec3;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec4(thin): macro = {
+   use, sequence = left_match_sec4;
+   match, sequence = left_match_sec4, 
+   betx = tw_ip4->betx, bety = tw_ip4->bety,
+   alfx =-tw_ip4->alfx, alfy =-tw_ip4->alfy,
+   dx = tw_ip4->dx, dpx =-tw_ip4->dpx,
+   dy = tw_ip4->dy, dpy =-tw_ip4->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s4.l1, lower=0.;
+   vary, name=k1.s4.l2, upper=0.;
+   vary, name=k1dsr.a3.1, upper=0;
+   vary, name=k1dsr.a3.2, lower=0;
+   vary, name=k1dsr.a3.3, upper=0;
+   vary, name=k1dsr.a3.4, lower=0;
+   vary, name=k1dsr.a3.5, upper=0;
+   vary, name=k1dsr.a3.6, lower=0;
+   vary, name=k1dsr.a3.7, upper=0;
+   vary, name=k1dsr.a3.8, lower=0;
+   constraint, range=#s/e.dis_right.a3, betx < betxmax_sec4*fac, bety < betymax_sec4*fac;
+   constraint, range=e.dis_right.a3/#e, betx < betxmax_dis4*fac, bety < betymax_dis4*fac, dx < dxmax_dis4*fac, dx > dxmin_dis4*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_lar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_lar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_lar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec4, 
+      muy=dqy_left_sec4;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec4(thin): macro = {
+   use, sequence = right_match_sec4;
+   match, sequence = right_match_sec4, 
+   betx = tw_ip4->betx, bety = tw_ip4->bety,
+   alfx = tw_ip4->alfx, alfy = tw_ip4->alfy,
+   dx = tw_ip4->dx, dpx = tw_ip4->dpx,
+   dy = tw_ip4->dy, dpy = tw_ip4->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s4.r1, lower=0.;
+   vary, name=k1.s4.r2, upper=0.;
+   vary, name=k1dsl.a4.1, upper=0;
+   vary, name=k1dsl.a4.2, lower=0;
+   vary, name=k1dsl.a4.3, upper=0;
+   vary, name=k1dsl.a4.4, lower=0;
+   vary, name=k1dsl.a4.5, upper=0;
+   vary, name=k1dsl.a4.6, lower=0;
+   vary, name=k1dsl.a4.7, upper=0;
+   vary, name=k1dsl.a4.8, lower=0;
+   constraint, range=#s/s.dis_left.a4, betx < betxmax_sec4*fac, bety < betymax_sec4*fac;
+   constraint, range=s.dis_left.a4/#e, betx < betxmax_dis4*fac, bety < betymax_dis4*fac, dx < dxmax_dis4*fac, dx > dxmin_dis4*fac;
+   constraint, range=#e, betx = tw_cell_dis_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_sar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_sar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_sar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec4, 
+      muy=dqy_right_sec4;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec5(thin): macro = {
+   use, sequence = left_match_sec5;
+   match, sequence = left_match_sec5, 
+   betx = tw_ip5->betx, bety = tw_ip5->bety,
+   alfx =-tw_ip5->alfx, alfy =-tw_ip5->alfy,
+   dx = tw_ip5->dx, dpx =-tw_ip5->dpx,
+   dy = tw_ip5->dy, dpy =-tw_ip5->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s5.l1, lower=0.;
+   vary, name=k1.s5.l2, upper=0.;
+   vary, name=k1dsr.a4.1, upper=0;
+   vary, name=k1dsr.a4.2, lower=0;
+   vary, name=k1dsr.a4.3, upper=0;
+   vary, name=k1dsr.a4.4, lower=0;
+   vary, name=k1dsr.a4.5, upper=0;
+   vary, name=k1dsr.a4.6, lower=0;
+   vary, name=k1dsr.a4.7, upper=0;
+   vary, name=k1dsr.a4.8, lower=0;
+   constraint, range=#s/e.dis_right.a4, betx < betxmax_sec5*fac, bety < betymax_sec5*fac;
+   constraint, range=e.dis_right.a4/#e, betx < betxmax_dis5*fac, bety < betymax_dis5*fac, dx < dxmax_dis5*fac, dx > dxmin_dis5*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_sar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_sar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_sar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec5, 
+      muy=dqy_left_sec5;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec5(thin): macro = {
+   use, sequence = right_match_sec5;
+   match, sequence = right_match_sec5, 
+   betx = tw_ip5->betx, bety = tw_ip5->bety,
+   alfx = tw_ip5->alfx, alfy = tw_ip5->alfy,
+   dx = tw_ip5->dx, dpx = tw_ip5->dpx,
+   dy = tw_ip5->dy, dpy = tw_ip5->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s5.r1, lower=0.;
+   vary, name=k1.s5.r2, upper=0.;
+   vary, name=k1dsl.a5.1, upper=0;
+   vary, name=k1dsl.a5.2, lower=0;
+   vary, name=k1dsl.a5.3, upper=0;
+   vary, name=k1dsl.a5.4, lower=0;
+   vary, name=k1dsl.a5.5, upper=0;
+   vary, name=k1dsl.a5.6, lower=0;
+   vary, name=k1dsl.a5.7, upper=0;
+   vary, name=k1dsl.a5.8, lower=0;
+   constraint, range=#s/s.dis_left.a5, betx < betxmax_sec5*fac, bety < betymax_sec5*fac;
+   constraint, range=s.dis_left.a5/#e, betx < betxmax_dis5*fac, bety < betymax_dis5*fac, dx < dxmax_dis5*fac, dx > dxmin_dis5*fac;
+   constraint, range=#e, betx = tw_cell_dis_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_sar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_sar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_sar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec5, 
+      muy=dqy_right_sec5;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec6(thin): macro = {
+   use, sequence = left_match_sec6;
+   match, sequence = left_match_sec6, 
+   betx = tw_ip6->betx, bety = tw_ip6->bety,
+   alfx =-tw_ip6->alfx, alfy =-tw_ip6->alfy,
+   dx = tw_ip6->dx, dpx =-tw_ip6->dpx,
+   dy = tw_ip6->dy, dpy =-tw_ip6->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s6.l1, lower=0.;
+   vary, name=k1.s6.l2, upper=0.;
+   vary, name=k1dsr.a5.1, upper=0;
+   vary, name=k1dsr.a5.2, lower=0;
+   vary, name=k1dsr.a5.3, upper=0;
+   vary, name=k1dsr.a5.4, lower=0;
+   vary, name=k1dsr.a5.5, upper=0;
+   vary, name=k1dsr.a5.6, lower=0;
+   vary, name=k1dsr.a5.7, upper=0;
+   vary, name=k1dsr.a5.8, lower=0;
+   constraint, range=#s/e.dis_right.a5, betx < betxmax_sec6*fac, bety < betymax_sec6*fac;
+   constraint, range=e.dis_right.a5/#e, betx < betxmax_dis6*fac, bety < betymax_dis6*fac, dx < dxmax_dis6*fac, dx > dxmin_dis6*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_sar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_sar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_sar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec6, 
+      muy=dqy_left_sec6;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec6(thin): macro = {
+   use, sequence = right_match_sec6;
+   match, sequence = right_match_sec6, 
+   betx = tw_ip6->betx, bety = tw_ip6->bety,
+   alfx = tw_ip6->alfx, alfy = tw_ip6->alfy,
+   dx = tw_ip6->dx, dpx = tw_ip6->dpx,
+   dy = tw_ip6->dy, dpy = tw_ip6->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s6.r1, lower=0.;
+   vary, name=k1.s6.r2, upper=0.;
+   vary, name=k1dsl.a6.1, upper=0;
+   vary, name=k1dsl.a6.2, lower=0;
+   vary, name=k1dsl.a6.3, upper=0;
+   vary, name=k1dsl.a6.4, lower=0;
+   vary, name=k1dsl.a6.5, upper=0;
+   vary, name=k1dsl.a6.6, lower=0;
+   vary, name=k1dsl.a6.7, upper=0;
+   vary, name=k1dsl.a6.8, lower=0;
+   constraint, range=#s/s.dis_left.a6, betx < betxmax_sec6*fac, bety < betymax_sec6*fac;
+   constraint, range=s.dis_left.a6/#e, betx < betxmax_dis6*fac, bety < betymax_dis6*fac, dx < dxmax_dis6*fac, dx > dxmin_dis6*fac;
+   constraint, range=#e, betx = tw_cell_dis_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_lar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_lar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec6, 
+      muy=dqy_right_sec6;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec7(thin): macro = {
+   use, sequence = left_match_sec7;
+   match, sequence = left_match_sec7, 
+   betx = tw_ip7->betx, bety = tw_ip7->bety,
+   alfx =-tw_ip7->alfx, alfy =-tw_ip7->alfy,
+   dx = tw_ip7->dx, dpx =-tw_ip7->dpx,
+   dy = tw_ip7->dy, dpy =-tw_ip7->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s7.l1, lower=0.;
+   vary, name=k1.s7.l2, upper=0.;
+   vary, name=k1dsr.a6.1, upper=0;
+   vary, name=k1dsr.a6.2, lower=0;
+   vary, name=k1dsr.a6.3, upper=0;
+   vary, name=k1dsr.a6.4, lower=0;
+   vary, name=k1dsr.a6.5, upper=0;
+   vary, name=k1dsr.a6.6, lower=0;
+   vary, name=k1dsr.a6.7, upper=0;
+   vary, name=k1dsr.a6.8, lower=0;
+   constraint, range=#s/e.dis_right.a6, betx < betxmax_sec7*fac, bety < betymax_sec7*fac;
+   constraint, range=e.dis_right.a6/#e, betx < betxmax_dis7*fac, bety < betymax_dis7*fac, dx < dxmax_dis7*fac, dx > dxmin_dis7*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_lar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_lar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_lar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec7, 
+      muy=dqy_left_sec7;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec7(thin): macro = {
+   use, sequence = right_match_sec7;
+   match, sequence = right_match_sec7, 
+   betx = tw_ip7->betx, bety = tw_ip7->bety,
+   alfx = tw_ip7->alfx, alfy = tw_ip7->alfy,
+   dx = tw_ip7->dx, dpx = tw_ip7->dpx,
+   dy = tw_ip7->dy, dpy = tw_ip7->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s7.r1, lower=0.;
+   vary, name=k1.s7.r2, upper=0.;
+   vary, name=k1dsl.a7.1, upper=0;
+   vary, name=k1dsl.a7.2, lower=0;
+   vary, name=k1dsl.a7.3, upper=0;
+   vary, name=k1dsl.a7.4, lower=0;
+   vary, name=k1dsl.a7.5, upper=0;
+   vary, name=k1dsl.a7.6, lower=0;
+   vary, name=k1dsl.a7.7, upper=0;
+   vary, name=k1dsl.a7.8, lower=0;
+   constraint, range=#s/s.dis_left.a7, betx < betxmax_sec7*fac, bety < betymax_sec7*fac;
+   constraint, range=s.dis_left.a7/#e, betx < betxmax_dis7*fac, bety < betymax_dis7*fac, dx < dxmax_dis7*fac, dx > dxmin_dis7*fac;
+   constraint, range=#e, betx = tw_cell_dis_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_lar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_lar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec7, 
+      muy=dqy_right_sec7;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_left_sec8(thin): macro = {
+   use, sequence = left_match_sec8;
+   match, sequence = left_match_sec8, 
+   betx = tw_ip8->betx, bety = tw_ip8->bety,
+   alfx =-tw_ip8->alfx, alfy =-tw_ip8->alfy,
+   dx = tw_ip8->dx, dpx =-tw_ip8->dpx,
+   dy = tw_ip8->dy, dpy =-tw_ip8->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s8.l1, lower=0.;
+   vary, name=k1.s8.l2, upper=0.;
+   vary, name=k1dsr.a7.1, upper=0;
+   vary, name=k1dsr.a7.2, lower=0;
+   vary, name=k1dsr.a7.3, upper=0;
+   vary, name=k1dsr.a7.4, lower=0;
+   vary, name=k1dsr.a7.5, upper=0;
+   vary, name=k1dsr.a7.6, lower=0;
+   vary, name=k1dsr.a7.7, upper=0;
+   vary, name=k1dsr.a7.8, lower=0;
+   constraint, range=#s/e.dis_right.a7, betx < betxmax_sec8*fac, bety < betymax_sec8*fac;
+   constraint, range=e.dis_right.a7/#e, betx < betxmax_dis8*fac, bety < betymax_dis8*fac, dx < dxmax_dis8*fac, dx > dxmin_dis8*fac;
+   constraint, range=#e, betx = tw_cell_dis_lss_lar->betx;
+   constraint, range=#e, bety = tw_cell_dis_lss_lar->bety;
+   constraint, range=#e, dx = tw_cell_dis_lss_lar->dx;
+   constraint, range=#e, alfx =-tw_cell_dis_lss_lar->alfx;
+   constraint, range=#e, alfy =-tw_cell_dis_lss_lar->alfy;
+   constraint, range=#e, dpx =-tw_cell_dis_lss_lar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_left_sec8, 
+      muy=dqy_left_sec8;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_right_sec8(thin): macro = {
+   use, sequence = right_match_sec8;
+   match, sequence = right_match_sec8, 
+   betx = tw_ip8->betx, bety = tw_ip8->bety,
+   alfx = tw_ip8->alfx, alfy = tw_ip8->alfy,
+   dx = tw_ip8->dx, dpx = tw_ip8->dpx,
+   dy = tw_ip8->dy, dpy = tw_ip8->dpy,
+   mux=0, muy=0;
+   vary, name=k1.s8.r1, lower=0.;
+   vary, name=k1.s8.r2, upper=0.;
+   vary, name=k1dsl.a8.1, upper=0;
+   vary, name=k1dsl.a8.2, lower=0;
+   vary, name=k1dsl.a8.3, upper=0;
+   vary, name=k1dsl.a8.4, lower=0;
+   vary, name=k1dsl.a8.5, upper=0;
+   vary, name=k1dsl.a8.6, lower=0;
+   vary, name=k1dsl.a8.7, upper=0;
+   vary, name=k1dsl.a8.8, lower=0;
+   constraint, range=#s/s.dis_left.a8, betx < betxmax_sec8*fac, bety < betymax_sec8*fac;
+   constraint, range=s.dis_left.a8/#e, betx < betxmax_dis8*fac, bety < betymax_dis8*fac, dx < dxmax_dis8*fac, dx > dxmin_dis8*fac;
+   constraint, range=#e, betx = tw_cell_dis_sar->betx;
+   constraint, range=#e, bety = tw_cell_dis_sar->bety;
+   constraint, range=#e, dx = tw_cell_dis_sar->dx;
+   constraint, range=#e, alfx = tw_cell_dis_sar->alfx;
+   constraint, range=#e, alfy = tw_cell_dis_sar->alfy;
+   constraint, range=#e, dpx = tw_cell_dis_sar->dpx;
+   if (thin == 1) {
+      constraint, range=#e, mux=dqx_right_sec8, 
+      muy=dqy_right_sec8;
+   };
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   jacobian,calls=100,tolerance=tol_tar,strategy=3, bisec=3;
+   simplex,calls=1000,tolerance=tol_tar;
+   lmdif,calls=2000,tolerance=tol_tar;
+   endmatch;
+};
+!**********************************************************************
+match_arc_sec(numsec, thin): macro = {
+   if (nb_call_max==0) {nb_call_max=8;}
+   if (tol_tar==0) {tol_tar=1e-12;}
+   tar_tmp=10e5;
+   nb_call=0;
+   while (tar_tmp > tol_tar && nb_call < nb_call_max)
+   {
+      nb_call=nb_call+1;
+      fac = 2;
+      exec, match_left_secnumsec(thin);
+      fac = 1.5;
+      exec, match_left_secnumsec(thin);
+      fac = 1.2;
+      exec, match_left_secnumsec(thin);
+      fac = 1;
+      exec, match_left_secnumsec(thin);
+      tar_tmp=tar;
+   }
+   value, tar_tmp, nb_call, nb_call_max;
+   tar_tmp=10e5;
+   nb_call=0;
+   while (tar_tmp > tol_tar && nb_call < nb_call_max)
+   {
+      nb_call=nb_call+1;
+      fac = 2;
+      exec, match_right_secnumsec(thin);
+      fac = 1.5;
+      exec, match_right_secnumsec(thin);
+      fac = 1.2;
+      exec, match_right_secnumsec(thin);
+      fac = 1;
+      exec, match_right_secnumsec(thin);
+      tar_tmp=tar;
+   }
+   value, tar_tmp, nb_call, nb_call_max;
+};
+!**********************************************************************
+match_arc_sec_all(thin): macro = {
+   exec, match_arc_sec(1, thin);
+   exec, match_arc_sec(2, thin);
+   exec, match_arc_sec(3, thin);
+   exec, match_arc_sec(4, thin);
+   exec, match_arc_sec(5, thin);
+   exec, match_arc_sec(6, thin);
+   exec, match_arc_sec(7, thin);
+   exec, match_arc_sec(8, thin);
+};
+!**********************************************************************
+save_tunes(): macro = {
+   exec, cycle_heb_ring("s.dis_right.a8");
+   use, sequence= fcc_heb;
+   twiss;
+   qx_tot = table(summ, q1); qy_tot = table(summ, q2);
+   qx_ip1 = table(twiss, ip1, mux);
+   qy_ip1 = table(twiss, ip1, muy);
+   qx_ip2 = table(twiss, ip2, mux);
+   qy_ip2 = table(twiss, ip2, muy);
+   qx_ip3 = table(twiss, ip3, mux);
+   qy_ip3 = table(twiss, ip3, muy);
+   qx_ip4 = table(twiss, ip4, mux);
+   qy_ip4 = table(twiss, ip4, muy);
+   qx_ip5 = table(twiss, ip5, mux);
+   qy_ip5 = table(twiss, ip5, muy);
+   qx_ip6 = table(twiss, ip6, mux);
+   qy_ip6 = table(twiss, ip6, muy);
+   qx_ip7 = table(twiss, ip7, mux);
+   qy_ip7 = table(twiss, ip7, muy);
+   qx_ip8 = table(twiss, ip8, mux);
+   qy_ip8 = table(twiss, ip8, muy);
+   qx_left_dis1 = table(twiss, s1.dis_right.a8, mux);
+   qy_left_dis1 = table(twiss, s1.dis_right.a8, muy);
+   qx_left_dis2 = table(twiss, s1.dis_right.a1, mux);
+   qy_left_dis2 = table(twiss, s1.dis_right.a1, muy);
+   qx_left_dis3 = table(twiss, s1.dis_right.a2, mux);
+   qy_left_dis3 = table(twiss, s1.dis_right.a2, muy);
+   qx_left_dis4 = table(twiss, s1.dis_right.a3, mux);
+   qy_left_dis4 = table(twiss, s1.dis_right.a3, muy);
+   qx_left_dis5 = table(twiss, s1.dis_right.a4, mux);
+   qy_left_dis5 = table(twiss, s1.dis_right.a4, muy);
+   qx_left_dis6 = table(twiss, s1.dis_right.a5, mux);
+   qy_left_dis6 = table(twiss, s1.dis_right.a5, muy);
+   qx_left_dis7 = table(twiss, s1.dis_right.a6, mux);
+   qy_left_dis7 = table(twiss, s1.dis_right.a6, muy);
+   qx_left_dis8 = table(twiss, s1.dis_right.a7, mux);
+   qy_left_dis8 = table(twiss, s1.dis_right.a7, muy);
+   qx_right_dis1 = table(twiss, e1.dis_left.a1, mux);
+   qy_right_dis1 = table(twiss, e1.dis_left.a1, muy);
+   qx_right_dis2 = table(twiss, e1.dis_left.a2, mux);
+   qy_right_dis2 = table(twiss, e1.dis_left.a2, muy);
+   qx_right_dis3 = table(twiss, e1.dis_left.a3, mux);
+   qy_right_dis3 = table(twiss, e1.dis_left.a3, muy);
+   qx_right_dis4 = table(twiss, e1.dis_left.a4, mux);
+   qy_right_dis4 = table(twiss, e1.dis_left.a4, muy);
+   qx_right_dis5 = table(twiss, e1.dis_left.a5, mux);
+   qy_right_dis5 = table(twiss, e1.dis_left.a5, muy);
+   qx_right_dis6 = table(twiss, e1.dis_left.a6, mux);
+   qy_right_dis6 = table(twiss, e1.dis_left.a6, muy);
+   qx_right_dis7 = table(twiss, e1.dis_left.a7, mux);
+   qy_right_dis7 = table(twiss, e1.dis_left.a7, muy);
+   qx_right_dis8 = table(twiss, e1.dis_left.a8, mux);
+   qy_right_dis8 = table(twiss, e1.dis_left.a8, muy);
+   dqx_left_sec1 = qx_ip1-qx_left_dis1;
+   dqx_right_sec1 = qx_right_dis1-qx_ip1;
+   dqy_left_sec1 = qy_ip1-qy_left_dis1;
+   dqy_right_sec1 = qy_right_dis1-qy_ip1;
+   dqx_left_sec2 = qx_ip2-qx_left_dis2;
+   dqx_right_sec2 = qx_right_dis2-qx_ip2;
+   dqy_left_sec2 = qy_ip2-qy_left_dis2;
+   dqy_right_sec2 = qy_right_dis2-qy_ip2;
+   dqx_left_sec3 = qx_ip3-qx_left_dis3;
+   dqx_right_sec3 = qx_right_dis3-qx_ip3;
+   dqy_left_sec3 = qy_ip3-qy_left_dis3;
+   dqy_right_sec3 = qy_right_dis3-qy_ip3;
+   dqx_left_sec4 = qx_ip4-qx_left_dis4;
+   dqx_right_sec4 = qx_right_dis4-qx_ip4;
+   dqy_left_sec4 = qy_ip4-qy_left_dis4;
+   dqy_right_sec4 = qy_right_dis4-qy_ip4;
+   dqx_left_sec5 = qx_ip5-qx_left_dis5;
+   dqx_right_sec5 = qx_right_dis5-qx_ip5;
+   dqy_left_sec5 = qy_ip5-qy_left_dis5;
+   dqy_right_sec5 = qy_right_dis5-qy_ip5;
+   dqx_left_sec6 = qx_ip6-qx_left_dis6;
+   dqx_right_sec6 = qx_right_dis6-qx_ip6;
+   dqy_left_sec6 = qy_ip6-qy_left_dis6;
+   dqy_right_sec6 = qy_right_dis6-qy_ip6;
+   dqx_left_sec7 = qx_ip7-qx_left_dis7;
+   dqx_right_sec7 = qx_right_dis7-qx_ip7;
+   dqy_left_sec7 = qy_ip7-qy_left_dis7;
+   dqy_right_sec7 = qy_right_dis7-qy_ip7;
+   dqx_left_sec8 = qx_ip8-qx_left_dis8;
+   dqx_right_sec8 = qx_right_dis8-qx_ip8;
+   dqy_left_sec8 = qy_ip8-qy_left_dis8;
+   dqy_right_sec8 = qy_right_dis8-qy_ip8;
+};
+!**********************************************************************
+match_tune_ess(): macro = {
+   exec, save_tunes();
+   thin = 1;
+   dqx = (qx_tar-qx_tot)/2/(nfodo_ess+2*3);
+   dqy = (qy_tar-qy_tot)/2/(nfodo_ess+2*3);
+   dqx_left_sec3 = dqx_left_sec3+dqx*(nfodo_ess*0.5+3);
+   dqy_left_sec3 = dqy_left_sec3+dqy*(nfodo_ess*0.5+3);
+   dqx_left_sec7 = dqx_left_sec7+dqx*(nfodo_ess*0.5+3);
+   dqy_left_sec7 = dqy_left_sec7+dqy*(nfodo_ess*0.5+3);
+   dqx_right_sec3 = dqx_right_sec3+dqx*(nfodo_ess*0.5+3);
+   dqy_right_sec3 = dqy_right_sec3+dqy*(nfodo_ess*0.5+3);
+   dqx_right_sec7 = dqx_right_sec7+dqx*(nfodo_ess*0.5+3);
+   dqy_right_sec7 = dqy_right_sec7+dqy*(nfodo_ess*0.5+3);
+   mux_ins = mux_ins+dqx; muy_ins = muy_ins+dqy;
+   exec, match_cell_s(3, mux_ins, muy_ins);
+   exec, match_cell_s(7, mux_ins, muy_ins);
+   exec, match_arc_sec(3, 1);
+   exec, match_arc_sec(7, 1);
+};
+!**********************************************************************
+match_linear_heb_ring(): macro = {
+   exec, match_cell_ips(mux_ins, muy_ins);
+   exec, match_cell_sar(mux_sar, muy_sar);
+   exec, match_cell_lar(mux_lar, muy_lar);
+   exec, match_cell_dis_sar(mux_dis_sar, muy_dis_sar);
+   exec, match_cell_dis_lar(mux_dis_lar, muy_dis_lar);
+   exec, match_arc_dis_sar();
+   exec, match_arc_dis_lar();
+   exec, match_arc_sec_all(thin);
+};
+!**********************************************************************
+save_strength(file1) : macro = {
+   option,echo;
+   assign,echo=file1, truncate;
+   !**********************************************************************
+   !***************************** quadrupole *****************************
+   !**********************************************************************
+   value, k1f_sar;
+   value, k1d_sar;
+   value, k1fds_sar;
+   value, k1dds_sar;
+   value, k1f_lar;
+   value, k1d_lar;
+   value, k1fds_lar;
+   value, k1dds_lar;
+   value, k1ds_sar.9;
+   value, k1ds_sar.10;
+   value, k1ds_sar.11;
+   value, k1ds_sar.12;
+   value, k1ds_sar.13;
+   value, k1ds_sar.14;
+   value, k1ds_lar.9;
+   value, k1ds_lar.10;
+   value, k1ds_lar.11;
+   value, k1ds_lar.12;
+   value, k1ds_lar.13;
+   value, k1ds_lar.14;
+   print, text="k1f.a1 := k1f_sar;";
+   print, text="k1d.a1 := k1d_sar;";
+   print, text="k1fds.a1 := k1fds_sar;";
+   print, text="k1dds.a1 := k1dds_sar;";
+   value, k1dsl.a1.1;
+   value, k1dsl.a1.2;
+   value, k1dsl.a1.3;
+   value, k1dsl.a1.4;
+   value, k1dsl.a1.5;
+   value, k1dsl.a1.6;
+   value, k1dsl.a1.7;
+   value, k1dsl.a1.8;
+   value, k1dsr.a1.1;
+   value, k1dsr.a1.2;
+   value, k1dsr.a1.3;
+   value, k1dsr.a1.4;
+   value, k1dsr.a1.5;
+   value, k1dsr.a1.6;
+   value, k1dsr.a1.7;
+   value, k1dsr.a1.8;
+   print, text="k1ds.a1.9 := k1ds_sar.9;";
+   print, text="k1ds.a1.10 := k1ds_sar.10;";
+   print, text="k1ds.a1.11 := k1ds_sar.11;";
+   print, text="k1ds.a1.12 := k1ds_sar.12;";
+   print, text="k1ds.a1.13 := k1ds_sar.13;";
+   print, text="k1ds.a1.14 := k1ds_sar.14;";
+   print, text="k1f.a2 := k1f_lar;";
+   print, text="k1d.a2 := k1d_lar;";
+   print, text="k1fds.a2 := k1fds_lar;";
+   print, text="k1dds.a2 := k1dds_lar;";
+   value, k1dsl.a2.1;
+   value, k1dsl.a2.2;
+   value, k1dsl.a2.3;
+   value, k1dsl.a2.4;
+   value, k1dsl.a2.5;
+   value, k1dsl.a2.6;
+   value, k1dsl.a2.7;
+   value, k1dsl.a2.8;
+   value, k1dsr.a2.1;
+   value, k1dsr.a2.2;
+   value, k1dsr.a2.3;
+   value, k1dsr.a2.4;
+   value, k1dsr.a2.5;
+   value, k1dsr.a2.6;
+   value, k1dsr.a2.7;
+   value, k1dsr.a2.8;
+   print, text="k1ds.a2.9 := k1ds_lar.9;";
+   print, text="k1ds.a2.10 := k1ds_lar.10;";
+   print, text="k1ds.a2.11 := k1ds_lar.11;";
+   print, text="k1ds.a2.12 := k1ds_lar.12;";
+   print, text="k1ds.a2.13 := k1ds_lar.13;";
+   print, text="k1ds.a2.14 := k1ds_lar.14;";
+   print, text="k1f.a3 := k1f_lar;";
+   print, text="k1d.a3 := k1d_lar;";
+   print, text="k1fds.a3 := k1fds_lar;";
+   print, text="k1dds.a3 := k1dds_lar;";
+   value, k1dsl.a3.1;
+   value, k1dsl.a3.2;
+   value, k1dsl.a3.3;
+   value, k1dsl.a3.4;
+   value, k1dsl.a3.5;
+   value, k1dsl.a3.6;
+   value, k1dsl.a3.7;
+   value, k1dsl.a3.8;
+   value, k1dsr.a3.1;
+   value, k1dsr.a3.2;
+   value, k1dsr.a3.3;
+   value, k1dsr.a3.4;
+   value, k1dsr.a3.5;
+   value, k1dsr.a3.6;
+   value, k1dsr.a3.7;
+   value, k1dsr.a3.8;
+   print, text="k1ds.a3.9 := k1ds_lar.9;";
+   print, text="k1ds.a3.10 := k1ds_lar.10;";
+   print, text="k1ds.a3.11 := k1ds_lar.11;";
+   print, text="k1ds.a3.12 := k1ds_lar.12;";
+   print, text="k1ds.a3.13 := k1ds_lar.13;";
+   print, text="k1ds.a3.14 := k1ds_lar.14;";
+   print, text="k1f.a4 := k1f_sar;";
+   print, text="k1d.a4 := k1d_sar;";
+   print, text="k1fds.a4 := k1fds_sar;";
+   print, text="k1dds.a4 := k1dds_sar;";
+   value, k1dsl.a4.1;
+   value, k1dsl.a4.2;
+   value, k1dsl.a4.3;
+   value, k1dsl.a4.4;
+   value, k1dsl.a4.5;
+   value, k1dsl.a4.6;
+   value, k1dsl.a4.7;
+   value, k1dsl.a4.8;
+   value, k1dsr.a4.1;
+   value, k1dsr.a4.2;
+   value, k1dsr.a4.3;
+   value, k1dsr.a4.4;
+   value, k1dsr.a4.5;
+   value, k1dsr.a4.6;
+   value, k1dsr.a4.7;
+   value, k1dsr.a4.8;
+   print, text="k1ds.a4.9 := k1ds_sar.9;";
+   print, text="k1ds.a4.10 := k1ds_sar.10;";
+   print, text="k1ds.a4.11 := k1ds_sar.11;";
+   print, text="k1ds.a4.12 := k1ds_sar.12;";
+   print, text="k1ds.a4.13 := k1ds_sar.13;";
+   print, text="k1ds.a4.14 := k1ds_sar.14;";
+   print, text="k1f.a5 := k1f_sar;";
+   print, text="k1d.a5 := k1d_sar;";
+   print, text="k1fds.a5 := k1fds_sar;";
+   print, text="k1dds.a5 := k1dds_sar;";
+   value, k1dsl.a5.1;
+   value, k1dsl.a5.2;
+   value, k1dsl.a5.3;
+   value, k1dsl.a5.4;
+   value, k1dsl.a5.5;
+   value, k1dsl.a5.6;
+   value, k1dsl.a5.7;
+   value, k1dsl.a5.8;
+   value, k1dsr.a5.1;
+   value, k1dsr.a5.2;
+   value, k1dsr.a5.3;
+   value, k1dsr.a5.4;
+   value, k1dsr.a5.5;
+   value, k1dsr.a5.6;
+   value, k1dsr.a5.7;
+   value, k1dsr.a5.8;
+   print, text="k1ds.a5.9 := k1ds_sar.9;";
+   print, text="k1ds.a5.10 := k1ds_sar.10;";
+   print, text="k1ds.a5.11 := k1ds_sar.11;";
+   print, text="k1ds.a5.12 := k1ds_sar.12;";
+   print, text="k1ds.a5.13 := k1ds_sar.13;";
+   print, text="k1ds.a5.14 := k1ds_sar.14;";
+   print, text="k1f.a6 := k1f_lar;";
+   print, text="k1d.a6 := k1d_lar;";
+   print, text="k1fds.a6 := k1fds_lar;";
+   print, text="k1dds.a6 := k1dds_lar;";
+   value, k1dsl.a6.1;
+   value, k1dsl.a6.2;
+   value, k1dsl.a6.3;
+   value, k1dsl.a6.4;
+   value, k1dsl.a6.5;
+   value, k1dsl.a6.6;
+   value, k1dsl.a6.7;
+   value, k1dsl.a6.8;
+   value, k1dsr.a6.1;
+   value, k1dsr.a6.2;
+   value, k1dsr.a6.3;
+   value, k1dsr.a6.4;
+   value, k1dsr.a6.5;
+   value, k1dsr.a6.6;
+   value, k1dsr.a6.7;
+   value, k1dsr.a6.8;
+   print, text="k1ds.a6.9 := k1ds_lar.9;";
+   print, text="k1ds.a6.10 := k1ds_lar.10;";
+   print, text="k1ds.a6.11 := k1ds_lar.11;";
+   print, text="k1ds.a6.12 := k1ds_lar.12;";
+   print, text="k1ds.a6.13 := k1ds_lar.13;";
+   print, text="k1ds.a6.14 := k1ds_lar.14;";
+   print, text="k1f.a7 := k1f_lar;";
+   print, text="k1d.a7 := k1d_lar;";
+   print, text="k1fds.a7 := k1fds_lar;";
+   print, text="k1dds.a7 := k1dds_lar;";
+   value, k1dsl.a7.1;
+   value, k1dsl.a7.2;
+   value, k1dsl.a7.3;
+   value, k1dsl.a7.4;
+   value, k1dsl.a7.5;
+   value, k1dsl.a7.6;
+   value, k1dsl.a7.7;
+   value, k1dsl.a7.8;
+   value, k1dsr.a7.1;
+   value, k1dsr.a7.2;
+   value, k1dsr.a7.3;
+   value, k1dsr.a7.4;
+   value, k1dsr.a7.5;
+   value, k1dsr.a7.6;
+   value, k1dsr.a7.7;
+   value, k1dsr.a7.8;
+   print, text="k1ds.a7.9 := k1ds_lar.9;";
+   print, text="k1ds.a7.10 := k1ds_lar.10;";
+   print, text="k1ds.a7.11 := k1ds_lar.11;";
+   print, text="k1ds.a7.12 := k1ds_lar.12;";
+   print, text="k1ds.a7.13 := k1ds_lar.13;";
+   print, text="k1ds.a7.14 := k1ds_lar.14;";
+   print, text="k1f.a8 := k1f_sar;";
+   print, text="k1d.a8 := k1d_sar;";
+   print, text="k1fds.a8 := k1fds_sar;";
+   print, text="k1dds.a8 := k1dds_sar;";
+   value, k1dsl.a8.1;
+   value, k1dsl.a8.2;
+   value, k1dsl.a8.3;
+   value, k1dsl.a8.4;
+   value, k1dsl.a8.5;
+   value, k1dsl.a8.6;
+   value, k1dsl.a8.7;
+   value, k1dsl.a8.8;
+   value, k1dsr.a8.1;
+   value, k1dsr.a8.2;
+   value, k1dsr.a8.3;
+   value, k1dsr.a8.4;
+   value, k1dsr.a8.5;
+   value, k1dsr.a8.6;
+   value, k1dsr.a8.7;
+   value, k1dsr.a8.8;
+   print, text="k1ds.a8.9 := k1ds_sar.9;";
+   print, text="k1ds.a8.10 := k1ds_sar.10;";
+   print, text="k1ds.a8.11 := k1ds_sar.11;";
+   print, text="k1ds.a8.12 := k1ds_sar.12;";
+   print, text="k1ds.a8.13 := k1ds_sar.13;";
+   print, text="k1ds.a8.14 := k1ds_sar.14;";
+   value, k1.s1.l1;
+   value, k1.s1.l2;
+   value, k1.s1.r1;
+   value, k1.s1.r2;
+   value, k1.s2.l1;
+   value, k1.s2.l2;
+   value, k1.s2.r1;
+   value, k1.s2.r2;
+   value, k1.s3.l1;
+   value, k1.s3.l2;
+   value, k1.s3.r1;
+   value, k1.s3.r2;
+   value, k1.s4.l1;
+   value, k1.s4.l2;
+   value, k1.s4.r1;
+   value, k1.s4.r2;
+   value, k1.s5.l1;
+   value, k1.s5.l2;
+   value, k1.s5.r1;
+   value, k1.s5.r2;
+   value, k1.s6.l1;
+   value, k1.s6.l2;
+   value, k1.s6.r1;
+   value, k1.s6.r2;
+   value, k1.s7.l1;
+   value, k1.s7.l2;
+   value, k1.s7.r1;
+   value, k1.s7.r2;
+   value, k1.s8.l1;
+   value, k1.s8.l2;
+   value, k1.s8.r1;
+   value, k1.s8.r2;
+   value, betxmax_sec1;
+   value, betxmax_sec2;
+   value, betxmax_sec3;
+   value, betxmax_sec4;
+   value, betxmax_sec5;
+   value, betxmax_sec6;
+   value, betxmax_sec7;
+   value, betxmax_sec8;
+   value, betymax_sec1;
+   value, betymax_sec2;
+   value, betymax_sec3;
+   value, betymax_sec4;
+   value, betymax_sec5;
+   value, betymax_sec6;
+   value, betymax_sec7;
+   value, betymax_sec8;
+   value, betxmax_dis1;
+   value, betxmax_dis2;
+   value, betxmax_dis3;
+   value, betxmax_dis4;
+   value, betxmax_dis5;
+   value, betxmax_dis6;
+   value, betxmax_dis7;
+   value, betxmax_dis8;
+   value, betymax_dis1;
+   value, betymax_dis2;
+   value, betymax_dis3;
+   value, betymax_dis4;
+   value, betymax_dis5;
+   value, betymax_dis6;
+   value, betymax_dis7;
+   value, betymax_dis8;
+   value, dxmax_dis1;
+   value, dxmax_dis2;
+   value, dxmax_dis3;
+   value, dxmax_dis4;
+   value, dxmax_dis5;
+   value, dxmax_dis6;
+   value, dxmax_dis7;
+   value, dxmax_dis8;
+   value, dxmin_dis1;
+   value, dxmin_dis2;
+   value, dxmin_dis3;
+   value, dxmin_dis4;
+   value, dxmin_dis5;
+   value, dxmin_dis6;
+   value, dxmin_dis7;
+   value, dxmin_dis8;
+   value, tw_ip1->betx,tw_ip1->bety,tw_ip1->alfx,tw_ip1->alfy,tw_ip1->dx,tw_ip1->dpx;
+   value, tw_ip2->betx,tw_ip2->bety,tw_ip2->alfx,tw_ip2->alfy,tw_ip2->dx,tw_ip2->dpx;
+   value, tw_ip3->betx,tw_ip3->bety,tw_ip3->alfx,tw_ip3->alfy,tw_ip3->dx,tw_ip3->dpx;
+   value, tw_ip4->betx,tw_ip4->bety,tw_ip4->alfx,tw_ip4->alfy,tw_ip4->dx,tw_ip4->dpx;
+   value, tw_ip5->betx,tw_ip5->bety,tw_ip5->alfx,tw_ip5->alfy,tw_ip5->dx,tw_ip5->dpx;
+   value, tw_ip6->betx,tw_ip6->bety,tw_ip6->alfx,tw_ip6->alfy,tw_ip6->dx,tw_ip6->dpx;
+   value, tw_ip7->betx,tw_ip7->bety,tw_ip7->alfx,tw_ip7->alfy,tw_ip7->dx,tw_ip7->dpx;
+   value, tw_ip8->betx,tw_ip8->bety,tw_ip8->alfx,tw_ip8->alfy,tw_ip8->dx,tw_ip8->dpx;
+   assign,echo=terminal;
+};
+!**********************************************************************

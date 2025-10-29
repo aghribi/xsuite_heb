@@ -1,0 +1,42 @@
+!======================================================================
+! RF SYSTEM (Booster V3.1) for 182.50 GeV beam energy
+!----------------------------------------------------------------------
+!----------------------- DEFINITON OF VARIABLES -----------------------
+!----------------------------------------------------------------------
+switch_rf_on = 0;
+vrf = 10930.0;
+lgrf = 0.5;
+
+!
+! 400 mhz system
+lrfcell400 = 0.375;
+norfcavities400 = 136;
+norfcells400 = 4;
+vrf400 := 2000.0;
+harmonic400 = 121650;
+if (norfcavities400*norfcells400 > 0) {
+   vcell400 := vrf400/norfcavities400/norfcells400 * switch_rf_on; ! = 3.676470588235294 mhz
+} else {
+   vcell400 = 0;}
+lgrf400 := cos(switch_rf_on*0.5*pi)*0.5 + sin(switch_rf_on*0.5*pi)*lgrf; ! = 0.5, if rf switched off, and lgrf, if rf switched on
+
+
+!
+! 800 mhz system
+lrfcell800 = 0.1875;
+norfcavities800 = 480;
+norfcells800 = 5;
+vrf800 := 8930.0;
+harmonic800 = 243299;
+if (norfcavities800*norfcells800 > 0) {
+   vcell800 := vrf800/norfcavities800/norfcells800 * switch_rf_on; ! = 3.720833333333333 mhz
+} else {
+   vcell800 = 0;}
+lgrf800 := cos(switch_rf_on*0.5*pi)*0.5 + sin(switch_rf_on*0.5*pi)*lgrf; ! = 0.5, if rf switched off, and lgrf, if rf switched on
+
+!----------------------------------------------------------------------
+!------------------------ ELEMENT DEFINITIONS -------------------------
+!----------------------------------------------------------------------
+cavcell400 : rfcavity, l:=lrfcell400, volt:=vcell400, harmon:=harmonic400, lag:=lgrf800, no_cavity_totalpath=false;
+cavcell800 : rfcavity, l:=lrfcell800, volt:=vcell800, harmon:=harmonic800, lag:=lgrf800, no_cavity_totalpath=false;
+!======================================================================

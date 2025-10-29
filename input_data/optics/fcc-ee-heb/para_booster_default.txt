@@ -1,0 +1,246 @@
+{
+   "author": [
+      "Antoine CHANCE, Barbara DALENA, Universit\u00e9 Paris-Saclay, CEA",
+      "Bastian Haerer, KIT"
+   ],
+   "basename": "FCCee_heb",
+   "beam_mode": 0,
+   "beam_modes": [
+      {
+         "injEnergy": 20000000000.0,
+         "nbCavities_400": 12,
+         "nbCavities_800": 0,
+         "nbunch": 16640,
+         "npart": 170000000000.0,
+         "topEnergy": 45600000000.0,
+         "totalVoltage_400": 140.0,
+         "totalVoltage_800": 0
+      },
+      {
+         "injEnergy": 20000000000.0,
+         "nbCavities_400": 52,
+         "nbCavities_800": 0,
+         "nbunch": 2000,
+         "npart": 150000000000.0,
+         "topEnergy": 80000000000.0,
+         "totalVoltage_400": 750.0,
+         "totalVoltage_800": 0
+      },
+      {
+         "injEnergy": 20000000000.0,
+         "nbCavities_400": 136,
+         "nbCavities_800": 0,
+         "nbunch": 393,
+         "npart": 150000000000.0,
+         "topEnergy": 120000000000.0,
+         "totalVoltage_400": 2000.0,
+         "totalVoltage_800": 0
+      },
+      {
+         "injEnergy": 20000000000.0,
+         "nbCavities_400": 136,
+         "nbCavities_800": 480,
+         "nbunch": 48,
+         "npart": 230000000000.0,
+         "topEnergy": 182500000000.0,
+         "totalVoltage_400": 2000.0,
+         "totalVoltage_800": 8930.0
+      }
+   ],
+   "betxmax_dis": [
+      110,
+      110,
+      200,
+      110,
+      110,
+      110,
+      200,
+      110
+   ],
+   "betxmax_sec": [
+      110,
+      110,
+      200,
+      110,
+      110,
+      110,
+      200,
+      110
+   ],
+   "betymax_dis": [
+      110,
+      110,
+      200,
+      110,
+      110,
+      110,
+      200,
+      110
+   ],
+   "betymax_sec": [
+      110,
+      110,
+      200,
+      110,
+      110,
+      110,
+      200,
+      110
+   ],
+   "centre": false,
+   "dl_ring": 0.0,
+   "ds_BB": 0.65,
+   "ds_QS": 0.15,
+   "dxmax_dis": [
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4
+   ],
+   "dxmin_dis": [
+      -0.1,
+      -0.1,
+      -0.1,
+      -0.1,
+      -0.1,
+      -0.1,
+      -0.1,
+      -0.1
+   ],
+   "email": "antoine.chance@cea.fr",
+   "energy_spread": 0.001,
+   "eps_norm": 2.2e-06,
+   "fam_BPM": {
+      "BPM": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main BPM",
+         "length": 0.0
+      }
+   },
+   "fam_Qpole": {
+      "MQ": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main quadrupole",
+         "length": 1.5,
+         "max": 360
+      }
+   },
+   "fam_corr": {
+      "corr": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main dipole corrector",
+         "length": 0.0
+      }
+   },
+   "fam_dipole": {
+      "MB": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main arc dipole",
+         "length": 11.1,
+         "max": 1
+      },
+      "MBDS": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main DIS dipole",
+         "length": 11.1,
+         "max": 1
+      }
+   },
+   "fam_multipole": {},
+   "fam_octupole": {},
+   "fam_sextupole": {
+      "MS": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main sextupole",
+         "length": 0.5,
+         "max": 7000
+      }
+   },
+   "file_aperture": null,
+   "file_ele": null,
+   "file_macros": null,
+   "file_str": null,
+   "insertion_seq": null,
+   "insertion_str": null,
+   "is_lss": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true
+   ],
+   "is_sar": [
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true
+   ],
+   "length_SSS": 2.5,
+   "length_SSS2": 2.0,
+   "length_cell_ess": 100.0,
+   "length_cell_lss": 50.0,
+   "length_cell_ms_ess": 75.0,
+   "length_cell_ms_lss": null,
+   "list_ess": [
+      "D",
+      "J"
+   ],
+   "list_lar": [
+      "BD",
+      "DF",
+      "HJ",
+      "JL"
+   ],
+   "list_lss": [
+      "A",
+      "B",
+      "F",
+      "G",
+      "H",
+      "L"
+   ],
+   "list_sar": [
+      "AB",
+      "FG",
+      "GH",
+      "LA"
+   ],
+   "mux": 0.16666666666666666,
+   "muy": 0.16666666666666666,
+   "ncells_arc_ds": 3,
+   "ncells_ds": 10,
+   "ncells_ess": 50,
+   "ncells_lar": 288,
+   "ncells_lss": 50,
+   "ncells_match_ds": 4,
+   "ncells_ms": 1,
+   "ncells_sar": 58,
+   "ndip_cell": 2,
+   "ndip_cell_ds": 2,
+   "pattern_simp": "FCCee_heb_ref",
+   "qx_tot": 295.27,
+   "qy_tot": 294.35,
+   "round_tune": 1,
+   "space_cav": 1.795,
+   "svy_file": "fcc_hh_250mm_000_ring.svy",
+   "title": "FCC-ee Booster Version 4",
+   "tolerance": 1e-16,
+   "wrk_dir": "./optics"
+}

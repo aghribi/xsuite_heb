@@ -1,0 +1,145 @@
+!**********************************************************************
+! macro to extract the different subsequences
+extract_seq(): macro = {
+   use, sequence = fcc_heb;
+   seqedit, sequence = fcc_heb;
+   flatten;
+   cycle, start = s.dis_right.a8;
+   flatten;
+   extract, sequence=fcc_heb, from=s1.dis_right.a8, to=ip1, newname=left_match_sec1;
+   extract, sequence=fcc_heb, from=ip1, to=e1.dis_left.a1, newname=right_match_sec1;
+   extract, sequence=fcc_heb, from=s1.dis_right.a1, to=ip2, newname=left_match_sec2;
+   extract, sequence=fcc_heb, from=ip2, to=e1.dis_left.a2, newname=right_match_sec2;
+   extract, sequence=fcc_heb, from=s1.dis_right.a2, to=ip3, newname=left_match_sec3;
+   extract, sequence=fcc_heb, from=ip3, to=e1.dis_left.a3, newname=right_match_sec3;
+   extract, sequence=fcc_heb, from=s1.dis_right.a3, to=ip4, newname=left_match_sec4;
+   extract, sequence=fcc_heb, from=ip4, to=e1.dis_left.a4, newname=right_match_sec4;
+   extract, sequence=fcc_heb, from=s1.dis_right.a4, to=ip5, newname=left_match_sec5;
+   extract, sequence=fcc_heb, from=ip5, to=e1.dis_left.a5, newname=right_match_sec5;
+   extract, sequence=fcc_heb, from=s1.dis_right.a5, to=ip6, newname=left_match_sec6;
+   extract, sequence=fcc_heb, from=ip6, to=e1.dis_left.a6, newname=right_match_sec6;
+   extract, sequence=fcc_heb, from=s1.dis_right.a6, to=ip7, newname=left_match_sec7;
+   extract, sequence=fcc_heb, from=ip7, to=e1.dis_left.a7, newname=right_match_sec7;
+   extract, sequence=fcc_heb, from=s1.dis_right.a7, to=ip8, newname=left_match_sec8;
+   extract, sequence=fcc_heb, from=ip8, to=e1.dis_left.a8, newname=right_match_sec8;
+   extract, sequence=fcc_heb, from=s1.dis_left.a1, to=e.dis_left.a1, newname=match_dis_sar;
+   extract, sequence=fcc_heb, from=s1.dis_left.a2, to=e.dis_left.a2, newname=match_dis_lar;
+   endedit;
+   use, sequence=left_match_sec1;
+   seqedit, sequence=left_match_sec1;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec2;
+   seqedit, sequence=left_match_sec2;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec3;
+   seqedit, sequence=left_match_sec3;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec4;
+   seqedit, sequence=left_match_sec4;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec5;
+   seqedit, sequence=left_match_sec5;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec6;
+   seqedit, sequence=left_match_sec6;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec7;
+   seqedit, sequence=left_match_sec7;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence=left_match_sec8;
+   seqedit, sequence=left_match_sec8;
+   flatten;
+   reflect;
+   flatten;
+   endedit;
+   use, sequence = fcc_heb;
+};
+!**********************************************************************
+! macro to modify the initial starting point of heb ring
+cycle_heb_ring(start_point) : macro = {
+   seqedit, sequence=fcc_heb;
+   flatten;
+   cycle, start=start_point;
+   flatten;
+   endedit;
+   use, sequence=fcc_heb;
+};
+!**********************************************************************
+! macro to select the columns in twiss table
+tws_select() : macro = {
+   select,flag=twiss,clear;
+   select,flag=twiss,column=name,keyword,s,l,x,y,betx,bety,alfx,alfy,
+   dx,dpx,dy,dpy,mux,muy,wx,wy,tilt,angle,
+   k1l,k2l,k1sl,k2sl,apertype,aper_1,aper_2,aper_3,aper_4;
+};
+!**********************************************************************
+load_beam(): macro = {
+   if (beam_mode == 0) {
+      pbeam_inj := 20.0;
+      pbeam_top := 45.6;
+      ebeam_inj := sqrt( pbeam_inj^2 + emass^2 );
+      ebeam_top := sqrt( pbeam_top^2 + emass^2 );
+      nbun := 16640; npar := 1.700000e+11; 
+   };
+   if (beam_mode == 1) {
+      pbeam_inj := 20.0;
+      pbeam_top := 80.0;
+      ebeam_inj := sqrt( pbeam_inj^2 + emass^2 );
+      ebeam_top := sqrt( pbeam_top^2 + emass^2 );
+      nbun := 2000; npar := 1.500000e+11; 
+   };
+   if (beam_mode == 2) {
+      pbeam_inj := 20.0;
+      pbeam_top := 120.00000000000001;
+      ebeam_inj := sqrt( pbeam_inj^2 + emass^2 );
+      ebeam_top := sqrt( pbeam_top^2 + emass^2 );
+      nbun := 393; npar := 1.500000e+11; 
+   };
+   if (beam_mode == 3) {
+      pbeam_inj := 20.0;
+      pbeam_top := 182.5;
+      ebeam_inj := sqrt( pbeam_inj^2 + emass^2 );
+      ebeam_top := sqrt( pbeam_top^2 + emass^2 );
+      nbun := 48; npar := 2.300000e+11; 
+   };
+   if (injection_mode == 1) {
+      ebeam := ebeam_inj;
+   } else {
+      ebeam := ebeam_top;
+   };
+   if (with_radiate == 0) {
+      beam, particle = electron, 
+      npart = npar, 
+      kbunch = nbun, 
+      energy = ebeam, 
+      radiate = false;
+   } else {
+      beam, particle = electron, 
+      npart = npar, 
+      kbunch = nbun, 
+      energy = ebeam, 
+      radiate = true;
+   };
+};
+!**********************************************************************

@@ -1,0 +1,44 @@
+!**********************************************************************
+!****************************** geometry ******************************
+!**********************************************************************
+real const l_sss = 2.5; ! length of the section housing qpoles and correctors [m]
+real const l_sss2 = 2.0; ! length of the section housing qpoles and correctors [m]
+real const length_coll = 97749.3853565; ! total collider length
+real const l_lss = 1399.9999966858013-l_sss; ! total lss length
+real const l_ess = 2800.0000000012415-l_sss; ! total ess length
+int const nfodo_sar = 58; ! number of fodo cells in sar
+int const nfodo_lar = 288; ! number of fodo cells in lar
+int const nfodo_ess = 26; ! number of fodo cells in ess
+int const nfodo_lss = 25; ! number of fodo cells in lss
+real const l_cell_sar = 54.594449887365656; ! length of the sar cell [m]
+real const l_cell_ds_sar = 56.195445725865966; ! length of the dis cell in the sar [m]
+real const l_cell_lar = 54.0706319137089; ! length of the lar cell [m]
+real const l_cell_ds_lar = 53.730867248147916; ! length of the dis cell in the lar [m]
+
+!**********************************************************************
+real const l_mb = 11.1; ! length of the main arc dipole [m]
+real const l_mbds = 11.1; ! length of the main dis dipole [m]
+real const l_mq = 1.5; ! length of the main quadrupole [m]
+real const l_ms = 0.5; ! length of the main sextupole [m]
+real const l_bpm = 0.0; ! length of the main bpm [m]
+real const l_corr = 0.0; ! length of the main dipole corrector [m]
+real const dl_mb_mb = 0.65; ! distance between 2 dipoles [m]
+real const dl_qq = 0.15; ! distance between 2 elements in the quadrupole section [m]
+real const dl_bq_sar = 0.9736119771865228; ! distance between dipole and the qp section (sar) [m]
+real const dl_bq_ds_sar = 1.373860997895397; ! distance between dipole and the qp section (dis sar) [m]
+real const dl_bq_lar = 0.8426574934879687; ! distance between dipole and the qp section (lar) [m]
+real const dl_bq_ds_lar = 0.7577164185059702; ! distance between dipole and the qp section (dis lar) [m]
+
+real const th_mb_sar = 0.0010341779608933853; ! angle of mb (sar) [rad]
+real const th_mb_ds_sar = 0.000968220526473517; ! angle of mb (dis sar) [rad]
+real const th_mb_lar = 0.001023971324747393; ! angle of mb (lar) [rad]
+real const th_mb_ds_lar = 0.0009224303955094187; ! angle of mb (dis lar) [rad]
+!**********************************************************************
+!****************************** elements ******************************
+!**********************************************************************
+mb: rbend, l:=l_mb;
+mbds: rbend, l:=l_mbds;
+mq: quadrupole, l:=l_mq;
+ms: sextupole, l:=l_ms;
+bpm: monitor, l:=l_bpm;
+corr: kicker, l:=l_corr;

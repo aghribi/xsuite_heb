@@ -1,0 +1,70 @@
+!**********************************************************************
+title, "fcc-ee booster version 4";
+!**********************************************************************
+! author, antoine chance, barbara dalena, university paris-saclay, cea;
+!**********************************************************************
+! email, antoine.chance@cea.fr;
+!**********************************************************************
+set, format="12d", "20.12g", "-18s";
+option, rbarc=false, warn,-info,-echo;
+
+!**********************************************************************
+!************************* MACRO DEFINITIONS **************************
+!**********************************************************************
+call, file = "FCCee_heb_misc_macros.madx";
+call, file = "FCCee_heb_matching_macros.madx";
+call, file = "FCCee_heb_modett_save_macros.madx";
+!**********************************************************************
+beam_mode = 3;
+injection_mode = 0;
+with_radiate = 0;
+exec, load_beam();
+exec, tws_select();
+!**********************************************************************
+!************************ ELEMENT DEFINITIONS *************************
+!**********************************************************************
+call, file = "RFdef_modett.madx";
+call, file = "FCCee_heb.ele";
+!**********************************************************************
+!************************ SEQUENCE DEFINITIONS ************************
+!**********************************************************************
+call, file = "FCCee_heb_sec1.seq";
+call, file = "FCCee_heb_sec2.seq";
+call, file = "FCCee_heb_sec3.seq";
+call, file = "FCCee_heb_sec4.seq";
+call, file = "FCCee_heb_sec5.seq";
+call, file = "FCCee_heb_sec6.seq";
+call, file = "FCCee_heb_sec7.seq";
+call, file = "FCCee_heb_sec8.seq";
+call, file = "insertRF_insertion_8_modett.madx";
+call, file = "insertRF_insertion_6_modett.madx";
+call, file = "FCCee_heb.seq";
+!**********************************************************************
+!************************ STRENGTH DEFINITIONS ************************
+!**********************************************************************
+call, file = "FCCee_heb_sec1.str";
+call, file = "FCCee_heb_sec2.str";
+call, file = "FCCee_heb_sec3.str";
+call, file = "FCCee_heb_sec4.str";
+call, file = "FCCee_heb_sec5.str";
+call, file = "FCCee_heb_sec6.str";
+call, file = "FCCee_heb_sec7.str";
+call, file = "FCCee_heb_sec8.str";
+call, file = "FCCee_heb_modett.str";
+exec, extract_seq();
+tol_tar = 1e-16;
+qx_cell = 0.25; qy_cell = 0.25;
+exec, set_target_tune_cell(qx_cell, qy_cell);
+round_tune = 1;
+qx_tar = 279.225;
+qy_tar = 278.29;
+dqx_tar = 0;
+dqy_tar = 0;
+thin = 0;
+exec, match_linear_heb_ring();
+exec, match_tune_sec();
+exec, match_chrom(dqx_tar, dqy_tar);
+exec, save_strength("FCCee_heb_modett.str");
+use, sequence = fcc_heb;
+twiss, file = "FCCee_heb_modett.tfs";
+save, sequence = fcc_heb, file = "FCCee_heb_modett_gen.seq";

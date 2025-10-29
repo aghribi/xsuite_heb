@@ -1,0 +1,64 @@
+!======================================================================
+! install cavities for 45.6 gev beam energy (booster v3.1)
+!======================================================================
+
+!
+use, sequence = ess_7;
+seqedit, sequence=ess_7;
+flatten;
+install, element=cavcell400, at= 393.80625000000003;
+install, element=cavcell400, at= 394.36875000000003;
+install, element=cavcell400, at= 394.93125000000003;
+install, element=cavcell400, at= 395.49375000000003;
+install, element=cavcell400, at= 396.80625000000003;
+install, element=cavcell400, at= 397.36875000000003;
+install, element=cavcell400, at= 397.93125000000003;
+install, element=cavcell400, at= 398.49375000000003;
+install, element=cavcell400, at= 399.80625000000003;
+install, element=cavcell400, at= 400.36875000000003;
+install, element=cavcell400, at= 400.93125000000003;
+install, element=cavcell400, at= 401.49375000000003;
+install, element=cavcell400, at= 402.80625000000003;
+install, element=cavcell400, at= 403.36875000000003;
+install, element=cavcell400, at= 403.93125000000003;
+install, element=cavcell400, at= 404.49375000000003;
+
+install, element=cavcell400, at= 406.40625000000006;
+install, element=cavcell400, at= 406.96875000000006;
+install, element=cavcell400, at= 407.53125000000006;
+install, element=cavcell400, at= 408.09375000000006;
+install, element=cavcell400, at= 409.40625000000006;
+install, element=cavcell400, at= 409.96875000000006;
+install, element=cavcell400, at= 410.53125000000006;
+install, element=cavcell400, at= 411.09375000000006;
+install, element=cavcell400, at= 412.40625000000006;
+install, element=cavcell400, at= 412.96875000000006;
+install, element=cavcell400, at= 413.53125000000006;
+install, element=cavcell400, at= 414.09375000000006;
+install, element=cavcell400, at= 415.40625000000006;
+install, element=cavcell400, at= 415.96875000000006;
+install, element=cavcell400, at= 416.53125000000006;
+install, element=cavcell400, at= 417.09375000000006;
+
+install, element=cavcell400, at= 2365.33125;
+install, element=cavcell400, at= 2365.89375;
+install, element=cavcell400, at= 2366.45625;
+install, element=cavcell400, at= 2367.01875;
+install, element=cavcell400, at= 2368.33125;
+install, element=cavcell400, at= 2368.89375;
+install, element=cavcell400, at= 2369.45625;
+install, element=cavcell400, at= 2370.01875;
+install, element=cavcell400, at= 2371.33125;
+install, element=cavcell400, at= 2371.89375;
+install, element=cavcell400, at= 2372.45625;
+install, element=cavcell400, at= 2373.01875;
+install, element=cavcell400, at= 2374.33125;
+install, element=cavcell400, at= 2374.89375;
+install, element=cavcell400, at= 2375.45625;
+install, element=cavcell400, at= 2376.01875;
+
+!----------------------------------------------------------------------
+flatten;
+endedit;
+use, sequence = ess_7;
+!======================================================================

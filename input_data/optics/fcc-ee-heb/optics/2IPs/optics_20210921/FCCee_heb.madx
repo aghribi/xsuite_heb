@@ -1,0 +1,65 @@
+!**********************************************************************
+title, "fcc-ee booster version 4";
+!**********************************************************************
+! author, antoine chance, barbara dalena, université paris-saclay, cea;
+! author, bastian haerer, kit;
+!**********************************************************************
+! email, antoine.chance@cea.fr;
+!**********************************************************************
+set, format="12d", "20.12g", "-18s";
+option, rbarc=false, warn,-info,-echo;
+
+!**********************************************************************
+!************************* MACRO DEFINITIONS **************************
+!**********************************************************************
+call, file = "FCCee_heb_misc_macros.madx";
+call, file = "FCCee_heb_matching_macros.madx";
+!**********************************************************************
+beam_mode = 0;
+injection_mode = 0;
+with_radiate = 0;
+exec, load_beam();
+exec, tws_select();
+!**********************************************************************
+!************************ ELEMENT DEFINITIONS *************************
+!**********************************************************************
+call, file = "FCCee_heb.ele";
+!**********************************************************************
+!************************ SEQUENCE DEFINITIONS ************************
+!**********************************************************************
+call, file = "FCCee_heb_sec1.seq";
+call, file = "FCCee_heb_sec2.seq";
+call, file = "FCCee_heb_sec3.seq";
+call, file = "FCCee_heb_sec4.seq";
+call, file = "FCCee_heb_sec5.seq";
+call, file = "FCCee_heb_sec6.seq";
+call, file = "FCCee_heb_sec7.seq";
+call, file = "FCCee_heb_sec8.seq";
+call, file = "FCCee_heb.seq";
+!**********************************************************************
+!************************ STRENGTH DEFINITIONS ************************
+!**********************************************************************
+call, file = "FCCee_heb_sec1.str";
+call, file = "FCCee_heb_sec2.str";
+call, file = "FCCee_heb_sec3.str";
+call, file = "FCCee_heb_sec4.str";
+call, file = "FCCee_heb_sec5.str";
+call, file = "FCCee_heb_sec6.str";
+call, file = "FCCee_heb_sec7.str";
+call, file = "FCCee_heb_sec8.str";
+call, file = "FCCee_heb.str";
+exec, extract_seq();
+tol_tar = 1e-16;
+mux_ins = 0.25; muy_ins = 0.25;
+mux_sar = 0.25; muy_sar = 0.25;
+mux_lar = 0.25; muy_lar = 0.25;
+mux_dis_sar = 0.25; muy_dis_sar = 0.25;
+mux_dis_lar = 0.25; muy_dis_lar = 0.25;
+qx_tar = 439.27;
+qy_tar = 437.35;
+thin = 0;
+exec, match_linear_heb_ring();
+exec, match_tune_ess();
+!exec, save_strength("FCCee_heb.str");
+use, sequence = fcc_heb;
+twiss, file = "FCCee_heb.tfs";

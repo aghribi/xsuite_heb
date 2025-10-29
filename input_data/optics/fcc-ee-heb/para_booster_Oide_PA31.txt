@@ -1,0 +1,194 @@
+{
+   "author": [
+      "Antoine CHANCE, Barbara DALENA, University Paris-Saclay, CEA"
+   ],
+   "basename": "FCCee_heb",
+   "beam_mode": 0,
+   "beam_modes": [
+      {
+         "injEnergy": 20000000000.0,
+		 "name": "Z",
+         "nbunch": 16640,
+         "npart": 170000000000.0,
+         "topEnergy": 45600000000.0,
+         "topVoltage": [140.0, 0],
+		 "mux": 0.16666667, "muy": 0.16666667,
+		 "mux_tot": 278.225 , "muy_tot": 277.29
+      },
+      {
+         "injEnergy": 20000000000.0,
+ 		 "name": "W",
+         "nbunch": 2000,
+         "npart": 150000000000.0,
+         "topEnergy": 80000000000.0,
+         "topVoltage": [750.0, 0],
+		 "mux": 0.16666667, "muy": 0.16666667,
+		 "mux_tot": 278.225 , "muy_tot": 277.29
+      },
+      {
+         "injEnergy": 20000000000.0,
+ 		 "name": "H",
+         "nbunch": 393,
+         "npart": 150000000000.0,
+         "topEnergy": 120000000000.0,
+         "topVoltage": [2000.0, 0],
+		 "mux": 0.25, "muy": 0.25,
+		 "mux_tot": 415.225, "muy_tot": 416.29
+      },
+      {
+         "injEnergy": 20000000000.0,
+ 		 "name": "tt",
+         "nbunch": 48,
+         "npart": 230000000000.0,
+         "topEnergy": 182500000000.0,
+         "topVoltage": [2000.0, 8930.0],
+		 "mux": 0.25, "muy": 0.25,
+		 "mux_tot": 415.225, "muy_tot": 416.29
+      }
+   ],
+   "betxmax_dis": [
+      130,
+      230,
+      130,
+      230,
+      130,
+      230,
+      130,
+      230
+   ],
+   "betxmax_sec": [
+      130,
+      230,
+      130,
+      230,
+      130,
+      230,
+      130,
+      230
+   ],
+   "betymax_dis": [
+      130,
+      230,
+      130,
+      230,
+      130,
+      230,
+      130,
+      230
+   ],
+   "betymax_sec": [
+      130,
+      230,
+      130,
+      230,
+      130,
+      230,
+      130,
+      230
+   ],
+   "centre": false,
+   "dl_ring": 0.003308,
+   "ds_QS": 0.15,
+   "dxmax_dis": [
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4
+   ],
+   "dxmin_dis": [
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.4
+   ],
+   "email": "antoine.chance@cea.fr",
+   "energy_spread": 0.001,
+   "eps_norm": 2.2e-06,
+   "fam_BPM": {
+      "BPM": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main BPM",
+         "length": 0.0
+      }
+   },
+   "fam_Qpole": {
+      "MQ": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main quadrupole",
+         "length": 1.5,
+         "max": 360
+      }
+   },
+   "fam_corr": {
+      "corr": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main dipole corrector",
+         "length": 0.0
+      }
+   },
+   "fam_dipole": {
+      "MB": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main arc dipole",
+         "length": 11.1,
+         "max": 1
+      },
+      "MBDS": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main DIS dipole",
+         "length": 11.1,
+         "max": 1
+      }
+   },
+   "fam_multipole": {},
+   "fam_octupole": {},
+   "fam_sextupole": {
+      "MS": {
+         "Imax": 1,
+         "aperture": 50,
+         "desc": "main sextupole",
+         "length": 0.5,
+         "max": 7000
+      }
+   },
+   "file_aperture": null,
+   "file_ele": null,
+   "file_macros": null,
+   "file_str": null,
+   "insertion_seq": null,
+   "insertion_str": null,
+   "length_SSS": 2.5,
+   "length_SSS2": 2.0,
+   "length_cell_sec": [50.0, 104.0, 50.0, 104.0, 50.0, 104.0, 50.0, 104.0],
+   "length_cell_ms_sec": [-1, 75.0, -1, 75.0, -1, 75.0, -1, 75.0],
+   "ncells_arc_ds": 3,
+   "ncells_ds": 10,
+   "ncells_match_ds": 4,
+   "ncells_ms": 1,
+   "ndip_cell": 2,
+   "ndip_cell_ds": 2,
+   "pattern_simp": "FCCee_heb_ref",
+   "qx_tot": 279.225,
+   "qy_tot": 278.29,
+   "round_tune": 1,
+   "geometry": "para_geom_Oide.txt",
+   "para_RF": "para_RF_Oide.txt",
+   "title": "FCC-ee Booster Version 4",
+   "tolerance": 1e-16,
+   "wrk_dir": "./optics_Oide_PA31",
+   "sec_tune" : [2, 4, 6, 8],
+   "sec_RF" : [8, 6]
+}

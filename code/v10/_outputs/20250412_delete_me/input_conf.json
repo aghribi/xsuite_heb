@@ -1,0 +1,10 @@
+{
+    "wake": false,
+    "n_turns": 10,
+    "mode": "z",
+    "jitter": false,
+    "scale_wake": 1,
+    "dir_name": "20250412_delete_me",
+    "comp": "bench",
+    "n_slices": 200
+}

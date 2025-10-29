@@ -1,0 +1,10 @@
+{
+    "wake": false,
+    "n_turns": 60000,
+    "mode": "z",
+    "jitter": false,
+    "scale_wake": 1,
+    "dir_name": "20250412del_phd_beanchmark_nsclices_200",
+    "comp": "bench",
+    "n_slices": 200
+}
