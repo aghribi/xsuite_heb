@@ -58,3 +58,7 @@ db.sqlite3
 # remove results files
 *.h5
 results/*
+
+# some heavy inputs for particles distributions
+part.json
+mon_2024092718_07.json
