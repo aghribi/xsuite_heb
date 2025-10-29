@@ -1,0 +1,59 @@
+# Byte-compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Cache directories
+.env.* # or just .env 
+.DS_Store
+Thumbs.db
+
+# OS generated files
+.DS_Store
+._DS_Store
+*.*~
+
+# Python cache
+.pytest_cache/
+__pycache__/
+
+# IDE files
+.idea/
+*.swp
+.vscode/
+.vscode/settings.json
+
+# Local config files  
+.env*
+config.ini
+settings.json
+
+# Logs  
+*.log
+*.out
+
+# Temp files 
+*~
+
+# PyCharm
+.idea/
+
+# Jupyter Notebook
+*.ipynb_checkpoints
+
+# OS generated files 
+.DS_Store
+._DS_Store
+
+# Python Virtual Environment  
+venv/
+env/
+.venv/
+project/project/.venv
+
+# Django  
+db.sqlite3
+
+# remove results files
+*.h5
