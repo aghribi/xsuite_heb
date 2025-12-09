@@ -1,23 +1,44 @@
 ### Date of creation
-2024 Sept. 4th
+September 2024
 
 ### Author
 Adnan Ghribi
 
 ### Summary
-This folder contains code development for collective effects studies of the FCC-ee high energy booster.
+This folder contains code development for collective effects studies of the FCC-ee high energy booster. Focus on IBS benchmarking with improved LineSegmentMap implementation built from lattice twiss parameters.
 
 # Content
-📦v4
- ┣ 📂classes
- ┃ ┗ 📜fccee_heb_param.py
- ┣ 📜readme.md
- ┗ 📜test.ipynb
+- Multiple dated JSON output files (Sept-Oct 2024) containing tracking results
+- Compiled C files (OpenCL/CUDA kernels)
+- `classes/` - Contains `fccee_heb_param.py` and other class definitions
+- Various test notebooks and analysis scripts
+- Configuration files for parameter scans
 
-# Usage
+# Key Features
+- LineSegmentMap built from twiss of the lattice (using average optical functions)
+- IBS-focused benchmarking (wake effects stripped out for clean comparison)
+- Extensive simulation campaign with multiple configurations
+- GPU acceleration support
+- Systematic parameter variation studies
+
+# Technical Improvements
+- More accurate LineSegmentMap construction using twiss parameters
+- Better representation of lattice optics in the simplified map
+- Clean IBS implementation without wake interference for benchmarking
+
+# Output Files
+JSON files timestamped with format: YYYYMMDDHHH_MM.json containing:
+- Tracking results and beam evolution
+- Statistical data
+- Configuration metadata
 
 # Done
-`linesegmentmap` is built now from the twiss of the lattice (average values).
-The code has been stripped from wake contributor to benchmark IBS
+- [x] LineSegmentMap built from lattice twiss (average values)
+- [x] Wake effects stripped out for IBS benchmarking
+- [x] Systematic parameter scans completed
+- [x] Multiple tracking configurations tested
 
 # To do
+- [ ] Compare IBS results with theoretical predictions
+- [ ] Validate against MADX simulations
+- [ ] Document optimal parameters for different scenarios

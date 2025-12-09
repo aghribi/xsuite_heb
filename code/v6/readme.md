@@ -1,29 +1,51 @@
 ### Date of creation
-2024 Nov. 11th
+November 11, 2024
 
 ### Author
 Adnan Ghribi
 
 ### Summary
-This folder contains code development for collective effects studies of the FCC-ee high energy booster.
-
-Continuity of v3 - tracking the whole lattice (no linesegmentmap) with different options - wake - ibs - sr
+Major development version focusing on full lattice tracking (without LineSegmentMap simplification) with modular implementation of collective effects. Class-based architecture with separate modules for radiation, wakefield, IBS, and dampers.
 
 # Content
-📦v6
- ┣ 📂classes
- ┃ ┗ 📜fccee_heb_param.py
- ┃ ┗ 📜track.py
- ┣ 📜readme.md
- ┗ 📜test.ipynb
+- `classes/` - Modular class structure:
+  - `fccee_heb_param.py` - FCC-ee HEB parameters
+  - `track.py` - Main tracking class with collective effects
+- Shell scripts (`track_*.sh`) - Job submission scripts for different configurations
+- Test notebooks for analysis
+- SLURM output logs
 
-# Usage
+# Key Features
+**Full Lattice Tracking**: Unlike previous versions using LineSegmentMap, this version tracks through the complete lattice with all elements, providing maximum accuracy at the cost of computational time.
+
+# Modular Architecture
+The code is organized into separate functional modules:
+- **Radiation**: Synchrotron radiation (quantum excitation)
+- **Wakefield**: Short-range and long-range wakefields
+- **IBS**: Intrabeam scattering kick
+- **Damper**: Transverse and longitudinal damping systems
+
+# Tracking Options
+Scripts available for different physics combinations:
+- Full physics (IBS + wake + SR + damper)
+- IBS only
+- Wake only
+- SR only
+- Various combinations
 
 # Done
- [20204-11-11/12] Re-organised in classes with functions separation : radiation, wake-field, ibs, damper
- [2024-14-11] Corrected OMP implementation with CPU context for twiss before radiation
- [2024-15-11] reflected ibs at s=min(dx) from feynman implementation
- [2024-15-11] removed particles monitor (takes a lot of memory)
- [2024-15-11] created copies of the main .py script with ibs, no ibs, wake, no wake
+- [x] [2024-11-11/12] Re-organized in classes with function separation: radiation, wakefield, IBS, damper
+- [x] [2024-11-14] Corrected OMP implementation with CPU context for twiss before radiation
+- [x] [2024-11-15] Implemented IBS reflection at s=min(dx) from Feynman implementation
+- [x] [2024-11-15] Removed particles monitor (memory optimization)
+- [x] [2024-11-15] Created separate scripts for different physics combinations
+
+# Performance Optimizations
+- Removed turn-by-turn particle monitors to reduce memory usage
+- OpenMP parallelization support
+- Optimized twiss calculations
 
 # To do
+- [ ] Further performance optimization for long tracking runs
+- [ ] Add comprehensive analysis notebooks
+- [ ] Document optimal configurations for different study cases

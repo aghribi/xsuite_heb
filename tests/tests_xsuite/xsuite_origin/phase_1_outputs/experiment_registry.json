@@ -1,0 +1,18 @@
+{
+  "registry_version": "1.0",
+  "registry_generated": "2025-11-13T13:28:28.381912Z",
+  "campaign_info": {
+    "campaign_id": "xsuite_experiments_fccee_2025",
+    "campaign_name": "FCC-ee Single Bunch Instability Studies",
+    "campaign_doi": "10.5281/zenodo.PLACEHOLDER",
+    "principal_contact": "user@institution.org",
+    "data_author_contact": "author@institution.org"
+  },
+  "experiments": [],
+  "summary": {
+    "total_experiments": 5,
+    "type_a_count": 4,
+    "type_b_count": 1,
+    "total_size_mb": 0.0
+  }
+}

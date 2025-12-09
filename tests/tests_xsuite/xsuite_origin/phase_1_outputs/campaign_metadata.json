@@ -1,0 +1,54 @@
+{
+  "campaign_metadata_version": "1.0",
+  "campaign_id": "xsuite_experiments_fccee_2025",
+  "campaign_name": "FCC-ee Single Bunch Instability Studies",
+  "campaign_doi": "10.5281/zenodo.PLACEHOLDER",
+  "campaign_description": "Pilot dataset: 5 sample XSuite simulation experiments converted to openPMD format for FCC-ee single bunch instability studies",
+  "version_info": {
+    "current_release": "1.0",
+    "release_type": "pilot_sample_data",
+    "release_date": "2025-11-13T13:28:28.383583",
+    "release_scope": "5 sample experiments",
+    "is_final_structure": true,
+    "is_expandable": true,
+    "next_planned_version": "1.1",
+    "next_version_scope": "larger_batch_after_validation"
+  },
+  "doi_strategy": {
+    "strategy": "campaign_doi_with_version_tracking",
+    "campaign_doi": "10.5281/zenodo.PLACEHOLDER",
+    "v1_0_doi": "10.5281/zenodo.PLACEHOLDER_v1",
+    "versioning_system": "semantic (major.minor.patch)",
+    "zenodo_versioning": "linked via 'is version of' relationship"
+  },
+  "contacts": {
+    "conversion_lead": {
+      "name": "[User Name]",
+      "email": "user@institution.org",
+      "role": "Conversion/Publication Lead",
+      "institution": "CERN/IN2P3"
+    },
+    "original_data_author": {
+      "name": "[Original Author]",
+      "email": "author@institution.org",
+      "role": "Simulation Author",
+      "institution": "[Institution]"
+    }
+  },
+  "compliance": {
+    "openpmd_version": "1.1.0",
+    "openpmd_compliance": "strict",
+    "target_compliance_level": "100%"
+  },
+  "data_characteristics": {
+    "total_experiments": 5,
+    "type_a_count": 4,
+    "type_b_count": 1
+  },
+  "future_expansion": {
+    "expandable_via": "new_versions_with_campaign_doi",
+    "expected_v1_1_scope": "larger_batch_after_v1_0_validation",
+    "versioning_plan": "v1.0 pilot \u2192 v1.1 batch1 \u2192 v1.2 batch2 \u2192 ...",
+    "all_versions_under_same_campaign": true
+  }
+}

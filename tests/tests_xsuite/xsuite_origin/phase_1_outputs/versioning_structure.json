@@ -1,0 +1,69 @@
+{
+  "versioning_structure": "1.0",
+  "campaign_id": "xsuite_experiments_fccee_2025",
+  "release_v1_0": {
+    "version": "1.0",
+    "release_type": "pilot_sample_data",
+    "status": "in_conversion",
+    "experiments": [
+      {
+        "id": 1,
+        "name": "1_20250515_sr1_w1_ibs0_d0_j0",
+        "type": "Type-A"
+      },
+      {
+        "id": 2,
+        "name": "SC2_20250520_sr1_w1_ibs1_d1_j0",
+        "type": "Type-A"
+      },
+      {
+        "id": 3,
+        "name": "_1_20250515_sr1_w0_ibs0_d0_j0",
+        "type": "Type-A"
+      },
+      {
+        "id": 4,
+        "name": "kinetic_20250517_sr1_w1_ibs1_d1_j1",
+        "type": "Type-A"
+      },
+      {
+        "id": 5,
+        "name": "pyheadtail_20240526_single_track_mode_zscale_wake_2",
+        "type": "Type-B"
+      }
+    ],
+    "approval_gate": {
+      "required_criteria": [
+        "All 5 experiments converted successfully",
+        "100% openPMD v1.1.0 compliance achieved",
+        "Zero data loss confirmed",
+        "Figure integration working",
+        "Input reconstruction successful",
+        "Zenodo upload successful",
+        "User feedback positive"
+      ],
+      "gate_owner": "user@institution.org",
+      "approval_status": "pending_completion_of_v1_0"
+    }
+  },
+  "planned_v1_1": {
+    "version": "1.1",
+    "planned_type": "batch_conversion_after_validation",
+    "trigger": "successful_v1_0_validation_and_approval",
+    "scope": "larger_dataset",
+    "status": "planned"
+  },
+  "version_tracking": {
+    "storage_location": "zenodo",
+    "versioning_system": "zenodo_version_linking",
+    "doi_per_version": true,
+    "campaign_doi_constant": true,
+    "file_metadata_includes": [
+      "version_number",
+      "version_type",
+      "release_date",
+      "dataset_scope",
+      "approval_status"
+    ]
+  }
+}
