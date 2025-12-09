@@ -9,7 +9,6 @@ damper = bool(int(sys.argv[4]))
 date = str(datetime.datetime.now())[0:10].replace('-','')
 
 _inputs = {
-    'mode' : 'z',
     'n_macroparticles' : int(1e6), # number of macroparticles
     'n_turns' : int(100),#int(60000), # number of turns
     'mode' : 'z', # mode of operation, can be 'z' or 'w' or 'zh' or 'ttbar'
