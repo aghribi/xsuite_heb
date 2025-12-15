@@ -1,90 +1,74 @@
-# Byte-compiled files
+# Python
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
+*.py[cod]
+.pytest_cache/
 
-# Cache directories
-.env.* # or just .env 
+# IDEs
+.idea/
+.vscode/
+*.swp
+
+# OS
 .DS_Store
 Thumbs.db
 
-# OS generated files
-.DS_Store
-._DS_Store
-*.*~
-
-# Python cache
-.pytest_cache/
-__pycache__/
-
-# IDE files
-.idea/
-*.swp
-.vscode/
-.vscode/settings.json
-
-# Local config files  
+# Environments
 .env*
-config.ini
-settings.json
-
-# Logs  
-*.log
-*.out
-
-# Temp files 
-*~
-
-# PyCharm
-.idea/
-
-# Jupyter Notebook
-*.ipynb_checkpoints
-
-# OS generated files 
-.DS_Store
-._DS_Store
-
-# Python Virtual Environment  
 venv/
 env/
 .venv/
-project/project/.venv
 
-# Django  
-db.sqlite3
+# Logs
+*.log
+*.out
 
-# remove results files
+# Large files
 *.h5
 *.hdf5
-results/*
-
-# Large output files from simulations
 **/_outputs/*.h5
-**/_outputs/*.hdf5
 **/_log/*.log
-**/_log/*.txt
 **/output_*_temp.h5
-**/output_statistics_temp*.h5
-**/bunch_coordinates.h5
-**/*_temp.h5
-
-# Large generated map files (keep small input configs)
 **/map_*.json
 !**/_inputs/map_*.json
+line_output*.json
 
-# Temporary and test directories
+# Temporary
 **/delete_me/
-**/delete_me*/
-code/test_script/*.h5
-code/test_script/*.json
-
-# some heavy inputs for particles distributions
 part.json
-mon_2024092718_07.json
 mon.json
 
-# Large line/lattice output files
-line_output*.json
-**/line_output*.json
+# ===== BRANCH EXCLUSIONS =====
+# Exclude version_summary and other code versions
+version_summary/
+pdf-forge-exports/
+
+# Exclude all code versions
+code/v0/
+code/v1/
+code/v2/
+code/v3/
+code/v4/
+code/v4_bis/
+code/v5/
+code/v6/
+code/v7/
+code/v8/
+code/v9/
+code/v10/
+code/v11/
+code/v12/
+code/v13/
+code/v14/
+code/v15/
+code/v16/
+code/test_script/
+code/presentation_CEI/
+code/wakes_examples/
+code/README.md
+code/.activate
+code/test_script.zip
+
+# UNIGNORE current version
+!code/v16/
+!code/v16/**

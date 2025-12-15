@@ -1,9 +1,0 @@
-{
-    "wake": true,
-    "n_turns": 60000,
-    "mode": "z",
-    "jitter": false,
-    "scale_wake": 1,
-    "dir_name": "20250310_xsuite_benchmark",
-    "comp": "bench"
-}
