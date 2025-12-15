@@ -57,8 +57,34 @@ db.sqlite3
 
 # remove results files
 *.h5
+*.hdf5
 results/*
+
+# Large output files from simulations
+**/_outputs/*.h5
+**/_outputs/*.hdf5
+**/_log/*.log
+**/_log/*.txt
+**/output_*_temp.h5
+**/output_statistics_temp*.h5
+**/bunch_coordinates.h5
+**/*_temp.h5
+
+# Large generated map files (keep small input configs)
+**/map_*.json
+!**/_inputs/map_*.json
+
+# Temporary and test directories
+**/delete_me/
+**/delete_me*/
+code/test_script/*.h5
+code/test_script/*.json
 
 # some heavy inputs for particles distributions
 part.json
 mon_2024092718_07.json
+mon.json
+
+# Large line/lattice output files
+line_output*.json
+**/line_output*.json
