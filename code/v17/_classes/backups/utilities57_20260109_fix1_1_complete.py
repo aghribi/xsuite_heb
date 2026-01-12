@@ -1,0 +1,1080 @@
+'''
+Author: Adnan Ghribi
+Date: 2023-10-03
+Description: This file contains utility functions for the v11 classes. 
+- Version for adding energy ramp
+'''
+
+## Import the necessary packages
+from copyreg import pickle
+import pickle
+import json, sys, os, warnings, random, string, shutil
+import numpy as np
+from astropy.io import ascii
+if not sys.warnoptions:
+    warnings.simplefilter("ignore")
+import psutil
+from tqdm import tqdm
+import scipy.constants as cons
+import xtrack as xt
+import xpart as xp
+import xfields as xf
+import xobjects as xo
+import xcoll as xc
+import xwakes as xw
+import h5py
+import nafflib as nl
+from datetime import date
+from time import time
+import matplotlib.pyplot as plt
+import xplt
+xplt.apply_style()
+
+from mpi4py import MPI
+# Initialize MPI
+comm = MPI.COMM_WORLD
+rank = comm.Get_rank()  # Rank of the current process
+size = comm.Get_size()  # Total number of processes
+
+try:
+    import cupy
+    GPU_AVAILABLE = True
+except ImportError:
+    GPU_AVAILABLE = False
+    
+def dump_data(filename, output):
+    with open(filename, 'w') as json_file:
+        json.dump(output, json_file)
+
+def get_available_cpu_memory():
+    """Returns available CPU memory in bytes."""
+    return psutil.virtual_memory().available
+
+def get_available_gpu_memory():
+    """Returns available GPU memory in bytes."""
+    if GPU_AVAILABLE:
+        mempool = cupy.get_default_memory_pool()
+        return mempool.get_limit() - mempool.used_bytes()
+    else:
+        raise RuntimeError("GPU memory monitoring requires CuPy.")
+
+def _det_beam_matrix(sigma11, sigma12, sigma22):
+    """Function which computes the determinant of the 2x2 beam matrix as defined
+    in F.Loehl 2005
+    Args:
+        sigma11: cov(u,u)- disp(u)**2*cov(dp,dp)
+        sigma12: cov(u,up) - disp(u)*disp(up)*cov(dp,dp)
+    """
+    return sigma11 * sigma22 - sigma12 * sigma12
+        
+def cov(a, b):
+    r""" function which calculates the covariance 
+    (not the covariance matrix!) of two data sets
+    a and b using a shifted single pass algorithm
+    definition: cov(a,b) = E[(A - E[A])*(B - E[B])]
+    implementation: cov(a,b) = 1/(n-1)sum_{i=1}^n (a_i -<a>)*(b_i -<b>)
+    a and b do not necessarily have to reference different data -> var
+    shifts are for makeing the algorithm more stable against cancellation
+    Args:
+        a: numpy array, a.shape[0] defines n. n must be > 1
+        b: numpy array, at least with length a.shape[0]
+
+    ~ 3 times faster than cov() for n > 1e5 (timed using %timeit)
+    Faster than np.cov() because it does not compute the whole cov matrix
+    """
+    n = a.shape[0]
+    if n < 2:
+        return 0.
+    shift_a = a[0]
+    shift_b = b[0]
+    a_sum = 0.
+    b_sum = 0.
+    ab_sum = 0.
+    for i in np.arange(n):
+        a_sum += a[i] - shift_a
+        b_sum += b[i] - shift_b
+        ab_sum += (a[i] - shift_a) * (b[i] - shift_b)
+    return (ab_sum - a_sum * b_sum / n) / (n - 1)
+
+def emittance(u, up, dp):
+        """ Cython function to calculate the effective (neglecting dispersion)
+        emittance of datasets u and up, i.e. a coordinate-momentum pair.
+        To calculate the emittance, one needs the mean values of quantities u and
+        up.
+        Args:
+            u spatial coordinate array
+            up momentum coordinate array
+            dp momentum deviation array: (p-p_0)/p_0. If None, the effective
+               emittance is computed instead (dispersion is set to 0)
+        """
+        covariance = cov
+        sigma11 = 0.
+        sigma12 = 0.
+        sigma22 = 0.
+        cov_u2 = covariance(u, u)
+        cov_up2 = covariance(up, up)
+        cov_u_up = covariance(up, u)
+
+        term_u2_dp = 0.
+        term_u_up_dp = 0.
+        term_up2_dp = 0.
+
+        if dp != None: #if not None, assign values to variables involving dp
+            cov_dp2 = covariance(dp, dp)
+
+            if cov_dp2 != 0:
+                cov_u_dp = covariance(u, dp)
+                cov_up_dp = covariance(up, dp)
+
+                term_u2_dp = cov_u_dp * cov_u_dp / cov_dp2
+                term_u_up_dp = cov_u_dp * cov_up_dp / cov_dp2
+                term_up2_dp = cov_up_dp * cov_up_dp / cov_dp2
+
+        sigma11 = cov_u2 - term_u2_dp
+        sigma12 = cov_u_up - term_u_up_dp
+        sigma22 = cov_up2 - term_up2_dp
+
+        return np.sqrt(_det_beam_matrix(sigma11, sigma12, sigma22))
+
+def estimate_memory_per_particle(n_quantities=6):
+    """
+    Estimate memory usage per particle per turn.
+    n_quantities: Number of quantities tracked (e.g., x, y, zeta, px, py, delta).
+    """
+    bytes_per_float = np.dtype('float64').itemsize  # Typically 8 bytes for float64
+    return n_quantities * bytes_per_float
+
+def calculate_chunk_size(available_memory, n_particles, n_quantities=6):
+    """
+    Calculate the maximum chunk size based on available memory.
+    available_memory: Available memory in bytes.
+    n_particles: Number of particles being tracked.
+    n_quantities: Number of quantities tracked (e.g., x, y, zeta, px, py, delta).
+    """
+    memory_per_turn = n_particles * estimate_memory_per_particle(n_quantities)
+    max_chunk_size = available_memory // memory_per_turn
+    return max(1, int(max_chunk_size))  # Ensure at least 1 turn
+
+def make_unique(filename):
+    '''
+    Function to make a unique filename by adding a random string to the filename
+    '''
+    make_unique = lambda filename: f"{filename.rsplit('.', 1)[0]}_{''.join(random.choices(string.ascii_lowercase + string.digits, k=8))}.{filename.rsplit('.', 1)[1]}"
+    new_name = make_unique(filename)
+    return new_name
+
+# Wrapper to measure execution time
+def timeit(method):
+    def timed(*args, **kwargs):
+        start_time = time()
+        result = method(*args, **kwargs)
+        end_time = time()
+        print(f"Execution time for {method.__name__}: {end_time - start_time:.4f} seconds")
+        return result
+    return timed
+
+class beam_param:
+    """
+    Class to define the beam parameters from input file
+    """
+    
+    @timeit
+    def __init__(self, mode, **kw):
+        if mode == None:
+            print('No mode entered -> default = z')
+            mode = 'z'
+        self.filename()
+        self.read_param(mode)
+        self.set_param()
+    
+    @timeit
+    def filename(self):
+        # parent_dir = os.path.dirname(os.path.dirname(os.getcwd()))
+        input_dir = '_inputs/'#parent_dir + '/input_data/'
+        self.filename = input_dir + 'Booster_parameter_table.json'
+    
+    @timeit
+    def read_param(self, mode):
+        inputs_tab = json.load(open(self.filename))
+        # define variables
+        self.C = inputs_tab['C']['value'] # circumference [m]
+        self.Np = inputs_tab['Np'][mode] # number of particles per bunch
+        self.Nb = inputs_tab['Nb'][mode] # number of bunches
+        self.Etot = inputs_tab['E']['injection'] # energy at injection [eV]
+        self.epsnx = inputs_tab['bunch']['epsnx']['value'] # normalised horizontal emittance [m]
+        self.epsny = inputs_tab['bunch']['epsny']['value'] # normalised horizontal emittance [m]
+        self.sigmaz = inputs_tab['bunch']['sigmaz']['value'] # bunch length at injection [m]
+        self.sigmae = inputs_tab['bunch']['sigmae']['value'] # energy spread at injection
+        self.Qx = inputs_tab['optics']['Qx'][mode] # horizontal tune
+        self.Qy = inputs_tab['optics']['Qy'][mode] # vertical tune
+        self.chix = inputs_tab['optics']['chix'][mode] # horizontal chromaticity
+        self.chiy = inputs_tab['optics']['chiy'][mode] # horizontal chromaticity
+        self.alpha = inputs_tab['optics']['alpha'][mode] # momentum compaction
+        self.I2 = inputs_tab['optics']['I2'][mode] # 2nd synchrotron integral
+        self.I3 = inputs_tab['optics']['I3'][mode] # 3rd synchrotron integral
+        self.I5 = inputs_tab['optics']['I5'][mode] # 5th synchrotron integral
+        self.I6 = 0 # 6th synchrotron integral
+        self.dpt = inputs_tab['optics']['dpt'][mode] # maximum energy acceptance at injection
+        self.damp_xy = inputs_tab['optics']['damp_xy'][mode] # transverse damping time at injection energy
+        self.damp_s = inputs_tab['optics']['damp_s'][mode] # longitudinal damping time at injection energy
+        self.coupling = inputs_tab['optics']['coupling'][mode] # horizontal vertical coupling
+        self.Cq = 3.8319e-13
+        self.Cgamma = 8.846e-05
+        self.Erest = 510998.9499961642 # rest energy [eV]
+        self.Egain = 0 # energy gain [eV]
+        self.freq = inputs_tab['RF']['RF_freq'][mode] # RF frequency [Hz]
+        self.Vtot = inputs_tab['RF']['Vtot'][mode] # total cavities voltage [eV]
+        self.Qs = inputs_tab['RF']['Qs_inj'][mode] # synchronous tune at injection
+        self.phi_s = inputs_tab['RF']['phis_inj'][mode] # synchronous phase at injection
+    
+    @timeit
+    def set_param(self):
+        self.lambdaRF = cons.c/self.freq # RF wavelength
+        self.frev = cons.c/self.C # revolution frequency
+        self.h = self.freq/self.frev # Schottky number
+        self.U0 = self.Cgamma*(self.Etot*1e-9)**4/2/np.pi*self.I2*1e9 # Synchrotron energy loss per turn
+        self.gamma = self.Etot / self.Erest
+        self.sig_e_eq = np.sqrt(self.Cq*self.gamma**2*self.I3/(2*self.I2))#*(self.Etot*1e-9)**2)
+        self.emit_eq = self.Cq * self.gamma**2 * self.I5 / self.I2 # geometrical equilibrium emittance
+        self.epsnx_eq = self.emit_eq * self.gamma # normalized equilibrium emittance X
+        self.epsny_eq = self.epsnx_eq * 2e-3 # normalized equilibrium emittance Y
+        self.eta = 1/self.gamma**2-self.alpha # momentum compaction
+
+class _collective_():
+    '''
+    Class for tracking with collective effects
+
+    Usage with context manager (RECOMMENDED):
+    _inputs = {
+        'n_turns' : n_turns, # number of turns
+        'n_macroparticles' : n_macroparticles,
+        'mode' : 'z', # mode of operation
+        'ibs' : ibs, # boolean
+        'wake' : wake, # boolean
+        'detuning' : detuning, # boolean
+        'dispersion' : dispersion, # boolean
+        'origin' : origin, # can be "map" or "lattice"
+        'kernel': kernel, # kernel to be used, can be 'cpu' or 'gpu' or 'omp'
+        'comp' : 'bench',
+        'space_charge' : True,
+        'ramp' : False, # boolean for energy ramp
+    }
+
+    # Use context manager to ensure proper cleanup
+    with _collective_(_inputs=_inputs) as func:
+        func.track()  # Tracking is now separate from initialization
+
+    # HDF5 file is automatically closed even if errors occur
+    '''
+
+    def __init__(self, _inputs=None, **kw):
+        """Initialize the _collective_ class. Use as context manager for automatic cleanup."""
+        self._inputs = _inputs
+        self.output_data = None
+        self._is_initialized = False
+        self.rank = 0
+        self.size = 1
+
+    def __enter__(self):
+        """Context manager entry - initialize everything."""
+        try:
+            self._initialize()
+            self._is_initialized = True
+            return self
+        except Exception as e:
+            # Cleanup on initialization failure
+            self._cleanup()
+            raise RuntimeError(f"Failed to initialize _collective_: {e}") from e
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Context manager exit - always cleanup, even on errors."""
+        self._cleanup()
+        return False  # Don't suppress exceptions
+
+    def _cleanup(self):
+        """Ensure all resources are properly released."""
+        if self.output_data is not None:
+            try:
+                self.output_data.close()
+                if self.rank == 0:
+                    print(f"[Rank {self.rank}] HDF5 file closed successfully")
+            except Exception as e:
+                print(f"[Rank {self.rank}] Warning: Error closing HDF5 file: {e}")
+            finally:
+                self.output_data = None
+
+    @timeit
+    def _initialize(self):
+        """Main initialization logic (replaces old __init__)."""
+        print('== loading inputs ==\n')
+        if self._inputs is not None:
+            for key, value in self._inputs.items():
+                setattr(self, key, value)
+        else:
+            raise ValueError('Input parameters are missing')
+
+        self._set_defaults()
+        self._set_path()  # Initialize paths and HDF5 file before setting parameters
+        print('\n== setting parameters ==')
+        self._set_params()
+        print('\n== setting line ==\n')
+        self._set_line_param()
+        print('\n== calculating one turn map ==')
+        self._set_map()
+        print('\n== creating bunch ==')
+        if self.ramp == True:
+            print('\n== setting energy ramp ==')
+            self._set_ramp()
+        self._set_bunch()
+        print('\n== setting wake ==')
+        self._set_wake()
+        if self.transverse_damper:
+            print('\n== setting transverse damper ==')
+            self._set_transverse_damper()
+        print('\n== setting radiation ==\n')
+        self._set_radiation()
+        print('\n== setting IBS ==\n')
+        self._set_ibs()
+        print('\n== Initialization complete ==\n')
+
+    def track(self):
+        """
+        Public method to run tracking. Should be called after initialization.
+        Use within context manager to ensure proper cleanup.
+        """
+        if not self._is_initialized:
+            raise RuntimeError("Cannot track: simulation not initialized. Use context manager: with _collective_(...) as func:")
+
+        print('== tracking ==\n')
+        self._track()
+
+
+    @timeit
+    def _set_defaults(self):
+        # input files
+        self.input_dir = '_inputs/'
+        self.optics_file = self.input_dir + 'heb_ring_z_v24.1_fodo.json' # optics file
+        self.mass =xp.ELECTRON_MASS_EV # mass of the particle
+        self.q0 = -1 # charge of the particle
+        self.wakefile = self.input_dir + 'heb_wake_round_cu_30.0mm.csv' # wake file
+        self.output_xsuite_file = self.input_dir + 'xsuite_inputs.json' # output file for xsuite inputs
+        # slicing parameters
+        self.n_slices_wake = 500
+        self.slicing_mode = 'fixed_cuts' # can be 'fixed_cuts' or 'from_first_to_last_particles'
+        self.fixed_cuts_perc_min_max = 0.50
+        self.chunk_size = 10 # sets the chunk size 
+        self.n_chunk = int(np.ceil(self.n_turns / self.chunk_size))
+        # IBS parameters
+        self.n_slices_ibs = 50
+        self.ibs_formalism = 'nagaitsev' # can be 'nagaitsev' or 'kinetic'
+        # bunch parameters
+        self.bunch = 'matched' # can be 'matched' or 'unmatched'
+        # print(self._inputs)
+        self.damping_time = 1/310 # damping time for the transverse damper in 1/Turns
+    
+    @timeit
+    def _set_params(self, **kw):
+        """
+        Sets up parameters and writes inputs to the HDF5 file.
+        """
+        self.param = beam_param(self.mode)
+        for key, value in self.param.__dict__.items():
+            setattr(self, key, value)
+            self._inputs[key] = value  # Store the parameter in the _inputs dictionary
+        self.limit_z = 3 * self.sigmaz
+        if self.kernel == 'gpu':
+            import cupy
+            cupy.cuda.Device().use()
+            self.context2 = xo.ContextCupy()
+            print('Running in GPU mode')
+        elif self.kernel == 'omp':
+            self.context2 = xo.ContextCpu(omp_num_threads="auto")
+            print('Running in OMP mode')
+        else:
+            self.context2 = xo.ContextCpu()
+            print('Running in single CPU mode')
+        self.context = xo.ContextCpu()
+        self.lag_rf = 180
+
+        # Write inputs to the HDF5 file
+        if hasattr(self, '_inputs') and self._inputs:
+            for key, value in self._inputs.items():
+                self._inputs_group.create_dataset(key, data=value)  # Store simple types
+        if hasattr(self, '_inputs') and self._inputs:
+            for key, value in self._inputs.items():
+                try:
+                    # Convert string values to fixed-length bytes
+                    if isinstance(value, str):
+                        value = np.bytes_(value)
+                    # Convert lists of strings to fixed-size NumPy arrays
+                    elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+                        value = np.array(value, dtype='S')
+                except Exception as e:
+                    print(f"[HDF5 WARNING] Skipping key '{key}' (type: {type(value)}): {e}")
+        metadata = {
+            'author': 'Adnan Ghribi',
+            'date': date.today().strftime("%Y-%m-%d"),
+            'project': 'FCC-ee High Energy Booster',
+            'simulation_software': 'XSuite',
+        }
+        
+        # Write metadata to the HDF5 file
+        for key, value in metadata.items():
+            self._metadata.create_dataset(key, data=value)
+        # self.output_data.close()
+    
+    @timeit
+    def _set_path(self):
+        """
+        Sets up the directory structure and initializes the HDF5 file and groups.
+        """
+        parent_dir = os.getcwd()
+        self.input_dir = parent_dir + '/_inputs'
+        if self.dir_name is not None:
+            self.dir_ = self.dir_name + '/'
+        else:
+            self.dir_ = 'part' + str(int(self.Np / 1e10)) + 'e10_freq' + str(int(self.freq * 1e-6)) + '_sz' + str(self.sigmaz) + '_mode_' + self.mode + '/'
+        if self.comp == 'feynman':
+            self.res_directory = parent_dir + '/_results/results_feynman/' + self.dir_
+        elif self.comp == 'ccin2p3':
+            self.res_directory = parent_dir + '/_results/results_ccin2p3/' + self.dir_
+        elif self.comp == 'lxplus':
+            self.res_directory = '/eos/project-f/fcc-ee-ce/Adnan/_dev_collective_effects/fccee_collective_effects/pyhdt_heb/heb_single_bunch/_results/results_lxplus/' + self.dir_
+        elif self.comp == 'bench':
+            self.res_directory = parent_dir + '/_results/results_bench/' + self.dir_
+        elif self.comp == 'criann':
+            self.res_directory = parent_dir + '/_results/results_criann/' + self.dir_
+        self.fig_directory = self.res_directory + 'figures/'
+        self.data_directory = self.res_directory + 'data/'
+
+        # Create necessary directories
+        os.makedirs(self.res_directory, exist_ok=True)
+        os.makedirs(self.fig_directory, exist_ok=True)
+        os.makedirs(self.data_directory, exist_ok=True)
+        # os.makedirs(self.data_directory + 'moments', exist_ok=True)
+        
+            
+        # Initialize the HDF5 file and groups
+        if MPI.COMM_WORLD:
+            comm = MPI.COMM_WORLD
+            self.rank = comm.Get_rank()
+            self.size = comm.Get_size()
+            # self.output_data = h5py.File(self.output_statistics_file, "w", driver='mpio', comm=comm)
+        else:
+            self.rank = 0
+            self.size = 1
+        
+        self.output_statistics_file = self.data_directory + f"output_{self.rank}.h5"
+        self.output_data = h5py.File(self.output_statistics_file, "w", libver="latest", swmr=True)
+        
+        # Create groups in the HDF5 file
+        self._metadata = self.output_data.create_group("metadata")
+        self._inputs_group = self.output_data.create_group("inputs")
+        self._bunch = self.output_data.create_group("bunch")
+        self._slices = self.output_data.create_group("slices")
+        self._tunes = self.output_data.create_group("tunes")
+        self._moments_group = self.output_data.create_group("moments")
+    
+    @timeit
+    def _set_line_param(self):
+        self.line = xt.Line.from_json(self.optics_file) # import lattice
+        self.particle_ref = xp.Particles(mass0=self.mass, q0=self.q0, gamma0=self.gamma) # define reference particle
+        self.line.particle_ref  = self.particle_ref # assign reference particle to the line
+        self.line.slice_thick_elements( slicing_strategies=[
+        # Slicing with thin elements
+            xt.Strategy(slicing=xt.Teapot(2)), # (1) Default applied to all elements
+            xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Bend), # (2) Selection by element type
+            xt.Strategy(slicing=xt.Teapot(5), element_type=xt.Quadrupole),  # (4) Selection by element type
+            xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Sextupole),  # (4) Selection by element type
+        ])
+        print('building tracker')
+        self.line.build_tracker() # build the tracker
+        # get amplitude detuning coefficients
+        if self.detuning==True:
+            print('Extracting detuning coefficients')
+            det_= self.line.get_amplitude_detuning_coefficients(
+                nemitt_x=self.epsnx, 
+                nemitt_y=self.epsny, 
+                num_turns=500, 
+                a0_sigmas=0.01, 
+                a1_sigmas=0.1, 
+                a2_sigmas=0.2
+            )
+            self.det_xx = det_['det_xx']
+            self.det_yy = det_['det_yy']
+            self.det_xy = det_['det_xy']
+            self.det_yx = det_['det_yx']
+        else:
+            self.det_xx = 0
+            self.det_yy = 0
+            self.det_xy = 0
+            self.det_yx = 0
+        print('configuring radiation')
+        self.line.configure_radiation(model='mean') # configure radiation
+        self.env = self.line.env
+        print('calculating twiss')
+        self.tw = self.line.twiss(method="6d", eneloss_and_damping=True) # get twiss parameters
+        self.C = self.tw.s[-1] # circumference
+        self.qx = self.tw.qx # horizontal tune
+        self.qy = self.tw.qy # vertical tune
+        self.dqx = self.tw.dqx # horizontal chromaticity
+        self.dqy = self.tw.dqy # vertical chromaticity
+        self.eneloss_turn = self.tw.eneloss_turn
+        print(self.eneloss_turn)
+        df = self.tw.to_pandas() # convert to pandas dataframe
+        betax_0 = self.C / (2*np.pi*self.tw.qx) # betax from the tune
+        # betay_0 = self.param.C / (2*np.pi*self.params.Qy) # betax from the tune
+        # the 10 closest values to the betax_0
+        df['distance'] = abs(df.betx - betax_0)
+        closest = df.nsmallest(10, 'distance')
+        closest = closest.drop('distance', axis=1)
+        self.index = closest.dx.idxmin()
+        self.betax = closest.betx[self.index] # horizontal beta from the twiss
+        self.betay = closest.bety[self.index] # vertical beta from the twiss
+        self.alphax = closest.alfx[self.index] # horizontal alpha from the twiss
+        self.alphay = closest.alfy[self.index] # vertical alpha from the twiss
+        self.gammax = (1.0 + self.alphax**2) / self.betax # horizontal gamma from the twiss
+        self.gammay = (1.0 + self.alphay**2) / self.betay # vertical gamma ffrom the twiss
+        self.beta_s = self.tw.bets0
+        if self.dispersion==True:
+            self.dx = closest.dx[self.index] # horizontal dispersion from the twiss
+            self.dy = closest.dy[self.index] # vertical dispersion from the twiss
+        else:
+            self.dx = 0
+            self.dy = 0
+        # get synchrotron parameters
+        self.damping_rate_emit_h = 2 * self.tw.damping_constants_turns[0] # horizontal damping rate
+        self.damping_rate_emit_v = 2 * self.tw.damping_constants_turns[1] # horizontal damping rate
+        self.damping_rate_emit_zeta = 2 * self.tw.damping_constants_turns[2] # longitudinal damping rate
+        # Compute gaussian noise amplitudes to model quantum excitation
+        if self.gaussian_noise==True:
+            self.gauss_noise_ampl_px = 2 * np.sqrt(self.tw.eq_gemitt_x * self.damping_rate_emit_h / self.tw.betx[self.index])
+            self.gauss_noise_ampl_x = 0
+            self.gauss_noise_ampl_py = 2 * np.sqrt(self.tw.eq_gemitt_y * self.damping_rate_emit_h / self.tw.bety[self.index])
+            self.gauss_noise_ampl_y = 0.
+            self.gauss_noise_ampl_delta = 2 * np.sqrt(self.tw.eq_gemitt_zeta * self.damping_rate_emit_zeta / self.tw.bets0)
+    
+    @timeit
+    def _set_ramp(self):
+        # Path to energy ramp file
+        ramp_path = '_inputs/ramp_Z_overshoot_no_wigglers.pickle'
+        # Load the ramp data
+        with open(ramp_path, 'rb') as f:
+            ramp_data = pickle.load(f)
+        t_s = list(ramp_data['turn']['time_ramp_s'])
+        energy_ramp_eV = list(ramp_data['turn']['energy_ramp_eV'])
+        V_ramp = list(ramp_data['turn']['voltage_ramp_V'])
+        self.energy_program = xt.EnergyProgram(
+            t_s=t_s, 
+            kinetic_energy0=energy_ramp_eV
+        )
+        if self.origin == 'lattice':
+            self.line.energy_program = self.energy_program # attach energy program to the line
+            cavities_result = self.line.get_elements_of_type(xt.Cavity)[1] # get cavities
+            n_cavities = len(cavities_result) # number of cavities
+            # print(f"\nFound {n_cavities} cavity elements")
+            self.line.functions['fun_v_rf'] = xt.FunctionPieceWiseLinear(x=t_s, y=V_ramp) # set RF voltage function according to the ramp
+            voltage = self.line.functions['fun_v_rf'](self.line.ref['t_turn_s'])
+            if len(cavities_result) > 0:
+                for cavity in self.line.get_elements_of_type(xt.Cavity)[1]:
+                    # print(f"Setting voltage for cavity {cavity} to {voltage/n_cavities} V")
+                    # print('type(self.line[cavity].voltage) : ', type(self.line[cavity].voltage))
+                    # print('type(voltage/n_cavities) : ', type(voltage/n_cavities))
+                    self.line[cavity].voltage = voltage/n_cavities # set cavity voltage according to the ramp
+            else:
+                print("No cavity elements found in the line.")
+            self.line['t_turn_s'] = 0
+        elif self.origin == 'map':
+            self.line_map.energy_program = self.energy_program # attach energy program to the line      
+            self.line_map.functions['fun_v_rf'] = xt.FunctionPieceWiseLinear(x=t_s, y=V_ramp) # set RF voltage function according to the ramp
+            voltage = self.line_map.functions['fun_v_rf'](self.line_map.ref['t_turn_s'])
+            # print('self.env.elements[ring_map].voltage_rf[0] : ', type(self.env.elements['ring_map'].voltage_rf[0]))
+            # print('voltage : ', type(self.line_map.functions['fun_v_rf']))    
+            # print('self.line_map.ref[t_turn_s] : ', type(self.line_map.ref['t_turn_s']))
+            self.env.elements['ring_map'].voltage_rf[0] = voltage
+            # self.env.elements['ring_map'].lag_rf[0] = [180 - np.rad2deg(np.arcsin(self.eneloss_turn/self.env.elements['ring_map'].voltage_rf[0]))], # needs to be commented for 4D tracking + uncomment betas/qs
+            self.line_map['t_turn_s'] = 0
+    @timeit
+    def _set_map(self):
+        if self.origin == 'map':
+            self.map =  xt.LineSegmentMap(
+                        length=self.C,
+                        qx=self.qx,
+                        qy=self.qy,
+                        dqx=self.dqx,
+                        dqy=self.dqy,
+                        momentum_compaction_factor=self.alpha,
+                        betx=self.betax,
+                        bety=self.betay,
+                        alfx=self.alphax,
+                        alfy=self.alphay,
+                        dx = self.dx,
+                        dy = self.dy,
+                        det_xx=self.det_xx,
+                        det_xy=self.det_xy,
+                        det_yx=self.det_yx,
+                        det_yy=self.det_yy,  
+                        damping_rate_x=  self.damping_rate_emit_h,
+                        damping_rate_y=  self.damping_rate_emit_v,
+                        # In longitudinal all damping goes on the momentum
+                        damping_rate_zeta=0,
+                        damping_rate_pzeta=2 * self.tw.damping_constants_turns[2],
+                        gauss_noise_ampl_px=self.gauss_noise_ampl_px,
+                        gauss_noise_ampl_py=self.gauss_noise_ampl_py,
+                        gauss_noise_ampl_pzeta=self.gauss_noise_ampl_delta,
+                        energy_increment           = -1 * self.eneloss_turn,#M.U0,
+                        longitudinal_mode          = 'nonlinear', # needs to be commented for 4D tracking + uncomment betas/qs
+                        voltage_rf                 = [self.Vtot], # needs to be commented for 4D tracking + uncomment betas/qs
+                        frequency_rf               = [self.freq], # needs to be commented for 4D tracking + uncomment betas/qs
+                        lag_rf                     = [180 - np.rad2deg(np.arcsin(self.eneloss_turn/self.Vtot))], # needs to be commented for 4D tracking + uncomment betas/qs
+                    )
+            
+            ring_map_no_excit = self.map.copy()
+            self.env.elements['ring_map'] = self.map
+            ring_map_no_excit.gauss_noise_matrix = 0
+            self.lring = xt.Line(elements=[ring_map_no_excit])
+            self.lring._needs_rng = True
+            self.lring.particle_ref = self.particle_ref.copy()
+            tw_check = self.lring.twiss()
+            self.lring.correct_trajectory(twiss_table=self.lring.twiss4d())
+            self.line_map = self.env.new_line(name='line_map', components=['ring_map'])
+            self.line_map.particle_ref = self.particle_ref
+ 
+            
+    @timeit
+    def _set_ibs(self):
+        if self.ibs == True:
+            self.line.build_tracker()
+            ibs_kick = xf.IBSKineticKick(num_slices=self.n_slices_ibs)
+            # self.line.configure_radiation(model='mean') # disable quantum excitation for IBS - do not forget to re-enable it after IBS
+            self.line.configure_radiation(model=None)
+            # make it automatic - chech radiation model and switch accordingly
+            self.line.configure_intrabeam_scattering(element=ibs_kick, 
+                                                     name="ibskick", 
+                                                     index=self.index, 
+                                                     update_every=1)
+            self.line.configure_radiation(model='quantum')
+            if self.ibs_formalism == 'nagaitsev':
+                ibs_kick = xf.IBSAnalyticalKick(formalism="nagaitsev", num_slices=self.n_slices_ibs)
+            elif self.ibs_formalism == 'kinetic':
+                ibs_kick = xf.IBSKineticKick(num_slices=self.n_slices_ibs)
+            if self.origin == 'map':
+                # self.line_map = self.env.new_line(name='line_map', components=['ring_map', 'ibskick'])
+                self.line_map.discard_tracker()
+                self.line_map.append('ibskick_map', ibs_kick)
+                self.line_map.build_tracker()
+        if self.origin == 'map':
+            self.line_map.particle_ref = self.particle_ref.copy()
+            self.line_map._needs_rng = True
+    
+    @timeit
+    def _set_bunch(self):
+        print(f'horizontal emittance: {self.epsnx} m')
+        print(f'vertical emittance: {self.epsny} m')
+        rng = np.random.RandomState(42)
+        x_norm = rng.randn(self.n_macroparticles)
+        px_norm = rng.randn(self.n_macroparticles)
+        y_norm = rng.randn(self.n_macroparticles)
+        py_norm = rng.randn(self.n_macroparticles)
+        zeta = self.sigmaz * (rng.randn(self.n_macroparticles))
+        delta = self.sigmae * (rng.randn(self.n_macroparticles))
+        if self.bunch == 'matched':
+            if self.origin == 'map':
+                self.particles = xp.generate_matched_gaussian_bunch(
+                    num_particles=self.n_macroparticles,
+                    nemitt_x=self.epsnx,
+                    nemitt_y=self.epsny,
+                    sigma_z=self.sigmaz,
+                    total_intensity_particles=self.Np,
+                    line=self.lring,
+                    _context=self.context,
+                )
+            elif self.origin == 'lattice':
+                self.particles = xp.generate_matched_gaussian_bunch(
+                    num_particles=self.n_macroparticles,
+                    nemitt_x=self.epsnx,
+                    nemitt_y=self.epsny,
+                    sigma_z=self.sigmaz,
+                    total_intensity_particles=self.Np,
+                    line=self.line,
+                    _context=self.context,
+                )
+        else:
+            if self.origin == 'map':
+                self.particles = self.lring.build_particles(
+                    _context=self.context,#xo.ContextCpu(), 
+                    _buffer=None, 
+                    _offset=None,
+                    particle_ref=self.particle_ref,
+                    zeta=zeta, 
+                    delta=delta,
+                    x_norm=x_norm, 
+                    px_norm=px_norm,
+                    y_norm=y_norm, 
+                    py_norm=py_norm,
+                    nemitt_x=self.epsnx, 
+                    nemitt_y=self.epsny,
+                    weight=self.Np/self.n_macroparticles)
+            elif self.origin == 'lattice':
+                self.particles = self.line.build_particles(
+                    _context=self.context,#xo.ContextCpu(), 
+                    _buffer=None, 
+                    _offset=None,
+                    particle_ref=self.particle_ref,
+                    zeta=zeta, 
+                    delta=delta,
+                    x_norm=x_norm, 
+                    px_norm=px_norm,
+                    y_norm=y_norm, 
+                    py_norm=py_norm,
+                    nemitt_x=self.epsnx, 
+                    nemitt_y=self.epsny,
+                    weight=self.Np/self.n_macroparticles)
+        if self.jitter == True:
+            self.particles.x += np.std(self.particles.x)
+            # self.particles.px += np.std(self.particles.px)
+            self.particles.y += np.std(self.particles.y)
+            # self.particles.py += np.std(self.particles.py)
+
+        plot = xplt.PhaseSpacePlot(self.particles)
+        plot.fig.suptitle("initial particles distribution");
+        plot_file = f"{self.fig_directory}phase_space/initial distribution.png"
+        os.makedirs(os.path.dirname(plot_file), exist_ok=True)
+        plt.tight_layout()
+        plt.savefig(plot_file, dpi=300, bbox_inches = 'tight')
+        plt.close()
+        
+    @timeit
+    def _set_wake(self):
+        # slicing strategy
+        if self.slicing_mode == 'from_first_to_last_particles':
+            self.initial_cut_tail_z = np.min(self.particles.zeta) 
+            self.initial_cut_head_z = np.max(self.particles.zeta)
+        elif self.slicing_mode == 'fixed_cuts':
+            self.initial_cut_tail_z = np.min(self.particles.zeta) - 0.5*(np.max(self.particles.zeta)-np.min(self.particles.zeta))
+            self.initial_cut_head_z = np.max(self.particles.zeta) + 0.5*(np.max(self.particles.zeta)-np.min(self.particles.zeta))
+        #
+        if self.wake == True:
+            T = ascii.read(self.wakefile)
+            temp_file = make_unique('temp.txt')
+            np.savetxt(temp_file, np.transpose(np.array(T)))
+            wake_df = xw.read_headtail_file(
+                temp_file, ["time", "longitudinal", "dipole_x", "dipole_y"])
+            wf_xw = xw.WakeFromTable(wake_df,
+                ["longitudinal", "dipole_x", "dipole_y"])
+            wf_xw.configure_for_tracking(
+                zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
+                num_slices=self.n_slices_wake)
+            os.remove(temp_file)
+            if self.origin == 'map':
+                self.line_map.append('wake_field', wf_xw)
+            elif self.origin == 'lattice':
+                self.line.discard_tracker() # need to automatically discard tracker if needed
+                self.line.append('wake_field', wf_xw)
+                self.line.build_tracker() # rebuild tracker
+        else:
+            print('No wake field')
+    
+    @timeit
+    def _set_transverse_damper(self):
+        t_damper = xw.TransverseDamper(
+            gain_x = self.damping_time, 
+            gain_y = self.damping_time, 
+            zeta_range =[self.initial_cut_tail_z, self.initial_cut_head_z],
+            num_slices = self.n_slices_wake)
+        if self.origin == 'map':
+            self.line_map.append('transverse_damper', t_damper)
+        elif self.origin == 'lattice':
+            self.line.discard_tracker() # need to automatically discard tracker if needed
+            self.line.append('transverse_damper', t_damper)
+            self.line.build_tracker() # rebuild tracker
+        
+    @timeit
+    def _set_radiation(self):
+        if self.origin == 'map':
+            self.line_map.build_tracker()
+            self.line_map.configure_radiation(model='quantum')
+        elif self.origin == 'lattice':
+            self.line.build_tracker()
+            self.line.configure_radiation(model='quantum')
+   
+    @timeit
+    def _compute_statistics(self, monitor, chunk_size):
+        """
+        Computes statistics for the current chunk, including tunes.
+        """
+        n_part = monitor.x.shape[0]  # Number of particles
+        self.n_sample = min(1000, n_part)  # Limit to 1000 particles or fewer if n_part < 1000
+        # Randomly select 1000 particles
+        rng = np.random.default_rng(seed=42)  # Use a fixed seed for reproducibility
+        print(n_part, self.n_sample)
+        selected_indices = rng.choice(n_part, size=self.n_sample, replace=False) # keep this to choose a different sampling for tune calculation
+        # Extract data for the selected particles
+        x_sample = monitor.x[selected_indices, :]
+        y_sample = monitor.y[selected_indices, :]
+        _qx = np.zeros((self.n_sample, chunk_size))  # Initialize arrays for tunes
+        _qy = np.zeros((self.n_sample, chunk_size))
+        for ii in range(self.n_sample):
+            _qx[ii] = np.abs(nl.get_tune(x_sample[ii, :]))
+            _qy[ii] = np.abs(nl.get_tune(y_sample[ii, :]))
+        stats = {
+            "mean_x": np.average(monitor.x, axis=0), # mean horizontal position
+            "mean_px": np.average(monitor.px, axis=0), # mean horizontal momentum
+            "mean_y": np.average(monitor.y, axis=0), # mean vertical position
+            "mean_py": np.average(monitor.py, axis=0), # mean horizontal momentum
+            "mean_z": np.average(monitor.zeta, axis=0), # mean longitudinal position
+            "sigma_x": np.std(monitor.x, axis=0), # horizontal beam size
+            "sigma_y": np.std(monitor.y, axis=0), # vertical beam size
+            "sigma_z": np.std(monitor.zeta, axis=0), # bunch length
+            "sigma_e": np.std(monitor.delta, axis=0), # energy spread
+            "emit_x": emittance(monitor.x, monitor.px, dp=None), # different with emittance function
+            "emit_y": emittance(monitor.y, monitor.py, dp=None), # different with emittance function
+            "emit_nx": emittance(monitor.x, monitor.px, dp=None) * self.gamma, # different with emittance function
+            "emit_ny": emittance(monitor.y, monitor.py, dp=None) * self.gamma, # different with emittance function
+            "emit_s": 0.5 * (
+                monitor.zeta ** 2 / self.beta_s +
+                self.beta_s * monitor.delta ** 2
+            ).mean(axis=0), # longitudinal emittance
+            "qx": _qx,  # horizontal tune
+            "qy": _qy, # vertical tune
+        }
+        return stats
+
+    @timeit
+    def _write_statistics2(self, stats, _bunch):
+        """
+        Rewrites statistics, including tunes, to the HDF5 file.
+        If a dataset already exists, it is deleted and replaced with the new data.
+        """
+        for stat_name, stat_data in stats.items():
+            stat_data = stat_data[stat_data!=0]  # Remove zeros from the data
+            # Check if the dataset already exists in the HDF5 file
+            if stat_name in _bunch:
+                del _bunch[stat_name]  # Delete the existing dataset
+
+            # Create the dataset with the new data
+            # print(stat_name, stat_data)
+            dset = _bunch.create_dataset(
+                stat_name,
+                data = stat_data,
+                dtype='f',
+                compression="gzip",
+                compression_opts=9
+            )
+
+        # Add metadata attributes
+        dset.attrs['Units'] = '[m]' if "mean" in stat_name or "sigma" in stat_name else 'N/A'
+        dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
+        if "qx" in stats and "qy" in stats:
+            # Handle qx
+            if "qx" in self._tunes:
+                del self._tunes["qx"]  # Delete the existing dataset
+            qx = stats['qx']
+            self._tunes.create_dataset(
+                "qx",
+                data=qx[:, ~np.all(qx == 0, axis=0)],  # Write the full _qx array
+                dtype='f',
+                compression="gzip",
+                compression_opts=9
+            )
+
+            # Handle qy
+            if "qy" in self._tunes:
+                del self._tunes["qy"]  # Delete the existing dataset
+            qy = stats['qy']
+            self._tunes.create_dataset(
+                "qy",
+                data=qy[:, ~np.all(qy == 0, axis=0)],  # Write the full _qy array
+                dtype='f',
+                compression="gzip",
+                compression_opts=9
+            )
+        self.output_data.close()
+    
+    @timeit
+    def _compute_moments(self, bunch, max_x_mom_order, max_y_mom_order):
+        """
+        Computes transverse moments (mom_x and mom_y) for the given bunch.
+        """
+        # Initialize moment arrays
+        mom_x = np.zeros((max_x_mom_order + 1,))
+        mom_y = np.zeros((max_y_mom_order + 1,))
+
+        # Compute z-centered values
+        z_centred = bunch.zeta - np.mean(bunch.zeta)
+
+        # Compute x moments
+        z_centred_powered = z_centred
+        mom_x[0] = np.mean(bunch.x)
+        for ii in range(1, max_x_mom_order + 1):
+            mom_x[ii] = np.mean(bunch.x * z_centred_powered)
+            z_centred_powered *= z_centred
+
+        # Compute y moments
+        z_centred_powered = z_centred
+        mom_y[0] = np.mean(bunch.y)
+        for ii in range(1, max_y_mom_order + 1):
+            mom_y[ii] = np.mean(bunch.y * z_centred_powered)
+            z_centred_powered *= z_centred
+
+        return mom_x, mom_y
+    
+    @timeit
+    def _save_moments_to_hdf5(self, all_mom_x, all_mom_y):
+        """
+        Saves the computed moments (mom_x and mom_y) to the HDF5 file.
+        Supports appending data if datasets already exist.
+        """
+        if not hasattr(self, "output_data") or self.output_data is None:
+            raise RuntimeError("HDF5 file is not initialized. Call _set_path first.")
+
+        if not hasattr(self, "_moments_group") or self._moments_group is None:
+            self._moments_group = self.output_data.require_group("moments")
+
+        # Convert to numpy arrays once for reuse
+        mom_x = np.asarray(all_mom_x) # this should not be flattened
+        mom_y = np.asarray(all_mom_y)
+
+        # Save or append mom_x
+        if "mom_x" not in self._moments_group:
+            self._moments_group.create_dataset(
+                "mom_x", data=mom_x, maxshape=(None, mom_x.shape[1]), chunks=True
+            )
+        else:
+            dset = self._moments_group["mom_x"]
+            old_size = dset.shape[0]
+            dset.resize((old_size + mom_x.shape[0], mom_x.shape[1]))
+            dset[old_size:, :] = mom_x
+
+        # Save or append mom_y
+        if "mom_y" not in self._moments_group:
+            self._moments_group.create_dataset(
+                "mom_y", data=mom_y, maxshape=(None, mom_y.shape[1]), chunks=True
+            )
+        else:
+            dset = self._moments_group["mom_y"]
+            old_size = dset.shape[0]
+            dset.resize((old_size + mom_y.shape[0], mom_y.shape[1]))
+            dset[old_size:, :] = mom_y
+
+        print("Moments saved to HDF5 file.")
+
+    
+    def copy_bunch_file(self):
+        self.output_data.close()
+        shutil.copy2(self.output_statistics_file, self.output_statistics_file.replace('.h5', '_temp.h5'))
+        if MPI.COMM_WORLD:
+                self.output_data = h5py.File(self.output_statistics_file, "a", driver='mpio', comm=comm)
+        else:
+                self.output_data = h5py.File(self.output_statistics_file, "a", libver="latest", swmr=True)
+        self._metadata = self.output_data["metadata"]
+        self._inputs_group = self.output_data["inputs"]
+        self._bunch = self.output_data["bunch"]
+        self._slices = self.output_data["slices"]
+        self._tunes = self.output_data["tunes"]
+        self._moments_group = self.output_data["moments"]
+          
+    def plot_phase_space(self, i2):
+        plot = xplt.PhaseSpacePlot(
+            self.monitor,
+            mask=(slice(None), 1 if i2==0 else -1),  # select all particles and turn i1
+            mean=(1, 1, 0),
+            std=(1, 1, 0),
+            projections=True,
+        )
+        plot.fig.suptitle("Particle distribution for turn %d" % i2);
+        plot_file = f"{self.fig_directory}phase_space/phase_space_turn_{i2}.png"
+        os.makedirs(os.path.dirname(plot_file), exist_ok=True)
+        plt.tight_layout()
+        plt.savefig(plot_file, dpi=300, bbox_inches = 'tight')
+        plt.close()
+    
+    @timeit
+    def _track(self):
+        """
+        Tracks particles and writes statistics to the HDF5 file.
+        Divides workload by particles across MPI ranks.
+        """
+        if self.kernel != 'cpu':
+            context = self.context2
+            self.particles2 = self.particles.copy(_context=context)
+            particles = self.particles2
+            if self.origin == 'map':
+                self.line_map.discard_tracker()
+                self.line_map.build_tracker(_context=context)
+            elif self.origin == 'lattice':
+                self.line.discard_tracker()
+                self.line.build_tracker(_context=context)
+            print(f'Rank {self.rank}: Running on GPU/OMP')
+        else:
+            context = self.context
+            particles = self.particles
+            print(f'Rank {self.rank}: Running on CPU')
+
+        # Divide particles among ranks
+        total_particles = self.n_macroparticles
+        particles_per_rank = total_particles // self.size
+        start_particle = self.rank * particles_per_rank
+        end_particle = start_particle + particles_per_rank
+        if self.rank == self.size - 1:  # Handle remainder for the last rank
+            end_particle = total_particles
+
+        print(f"Rank {self.rank}: Tracking particles {start_particle} to {end_particle}")
+
+        # Select the subset of particles for this rank
+        # Assuming `particles` is an xtrack.Particles object:
+        mask = (particles.particle_id >= start_particle) & (particles.particle_id < end_particle)
+        particles_local = particles.filter(mask)
+
+        # Initialize monitor for this rank
+        self.monitor = xt.ParticlesMonitor(
+            _context=context,
+            start_at_turn=0,
+            stop_at_turn=self.n_turns,
+            num_particles=particles_local._num_active_particles
+        )
+
+        # Track particles for all turns using the local subset
+        if self.origin == 'map':
+            self.line_map.enable_time_dependent_vars = True
+            self.line_map.track(
+                particles_local,
+                num_turns=self.n_turns,
+                turn_by_turn_monitor=self.monitor,
+                with_progress=True
+            )
+        elif self.origin == 'lattice':
+            self.line.enable_time_dependent_vars = True
+            self.line.track(
+                particles_local,
+                num_turns=self.n_turns,
+                turn_by_turn_monitor=self.monitor,
+                with_progress=True
+            )
+
+        # Compute statistics for this rank
+        stats = self._compute_statistics(self.monitor, self.n_turns)
+
+        # Gather statistics from all ranks
+        all_stats = MPI.COMM_WORLD.gather(stats, root=0)
+
+        # Combine and write statistics on rank 0
+        if self.rank == 0:
+            combined_stats = self._combine_statistics(all_stats)
+            self._write_statistics2(combined_stats, self._bunch)
+
+        # Synchronize all ranks (optional, useful before next collective step)
+        MPI.COMM_WORLD.Barrier()
+
+
+    def _combine_statistics(self, all_stats):
+        """
+        Combines statistics from all ranks.
+        """
+        combined_stats = {}
+        for stat_name in all_stats[0].keys():
+            if isinstance(all_stats[0][stat_name], np.ndarray):
+                combined_stats[stat_name] = np.concatenate([stats[stat_name] for stats in all_stats], axis=0)
+            else:
+                combined_stats[stat_name] = sum(stats[stat_name] for stats in all_stats)
+        return combined_stats
