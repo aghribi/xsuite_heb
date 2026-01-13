@@ -103,7 +103,7 @@ def main():
     )
 
     # Test 4: Check output file exists
-    output_dir = Path("_results/results_bench/test_slurm_setup")
+    output_dir = Path("/sps/m4cast/FCCee/_results/results_ccin2p3/test_slurm_setup")
     output_file = output_dir / "output_0.h5"
 
     print(f"\n{'='*80}")

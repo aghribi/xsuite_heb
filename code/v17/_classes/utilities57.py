@@ -583,7 +583,7 @@ class _collective_():
         if self.comp == 'feynman':
             self.res_directory = parent_dir + '/_results/results_feynman/' + self.dir_
         elif self.comp == 'ccin2p3':
-            self.res_directory = parent_dir + '/_results/results_ccin2p3/' + self.dir_
+            self.res_directory = '/sps/m4cast/FCCee/results_ccin2p3/' + self.dir_
         elif self.comp == 'lxplus':
             self.res_directory = '/eos/project-f/fcc-ee-ce/Adnan/_dev_collective_effects/fccee_collective_effects/pyhdt_heb/heb_single_bunch/_results/results_lxplus/' + self.dir_
         elif self.comp == 'bench':
@@ -1559,39 +1559,86 @@ class _collective_():
         except Exception as e:
             raise RuntimeError(f"❌ [Rank {self.rank}] Failed to filter particles\n   Error: {e}") from e
 
-        # Step 4: Initialize monitor for this rank
-        try:
-            self.monitor = xt.ParticlesMonitor(
-                _context=context,
-                start_at_turn=0,
-                stop_at_turn=self.n_turns,
-                num_particles=particles_local._num_active_particles
-            )
-            print(f"Rank {self.rank}: Monitor initialized for {particles_local._num_active_particles} particles")
-        except Exception as e:
-            raise RuntimeError(f"❌ [Rank {self.rank}] Failed to initialize particle monitor\n   Error: {e}") from e
-
-        # Step 5: Track particles for all turns
+        # Step 4: Setup chunking and particle sampling for monitoring
+        # Track ALL particles but only MONITOR a sample to save memory
         initial_particles = particles_local._num_active_particles
+        num_to_monitor = max(1000, int(particles_local._num_active_particles / 100))  # Monitor 1% (min 1000)
+
+        print(f"Rank {self.rank}: Tracking {initial_particles} particles, monitoring {num_to_monitor} (chunked)")
+
+        # Pre-allocate cumulative statistics arrays for ALL turns
         try:
-            if self.origin == 'map':
-                self.line_map.enable_time_dependent_vars = True
-                self.line_map.track(
-                    particles_local,
-                    num_turns=self.n_turns,
-                    turn_by_turn_monitor=self.monitor,
-                    with_progress=True
-                )
-            elif self.origin == 'lattice':
-                self.line.enable_time_dependent_vars = True
-                self.line.track(
-                    particles_local,
-                    num_turns=self.n_turns,
-                    turn_by_turn_monitor=self.monitor,
-                    with_progress=True
+            self.n_sample = min(1000, num_to_monitor)
+            cumulative_stats = {
+                'qx': np.zeros((self.n_sample, self.n_turns)),
+                'qy': np.zeros((self.n_sample, self.n_turns)),
+                'mean_x': np.zeros((self.n_turns)),
+                'mean_y': np.zeros((self.n_turns)),
+                'mean_z': np.zeros((self.n_turns)),
+                'mean_px': np.zeros((self.n_turns)),
+                'mean_py': np.zeros((self.n_turns)),
+                'sigma_x': np.zeros((self.n_turns)),
+                'sigma_y': np.zeros((self.n_turns)),
+                'sigma_z': np.zeros((self.n_turns)),
+                'sigma_e': np.zeros((self.n_turns)),
+                'emit_x': np.zeros((self.n_turns)),
+                'emit_y': np.zeros((self.n_turns)),
+                'emit_nx': np.zeros((self.n_turns)),
+                'emit_ny': np.zeros((self.n_turns)),
+                'emit_s': np.zeros((self.n_turns)),
+            }
+        except Exception as e:
+            raise RuntimeError(f"❌ [Rank {self.rank}] Failed to allocate statistics arrays\n   Error: {e}") from e
+
+        # Step 5: Track particles in chunks (reduces memory footprint)
+        try:
+            pbar = tqdm(range(self.n_chunk), desc=f"Rank {self.rank} tracking")
+
+            for i_chunk in pbar:
+                # Calculate turn range for this chunk
+                i1 = i_chunk * self.chunk_size
+                i2 = min((i_chunk + 1) * self.chunk_size, self.n_turns)  # Handle last chunk
+                actual_chunk_size = i2 - i1
+
+                pbar.set_description(f"Rank {self.rank}: turns {i1}-{i2}")
+
+                # Create monitor for THIS CHUNK only (saves memory!)
+                self.monitor = xt.ParticlesMonitor(
+                    _context=context,
+                    start_at_turn=i1,
+                    stop_at_turn=i2,
+                    num_particles=num_to_monitor  # Monitor only sample of particles
                 )
 
-            # Check for particle losses
+                # Track ALL particles for this chunk (but only monitor sample)
+                if self.origin == 'map':
+                    self.line_map.enable_time_dependent_vars = True
+                    self.line_map.track(
+                        particles_local,
+                        num_turns=actual_chunk_size,
+                        turn_by_turn_monitor=self.monitor,
+                        with_progress=False
+                    )
+                elif self.origin == 'lattice':
+                    self.line.enable_time_dependent_vars = True
+                    self.line.track(
+                        particles_local,
+                        num_turns=actual_chunk_size,
+                        turn_by_turn_monitor=self.monitor,
+                        with_progress=False
+                    )
+
+                # Compute statistics for this chunk
+                stats_chunk = self._compute_statistics(self.monitor, actual_chunk_size)
+
+                # Store chunk results in cumulative arrays
+                for key in stats_chunk.keys():
+                    if key in ['qx', 'qy']:
+                        cumulative_stats[key][:, i1:i2] = stats_chunk[key]
+                    else:
+                        cumulative_stats[key][i1:i2] = stats_chunk[key]
+
+            # Check for particle losses after all chunks
             final_particles = particles_local._num_active_particles
             if final_particles < initial_particles:
                 lost = initial_particles - final_particles
@@ -1611,14 +1658,11 @@ class _collective_():
             # Re-raise RuntimeErrors (like NaN detection)
             raise
         except Exception as e:
-            raise RuntimeError(f"❌ [Rank {self.rank}] Tracking failed\n   Error: {e}") from e
+            raise RuntimeError(f"❌ [Rank {self.rank}] Tracking failed at chunk {i_chunk}\n   Error: {e}") from e
 
-        # Step 6: Compute statistics for this rank
-        try:
-            stats = self._compute_statistics(self.monitor, self.n_turns)
-            print(f"Rank {self.rank}: Statistics computed")
-        except Exception as e:
-            raise RuntimeError(f"❌ [Rank {self.rank}] Failed to compute statistics\n   Error: {e}") from e
+        # Step 6: Use cumulative statistics (already computed chunk by chunk)
+        stats = cumulative_stats
+        print(f"Rank {self.rank}: All statistics computed and combined")
 
         # Step 7: Gather statistics from all ranks (MPI collective operation)
         try:

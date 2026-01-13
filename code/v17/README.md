@@ -5,7 +5,8 @@ Jan 06, 2026
 Adnan Ghribi
 
 ### Summary
-Adding energy ramp
+- Adding energy ramp. The energy ramp implementation has been added but only for the lattice. There are still issues with the LineSegmentMap.
+
 
 # Content
 

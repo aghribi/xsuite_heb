@@ -2,12 +2,14 @@
 #SBATCH --job-name=fccee_single
 #SBATCH --output=logs/fccee_single_%j.out
 #SBATCH --error=logs/fccee_single_%j.err
-#SBATCH --time=12:00:00
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=16GB
-#SBATCH --partition=standard
+#SBATCH --mail-user=adnan.ghribi@ganil.fr
+#SBATCH --mail-type=end,fail
+#SBATCH --time=00-06:00
+#SBATCH --partition=htc
+#SBATCH --mem 128G
+#SBATCH --ntasks 1
+#SBATCH --cpus-per-task 64
+##SBATCH --exclusive
 
 # ============================================================================
 # FCCee Collective Effects Simulation - Single Job Example
@@ -31,7 +33,7 @@ DAMPER=${DAMPER:-0}
 JITTER=${JITTER:-1}
 ORIGIN=${ORIGIN:-lattice}
 RAMP=${RAMP:-1}
-PARTICLES=${PARTICLES:-1000}
+PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-2443}
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-cpu}
@@ -61,10 +63,18 @@ echo ""
 # Create logs directory if it doesn't exist
 mkdir -p logs
 
-# Load environment
-# Adjust this section for your cluster environment
+# Load environment for CCIN2P3
+# Clear any previously loaded modules
+module purge
+
+# Load required modules (adjust versions as available on your cluster)
+# Uncomment if needed:
+# module load gcc/11.2.0
+
+# Activate conda environment
+ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate acc
+conda activate "$ENV_PATH"
 
 # Set environment variables
 export CFLAGS="-w -Wno-maybe-uninitialized"
@@ -81,7 +91,7 @@ echo "Starting simulation..."
 echo "========================================================================"
 echo ""
 
-python run_simulation.py \
+srun python run_simulation.py \
     --wake $WAKE \
     --ibs $IBS \
     --damper $DAMPER \

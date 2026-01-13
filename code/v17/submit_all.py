@@ -64,8 +64,9 @@ ENVIRONMENT_SETUP = """
 # module load anaconda3
 
 # Activate conda environment
+ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate acc
+conda activate "$ENV_PATH"
 
 # Set environment variables
 export CFLAGS="-w -Wno-maybe-uninitialized"
