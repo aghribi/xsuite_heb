@@ -35,6 +35,7 @@ line_output*.json
 
 # Temporary
 **/delete_me/
+**/delete_me*
 part.json
 mon.json
 
