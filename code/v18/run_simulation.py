@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""
+FCCee Collective Effects Simulation - v18
+
+Entry point with experiment management, checkpointing, and auto-resume.
+
+Usage:
+    # New simulation
+    python run_simulation.py --wake 1 --ibs 1 --origin lattice ...
+
+    # Resume from checkpoint
+    python run_simulation.py --resume <exp_id>
+
+    # List experiments
+    python run_simulation.py --list
+    python run_simulation.py --list --status interrupted
+"""
+
+import os
+import sys
+import argparse
+import datetime
+from mpi4py import MPI
+
+# Initialize MPI
+comm = MPI.COMM_WORLD
+rank = comm.Get_rank()
+size = comm.Get_size()
+
+# Import after MPI init
+from _classes.experiment_manager import ExperimentManager, list_experiments
+from _classes.utilities58 import _collective_
+
+
+def parse_arguments():
+    """Parse command line arguments."""
+    parser = argparse.ArgumentParser(
+        description='FCCee collective effects simulation with experiment management',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # New simulation
+  python run_simulation.py --wake 1 --ibs 1 --origin lattice --particles 1000000
+
+  # Resume interrupted simulation
+  python run_simulation.py --resume w1_i1_d0_j0_lattice_z_20250118_143052
+
+  # List all experiments
+  python run_simulation.py --list
+
+  # List interrupted experiments (for resume)
+  python run_simulation.py --list --status interrupted
+"""
+    )
+
+    # Experiment management
+    parser.add_argument('--resume', type=str, default=None,
+                        help='Resume from experiment ID')
+    parser.add_argument('--list', action='store_true',
+                        help='List experiments and exit')
+    parser.add_argument('--status', type=str, default=None,
+                        choices=['running', 'completed', 'failed', 'interrupted'],
+                        help='Filter experiments by status (use with --list)')
+
+    # Simulation parameters
+    parser.add_argument('--wake', type=int, choices=[0, 1], default=0)
+    parser.add_argument('--ibs', type=int, choices=[0, 1], default=0)
+    parser.add_argument('--damper', type=int, choices=[0, 1], default=0)
+    parser.add_argument('--jitter', type=int, choices=[0, 1], default=0)
+    parser.add_argument('--origin', type=str, choices=['lattice', 'map'], default='lattice')
+    parser.add_argument('--ramp', type=int, choices=[0, 1], default=1)
+    parser.add_argument('--particles', type=int, default=1000000)
+    parser.add_argument('--turns', type=int, default=2243)
+    parser.add_argument('--mode', type=str, default='z', choices=['z', 'w', 'zh', 'ttbar'])
+    parser.add_argument('--kernel', type=str, default='omp', choices=['cpu', 'gpu', 'omp'])
+    parser.add_argument('--comp', type=str, default='ccin2p3')
+
+    # Advanced options
+    parser.add_argument('--dir_name', type=str, default=None)
+    parser.add_argument('--space_charge', type=int, choices=[0, 1], default=0)
+    parser.add_argument('--bunch', type=str, default='matched', choices=['matched', 'unmatched'])
+    parser.add_argument('--detuning', type=int, choices=[0, 1], default=1)
+    parser.add_argument('--dispersion', type=int, choices=[0, 1], default=1)
+    parser.add_argument('--gaussian_noise', type=int, choices=[0, 1], default=1)
+
+    # Checkpointing
+    parser.add_argument('--checkpoint-interval', type=int, default=7200,
+                        help='Checkpoint interval in seconds (default: 7200 = 2h)')
+    parser.add_argument('--no-checkpoint', action='store_true',
+                        help='Disable checkpointing')
+
+    return parser.parse_args()
+
+
+def handle_list_command(args):
+    """Handle --list command."""
+    if rank != 0:
+        return
+
+    experiments = list_experiments(status=args.status)
+
+    if not experiments:
+        print("No experiments found.")
+        return
+
+    print(f"\n{'='*80}")
+    print(f"{'Experiment ID':<45} {'Status':<12} {'Progress':<15} {'Created':<20}")
+    print(f"{'='*80}")
+
+    for exp in experiments:
+        created = exp.get('created_at', '')[:19] if exp.get('created_at') else ''
+        print(f"{exp['exp_id']:<45} {exp['status']:<12} {exp['progress']:<15} {created:<20}")
+
+    print(f"{'='*80}")
+    print(f"Total: {len(experiments)} experiments\n")
+
+
+def build_config(args) -> dict:
+    """Build configuration dictionary from arguments."""
+    return {
+        'n_macroparticles': args.particles,
+        'n_turns': args.turns,
+        'mode': args.mode,
+        'jitter': bool(args.jitter),
+        'ibs': bool(args.ibs),
+        'wake': bool(args.wake),
+        'transverse_damper': bool(args.damper),
+        'detuning': bool(args.detuning),
+        'dispersion': bool(args.dispersion),
+        'gaussian_noise': bool(args.gaussian_noise),
+        'origin': args.origin,
+        'kernel': args.kernel,
+        'comp': args.comp,
+        'dir_name': args.dir_name,
+        'bunch': args.bunch,
+        'space_charge': bool(args.space_charge),
+        'ramp': bool(args.ramp),
+    }
+
+
+def main():
+    """Main execution function."""
+    args = parse_arguments()
+
+    # Handle --list command
+    if args.list:
+        handle_list_command(args)
+        return 0
+
+    # Initialize experiment manager
+    if args.resume:
+        # Resume mode
+        exp_manager = ExperimentManager(
+            exp_id=args.resume,
+            comp=args.comp,
+            checkpoint_interval=args.checkpoint_interval,
+            rank=rank,
+            size=size
+        )
+        config = exp_manager.config
+    else:
+        # New experiment mode
+        config = build_config(args)
+        exp_manager = ExperimentManager(
+            config=config,
+            comp=args.comp,
+            checkpoint_interval=args.checkpoint_interval,
+            rank=rank,
+            size=size
+        )
+
+    # Get experiment paths
+    paths = exp_manager.get_paths()
+
+    # Update config with experiment-specific dir_name
+    config['dir_name'] = exp_manager.exp_id
+
+    # Print configuration (rank 0 only)
+    if rank == 0:
+        print("="*80)
+        print("SIMULATION CONFIGURATION")
+        print("="*80)
+        print(f"Experiment ID:       {exp_manager.exp_id}")
+        print(f"MPI Ranks:           {size}")
+        print(f"Resume mode:         {exp_manager.is_resumed}")
+        print(f"Wake field:          {config.get('wake')}")
+        print(f"IBS:                 {config.get('ibs')}")
+        print(f"Origin:              {config.get('origin')}")
+        print(f"Particles:           {config.get('n_macroparticles')}")
+        print(f"Turns:               {config.get('n_turns')}")
+        print(f"Checkpoint interval: {args.checkpoint_interval}s")
+        print(f"Output:              {paths['output_statistics_file']}")
+        print("="*80)
+        print()
+
+    # Mark experiment as running
+    exp_manager.mark_running()
+
+    # Prepare inputs for _collective_
+    _inputs = {
+        'n_macroparticles': config['n_macroparticles'],
+        'n_turns': config['n_turns'],
+        'mode': config['mode'],
+        'jitter': config['jitter'],
+        'ibs': config['ibs'],
+        'wake': config['wake'],
+        'transverse_damper': config['transverse_damper'],
+        'detuning': config['detuning'],
+        'dispersion': config['dispersion'],
+        'gaussian_noise': config['gaussian_noise'],
+        'origin': config['origin'],
+        'kernel': config['kernel'],
+        'comp': config['comp'],
+        'dir_name': exp_manager.exp_id,
+        'bunch': config['bunch'],
+        'space_charge': config['space_charge'],
+        'ramp': config['ramp'],
+        'comments': f'Experiment: {exp_manager.exp_id}',
+    }
+
+    try:
+        with _collective_(_inputs=_inputs, rank=rank, size=size) as sim:
+            # Check for checkpoint to resume from
+            start_turn = 0
+            if exp_manager.is_resumed and exp_manager.has_checkpoint():
+                checkpoint = exp_manager.load_checkpoint()
+                if checkpoint:
+                    start_turn = checkpoint['current_turn']
+                    # Restore particles
+                    sim.particles = sim.particles.__class__.from_dict(
+                        checkpoint['particles_dict'],
+                        _context=sim.context
+                    )
+                    if rank == 0:
+                        print(f"Restored particles from checkpoint at turn {start_turn}")
+
+            # Run tracking with checkpointing
+            sim._track(
+                exp_manager=exp_manager,
+                start_turn=start_turn,
+                enable_checkpoint=not args.no_checkpoint
+            )
+
+            output_file = sim.output_statistics_file
+
+        # Mark completion based on status
+        if exp_manager.timeout_received():
+            exp_manager.mark_interrupted(exp_manager.metadata.get('completed_turns', 0))
+        else:
+            exp_manager.mark_completed(config['n_turns'])
+
+        # Print summary for email
+        exp_manager.print_summary()
+
+        if rank == 0:
+            print("\n" + "="*80)
+            print("SIMULATION COMPLETED SUCCESSFULLY")
+            print(f"Output file: {output_file}")
+            print("="*80)
+
+        return 0
+
+    except Exception as e:
+        exp_manager.mark_failed(str(e))
+        if rank == 0:
+            print(f"ERROR [Rank {rank}]: {e}")
+        import traceback
+        traceback.print_exc()
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""
+Experiment Manager for FCCee Collective Effects Simulation.
+
+Handles experiment lifecycle:
+- Experiment ID generation and folder creation
+- Configuration persistence (config.json)
+- Metadata tracking (metadata.json)
+- Checkpoint management (checkpoint.npz)
+- Resume from checkpoint capability
+
+Storage split:
+- PBS: Lightweight files (config, metadata, checkpoint) - limited storage
+- SPS: Heavy data (HDF5 statistics, figures) - large storage
+"""
+
+import os
+import json
+import time
+import signal
+import datetime
+import numpy as np
+from typing import Dict, Any, Optional
+from pathlib import Path
+
+
+class ExperimentManager:
+    """Manages experiment lifecycle with PBS/SPS storage split."""
+
+    # Default paths
+    PBS_BASE = "/pbs/throng/m4cast/projects/fcc-ee/experiments"
+    SPS_BASE = "/sps/m4cast/FCCee/_results/_results_ccin2p3"
+
+    # Checkpoint interval in seconds (default: 2 hours)
+    DEFAULT_CHECKPOINT_INTERVAL = 7200
+
+    def __init__(
+        self,
+        exp_id: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None,
+        comp: str = "ccin2p3",
+        checkpoint_interval: int = DEFAULT_CHECKPOINT_INTERVAL,
+        rank: int = 0,
+        size: int = 1
+    ):
+        """
+        Initialize experiment manager.
+
+        Args:
+            exp_id: Existing experiment ID for resume, or None to create new
+            config: Simulation configuration dict (required for new experiments)
+            comp: Compute environment (ccin2p3, feynman, bench, etc.)
+            checkpoint_interval: Seconds between checkpoints (default 2h)
+            rank: MPI rank (only rank 0 handles I/O)
+            size: MPI world size
+        """
+        self.rank = rank
+        self.size = size
+        self.comp = comp
+        self.checkpoint_interval = checkpoint_interval
+        self._last_checkpoint_time = time.time()
+        self._timeout_received = False
+
+        # Setup signal handler for SLURM timeout warning
+        if self.rank == 0:
+            signal.signal(signal.SIGUSR1, self._handle_timeout_signal)
+
+        if exp_id is not None:
+            # Resume mode: load existing experiment
+            self.exp_id = exp_id
+            self._setup_paths()
+            self.config = self._load_config()
+            self.metadata = self._load_metadata()
+            self.is_resumed = True
+            if self.rank == 0:
+                print(f"Resuming experiment: {self.exp_id}")
+                print(f"  Completed turns: {self.metadata.get('completed_turns', 0)}")
+        else:
+            # New experiment mode
+            if config is None:
+                raise ValueError("config is required for new experiments")
+            self.config = config
+            self.exp_id = self._generate_exp_id()
+            self._setup_paths()
+            self.metadata = self._init_metadata()
+            self.is_resumed = False
+
+            # Create directories (rank 0 only)
+            if self.rank == 0:
+                self._create_directories()
+                self._save_config()
+                self._save_metadata()
+                print(f"Created new experiment: {self.exp_id}")
+
+    def _handle_timeout_signal(self, signum, frame):
+        """Handle SLURM timeout warning signal."""
+        print(f"\n{'='*60}")
+        print("TIMEOUT WARNING: Received SIGUSR1 from SLURM")
+        print("Preparing for graceful shutdown...")
+        print(f"{'='*60}\n")
+        self._timeout_received = True
+
+    def timeout_received(self) -> bool:
+        """Check if timeout signal was received."""
+        return self._timeout_received
+
+    def _generate_exp_id(self) -> str:
+        """Generate unique experiment ID from config."""
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+        # Extract key parameters for readable ID
+        wake = int(self.config.get('wake', 0))
+        ibs = int(self.config.get('ibs', 0))
+        damper = int(self.config.get('transverse_damper', 0))
+        jitter = int(self.config.get('jitter', 0))
+        origin = self.config.get('origin', 'unknown')
+        mode = self.config.get('mode', 'z')
+
+        return f"w{wake}_i{ibs}_d{damper}_j{jitter}_{origin}_{mode}_{timestamp}"
+
+    def _setup_paths(self):
+        """Setup all experiment paths."""
+        # PBS paths (lightweight)
+        self.pbs_dir = os.path.join(self.PBS_BASE, self.exp_id)
+        self.config_file = os.path.join(self.pbs_dir, "config.json")
+        self.metadata_file = os.path.join(self.pbs_dir, "metadata.json")
+        self.checkpoint_file = os.path.join(self.pbs_dir, "checkpoint.npz")
+        self.logs_dir = os.path.join(self.pbs_dir, "logs")
+
+        # SPS paths (heavy data) - maintain compatibility with existing structure
+        if self.comp == "ccin2p3":
+            self.sps_dir = os.path.join(self.SPS_BASE, self.exp_id)
+        else:
+            # For other compute environments, use PBS for everything
+            self.sps_dir = os.path.join(self.pbs_dir, "results")
+
+        self.data_dir = os.path.join(self.sps_dir, "data")
+        self.fig_dir = os.path.join(self.sps_dir, "figures")
+        self.output_file = os.path.join(self.data_dir, "output_combined.h5")
+
+    def _create_directories(self):
+        """Create all required directories."""
+        os.makedirs(self.pbs_dir, exist_ok=True)
+        os.makedirs(self.logs_dir, exist_ok=True)
+        os.makedirs(self.sps_dir, exist_ok=True)
+        os.makedirs(self.data_dir, exist_ok=True)
+        os.makedirs(self.fig_dir, exist_ok=True)
+
+        print(f"  PBS dir: {self.pbs_dir}")
+        print(f"  SPS dir: {self.sps_dir}")
+
+    def _init_metadata(self) -> Dict[str, Any]:
+        """Initialize metadata for new experiment."""
+        return {
+            "exp_id": self.exp_id,
+            "created_at": datetime.datetime.now().isoformat(),
+            "updated_at": datetime.datetime.now().isoformat(),
+            "status": "initialized",
+            "slurm_job_id": os.environ.get("SLURM_JOB_ID", "local"),
+            "slurm_job_name": os.environ.get("SLURM_JOB_NAME", "local"),
+            "hostname": os.environ.get("SLURM_NODELIST", os.uname().nodename),
+            "mpi_size": self.size,
+            "total_turns": self.config.get("n_turns", 0),
+            "completed_turns": 0,
+            "input_files": {
+                "params": self.config.get("params_file", ""),
+                "lattice": self.config.get("lattice_file", ""),
+                "wake": self.config.get("wake_file", ""),
+            },
+            "output_paths": {
+                "pbs_dir": self.pbs_dir,
+                "sps_dir": self.sps_dir,
+                "data_file": self.output_file,
+            },
+            "checkpoints": [],
+            "job_history": [{
+                "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+                "started_at": datetime.datetime.now().isoformat(),
+                "action": "created"
+            }],
+            "errors": []
+        }
+
+    def _save_config(self):
+        """Save configuration to JSON file."""
+        # Convert any non-serializable types
+        config_serializable = {}
+        for k, v in self.config.items():
+            if isinstance(v, (bool, int, float, str, list, dict, type(None))):
+                config_serializable[k] = v
+            else:
+                config_serializable[k] = str(v)
+
+        with open(self.config_file, 'w') as f:
+            json.dump(config_serializable, f, indent=2, default=str)
+
+    def _load_config(self) -> Dict[str, Any]:
+        """Load configuration from JSON file."""
+        if not os.path.exists(self.config_file):
+            raise FileNotFoundError(f"Config file not found: {self.config_file}")
+        with open(self.config_file, 'r') as f:
+            return json.load(f)
+
+    def _save_metadata(self):
+        """Save metadata to JSON file."""
+        self.metadata["updated_at"] = datetime.datetime.now().isoformat()
+        with open(self.metadata_file, 'w') as f:
+            json.dump(self.metadata, f, indent=2)
+
+    def _load_metadata(self) -> Dict[str, Any]:
+        """Load metadata from JSON file."""
+        if not os.path.exists(self.metadata_file):
+            raise FileNotFoundError(f"Metadata file not found: {self.metadata_file}")
+        with open(self.metadata_file, 'r') as f:
+            return json.load(f)
+
+    def update_status(self, status: str, completed_turns: Optional[int] = None):
+        """Update experiment status."""
+        if self.rank != 0:
+            return
+
+        self.metadata["status"] = status
+        if completed_turns is not None:
+            self.metadata["completed_turns"] = completed_turns
+        self._save_metadata()
+
+    def should_checkpoint(self) -> bool:
+        """Check if it's time to save a checkpoint based on elapsed time."""
+        if self._timeout_received:
+            return True
+        elapsed = time.time() - self._last_checkpoint_time
+        return elapsed >= self.checkpoint_interval
+
+    def save_checkpoint(
+        self,
+        particles_dict: Dict[str, np.ndarray],
+        current_turn: int,
+        statistics: Optional[Dict[str, Any]] = None,
+        force: bool = False
+    ) -> bool:
+        """
+        Save checkpoint if interval elapsed or forced.
+
+        Args:
+            particles_dict: Particle state from particles.to_dict()
+            current_turn: Current turn number
+            statistics: Optional additional statistics to save
+            force: Force save regardless of interval
+
+        Returns:
+            True if checkpoint was saved, False otherwise
+        """
+        if self.rank != 0:
+            return False
+
+        if not force and not self.should_checkpoint():
+            return False
+
+        timestamp = datetime.datetime.now().isoformat()
+        print(f"\nSaving checkpoint at turn {current_turn}...")
+
+        # Prepare checkpoint data
+        checkpoint_data = {
+            "current_turn": np.array(current_turn),
+            "timestamp": np.array(timestamp, dtype=object),
+        }
+
+        # Save particle arrays individually
+        for key, value in particles_dict.items():
+            if isinstance(value, np.ndarray):
+                checkpoint_data[f"particles_{key}"] = value
+            else:
+                checkpoint_data[f"particles_{key}"] = np.array(value)
+
+        if statistics is not None:
+            for key, value in statistics.items():
+                if isinstance(value, np.ndarray):
+                    checkpoint_data[f"stats_{key}"] = value
+
+        # Save checkpoint
+        # Note: np.savez_compressed adds .npz extension automatically if not present
+        # So we save directly to the target file
+        np.savez_compressed(self.checkpoint_file, **checkpoint_data)
+
+        # Update metadata
+        self._last_checkpoint_time = time.time()
+        self.metadata["completed_turns"] = current_turn
+        self.metadata["checkpoints"].append({
+            "turn": current_turn,
+            "timestamp": timestamp,
+            "reason": "timeout" if self._timeout_received else "interval"
+        })
+        self._save_metadata()
+
+        print(f"Checkpoint saved: turn {current_turn}, file size: {os.path.getsize(self.checkpoint_file) / 1e6:.1f} MB")
+        return True
+
+    def load_checkpoint(self) -> Optional[Dict[str, Any]]:
+        """
+        Load checkpoint if exists.
+
+        Returns:
+            Dict with 'current_turn', 'particles_dict', and optional 'statistics',
+            or None if no checkpoint exists.
+        """
+        if not os.path.exists(self.checkpoint_file):
+            return None
+
+        print(f"Loading checkpoint from {self.checkpoint_file}...")
+        data = np.load(self.checkpoint_file, allow_pickle=True)
+
+        # Reconstruct particles dict
+        particles_dict = {}
+        statistics = {}
+
+        for key in data.files:
+            if key.startswith("particles_"):
+                particles_dict[key[10:]] = data[key]  # Remove "particles_" prefix
+            elif key.startswith("stats_"):
+                statistics[key[6:]] = data[key]  # Remove "stats_" prefix
+
+        result = {
+            "current_turn": int(data["current_turn"]),
+            "particles_dict": particles_dict,
+        }
+
+        if statistics:
+            result["statistics"] = statistics
+
+        print(f"Checkpoint loaded: resuming from turn {result['current_turn']}")
+        return result
+
+    def has_checkpoint(self) -> bool:
+        """Check if a checkpoint exists."""
+        return os.path.exists(self.checkpoint_file)
+
+    def get_start_turn(self) -> int:
+        """Get the turn to start/resume from."""
+        if self.is_resumed and self.has_checkpoint():
+            checkpoint = self.load_checkpoint()
+            if checkpoint:
+                return checkpoint["current_turn"]
+        return 0
+
+    def mark_running(self):
+        """Mark experiment as running."""
+        if self.rank != 0:
+            return
+        self.metadata["status"] = "running"
+        self.metadata["job_history"].append({
+            "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+            "started_at": datetime.datetime.now().isoformat(),
+            "action": "resumed" if self.is_resumed else "started"
+        })
+        self._save_metadata()
+
+    def mark_completed(self, final_turn: int):
+        """Mark experiment as completed."""
+        if self.rank != 0:
+            return
+
+        self.metadata["status"] = "completed"
+        self.metadata["completed_turns"] = final_turn
+        self.metadata["completed_at"] = datetime.datetime.now().isoformat()
+        self._save_metadata()
+
+        print(f"\n{'='*60}")
+        print("EXPERIMENT COMPLETED")
+        print(f"  Experiment ID: {self.exp_id}")
+        print(f"  Total turns: {final_turn}")
+        print(f"  Output: {self.output_file}")
+        print(f"{'='*60}\n")
+
+    def mark_interrupted(self, current_turn: int):
+        """Mark experiment as interrupted (for auto-resume)."""
+        if self.rank != 0:
+            return
+
+        self.metadata["status"] = "interrupted"
+        self.metadata["completed_turns"] = current_turn
+        self.metadata["interrupted_at"] = datetime.datetime.now().isoformat()
+        self._save_metadata()
+
+        print(f"\n{'='*60}")
+        print("EXPERIMENT INTERRUPTED")
+        print(f"  Experiment ID: {self.exp_id}")
+        print(f"  Completed turns: {current_turn}")
+        print(f"  Resume with: --resume {self.exp_id}")
+        print(f"{'='*60}\n")
+
+    def mark_failed(self, error: str):
+        """Mark experiment as failed with error message."""
+        if self.rank != 0:
+            return
+
+        self.metadata["status"] = "failed"
+        self.metadata["errors"].append({
+            "timestamp": datetime.datetime.now().isoformat(),
+            "error": str(error)
+        })
+        self._save_metadata()
+
+    def get_paths(self) -> Dict[str, str]:
+        """
+        Get all experiment paths for use by simulation code.
+
+        Returns dict compatible with existing code structure.
+        """
+        return {
+            "exp_id": self.exp_id,
+            "pbs_dir": self.pbs_dir,
+            "sps_dir": self.sps_dir,
+            "res_directory": self.sps_dir,  # Compatibility with existing code
+            "data_directory": self.data_dir,
+            "fig_directory": self.fig_dir,
+            "output_statistics_file": self.output_file,
+            "checkpoint_file": self.checkpoint_file,
+            "config_file": self.config_file,
+            "metadata_file": self.metadata_file,
+        }
+
+    def print_summary(self):
+        """Print experiment summary (for job completion email)."""
+        if self.rank != 0:
+            return
+
+        print("\n" + "="*60)
+        print("EXPERIMENT SUMMARY")
+        print("="*60)
+        print(json.dumps({
+            "exp_id": self.exp_id,
+            "status": self.metadata.get("status"),
+            "total_turns": self.metadata.get("total_turns"),
+            "completed_turns": self.metadata.get("completed_turns"),
+            "checkpoints": len(self.metadata.get("checkpoints", [])),
+            "output_file": self.output_file,
+            "config_file": self.config_file,
+        }, indent=2))
+        print("="*60 + "\n")
+
+    def __repr__(self):
+        return f"ExperimentManager(exp_id='{self.exp_id}', status='{self.metadata.get('status', 'unknown')}')"
+
+
+def list_experiments(status: Optional[str] = None, limit: int = 20) -> list:
+    """
+    List all experiments, optionally filtered by status.
+
+    Args:
+        status: Filter by status (running, completed, failed, interrupted)
+        limit: Maximum number of experiments to return
+
+    Returns:
+        List of experiment info dicts
+    """
+    experiments = []
+    pbs_base = ExperimentManager.PBS_BASE
+
+    if not os.path.exists(pbs_base):
+        return experiments
+
+    for exp_id in os.listdir(pbs_base):
+        metadata_file = os.path.join(pbs_base, exp_id, "metadata.json")
+        if os.path.exists(metadata_file):
+            try:
+                with open(metadata_file, 'r') as f:
+                    metadata = json.load(f)
+                if status is None or metadata.get("status") == status:
+                    experiments.append({
+                        "exp_id": exp_id,
+                        "status": metadata.get("status"),
+                        "created_at": metadata.get("created_at"),
+                        "completed_turns": metadata.get("completed_turns", 0),
+                        "total_turns": metadata.get("total_turns", 0),
+                        "progress": f"{metadata.get('completed_turns', 0)}/{metadata.get('total_turns', 0)}"
+                    })
+            except (json.JSONDecodeError, IOError):
+                pass
+
+    # Sort by creation date, newest first
+    experiments.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    return experiments[:limit]
+
+
+def find_resumable_experiment(config: Dict[str, Any]) -> Optional[str]:
+    """
+    Find an interrupted experiment matching the given config.
+
+    Looks for experiments with status 'interrupted' that
+    have matching configuration parameters.
+
+    Args:
+        config: Configuration to match
+
+    Returns:
+        exp_id if found, None otherwise
+    """
+    # Key parameters that must match for resume
+    match_keys = ['wake', 'ibs', 'transverse_damper', 'jitter', 'origin',
+                  'mode', 'n_macroparticles', 'n_turns']
+
+    for exp in list_experiments(status="interrupted"):
+        config_file = os.path.join(ExperimentManager.PBS_BASE, exp["exp_id"], "config.json")
+        if os.path.exists(config_file):
+            try:
+                with open(config_file, 'r') as f:
+                    saved_config = json.load(f)
+
+                # Check if key parameters match
+                matches = True
+                for k in match_keys:
+                    if k in config and saved_config.get(k) != config.get(k):
+                        matches = False
+                        break
+
+                if matches:
+                    return exp["exp_id"]
+            except (json.JSONDecodeError, IOError):
+                pass
+
+    return None
