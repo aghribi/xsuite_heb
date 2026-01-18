@@ -1,14 +1,16 @@
 #!/bin/bash
-#SBATCH --job-name=fccee_single
+#SBATCH --job-name=lri
 #SBATCH --output=logs/fccee_single_%j.out
 #SBATCH --error=logs/fccee_single_%j.err
 #SBATCH --mail-user=adnan.ghribi@ganil.fr
 #SBATCH --mail-type=end,fail
-#SBATCH --time=00-06:00
-#SBATCH --partition=htc
-#SBATCH --mem 128G
-#SBATCH --ntasks 1
-#SBATCH --cpus-per-task 64
+#SBATCH --time=1-00:00:00
+#SBATCH --qos=normal
+#SBATCH --partition=hpc
+#SBATCH --nodes=1
+#SBATCH --ntasks=8
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=120G
 ##SBATCH --exclusive
 
 # ============================================================================
@@ -23,21 +25,24 @@
 #   2. Submit with: sbatch submit_single.sh
 #
 # Or submit directly with custom parameters:
-#   sbatch submit_single.sh --export=WAKE=1,IBS=0,DAMPER=0,JITTER=1,ORIGIN=lattice
+#   sbatch \
+#   --job-name=lr \
+#   --export=ALL,WAKE=0,IBS=0,DAMPER=1,JITTER=1,ORIGIN=lattice,RAMP=1 \
+#   submit_single.sh
 # ============================================================================
 
 # Get parameters from environment or use defaults
-WAKE=${WAKE:-1}
-IBS=${IBS:-0}
+WAKE=${WAKE:-0}
+IBS=${IBS:-1}
 DAMPER=${DAMPER:-0}
-JITTER=${JITTER:-1}
+JITTER=${JITTER:-0}
 ORIGIN=${ORIGIN:-lattice}
 RAMP=${RAMP:-1}
 PARTICLES=${PARTICLES:-1000000}
-TURNS=${TURNS:-2443}
+TURNS=${TURNS:-2243}
 MODE=${MODE:-z}
-KERNEL=${KERNEL:-cpu}
-COMP=${COMP:-bench}
+KERNEL=${KERNEL:-omp}
+COMP=${COMP:-ccin2p3}
 
 # Print job information
 echo "========================================================================"
@@ -72,17 +77,30 @@ module purge
 # module load gcc/11.2.0
 
 # Activate conda environment
+CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
 ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
-source $(conda info --base)/etc/profile.d/conda.sh
+source "${CONDA_BASE}/etc/profile.d/conda.sh"
 conda activate "$ENV_PATH"
+
+# Verify correct environment
+echo "Conda environment: $CONDA_PREFIX"
+which python
 
 # Set environment variables
 export CFLAGS="-w -Wno-maybe-uninitialized"
 export PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=8
 
 # Print environment information
 echo "Python version:"
 python --version
+echo ""
+
+# Parallel configuration
+echo "Parallel Configuration:"
+echo "  MPI ranks: 8"
+echo "  OMP threads per rank: $OMP_NUM_THREADS"
+echo "  Total cores: $((8 * 8))"
 echo ""
 
 # Run simulation
@@ -91,7 +109,7 @@ echo "Starting simulation..."
 echo "========================================================================"
 echo ""
 
-srun python run_simulation.py \
+srun --mpi=pmix -n 8 python run_simulation.py \
     --wake $WAKE \
     --ibs $IBS \
     --damper $DAMPER \

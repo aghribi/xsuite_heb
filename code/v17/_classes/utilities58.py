@@ -782,7 +782,7 @@ class _collective_():
         if self.comp == 'feynman':
             self.res_directory = os.path.join(parent_dir, '_results/results_feynman/', self.dir_)
         elif self.comp == 'ccin2p3':
-            self.res_directory = '/sps/m4cast/FCCee/results_ccin2p3/' + self.dir_
+            self.res_directory = '/sps/m4cast/FCCee/_results/_results_ccin2p3/' + self.dir_
         elif self.comp == 'lxplus':
             self.res_directory = '/eos/project-f/fcc-ee-ce/Adnan/_dev_collective_effects/fccee_collective_effects/pyhdt_heb/heb_single_bunch/_results/results_lxplus/' + self.dir_
         elif self.comp == 'bench':
