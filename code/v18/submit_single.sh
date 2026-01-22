@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=lri
+#SBATCH --job-name=mriwdj
 #SBATCH --output=logs/fccee_single_%j.out
 #SBATCH --error=logs/fccee_single_%j.err
 #SBATCH --mail-user=adnan.ghribi@ganil.fr
@@ -37,11 +37,11 @@
 # ============================================================================
 
 # Get parameters from environment or use defaults
-WAKE=${WAKE:-0}
+WAKE=${WAKE:-1}
 IBS=${IBS:-1}
-DAMPER=${DAMPER:-0}
-JITTER=${JITTER:-0}
-ORIGIN=${ORIGIN:-lattice}
+DAMPER=${DAMPER:-1}
+JITTER=${JITTER:-1}
+ORIGIN=${ORIGIN:-map}
 RAMP=${RAMP:-1}
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-2243}
