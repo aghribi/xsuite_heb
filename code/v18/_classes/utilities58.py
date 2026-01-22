@@ -3042,13 +3042,24 @@ class _collective_():
     #             MPI.COMM_WORLD.Barrier()
     #         except Exception as final_err:
     #             if self.rank == 0: print(f"Finalization error: {final_err}")
-    def _track(self):
+    def _track(self, exp_manager=None, start_turn=0, enable_checkpoint=True):
         """
-        Finalized MPI tracking function.
+        Finalized MPI tracking function with checkpoint support.
         - Handles Hardware/Context selection (CPU for collective effects).
         - Ensures stable monitor sizing for MPI gathers.
         - Manages GPU-to-CPU data migration for statistics.
+        - Supports checkpointing and graceful timeout handling.
+
+        Args:
+            exp_manager: ExperimentManager instance for checkpointing
+            start_turn: Turn to start/resume from (0 for new simulation)
+            enable_checkpoint: Whether to save periodic checkpoints
         """
+        # Store references for checkpoint access
+        self._exp_manager = exp_manager
+        self._enable_checkpoint = enable_checkpoint
+        self._interrupted = False
+
         try:
             # --- Step 1: Context Selection (Collective Safety) ---
             # Wakes, IBS, and Dampers currently require CPU context for MPI communication.
@@ -3060,11 +3071,11 @@ class _collective_():
             tracking_context = self.context2 if self.kernel != 'cpu' else self.context
 
             active_line = self.line_map if self.origin == 'map' else self.line
-            
+
             # Ensure particles are on the same context as the tracker
             if not hasattr(self, '_particles_on_tracker_context'):
                 self._particles_on_tracker_context = self.particles.copy(_context=tracking_context)
-            
+
             particles_to_track = self._particles_on_tracker_context
 
             if self.rank == 0:
@@ -3114,23 +3125,37 @@ class _collective_():
             #         with_progress=False
             #     )
             # --- Step 4 & 5: Chunked Tracking Loop ---
-            chunks = range(self.n_chunk)
+            # Calculate starting chunk based on start_turn for resume support
+            start_chunk = start_turn // self.chunk_size if start_turn > 0 else 0
+            chunks = range(start_chunk, self.n_chunk)
             pbar = None
 
             if self.rank == 0:
                 # Only Rank 0 creates and manages the tqdm instance
-                pbar = tqdm(chunks, desc="Tracking", mininterval=1, maxinterval=5)
+                total_chunks = self.n_chunk - start_chunk
+                pbar = tqdm(chunks, desc="Tracking", mininterval=1, maxinterval=5, total=total_chunks)
                 loop_iterator = pbar
+                if start_turn > 0:
+                    print(f"Resuming from turn {start_turn} (chunk {start_chunk})")
             else:
                 # Workers use a standard range object (totally silent)
                 loop_iterator = chunks
 
             rank_stats_accumulator = []
+            current_turn = start_turn
 
             for i_chunk in loop_iterator:
+                # Check for timeout before starting chunk
+                if self._exp_manager is not None and self._exp_manager.timeout_received():
+                    if self.rank == 0:
+                        print(f"\nTimeout detected at chunk {i_chunk}, saving checkpoint...")
+                    self._interrupted = True
+                    break
+
                 t1 = i_chunk * self.chunk_size
                 t2 = min((i_chunk + 1) * self.chunk_size, self.n_turns)
                 n_turns_chunk = t2 - t1
+                current_turn = t2
 
                 # Only Rank 0 updates the description
                 if self.rank == 0:
@@ -3171,18 +3196,58 @@ class _collective_():
                 stats_chunk = self._compute_statistics(self.monitor, n_turns_chunk)
                 rank_stats_accumulator.append(stats_chunk)
 
+                # --- Checkpoint Logic ---
+                if self._exp_manager is not None and self._enable_checkpoint:
+                    # MPI synchronization for checkpoint decision
+                    MPI.COMM_WORLD.Barrier()
+
+                    # Check if checkpoint is needed (time-based or timeout)
+                    should_save = self._exp_manager.should_checkpoint()
+
+                    # Broadcast decision from rank 0 to all ranks
+                    should_save = MPI.COMM_WORLD.bcast(should_save, root=0)
+
+                    if should_save:
+                        # Gather particles from all ranks to rank 0 for checkpoint
+                        # Move particles back to CPU context if needed
+                        particles_cpu = particles_local.copy(_context=self.context)
+                        all_particles = MPI.COMM_WORLD.gather(particles_cpu.to_dict(), root=0)
+
+                        if self.rank == 0:
+                            # Combine particles for checkpoint
+                            combined_particles = self._combine_particle_dicts(all_particles)
+                            self._exp_manager.save_checkpoint(
+                                particles_dict=combined_particles,
+                                current_turn=current_turn,
+                                force=True
+                            )
+
+                        MPI.COMM_WORLD.Barrier()
+
             # --- Step 7: Local Merge (Rank-level) ---
             final_rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
-            
-            if self.rank == 0:
-                survived = particles_local._num_active_particles
-                print(f"Tracking complete. Survival: {survived}/{initial_particles}")
 
             # Close the progress bar only on Rank 0
-            if self.rank == 0:
+            if self.rank == 0 and pbar is not None:
                 pbar.close()
                 survived = particles_local._num_active_particles
-                print(f"Tracking complete. Survival: {survived}/{initial_particles}")
+                status = "INTERRUPTED" if self._interrupted else "complete"
+                print(f"Tracking {status}. Survival: {survived}/{initial_particles}")
+
+            # Final checkpoint if interrupted
+            if self._interrupted and self._exp_manager is not None:
+                MPI.COMM_WORLD.Barrier()
+                particles_cpu = particles_local.copy(_context=self.context)
+                all_particles = MPI.COMM_WORLD.gather(particles_cpu.to_dict(), root=0)
+                if self.rank == 0:
+                    combined_particles = self._combine_particle_dicts(all_particles)
+                    self._exp_manager.save_checkpoint(
+                        particles_dict=combined_particles,
+                        current_turn=current_turn,
+                        force=True
+                    )
+                    self._exp_manager.mark_interrupted(current_turn)
+                MPI.COMM_WORLD.Barrier()
                 
         except Exception as e:
             print(f"❌ [Rank {self.rank}] Error: {e}")
@@ -3223,6 +3288,32 @@ class _collective_():
                 merged[key] = chunk_list[0][key]
         return merged
 
+    def _combine_particle_dicts(self, all_particle_dicts):
+        """
+        Combine particle dictionaries from all MPI ranks for checkpoint.
+
+        Args:
+            all_particle_dicts: List of particle dicts from each rank
+
+        Returns:
+            Combined particle dict
+        """
+        if not all_particle_dicts:
+            return {}
+
+        combined = {}
+        first = all_particle_dicts[0]
+
+        for key in first.keys():
+            values = [d[key] for d in all_particle_dicts if d is not None]
+            if isinstance(first[key], np.ndarray):
+                # Concatenate arrays (particle data)
+                combined[key] = np.concatenate(values, axis=0)
+            else:
+                # Scalar values - take from first rank
+                combined[key] = first[key]
+
+        return combined
 
     # def _combine_statistics(self, all_stats):
     #     """

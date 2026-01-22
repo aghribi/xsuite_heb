@@ -34,6 +34,10 @@ class ExperimentManager:
     # Checkpoint interval in seconds (default: 2 hours)
     DEFAULT_CHECKPOINT_INTERVAL = 7200
 
+    # Safety margin before job timeout (default: 30 minutes)
+    # Must be longer than chunk duration (~15min) to ensure graceful shutdown
+    DEFAULT_TIMEOUT_MARGIN = 1800
+
     def __init__(
         self,
         exp_id: Optional[str] = None,
@@ -41,7 +45,9 @@ class ExperimentManager:
         comp: str = "ccin2p3",
         checkpoint_interval: int = DEFAULT_CHECKPOINT_INTERVAL,
         rank: int = 0,
-        size: int = 1
+        size: int = 1,
+        job_wall_time: Optional[int] = None,
+        timeout_margin: int = DEFAULT_TIMEOUT_MARGIN
     ):
         """
         Initialize experiment manager.
@@ -53,6 +59,8 @@ class ExperimentManager:
             checkpoint_interval: Seconds between checkpoints (default 2h)
             rank: MPI rank (only rank 0 handles I/O)
             size: MPI world size
+            job_wall_time: Total job wall time in seconds (from SLURM)
+            timeout_margin: Seconds before job end to trigger graceful shutdown
         """
         self.rank = rank
         self.size = size
@@ -61,7 +69,12 @@ class ExperimentManager:
         self._last_checkpoint_time = time.time()
         self._timeout_received = False
 
-        # Setup signal handler for SLURM timeout warning
+        # Wall-clock time tracking for reliable timeout detection
+        self._job_start_time = time.time()
+        self._job_wall_time = job_wall_time
+        self._timeout_margin = timeout_margin
+
+        # Setup signal handler for SLURM timeout warning (backup method)
         if self.rank == 0:
             signal.signal(signal.SIGUSR1, self._handle_timeout_signal)
 
@@ -100,9 +113,38 @@ class ExperimentManager:
         print(f"{'='*60}\n")
         self._timeout_received = True
 
+    def _check_wall_time_timeout(self) -> bool:
+        """Check if we're approaching job wall time limit."""
+        if self._job_wall_time is None:
+            return False
+
+        elapsed = time.time() - self._job_start_time
+        remaining = self._job_wall_time - elapsed
+
+        if remaining <= self._timeout_margin:
+            if not self._timeout_received:
+                print(f"\n{'='*60}")
+                print(f"TIMEOUT WARNING: Wall time limit approaching")
+                print(f"  Elapsed: {elapsed/3600:.2f}h / {self._job_wall_time/3600:.2f}h")
+                print(f"  Remaining: {remaining/60:.1f} minutes")
+                print("Preparing for graceful shutdown...")
+                print(f"{'='*60}\n")
+                self._timeout_received = True
+            return True
+        return False
+
     def timeout_received(self) -> bool:
-        """Check if timeout signal was received."""
+        """Check if timeout signal was received or wall time limit approaching."""
+        # Check wall-clock time (more reliable with MPI)
+        self._check_wall_time_timeout()
         return self._timeout_received
+
+    def get_remaining_time(self) -> Optional[float]:
+        """Get remaining wall time in seconds, or None if not tracking."""
+        if self._job_wall_time is None:
+            return None
+        elapsed = time.time() - self._job_start_time
+        return max(0, self._job_wall_time - elapsed)
 
     def _generate_exp_id(self) -> str:
         """Generate unique experiment ID from config."""

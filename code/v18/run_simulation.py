@@ -29,7 +29,7 @@ size = comm.Get_size()
 
 # Import after MPI init
 from _classes.experiment_manager import ExperimentManager, list_experiments
-from _classes.utilities58 import _collective_
+from _classes.utilities59 import _collective_
 
 
 def parse_arguments():
@@ -88,6 +88,12 @@ Examples:
                         help='Checkpoint interval in seconds (default: 7200 = 2h)')
     parser.add_argument('--no-checkpoint', action='store_true',
                         help='Disable checkpointing')
+
+    # Wall time for graceful timeout (passed from SLURM)
+    parser.add_argument('--wall-time', type=int, default=None,
+                        help='Job wall time in seconds (for graceful timeout)')
+    parser.add_argument('--timeout-margin', type=int, default=600,
+                        help='Seconds before job end to start graceful shutdown (default: 600 = 10min)')
 
     return parser.parse_args()
 
@@ -155,7 +161,9 @@ def main():
             comp=args.comp,
             checkpoint_interval=args.checkpoint_interval,
             rank=rank,
-            size=size
+            size=size,
+            job_wall_time=args.wall_time,
+            timeout_margin=args.timeout_margin
         )
         config = exp_manager.config
     else:
@@ -166,7 +174,9 @@ def main():
             comp=args.comp,
             checkpoint_interval=args.checkpoint_interval,
             rank=rank,
-            size=size
+            size=size,
+            job_wall_time=args.wall_time,
+            timeout_margin=args.timeout_margin
         )
 
     # Get experiment paths
@@ -189,6 +199,9 @@ def main():
         print(f"Particles:           {config.get('n_macroparticles')}")
         print(f"Turns:               {config.get('n_turns')}")
         print(f"Checkpoint interval: {args.checkpoint_interval}s")
+        if args.wall_time:
+            print(f"Wall time:           {args.wall_time}s ({args.wall_time/3600:.1f}h)")
+            print(f"Timeout margin:      {args.timeout_margin}s ({args.timeout_margin/60:.0f}min)")
         print(f"Output:              {paths['output_statistics_file']}")
         print("="*80)
         print()
