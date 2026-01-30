@@ -72,6 +72,17 @@ class ExperimentManager:
         # Wall-clock time tracking for reliable timeout detection
         self._job_start_time = time.time()
         self._job_wall_time = job_wall_time
+
+        # Cap timeout margin at 50% of wall time to ensure job can actually run
+        # This prevents short test jobs from immediately triggering timeout
+        if job_wall_time is not None:
+            max_margin = int(job_wall_time * 0.5)
+            if timeout_margin > max_margin:
+                if self.rank == 0:
+                    print(f"\n⚠️  Timeout margin ({timeout_margin}s) exceeds 50% of wall time ({job_wall_time}s)")
+                    print(f"   Capping timeout margin to {max_margin}s")
+                timeout_margin = max_margin
+
         self._timeout_margin = timeout_margin
 
         # Setup signal handler for SLURM timeout warning (backup method)
@@ -384,6 +395,44 @@ class ExperimentManager:
                 return checkpoint["current_turn"]
         return 0
 
+    def _write_status_file(self, status: str):
+        """
+        Write status file in data directory for easy filtering.
+        Uses filename-based status: .running, .completed, .failed, .interrupted
+        """
+        if self.rank != 0:
+            return
+
+        # Remove old status files
+        for old_status in ['running', 'completed', 'failed', 'interrupted']:
+            old_file = os.path.join(self.data_dir, f'.{old_status}')
+            if os.path.exists(old_file):
+                try:
+                    os.remove(old_file)
+                except:
+                    pass
+
+        # Create new status file (empty file, status is in filename)
+        status_file = os.path.join(self.data_dir, f'.{status}')
+        try:
+            with open(status_file, 'w') as f:
+                pass  # Empty file
+        except Exception as e:
+            print(f"Warning: Could not write status file: {e}")
+
+    def _get_slurm_info(self) -> dict:
+        """Get SLURM job information for compute metadata."""
+        return {
+            "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+            "job_name": os.environ.get("SLURM_JOB_NAME", "unknown"),
+            "partition": os.environ.get("SLURM_JOB_PARTITION", "unknown"),
+            "nodes": os.environ.get("SLURM_JOB_NUM_NODES", "1"),
+            "ntasks": os.environ.get("SLURM_NTASKS", "1"),
+            "cpus_per_task": os.environ.get("SLURM_CPUS_PER_TASK", "1"),
+            "mem_per_node": os.environ.get("SLURM_MEM_PER_NODE", "unknown"),
+            "nodelist": os.environ.get("SLURM_JOB_NODELIST", "local"),
+        }
+
     def mark_running(self):
         """Mark experiment as running."""
         if self.rank != 0:
@@ -395,16 +444,29 @@ class ExperimentManager:
             "action": "resumed" if self.is_resumed else "started"
         })
         self._save_metadata()
+        self._write_status_file("running")
 
     def mark_completed(self, final_turn: int):
-        """Mark experiment as completed."""
+        """Mark experiment as completed with compute metadata."""
         if self.rank != 0:
             return
 
         self.metadata["status"] = "completed"
         self.metadata["completed_turns"] = final_turn
         self.metadata["completed_at"] = datetime.datetime.now().isoformat()
+
+        # Add compute metadata
+        self.metadata["compute"] = self._get_slurm_info()
+        if "created_at" in self.metadata:
+            try:
+                start = datetime.datetime.fromisoformat(self.metadata["created_at"])
+                end = datetime.datetime.now()
+                self.metadata["compute"]["total_runtime_seconds"] = (end - start).total_seconds()
+            except:
+                pass
+
         self._save_metadata()
+        self._write_status_file("completed")
 
         print(f"\n{'='*60}")
         print("EXPERIMENT COMPLETED")
@@ -414,14 +476,26 @@ class ExperimentManager:
         print(f"{'='*60}\n")
 
     def mark_interrupted(self, current_turn: int):
-        """Mark experiment as interrupted (for auto-resume)."""
+        """Mark experiment as interrupted (for auto-resume) with compute metadata."""
         if self.rank != 0:
             return
 
         self.metadata["status"] = "interrupted"
         self.metadata["completed_turns"] = current_turn
         self.metadata["interrupted_at"] = datetime.datetime.now().isoformat()
+
+        # Add compute metadata
+        self.metadata["compute"] = self._get_slurm_info()
+        if "created_at" in self.metadata:
+            try:
+                start = datetime.datetime.fromisoformat(self.metadata["created_at"])
+                end = datetime.datetime.now()
+                self.metadata["compute"]["runtime_this_job_seconds"] = (end - start).total_seconds()
+            except:
+                pass
+
         self._save_metadata()
+        self._write_status_file("interrupted")
 
         print(f"\n{'='*60}")
         print("EXPERIMENT INTERRUPTED")
@@ -431,7 +505,7 @@ class ExperimentManager:
         print(f"{'='*60}\n")
 
     def mark_failed(self, error: str):
-        """Mark experiment as failed with error message."""
+        """Mark experiment as failed with error message and compute metadata."""
         if self.rank != 0:
             return
 
@@ -440,7 +514,12 @@ class ExperimentManager:
             "timestamp": datetime.datetime.now().isoformat(),
             "error": str(error)
         })
+
+        # Add compute metadata
+        self.metadata["compute"] = self._get_slurm_info()
+
         self._save_metadata()
+        self._write_status_file("failed")
 
     def get_paths(self) -> Dict[str, str]:
         """

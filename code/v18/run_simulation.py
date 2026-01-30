@@ -92,8 +92,8 @@ Examples:
     # Wall time for graceful timeout (passed from SLURM)
     parser.add_argument('--wall-time', type=int, default=None,
                         help='Job wall time in seconds (for graceful timeout)')
-    parser.add_argument('--timeout-margin', type=int, default=600,
-                        help='Seconds before job end to start graceful shutdown (default: 600 = 10min)')
+    parser.add_argument('--timeout-margin', type=int, default=1800,
+                        help='Seconds before job end to start graceful shutdown (default: 1800 = 30min)')
 
     return parser.parse_args()
 
@@ -185,6 +185,12 @@ def main():
     # Update config with experiment-specific dir_name
     config['dir_name'] = exp_manager.exp_id
 
+    # Write experiment ID to file for bash auto-resubmit to read
+    if rank == 0:
+        exp_id_file = os.path.join(os.getcwd(), '.current_exp_id')
+        with open(exp_id_file, 'w') as f:
+            f.write(exp_manager.exp_id)
+
     # Print configuration (rank 0 only)
     if rank == 0:
         print("="*80)
@@ -201,7 +207,9 @@ def main():
         print(f"Checkpoint interval: {args.checkpoint_interval}s")
         if args.wall_time:
             print(f"Wall time:           {args.wall_time}s ({args.wall_time/3600:.1f}h)")
-            print(f"Timeout margin:      {args.timeout_margin}s ({args.timeout_margin/60:.0f}min)")
+            # Print actual margin after ExperimentManager capping
+            actual_margin = exp_manager._timeout_margin
+            print(f"Timeout margin:      {actual_margin}s ({actual_margin/60:.0f}min)")
         print(f"Output:              {paths['output_statistics_file']}")
         print("="*80)
         print()

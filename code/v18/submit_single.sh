@@ -4,14 +4,14 @@
 #SBATCH --error=logs/fccee_single_%j.err
 #SBATCH --mail-user=adnan.ghribi@ganil.fr
 #SBATCH --mail-type=end,fail
-#SBATCH --time=1-00:00:00
+#SBATCH --time=01-00:00:00
 #SBATCH --qos=normal
 #SBATCH --partition=hpc
 #SBATCH --nodes=1
-#SBATCH --ntasks=8
+#SBATCH --ntasks=4
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=120G
-#SBATCH --signal=B:USR1@600
+#SBATCH --mem=64G
+# NOTE: Removed --signal - SLURM signals don't work with MPI, use Python wall-time detection
 ##SBATCH --exclusive
 
 # ============================================================================
@@ -44,7 +44,7 @@ JITTER=${JITTER:-1}
 ORIGIN=${ORIGIN:-map}
 RAMP=${RAMP:-1}
 PARTICLES=${PARTICLES:-1000000}
-TURNS=${TURNS:-2243}
+TURNS=${TURNS:-12032}
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
 COMP=${COMP:-ccin2p3}
@@ -91,15 +91,14 @@ echo ""
 mkdir -p logs
 
 # Trap SIGUSR1 from SLURM timeout warning
-# Forward the signal to all child processes (srun/Python)
+# DON'T forward to child - Python has its own wall-time detection that triggers earlier
+# Forwarding can kill the process during HDF5 finalization
 trap_handler() {
     echo ""
     echo "========================================================================"
-    echo "SLURM TIMEOUT WARNING: Received SIGUSR1"
-    echo "Forwarding signal to child processes for graceful shutdown..."
+    echo "SLURM TIMEOUT WARNING: Received SIGUSR1 (10 min before job end)"
+    echo "NOT forwarding to Python - it uses wall-time detection for graceful shutdown"
     echo "========================================================================"
-    # Send SIGUSR1 to all child processes
-    pkill -USR1 -P $$
 }
 trap 'trap_handler' USR1
 
@@ -128,9 +127,9 @@ echo ""
 
 # Parallel configuration
 echo "Parallel Configuration:"
-echo "  MPI ranks: 8"
+echo "  MPI ranks: 4"
 echo "  OMP threads per rank: $OMP_NUM_THREADS"
-echo "  Total cores: $((8 * 8))"
+echo "  Total cores: $((4 * 8))"
 echo ""
 
 # Run simulation
@@ -143,12 +142,12 @@ echo ""
 # Run srun in background with wait to allow trap handler to execute
 if [ -n "$RESUME" ]; then
     echo "Resuming from experiment: $RESUME"
-    srun --mpi=pmix -n 8 python run_simulation.py \
+    srun --mpi=pmix -n 4 python run_simulation.py \
         --resume "$RESUME" \
         --comp $COMP \
         --wall-time $WALL_TIME &
 else
-    srun --mpi=pmix -n 8 python run_simulation.py \
+    srun --mpi=pmix -n 4 python run_simulation.py \
         --wake $WAKE \
         --ibs $IBS \
         --damper $DAMPER \
@@ -177,35 +176,43 @@ echo "End Time: $(date)"
 echo "========================================================================"
 
 # Auto-resubmit if simulation was interrupted
-# This runs for exit code 0 (graceful shutdown) or any exit code with AUTO_RESUBMIT=1
-if [ "$AUTO_RESUBMIT" -eq 1 ]; then
-    # Check if there's an interrupted experiment to resume
-    INTERRUPTED=$(python -c "
-import sys
+# Only resubmit if THIS job's experiment was interrupted (not some random old one)
+# Read experiment ID from file written by Python
+CURRENT_EXP_ID=""
+if [ -f ".current_exp_id" ]; then
+    CURRENT_EXP_ID=$(cat .current_exp_id)
+fi
+
+if [ "$AUTO_RESUBMIT" -eq 1 ] && [ -n "$CURRENT_EXP_ID" ]; then
+    # Check if THIS experiment is interrupted
+    EXP_STATUS=$(python -c "
+import sys, json, os
 sys.path.insert(0, '.')
-from _classes.experiment_manager import list_experiments
-exps = list_experiments(status='interrupted', limit=1)
-if exps:
-    print(exps[0]['exp_id'])
+exp_id = '$CURRENT_EXP_ID'
+metadata_file = f'/pbs/throng/m4cast/projects/fcc-ee/experiments/{exp_id}/metadata.json'
+if os.path.exists(metadata_file):
+    with open(metadata_file) as f:
+        print(json.load(f).get('status', 'unknown'))
 " 2>/dev/null)
 
-    if [ -n "$INTERRUPTED" ]; then
+    if [ "$EXP_STATUS" = "interrupted" ]; then
         echo ""
         echo "========================================================================"
-        echo "AUTO-RESUBMIT: Simulation incomplete, resubmitting..."
-        echo "Experiment: $INTERRUPTED"
+        echo "AUTO-RESUBMIT: Experiment $CURRENT_EXP_ID interrupted, resubmitting..."
         echo "========================================================================"
 
-        # Resubmit with resume
-        sbatch --export=ALL,RESUME=$INTERRUPTED,AUTO_RESUBMIT=1 submit_single.sh
-        echo "Submitted resume job for experiment: $INTERRUPTED"
+        # Resubmit with resume for THIS experiment only
+        sbatch --export=ALL,RESUME=$CURRENT_EXP_ID,AUTO_RESUBMIT=1 submit_single.sh
+        echo "Submitted resume job for experiment: $CURRENT_EXP_ID"
     else
         if [ "$EXIT_CODE" -eq 0 ]; then
             echo "Simulation completed successfully, no resubmit needed."
         else
-            echo "No interrupted experiments found for auto-resubmit."
+            echo "Experiment status: $EXP_STATUS - not resubmitting."
         fi
     fi
+elif [ "$AUTO_RESUBMIT" -eq 1 ]; then
+    echo "No experiment ID captured - cannot auto-resubmit."
 fi
 
 exit $EXIT_CODE

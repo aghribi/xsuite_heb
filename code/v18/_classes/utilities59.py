@@ -32,6 +32,7 @@ import xcoll as xc
 import xwakes as xw
 import h5py
 import nafflib as nl
+import datetime
 from datetime import date
 from time import time
 import matplotlib.pyplot as plt
@@ -810,37 +811,32 @@ class _collective_():
         # Ensure directories exist before any rank tries to define file paths
         comm.Barrier()
 
-        # --- STEP 3: Define ONE single output file for the whole simulation ---
-        # No more f"output_{self.rank}.h5"
+        # --- STEP 3: Define output files ---
+        # Final file (only written on completion)
         self.output_statistics_file = os.path.join(self.data_directory, "output_combined.h5")
+        # Live file (updated on each checkpoint, safe to read anytime)
+        self.output_live_file = os.path.join(self.data_directory, "output_live.h5")
 
-        # --- STEP 4: Backup and Lock Handling (Rank 0 ONLY) ---
+        # --- STEP 4: Clean up existing files (Rank 0 ONLY) ---
         if self.rank == 0:
-            if os.path.exists(self.output_statistics_file):
-                try:
-                    # File exists - backup before overwriting
-                    backup_file = self.output_statistics_file.replace('.h5', '_backup.h5')
-                    if os.path.exists(backup_file):
-                        os.remove(backup_file)
-                    shutil.move(self.output_statistics_file, backup_file)
-                    print(f"✓ Existing output file backed up to {os.path.basename(backup_file)}")
-                except (OSError, IOError) as e:
-                    # If locked, attempt removal as in your original logic
-                    print(f"⚠️  Warning: Existing output file appears to be locked. Attempting removal...")
+            # Remove old files if they exist (no backup needed with dual-file system)
+            for old_file in [self.output_statistics_file, self.output_live_file]:
+                if os.path.exists(old_file):
                     try:
-                        os.remove(self.output_statistics_file)
-                    except Exception as remove_error:
-                        raise RuntimeError(f"Cannot access or remove file: {self.output_statistics_file}") from remove_error
+                        os.remove(old_file)
+                        print(f"✓ Removed existing file: {os.path.basename(old_file)}")
+                    except Exception as e:
+                        print(f"⚠️  Warning: Could not remove {old_file}: {e}")
 
         # --- STEP 5: Initialize HDF5 Handle (Rank 0 ONLY) ---
+        # NOTE: Removed SWMR mode - it causes "file already open for write" errors on crash
         if self.rank == 0:
             print(f"Rank 0: Creating master HDF5 file: {os.path.basename(self.output_statistics_file)}")
             try:
                 self.output_data = h5py.File(
                     self.output_statistics_file,
                     "w",
-                    libver="latest",
-                    swmr=True
+                    libver="latest"
                 )
                 
                 # Create groups locally in Rank 0's handle
@@ -1214,7 +1210,8 @@ class _collective_():
         Set up energy ramp with MPI synchronization.
         Ensures all ranks use the same energy and voltage program.
         """
-        ramp_path = '_inputs/ramp_Z_overshoot_no_wigglers.pickle'
+        # ramp_path = '_inputs/ramp_Z_overshoot_no_wigglers.pickle' # this file contains only the ramp
+        ramp_path = '_inputs/cycle_Z_overshoot_no_wigglers.pickle' # this file contains the cycle
         ramp_data = None
 
         # Step 1 & 2: Load data on Rank 0 and Broadcast (or all read)
@@ -2387,6 +2384,75 @@ class _collective_():
                 self.output_data.close()
                 self.output_data = None
                 print("[Rank 0] HDF5 file closed.")
+
+    def _write_statistics_incremental(self, stats, current_turn):
+        """
+        Writes statistics to LIVE H5 file during checkpoint.
+        Uses open/write/close pattern - file is always safe to read.
+
+        This ensures H5 has valid data even if the job is killed after checkpoint.
+        """
+        # --- Safety Guard ---
+        if self.rank != 0:
+            return
+
+        try:
+            print(f"Writing live statistics to {os.path.basename(self.output_live_file)} (turn {current_turn})...")
+
+            # Open fresh file, write everything, close immediately
+            with h5py.File(self.output_live_file, "w", libver="latest") as live_file:
+                # Create groups
+                bunch_group = live_file.create_group("bunch")
+                tunes_group = live_file.create_group("tunes")
+                metadata_group = live_file.create_group("metadata")
+                inputs_group = live_file.create_group("inputs")
+
+                # Copy inputs from main file if available
+                if self.output_data is not None and "inputs" in self.output_data:
+                    for key in self.output_data["inputs"]:
+                        inputs_group.create_dataset(key, data=self.output_data["inputs"][key][()])
+
+                # Write progress metadata
+                metadata_group.create_dataset("current_turn", data=current_turn)
+                metadata_group.create_dataset("total_turns", data=self.n_turns)
+                metadata_group.create_dataset("timestamp", data=str(datetime.datetime.now()))
+
+                # 1. Write standard statistics (means, sigmas, etc.)
+                for stat_name, stat_data in stats.items():
+                    if stat_name in ['qx', 'qy']:
+                        continue
+
+                    data_to_write = np.atleast_1d(stat_data)
+                    dset = bunch_group.create_dataset(
+                        stat_name,
+                        data=data_to_write,
+                        dtype='f',
+                        compression="gzip",
+                        compression_opts=4
+                    )
+
+                    units = '[m]' if any(x in stat_name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
+                    dset.attrs['Units'] = units
+                    dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
+
+                # 2. Handle Tunes (qx, qy) specifically
+                for q_key in ['qx', 'qy']:
+                    if q_key in stats:
+                        q_data = np.atleast_2d(stats[q_key])
+                        mask = ~np.all(q_data == 0, axis=0)
+                        if np.any(mask):
+                            tunes_group.create_dataset(
+                                q_key,
+                                data=q_data[:, mask],
+                                dtype='f',
+                                compression="gzip"
+                            )
+
+            print(f"✓ Live statistics written (turn {current_turn}/{self.n_turns})")
+
+        except Exception as e:
+            print(f"⚠️ Error writing live H5: {e}")
+
     # def _write_statistics2(self, stats, _bunch):
     #     """
     #     Rewrites statistics, including tunes, to the HDF5 file.
@@ -3170,6 +3236,21 @@ class _collective_():
                             exp_manager.save_checkpoint(merged_dict, current_turn, force=True)
                             exp_manager.update_status("interrupted", current_turn)
 
+                        # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
+                        # This ensures H5 has valid data even if job is killed after checkpoint
+                        try:
+                            if rank_stats_accumulator:
+                                rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
+                                all_rank_stats = MPI.COMM_WORLD.gather(rank_stats, root=0)
+                                if self.rank == 0 and all_rank_stats:
+                                    valid_stats = [s for s in all_rank_stats if s]
+                                    if valid_stats:
+                                        combined = self._combine_statistics(valid_stats)
+                                        self._write_statistics_incremental(combined, current_turn)
+                        except Exception as e:
+                            if self.rank == 0:
+                                print(f"⚠️ Live H5 write skipped: {e}")
+
                         MPI.COMM_WORLD.Barrier()
                         break  # Exit the tracking loop
 
@@ -3221,8 +3302,11 @@ class _collective_():
 
                 # --- Checkpointing Logic ---
                 if exp_manager is not None and enable_checkpoint:
-                    # Check for timeout signal
-                    if exp_manager.timeout_received():
+                    # Check for timeout signal - must broadcast to all ranks
+                    timeout_flag = exp_manager.timeout_received() if self.rank == 0 else False
+                    timeout_flag = MPI.COMM_WORLD.bcast(timeout_flag, root=0)
+
+                    if timeout_flag:
                         if self.rank == 0:
                             print(f"\nTimeout signal received at turn {current_turn}")
 
@@ -3236,12 +3320,30 @@ class _collective_():
                             exp_manager.save_checkpoint(merged_dict, current_turn, force=True)
                             exp_manager.update_status("interrupted", current_turn)
 
+                        # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
+                        # This ensures H5 has valid data even if job is killed after checkpoint
+                        try:
+                            if rank_stats_accumulator:
+                                rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
+                                all_rank_stats = MPI.COMM_WORLD.gather(rank_stats, root=0)
+                                if self.rank == 0 and all_rank_stats:
+                                    valid_stats = [s for s in all_rank_stats if s]
+                                    if valid_stats:
+                                        combined = self._combine_statistics(valid_stats)
+                                        self._write_statistics_incremental(combined, current_turn)
+                        except Exception as e:
+                            if self.rank == 0:
+                                print(f"⚠️ Live H5 write skipped: {e}")
+
                         # Sync all ranks before exiting
                         MPI.COMM_WORLD.Barrier()
                         break  # Exit the tracking loop
 
-                    # Regular checkpoint (time-based)
-                    if exp_manager.should_checkpoint():
+                    # Regular checkpoint (time-based) - must broadcast to all ranks
+                    checkpoint_flag = exp_manager.should_checkpoint() if self.rank == 0 else False
+                    checkpoint_flag = MPI.COMM_WORLD.bcast(checkpoint_flag, root=0)
+
+                    if checkpoint_flag:
                         # Gather particles from all ranks
                         local_dict = particles_local.to_dict()
                         all_particles = MPI.COMM_WORLD.gather(local_dict, root=0)
@@ -3250,6 +3352,21 @@ class _collective_():
                             merged_dict = self._merge_particle_dicts(all_particles)
                             exp_manager.save_checkpoint(merged_dict, current_turn)
                             exp_manager.update_status("running", current_turn)
+
+                        # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
+                        # This ensures H5 has valid data even if job is killed after checkpoint
+                        try:
+                            if rank_stats_accumulator:
+                                rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
+                                all_rank_stats = MPI.COMM_WORLD.gather(rank_stats, root=0)
+                                if self.rank == 0 and all_rank_stats:
+                                    valid_stats = [s for s in all_rank_stats if s]
+                                    if valid_stats:
+                                        combined = self._combine_statistics(valid_stats)
+                                        self._write_statistics_incremental(combined, current_turn)
+                        except Exception as e:
+                            if self.rank == 0:
+                                print(f"⚠️ Live H5 write skipped: {e}")
 
             # --- Step 7: Local Merge (Rank-level) ---
             final_rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
@@ -3265,28 +3382,41 @@ class _collective_():
                 print(f"Tracking complete. Survival: {survived}/{initial_particles}")
                 
         except Exception as e:
-            print(f"❌ [Rank {self.rank}] Error: {e}")
+            print(f"❌ [Rank {self.rank}] Error: {e}", flush=True)
             final_rank_stats = None
             raise
         finally:
             # --- Step 8 & 9: MPI Gather & Writing ---
             try:
+                # Diagnostic: log each rank entering finalization
+                print(f"[Rank {self.rank}] Entering finalization...", flush=True)
+                sys.stdout.flush()
+
+                # Use a short barrier timeout to detect deadlocks
                 MPI.COMM_WORLD.Barrier()
+                print(f"[Rank {self.rank}] Passed barrier 1", flush=True)
+
                 all_rank_data = MPI.COMM_WORLD.gather(final_rank_stats, root=0)
+                print(f"[Rank {self.rank}] Gathered stats", flush=True)
 
                 if self.rank == 0 and all_rank_data is not None:
                     valid_data = [d for d in all_rank_data if d is not None]
                     if valid_data:
-                        combined = self._combine_statistics(valid_data)
-                        self._write_statistics2(combined)
-                    
+                        try:
+                            combined = self._combine_statistics(valid_data)
+                            self._write_statistics2(combined)
+                            print(f"[Rank 0] Statistics written", flush=True)
+                        except Exception as write_err:
+                            print(f"⚠️ Statistics write error: {write_err}", flush=True)
+
                     if hasattr(self, 'output_data') and self.output_data:
                         self.output_data.close()
                         print(f"✓ Statistics saved and HDF5 closed.")
 
                 MPI.COMM_WORLD.Barrier()
+                print(f"[Rank {self.rank}] Finalization complete", flush=True)
             except Exception as final_err:
-                if self.rank == 0: print(f"Finalization error: {final_err}")
+                print(f"[Rank {self.rank}] Finalization error: {final_err}", flush=True)
     def _merge_chunk_stats(self, chunk_list):
         """
         Helper to concatenate chunked statistics for a single rank.
