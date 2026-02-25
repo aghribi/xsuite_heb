@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=mriwdj
+#SBATCH --job-name=lriwjd
 #SBATCH --output=logs/fccee_single_%j.out
 #SBATCH --error=logs/fccee_single_%j.err
 #SBATCH --mail-user=adnan.ghribi@ganil.fr
 #SBATCH --mail-type=end,fail
 #SBATCH --time=01-00:00:00
 #SBATCH --qos=normal
-#SBATCH --partition=hpc
+#SBATCH --partition=htc
 #SBATCH --nodes=1
 #SBATCH --ntasks=4
 #SBATCH --cpus-per-task=8
@@ -41,7 +41,7 @@ WAKE=${WAKE:-1}
 IBS=${IBS:-1}
 DAMPER=${DAMPER:-1}
 JITTER=${JITTER:-1}
-ORIGIN=${ORIGIN:-map}
+ORIGIN=${ORIGIN:-lattice}
 RAMP=${RAMP:-1}
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-12032}
@@ -184,7 +184,7 @@ if [ -f ".current_exp_id" ]; then
 fi
 
 if [ "$AUTO_RESUBMIT" -eq 1 ] && [ -n "$CURRENT_EXP_ID" ]; then
-    # Check if THIS experiment is interrupted
+    # Check if THIS experiment is interrupted (via metadata or exit code)
     EXP_STATUS=$(python -c "
 import sys, json, os
 sys.path.insert(0, '.')
@@ -193,9 +193,15 @@ metadata_file = f'/pbs/throng/m4cast/projects/fcc-ee/experiments/{exp_id}/metada
 if os.path.exists(metadata_file):
     with open(metadata_file) as f:
         print(json.load(f).get('status', 'unknown'))
-" 2>/dev/null)
+else:
+    print('unknown')
+" 2>&1)
 
-    if [ "$EXP_STATUS" = "interrupted" ]; then
+    echo "Experiment: $CURRENT_EXP_ID"
+    echo "Status: $EXP_STATUS (exit code: $EXIT_CODE)"
+
+    # Resubmit if status is interrupted OR exit code is 2 (timeout)
+    if [ "$EXP_STATUS" = "interrupted" ] || [ "$EXIT_CODE" -eq 2 ]; then
         echo ""
         echo "========================================================================"
         echo "AUTO-RESUBMIT: Experiment $CURRENT_EXP_ID interrupted, resubmitting..."
@@ -208,7 +214,7 @@ if os.path.exists(metadata_file):
         if [ "$EXIT_CODE" -eq 0 ]; then
             echo "Simulation completed successfully, no resubmit needed."
         else
-            echo "Experiment status: $EXP_STATUS - not resubmitting."
+            echo "Experiment status: $EXP_STATUS (exit $EXIT_CODE) - not resubmitting."
         fi
     fi
 elif [ "$AUTO_RESUBMIT" -eq 1 ]; then

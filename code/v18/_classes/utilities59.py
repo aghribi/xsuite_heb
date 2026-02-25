@@ -544,7 +544,9 @@ class _collective_():
             self.bunch = 'matched' # can be 'matched' or 'unmatched'
         if not hasattr(self, 'damping_time'):
             self.damping_time = 1/310 # damping time for the transverse damper in 1/Turns
-    
+        if not hasattr(self, 'is_resumed'):
+            self.is_resumed = False
+
     #@timeit
     def _set_params(self, **kw):
         """
@@ -817,39 +819,68 @@ class _collective_():
         # Live file (updated on each checkpoint, safe to read anytime)
         self.output_live_file = os.path.join(self.data_directory, "output_live.h5")
 
-        # --- STEP 4: Clean up existing files (Rank 0 ONLY) ---
+        # --- STEP 4: Clean up existing files (Rank 0 ONLY, only for fresh runs) ---
         if self.rank == 0:
-            # Remove old files if they exist (no backup needed with dual-file system)
-            for old_file in [self.output_statistics_file, self.output_live_file]:
-                if os.path.exists(old_file):
-                    try:
-                        os.remove(old_file)
-                        print(f"✓ Removed existing file: {os.path.basename(old_file)}")
-                    except Exception as e:
-                        print(f"⚠️  Warning: Could not remove {old_file}: {e}")
+            if self.is_resumed:
+                # On resume: keep existing H5 data - it has previous turns we need to merge
+                print(f"Resume mode: preserving existing H5 files for data accumulation.")
+            else:
+                # Fresh run: remove any stale files from a previous attempt
+                for old_file in [self.output_statistics_file, self.output_live_file]:
+                    if os.path.exists(old_file):
+                        try:
+                            os.remove(old_file)
+                            print(f"✓ Removed existing file: {os.path.basename(old_file)}")
+                        except Exception as e:
+                            print(f"⚠️  Warning: Could not remove {old_file}: {e}")
 
         # --- STEP 5: Initialize HDF5 Handle (Rank 0 ONLY) ---
         # NOTE: Removed SWMR mode - it causes "file already open for write" errors on crash
         if self.rank == 0:
-            print(f"Rank 0: Creating master HDF5 file: {os.path.basename(self.output_statistics_file)}")
-            try:
-                self.output_data = h5py.File(
-                    self.output_statistics_file,
-                    "w",
-                    libver="latest"
-                )
-                
-                # Create groups locally in Rank 0's handle
-                self._metadata = self.output_data.create_group("metadata")
-                self._inputs_group = self.output_data.create_group("inputs")
-                self._bunch = self.output_data.create_group("bunch")
-                self._slices = self.output_data.create_group("slices")
-                self._tunes = self.output_data.create_group("tunes")
-                self._moments_group = self.output_data.create_group("moments")
-                print(f"✓ HDF5 groups created successfully on Rank 0")
-                
-            except Exception as e:
-                raise RuntimeError(f"Failed to create HDF5 on Rank 0: {e}") from e
+            if self.is_resumed and os.path.exists(self.output_statistics_file):
+                # Resume: open existing file in append mode to preserve previous data
+                print(f"Rank 0: Opening existing HDF5 file for resume: {os.path.basename(self.output_statistics_file)}")
+                try:
+                    self.output_data = h5py.File(
+                        self.output_statistics_file,
+                        "a",
+                        libver="latest"
+                    )
+                    # Get existing group handles (already exist from previous run)
+                    self._metadata = self.output_data.require_group("metadata")
+                    self._inputs_group = self.output_data.require_group("inputs")
+                    self._bunch = self.output_data.require_group("bunch")
+                    self._slices = self.output_data.require_group("slices")
+                    self._tunes = self.output_data.require_group("tunes")
+                    self._moments_group = self.output_data.require_group("moments")
+                    print(f"✓ HDF5 file opened for resume on Rank 0")
+                except Exception as e:
+                    print(f"⚠️  Warning: Could not open existing H5 for resume ({e}), creating fresh.")
+                    self.output_data = h5py.File(self.output_statistics_file, "w", libver="latest")
+                    self._metadata = self.output_data.create_group("metadata")
+                    self._inputs_group = self.output_data.create_group("inputs")
+                    self._bunch = self.output_data.create_group("bunch")
+                    self._slices = self.output_data.create_group("slices")
+                    self._tunes = self.output_data.create_group("tunes")
+                    self._moments_group = self.output_data.create_group("moments")
+            else:
+                print(f"Rank 0: Creating master HDF5 file: {os.path.basename(self.output_statistics_file)}")
+                try:
+                    self.output_data = h5py.File(
+                        self.output_statistics_file,
+                        "w",
+                        libver="latest"
+                    )
+                    # Create groups locally in Rank 0's handle
+                    self._metadata = self.output_data.create_group("metadata")
+                    self._inputs_group = self.output_data.create_group("inputs")
+                    self._bunch = self.output_data.create_group("bunch")
+                    self._slices = self.output_data.create_group("slices")
+                    self._tunes = self.output_data.create_group("tunes")
+                    self._moments_group = self.output_data.create_group("moments")
+                    print(f"✓ HDF5 groups created successfully on Rank 0")
+                except Exception as e:
+                    raise RuntimeError(f"Failed to create HDF5 on Rank 0: {e}") from e
         else:
             # Workers (Ranks 1-7) hold None. 
             # They will never call _write_statistics; they only send data via MPI.
@@ -2317,7 +2348,9 @@ class _collective_():
     def _write_statistics2(self, stats):
         """
         Writes combined MPI statistics to HDF5.
-        Only Rank 0 performs the writing. Replaces existing datasets to avoid errors.
+        Only Rank 0 performs the writing.
+        When resuming (start_turn > 0), prepends existing data so the file
+        accumulates all turns across multiple job runs.
         """
         # --- Safety Guard ---
         if self.rank != 0 or self.output_data is None:
@@ -2327,53 +2360,77 @@ class _collective_():
         bunch_group = self._bunch
         tunes_group = self._tunes
 
+        # If resuming, load existing data to prepend to new stats
+        start_turn = getattr(self, '_start_turn', 0)
+        existing_bunch = {}
+        existing_tunes = {}
+        if start_turn > 0:
+            try:
+                for key in bunch_group.keys():
+                    existing_bunch[key] = bunch_group[key][:]
+                for key in tunes_group.keys():
+                    existing_tunes[key] = tunes_group[key][:]
+                print(f"Resume: loaded existing data ({list(existing_bunch.keys())[0] if existing_bunch else 'none'}: "
+                      f"{next(iter(existing_bunch.values())).shape[0] if existing_bunch else 0} turns)")
+            except Exception as e:
+                print(f"⚠️ Could not load existing H5 data for merge: {e}")
+
         try:
-            # 1. Write standard statistics (means, sigmas, etc.)
+            # 1. Write standard statistics (means, sigmas, etc.) - prepend existing if resuming
             for stat_name, stat_data in stats.items():
-                # Skip tune keys here, they are handled separately below
                 if stat_name in ['qx', 'qy']:
                     continue
-                
-                # Clean the data (ensure it's a numpy array)
-                data_to_write = np.atleast_1d(stat_data)
-                
-                # Delete if exists to allow overwriting/updating
+
+                new_data = np.atleast_1d(stat_data)
+
+                # Prepend existing data from previous runs
+                if stat_name in existing_bunch:
+                    data_to_write = np.concatenate([existing_bunch[stat_name], new_data])
+                else:
+                    data_to_write = new_data
+
+                # Delete if exists to allow overwriting
                 if stat_name in bunch_group:
                     del bunch_group[stat_name]
 
-                # Create dataset
                 dset = bunch_group.create_dataset(
                     stat_name,
                     data=data_to_write,
                     dtype='f',
                     compression="gzip",
-                    compression_opts=4  # Level 9 is very slow; 4 is usually optimal
+                    compression_opts=4
                 )
-                
-                # Metadata
                 units = '[m]' if any(x in stat_name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
                 dset.attrs['Units'] = units
                 dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
 
-            # 2. Handle Tunes (qx, qy) specifically
+            # 2. Handle Tunes (qx, qy) - prepend existing if resuming
             for q_key in ['qx', 'qy']:
                 if q_key in stats:
+                    q_data = np.atleast_2d(stats[q_key])
+                    mask = ~np.all(q_data == 0, axis=0)
+                    new_q = q_data[:, mask]
+
+                    # Prepend existing tune data from previous runs
+                    if q_key in existing_tunes:
+                        data_to_write = np.concatenate([existing_tunes[q_key], new_q], axis=1)
+                    else:
+                        data_to_write = new_q
+
                     if q_key in tunes_group:
                         del tunes_group[q_key]
-                    
-                    q_data = np.atleast_2d(stats[q_key])
-                    # Filter out zero-columns if necessary
-                    mask = ~np.all(q_data == 0, axis=0)
                     tunes_group.create_dataset(
                         q_key,
-                        data=q_data[:, mask],
+                        data=data_to_write,
                         dtype='f',
                         compression="gzip"
                     )
 
             # --- Finalize ---
-            self.output_data.flush() # Ensure data is written to disk
-            print(f"✓ Statistics successfully written to {os.path.basename(self.output_statistics_file)}")
+            self.output_data.flush()
+            total_turns = next(iter(stats.values())).shape[0] if stats else 0
+            prev_turns = next(iter(existing_bunch.values())).shape[0] if existing_bunch else 0
+            print(f"✓ Statistics written: {prev_turns} (previous) + {total_turns} (new) = {prev_turns + total_turns} total turns")
 
         except Exception as e:
             print(f"❌ Error writing to HDF5 on Rank 0: {e}")
@@ -2399,9 +2456,23 @@ class _collective_():
         try:
             print(f"Writing live statistics to {os.path.basename(self.output_live_file)} (turn {current_turn})...")
 
+            # Load existing data via open file handle to prepend (resume accumulation)
+            start_turn = getattr(self, '_start_turn', 0)
+            existing_bunch = {}
+            existing_tunes = {}
+            if start_turn > 0 and self.output_data is not None:
+                try:
+                    if 'bunch' in self.output_data:
+                        for key in self.output_data['bunch'].keys():
+                            existing_bunch[key] = self.output_data['bunch'][key][:]
+                    if 'tunes' in self.output_data:
+                        for key in self.output_data['tunes'].keys():
+                            existing_tunes[key] = self.output_data['tunes'][key][:]
+                except Exception:
+                    pass  # If we can't load existing, write new only
+
             # Open fresh file, write everything, close immediately
             with h5py.File(self.output_live_file, "w", libver="latest") as live_file:
-                # Create groups
                 bunch_group = live_file.create_group("bunch")
                 tunes_group = live_file.create_group("tunes")
                 metadata_group = live_file.create_group("metadata")
@@ -2417,12 +2488,17 @@ class _collective_():
                 metadata_group.create_dataset("total_turns", data=self.n_turns)
                 metadata_group.create_dataset("timestamp", data=str(datetime.datetime.now()))
 
-                # 1. Write standard statistics (means, sigmas, etc.)
+                # 1. Write standard statistics - prepend previous runs' data
                 for stat_name, stat_data in stats.items():
                     if stat_name in ['qx', 'qy']:
                         continue
 
-                    data_to_write = np.atleast_1d(stat_data)
+                    new_data = np.atleast_1d(stat_data)
+                    if stat_name in existing_bunch:
+                        data_to_write = np.concatenate([existing_bunch[stat_name], new_data])
+                    else:
+                        data_to_write = new_data
+
                     dset = bunch_group.create_dataset(
                         stat_name,
                         data=data_to_write,
@@ -2430,25 +2506,31 @@ class _collective_():
                         compression="gzip",
                         compression_opts=4
                     )
-
                     units = '[m]' if any(x in stat_name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
                     dset.attrs['Units'] = units
                     dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
 
-                # 2. Handle Tunes (qx, qy) specifically
+                # 2. Handle Tunes (qx, qy) - prepend previous runs' data
                 for q_key in ['qx', 'qy']:
                     if q_key in stats:
                         q_data = np.atleast_2d(stats[q_key])
                         mask = ~np.all(q_data == 0, axis=0)
-                        if np.any(mask):
+                        new_q = q_data[:, mask]
+                        if q_key in existing_tunes:
+                            data_to_write = np.concatenate([existing_tunes[q_key], new_q], axis=1)
+                        else:
+                            data_to_write = new_q
+                        if data_to_write.shape[1] > 0:
                             tunes_group.create_dataset(
                                 q_key,
-                                data=q_data[:, mask],
+                                data=data_to_write,
                                 dtype='f',
                                 compression="gzip"
                             )
 
-            print(f"✓ Live statistics written (turn {current_turn}/{self.n_turns})")
+            prev_n = next(iter(existing_bunch.values())).shape[0] if existing_bunch else 0
+            new_n = next(iter(stats.values())).shape[0] if stats else 0
+            print(f"✓ Live statistics written (turn {current_turn}/{self.n_turns}, total: {prev_n + new_n} turns)")
 
         except Exception as e:
             print(f"⚠️ Error writing live H5: {e}")
@@ -3131,6 +3213,9 @@ class _collective_():
         - Periodic checkpointing with experiment manager.
         - Graceful shutdown on timeout signal.
         """
+        # Store start_turn so _write_statistics2 knows whether to merge with existing data
+        self._start_turn = start_turn
+
         try:
             # --- Step 1: Context Selection (Collective Safety) ---
             # Wakes, IBS, and Dampers currently require CPU context for MPI communication.

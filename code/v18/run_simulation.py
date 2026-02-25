@@ -237,6 +237,7 @@ def main():
         'space_charge': config['space_charge'],
         'ramp': config['ramp'],
         'comments': f'Experiment: {exp_manager.exp_id}',
+        'is_resumed': exp_manager.is_resumed,
     }
 
     try:
@@ -267,19 +268,26 @@ def main():
         # Mark completion based on status
         if exp_manager.timeout_received():
             exp_manager.mark_interrupted(exp_manager.metadata.get('completed_turns', 0))
+            interrupted = True
         else:
             exp_manager.mark_completed(config['n_turns'])
+            interrupted = False
 
         # Print summary for email
         exp_manager.print_summary()
 
         if rank == 0:
             print("\n" + "="*80)
-            print("SIMULATION COMPLETED SUCCESSFULLY")
+            if interrupted:
+                print("SIMULATION INTERRUPTED (timeout)")
+                print(f"Resume with: --resume {exp_manager.exp_id}")
+            else:
+                print("SIMULATION COMPLETED SUCCESSFULLY")
             print(f"Output file: {output_file}")
             print("="*80)
 
-        return 0
+        # Return different exit codes for auto-resubmit detection
+        return 2 if interrupted else 0
 
     except Exception as e:
         exp_manager.mark_failed(str(e))

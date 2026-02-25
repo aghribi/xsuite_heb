@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code/v18/run_simulation.py", line 301, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code/v18/run_simulation.py", line 159, in main
+    exp_manager = ExperimentManager(
+                  ^^^^^^^^^^^^^^^^^^
+  File "/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code/v18/_classes/experiment_manager.py", line 97, in __init__
+    self.metadata = self._load_metadata()
+                    ^^^^^^^^^^^^^^^^^^^^^
+  File "/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code/v18/_classes/experiment_manager.py", line 268, in _load_metadata
+    return json.load(f)
+           ^^^^^^^^^^^^
+  File "/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+[2026-02-09T13:51:51.008] error: *** JOB 26035020 ON ccwpslurm0024 CANCELLED AT 2026-02-09T13:51:51 DUE TO TIME LIMIT ***
+[2026-02-09T13:51:51.009] error: *** STEP 26035020.0 ON ccwpslurm0024 CANCELLED AT 2026-02-09T13:51:51 DUE TO TIME LIMIT ***
+srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
