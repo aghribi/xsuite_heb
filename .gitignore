@@ -23,6 +23,7 @@ env/
 *.log
 *.out
 .nfs*
+*.err
 
 # Large files
 *.h5

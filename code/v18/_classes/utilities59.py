@@ -576,8 +576,9 @@ class _collective_():
         self.context = xo.ContextCpu()
         self.lag_rf = 180
 
-        # --- HDF5 Writing (Rank 0 ONLY) ---
-        if self.rank == 0:
+        # --- HDF5 Writing (Rank 0 ONLY, fresh runs only) ---
+        # On resume, inputs/metadata are identical to the previous run and already in the file.
+        if self.rank == 0 and not getattr(self, 'is_resumed', False):
             # Save Inputs
             if hasattr(self, '_inputs') and self._inputs:
                 for key, value in self._inputs.items():
@@ -819,68 +820,36 @@ class _collective_():
         # Live file (updated on each checkpoint, safe to read anytime)
         self.output_live_file = os.path.join(self.data_directory, "output_live.h5")
 
-        # --- STEP 4: Clean up existing files (Rank 0 ONLY, only for fresh runs) ---
-        if self.rank == 0:
-            if self.is_resumed:
-                # On resume: keep existing H5 data - it has previous turns we need to merge
-                print(f"Resume mode: preserving existing H5 files for data accumulation.")
-            else:
-                # Fresh run: remove any stale files from a previous attempt
-                for old_file in [self.output_statistics_file, self.output_live_file]:
-                    if os.path.exists(old_file):
-                        try:
-                            os.remove(old_file)
-                            print(f"✓ Removed existing file: {os.path.basename(old_file)}")
-                        except Exception as e:
-                            print(f"⚠️  Warning: Could not remove {old_file}: {e}")
+        # --- STEP 4: Clean up existing files (fresh runs only) ---
+        if self.rank == 0 and not getattr(self, 'is_resumed', False):
+            for old_file in [self.output_statistics_file, self.output_live_file]:
+                if os.path.exists(old_file):
+                    try:
+                        os.remove(old_file)
+                        print(f"✓ Removed existing file: {os.path.basename(old_file)}")
+                    except Exception as e:
+                        print(f"⚠️  Warning: Could not remove {old_file}: {e}")
 
         # --- STEP 5: Initialize HDF5 Handle (Rank 0 ONLY) ---
-        # NOTE: Removed SWMR mode - it causes "file already open for write" errors on crash
         if self.rank == 0:
-            if self.is_resumed and os.path.exists(self.output_statistics_file):
-                # Resume: open existing file in append mode to preserve previous data
-                print(f"Rank 0: Opening existing HDF5 file for resume: {os.path.basename(self.output_statistics_file)}")
-                try:
-                    self.output_data = h5py.File(
-                        self.output_statistics_file,
-                        "a",
-                        libver="latest"
-                    )
-                    # Get existing group handles (already exist from previous run)
-                    self._metadata = self.output_data.require_group("metadata")
-                    self._inputs_group = self.output_data.require_group("inputs")
-                    self._bunch = self.output_data.require_group("bunch")
-                    self._slices = self.output_data.require_group("slices")
-                    self._tunes = self.output_data.require_group("tunes")
-                    self._moments_group = self.output_data.require_group("moments")
-                    print(f"✓ HDF5 file opened for resume on Rank 0")
-                except Exception as e:
-                    print(f"⚠️  Warning: Could not open existing H5 for resume ({e}), creating fresh.")
-                    self.output_data = h5py.File(self.output_statistics_file, "w", libver="latest")
-                    self._metadata = self.output_data.create_group("metadata")
-                    self._inputs_group = self.output_data.create_group("inputs")
-                    self._bunch = self.output_data.create_group("bunch")
-                    self._slices = self.output_data.create_group("slices")
-                    self._tunes = self.output_data.create_group("tunes")
-                    self._moments_group = self.output_data.create_group("moments")
-            else:
-                print(f"Rank 0: Creating master HDF5 file: {os.path.basename(self.output_statistics_file)}")
-                try:
-                    self.output_data = h5py.File(
-                        self.output_statistics_file,
-                        "w",
-                        libver="latest"
-                    )
-                    # Create groups locally in Rank 0's handle
-                    self._metadata = self.output_data.create_group("metadata")
-                    self._inputs_group = self.output_data.create_group("inputs")
-                    self._bunch = self.output_data.create_group("bunch")
-                    self._slices = self.output_data.create_group("slices")
-                    self._tunes = self.output_data.create_group("tunes")
-                    self._moments_group = self.output_data.create_group("moments")
-                    print(f"✓ HDF5 groups created successfully on Rank 0")
-                except Exception as e:
-                    raise RuntimeError(f"Failed to create HDF5 on Rank 0: {e}") from e
+            is_resume = getattr(self, 'is_resumed', False) and os.path.exists(self.output_statistics_file)
+            # Resume → "a" (append): groups and turn data already present, _set_params will skip writes.
+            # Fresh  → "w" (write): empty file, _set_params will create everything.
+            mode = "a" if is_resume else "w"
+            label = "Opening existing" if is_resume else "Creating master"
+            print(f"Rank 0: {label} HDF5 file (mode='{mode}'): {os.path.basename(self.output_statistics_file)}")
+            try:
+                self.output_data = h5py.File(self.output_statistics_file, mode, libver="latest")
+                # require_group: returns existing group on resume, creates on fresh run
+                self._metadata      = self.output_data.require_group("metadata")
+                self._inputs_group  = self.output_data.require_group("inputs")
+                self._bunch         = self.output_data.require_group("bunch")
+                self._slices        = self.output_data.require_group("slices")
+                self._tunes         = self.output_data.require_group("tunes")
+                self._moments_group = self.output_data.require_group("moments")
+                print(f"✓ HDF5 groups ready on Rank 0")
+            except Exception as e:
+                raise RuntimeError(f"Failed to open HDF5 on Rank 0: {e}") from e
         else:
             # Workers (Ranks 1-7) hold None. 
             # They will never call _write_statistics; they only send data via MPI.

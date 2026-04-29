@@ -24,3 +24,6 @@ Traceback (most recent call last):
   File "/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code/v18/_classes/utilities59.py", line 318, in __enter__
     raise RuntimeError(f"Failed to initialize _collective_: {e}") from e
 RuntimeError: Failed to initialize _collective_: Unable to synchronously create dataset (name already exists)
+[2026-02-26T08:28:30.084] error: *** JOB 29252630 ON ccwslurm0115 CANCELLED AT 2026-02-26T08:28:30 DUE TO TIME LIMIT ***
+srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
+[2026-02-26T08:28:30.085] error: *** STEP 29252630.0 ON ccwslurm0115 CANCELLED AT 2026-02-26T08:28:30 DUE TO TIME LIMIT ***
