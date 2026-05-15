@@ -1,206 +1,0 @@
-Loading line from dict:   0%|          | 0/34858 [00:00<?, ?it/s]Loading line from dict:   6%|▌         | 1938/34858 [00:00<00:01, 19378.45it/s]Loading line from dict:  11%|█         | 3876/34858 [00:00<00:01, 19290.12it/s]Loading line from dict:  17%|█▋        | 5917/34858 [00:00<00:01, 19792.85it/s]Loading line from dict:  23%|██▎       | 7897/34858 [00:00<00:01, 19605.31it/s]Loading line from dict:  28%|██▊       | 9869/34858 [00:00<00:01, 19639.43it/s]Loading line from dict:  34%|███▍      | 11834/34858 [00:00<00:01, 19556.22it/s]Loading line from dict:  40%|███▉      | 13860/34858 [00:00<00:01, 19783.43it/s]Loading line from dict:  45%|████▌     | 15839/34858 [00:00<00:00, 19650.41it/s]Loading line from dict:  51%|█████     | 17805/34858 [00:00<00:00, 19620.42it/s]Loading line from dict:  57%|█████▋    | 19768/34858 [00:01<00:00, 19619.91it/s]Loading line from dict:  62%|██████▏   | 21731/34858 [00:01<00:00, 19480.03it/s]Loading line from dict:  68%|██████▊   | 23759/34858 [00:01<00:00, 19720.01it/s]Loading line from dict:  74%|███████▍  | 25732/34858 [00:01<00:00, 19604.61it/s]Loading line from dict:  79%|███████▉  | 27693/34858 [00:01<00:00, 15458.60it/s]Loading line from dict:  85%|████████▌ | 29637/34858 [00:01<00:00, 16459.68it/s]Loading line from dict:  91%|█████████ | 31692/34858 [00:01<00:00, 17543.03it/s]Loading line from dict:  96%|█████████▋| 33617/34858 [00:01<00:00, 18007.62it/s]Loading line from dict: 100%|██████████| 34858/34858 [00:01<00:00, 18685.66it/s]
-Slicing line:   0%|          | 0/34858 [00:00<?, ?it/s]Slicing line:   3%|▎         | 1199/34858 [00:00<00:02, 11954.50it/s]Slicing line:   7%|▋         | 2395/34858 [00:00<00:02, 11211.81it/s]Slicing line:  10%|█         | 3525/34858 [00:00<00:02, 11245.28it/s]Slicing line:  13%|█▎        | 4676/34858 [00:00<00:02, 11339.61it/s]Slicing line:  17%|█▋        | 5877/34858 [00:00<00:02, 11576.95it/s]Slicing line:  20%|██        | 7036/34858 [00:00<00:02, 11474.86it/s]Slicing line:  23%|██▎       | 8185/34858 [00:00<00:02, 11389.36it/s]Slicing line:  27%|██▋       | 9346/34858 [00:00<00:02, 11454.42it/s]Slicing line:  30%|███       | 10492/34858 [00:00<00:02, 11454.55it/s]Slicing line:  33%|███▎      | 11638/34858 [00:01<00:02, 11382.27it/s]Slicing line:  37%|███▋      | 12777/34858 [00:01<00:01, 11338.38it/s]Slicing line:  40%|████      | 14005/34858 [00:01<00:01, 11621.84it/s]Slicing line:  44%|████▎     | 15168/34858 [00:01<00:01, 11454.12it/s]Slicing line:  47%|████▋     | 16315/34858 [00:01<00:01, 11395.51it/s]Slicing line:  50%|█████     | 17457/34858 [00:01<00:01, 11395.16it/s]Slicing line:  53%|█████▎    | 18635/34858 [00:01<00:01, 11502.86it/s]Slicing line:  57%|█████▋    | 19786/34858 [00:01<00:01, 11417.02it/s]Slicing line:  60%|██████    | 20929/34858 [00:01<00:01, 11357.10it/s]Slicing line:  63%|██████▎   | 22065/34858 [00:01<00:01, 11353.22it/s]Slicing line:  67%|██████▋   | 23273/34858 [00:02<00:01, 11562.20it/s]Slicing line:  70%|███████   | 24430/34858 [00:02<00:00, 11467.79it/s]Slicing line:  73%|███████▎  | 25578/34858 [00:02<00:00, 11385.94it/s]Slicing line:  77%|███████▋  | 26717/34858 [00:02<00:01, 5388.64it/s] Slicing line:  80%|███████▉  | 27870/34858 [00:02<00:01, 6413.60it/s]Slicing line:  83%|████████▎ | 28973/34858 [00:02<00:00, 7298.38it/s]Slicing line:  86%|████████▋ | 30103/34858 [00:03<00:00, 8159.31it/s]Slicing line:  90%|████████▉ | 31363/34858 [00:03<00:00, 9204.73it/s]Slicing line:  93%|█████████▎| 32491/34858 [00:03<00:00, 9726.26it/s]Slicing line:  96%|█████████▋| 33621/34858 [00:03<00:00, 10137.85it/s]Slicing line: 100%|█████████▉| 34750/34858 [00:03<00:00, 10450.42it/s]Slicing line: 100%|██████████| 34858/34858 [00:03<00:00, 10179.99it/s]
-Loading line from dict:   0%|          | 0/165570 [00:00<?, ?it/s]Loading line from dict:   1%|          | 1959/165570 [00:00<00:08, 19584.18it/s]Loading line from dict:   2%|▏         | 3918/165570 [00:00<00:08, 19579.60it/s]Loading line from dict:   4%|▎         | 5963/165570 [00:00<00:07, 19975.13it/s]Loading line from dict:   5%|▍         | 7961/165570 [00:00<00:07, 19706.22it/s]Loading line from dict:   6%|▌         | 9961/165570 [00:00<00:07, 19807.13it/s]Loading line from dict:   7%|▋         | 11943/165570 [00:00<00:07, 19651.71it/s]Loading line from dict:   8%|▊         | 14005/165570 [00:00<00:07, 19960.53it/s]Loading line from dict:  10%|▉         | 16002/165570 [00:00<00:07, 19796.83it/s]Loading line from dict:  11%|█         | 17984/165570 [00:00<00:07, 19797.39it/s]Loading line from dict:  12%|█▏        | 19965/165570 [00:01<00:07, 19752.76it/s]Loading line from dict:  13%|█▎        | 21941/165570 [00:01<00:18, 7916.90it/s] Loading line from dict:  14%|█▍        | 23991/165570 [00:01<00:14, 9781.47it/s]Loading line from dict:  16%|█▌        | 25911/165570 [00:01<00:12, 11427.12it/s]Loading line from dict:  17%|█▋        | 27913/165570 [00:01<00:10, 13142.94it/s]Loading line from dict:  18%|█▊        | 29847/165570 [00:02<00:09, 14515.25it/s]Loading line from dict:  19%|█▉        | 31905/165570 [00:02<00:08, 15971.57it/s]Loading line from dict:  20%|██        | 33861/165570 [00:02<00:07, 16888.05it/s]Loading line from dict:  23%|██▎       | 38380/165570 [00:02<00:05, 24462.61it/s]Loading line from dict:  28%|██▊       | 45573/165570 [00:02<00:03, 37590.77it/s]Loading line from dict:  32%|███▏      | 52713/165570 [00:02<00:02, 47165.06it/s]Loading line from dict:  36%|███▌      | 59881/165570 [00:02<00:01, 54224.77it/s]Loading line from dict:  41%|████      | 67114/165570 [00:02<00:01, 59502.35it/s]Loading line from dict:  45%|████▍     | 74352/165570 [00:02<00:01, 63285.80it/s]Loading line from dict:  49%|████▉     | 81652/165570 [00:02<00:01, 66152.10it/s]Loading line from dict:  54%|█████▎    | 88833/165570 [00:03<00:01, 67829.35it/s]Loading line from dict:  58%|█████▊    | 96192/165570 [00:03<00:00, 69544.08it/s]Loading line from dict:  63%|██████▎   | 103508/165570 [00:03<00:00, 70621.20it/s]Loading line from dict:  67%|██████▋   | 110872/165570 [00:03<00:00, 71521.50it/s]Loading line from dict:  71%|███████▏  | 118197/165570 [00:03<00:00, 72035.81it/s]Loading line from dict:  76%|███████▌  | 125557/165570 [00:03<00:00, 72502.66it/s]Loading line from dict:  80%|████████  | 132881/165570 [00:03<00:00, 72721.32it/s]Loading line from dict:  85%|████████▍ | 140231/165570 [00:03<00:00, 72953.17it/s]Loading line from dict:  89%|████████▉ | 147533/165570 [00:04<00:00, 26220.65it/s]Loading line from dict:  94%|█████████▎| 154846/165570 [00:04<00:00, 32476.66it/s]Loading line from dict:  98%|█████████▊| 162097/165570 [00:04<00:00, 38882.91it/s]Loading line from dict: 100%|██████████| 165570/165570 [00:04<00:00, 35646.27it/s]
-Loading line from dict:   0%|          | 0/165570 [00:00<?, ?it/s]Loading line from dict:   1%|          | 1939/165570 [00:00<00:08, 19388.54it/s]Loading line from dict:   2%|▏         | 3878/165570 [00:00<00:08, 19285.85it/s]Loading line from dict:   4%|▎         | 5895/165570 [00:00<00:08, 19683.61it/s]Loading line from dict:   5%|▍         | 7864/165570 [00:00<00:08, 19522.16it/s]Loading line from dict:   6%|▌         | 9825/165570 [00:00<00:07, 19546.89it/s]Loading line from dict:   7%|▋         | 11780/165570 [00:00<00:07, 19448.95it/s]Loading line from dict:   8%|▊         | 13802/165570 [00:00<00:07, 19697.89it/s]Loading line from dict:  10%|▉         | 15773/165570 [00:00<00:07, 19559.45it/s]Loading line from dict:  11%|█         | 17730/165570 [00:00<00:07, 19495.40it/s]Loading line from dict:  12%|█▏        | 19680/165570 [00:01<00:07, 19464.54it/s]Loading line from dict:  13%|█▎        | 21627/165570 [00:01<00:07, 19344.38it/s]Loading line from dict:  14%|█▍        | 23639/165570 [00:01<00:07, 19578.07it/s]Loading line from dict:  15%|█▌        | 25598/165570 [00:01<00:07, 19478.62it/s]Loading line from dict:  17%|█▋        | 27553/165570 [00:01<00:07, 19493.95it/s]Loading line from dict:  18%|█▊        | 29503/165570 [00:01<00:07, 19438.00it/s]Loading line from dict:  19%|█▉        | 31533/165570 [00:01<00:06, 19693.93it/s]Loading line from dict:  20%|██        | 33503/165570 [00:01<00:06, 19512.55it/s]Loading line from dict:  22%|██▏       | 36973/165570 [00:01<00:05, 24031.33it/s]Loading line from dict:  27%|██▋       | 44098/165570 [00:01<00:03, 38115.89it/s]Loading line from dict:  31%|███       | 51258/165570 [00:02<00:02, 48118.40it/s]Loading line from dict:  35%|███▌      | 58480/165570 [00:02<00:01, 55327.37it/s]Loading line from dict:  40%|███▉      | 65716/165570 [00:02<00:01, 60425.44it/s]Loading line from dict:  44%|████▍     | 72807/165570 [00:02<00:01, 63565.07it/s]Loading line from dict:  48%|████▊     | 80007/165570 [00:02<00:01, 66091.42it/s]Loading line from dict:  53%|█████▎    | 87177/165570 [00:02<00:01, 67770.04it/s]Loading line from dict:  57%|█████▋    | 94345/165570 [00:02<00:01, 68939.42it/s]Loading line from dict:  61%|██████▏   | 101544/165570 [00:02<00:00, 69851.20it/s]Loading line from dict:  66%|██████▌   | 108752/165570 [00:02<00:00, 70518.49it/s]Loading line from dict:  70%|███████   | 115934/165570 [00:02<00:00, 70905.32it/s]Loading line from dict:  74%|███████▍  | 123026/165570 [00:04<00:02, 17268.18it/s]Loading line from dict:  79%|███████▊  | 130318/165570 [00:04<00:01, 22526.51it/s]Loading line from dict:  83%|████████▎ | 137600/165570 [00:04<00:00, 28507.74it/s]Loading line from dict:  88%|████████▊ | 144906/165570 [00:04<00:00, 34977.16it/s]Loading line from dict:  92%|█████████▏| 152191/165570 [00:04<00:00, 41483.20it/s]Loading line from dict:  96%|█████████▋| 159473/165570 [00:04<00:00, 47658.33it/s]Loading line from dict: 100%|██████████| 165570/165570 [00:04<00:00, 35710.44it/s]
-Tracking:   0%|          | 0/1014 [00:00<?, ?it/s]Turns 1900-1910:   0%|          | 0/1014 [00:00<?, ?it/s]Turns 1900-1910:   0%|          | 1/1014 [29:29<498:02:29, 1769.94s/it]Turns 1900-1910:   0%|          | 2/1014 [29:39<206:23:53, 734.22s/it] Turns 1910-1920:   0%|          | 2/1014 [29:39<206:23:53, 734.22s/it]Turns 1910-1920:   0%|          | 3/1014 [58:20<332:47:17, 1185.00s/it]Turns 1920-1930:   0%|          | 3/1014 [58:29<332:47:17, 1185.00s/it]Turns 1920-1930:   0%|          | 4/1014 [1:27:11<392:57:33, 1400.65s/it]Turns 1920-1930:   0%|          | 5/1014 [1:27:21<251:56:41, 898.91s/it] Turns 1930-1940:   0%|          | 5/1014 [1:27:21<251:56:41, 898.91s/it]Turns 1930-1940:   1%|          | 6/1014 [1:56:04<330:08:48, 1179.10s/it]Turns 1940-1950:   1%|          | 6/1014 [1:59:59<330:08:48, 1179.10s/it]Turns 1940-1950:   1%|          | 7/1014 [2:28:39<400:50:27, 1433.00s/it]Turns 1950-1960:   1%|          | 7/1014 [2:28:49<400:50:27, 1433.00s/it]Turns 1950-1960:   1%|          | 8/1014 [2:57:28<426:46:54, 1527.25s/it]Turns 1950-1960:   1%|          | 9/1014 [2:57:38<293:52:41, 1052.70s/it]Turns 1960-1970:   1%|          | 9/1014 [2:57:38<293:52:41, 1052.70s/it]Turns 1960-1970:   1%|          | 10/1014 [3:26:19<351:09:04, 1259.11s/it]Turns 1970-1980:   1%|          | 10/1014 [3:26:28<351:09:04, 1259.11s/it]Turns 1970-1980:   1%|          | 11/1014 [3:55:09<390:59:56, 1403.39s/it]Turns 1980-1990:   1%|          | 11/1014 [3:55:19<390:59:56, 1403.39s/it]Turns 1980-1990:   1%|          | 12/1014 [4:23:58<418:09:59, 1502.39s/it]Turns 1990-2000:   1%|          | 12/1014 [4:28:59<418:09:59, 1502.39s/it]Turns 1990-2000:   1%|▏         | 13/1014 [4:57:40<461:28:15, 1659.64s/it]Turns 1990-2000:   1%|▏         | 14/1014 [4:57:49<322:32:14, 1161.13s/it]Turns 2000-2010:   1%|▏         | 14/1014 [4:57:49<322:32:14, 1161.13s/it]Turns 2000-2010:   1%|▏         | 15/1014 [5:26:30<369:00:42, 1329.77s/it]Turns 2010-2020:   1%|▏         | 15/1014 [5:26:39<369:00:42, 1329.77s/it]Turns 2010-2020:   2%|▏         | 16/1014 [5:55:19<402:01:25, 1450.19s/it]Turns 2020-2030:   2%|▏         | 16/1014 [5:55:29<402:01:25, 1450.19s/it]Turns 2020-2030:   2%|▏         | 17/1014 [6:24:10<424:56:36, 1534.40s/it]Turns 2030-2040:   2%|▏         | 17/1014 [6:24:19<424:56:36, 1534.40s/it]Turns 2030-2040:   2%|▏         | 18/1014 [6:52:58<440:40:38, 1592.81s/it]Turns 2040-2050:   2%|▏         | 18/1014 [6:57:41<440:40:38, 1592.81s/it]Turns 2040-2050:   2%|▏         | 19/1014 [7:26:22<474:19:32, 1716.15s/it]Turns 2040-2050:   2%|▏         | 20/1014 [7:26:31<332:20:38, 1203.66s/it]Turns 2050-2060:   2%|▏         | 20/1014 [7:26:31<332:20:38, 1203.66s/it]Turns 2050-2060:   2%|▏         | 21/1014 [7:55:11<374:47:29, 1358.76s/it]Turns 2060-2070:   2%|▏         | 21/1014 [7:55:21<374:47:29, 1358.76s/it]Turns 2060-2070:   2%|▏         | 22/1014 [8:24:02<405:09:49, 1470.35s/it]Turns 2070-2080:   2%|▏         | 22/1014 [8:24:11<405:09:49, 1470.35s/it]Turns 2070-2080:   2%|▏         | 23/1014 [8:52:54<426:22:42, 1548.90s/it]Turns 2080-2090:   2%|▏         | 23/1014 [8:53:03<426:22:42, 1548.90s/it]Turns 2080-2090:   2%|▏         | 24/1014 [9:21:45<440:56:32, 1603.43s/it]Turns 2090-2100:   2%|▏         | 24/1014 [9:23:40<440:56:32, 1603.43s/it]Turns 2090-2100:   2%|▏         | 25/1014 [9:52:22<459:46:38, 1673.61s/it]Turns 2100-2110:   2%|▏         | 25/1014 [9:52:31<459:46:38, 1673.61s/it]Turns 2100-2110:   3%|▎         | 26/1014 [10:21:14<464:06:56, 1691.11s/it]Turns 2100-2110:   3%|▎         | 27/1014 [10:21:23<325:17:52, 1186.50s/it]Turns 2110-2120:   3%|▎         | 27/1014 [10:21:23<325:17:52, 1186.50s/it]Turns 2110-2120:   3%|▎         | 28/1014 [10:50:05<368:58:00, 1347.14s/it]Turns 2120-2130:   3%|▎         | 28/1014 [10:50:14<368:58:00, 1347.14s/it]Turns 2120-2130:   3%|▎         | 29/1014 [11:18:54<399:54:22, 1461.59s/it]Turns 2130-2140:   3%|▎         | 29/1014 [11:19:03<399:54:22, 1461.59s/it]Turns 2130-2140:   3%|▎         | 30/1014 [11:47:43<421:25:32, 1541.80s/it]Turns 2140-2150:   3%|▎         | 30/1014 [11:50:34<421:25:32, 1541.80s/it]Turns 2140-2150:   3%|▎         | 31/1014 [12:19:16<449:48:33, 1647.32s/it]Turns 2150-2160:   3%|▎         | 31/1014 [12:19:26<449:48:33, 1647.32s/it]Turns 2150-2160:   3%|▎         | 32/1014 [12:48:08<456:13:03, 1672.49s/it]Turns 2160-2170:   3%|▎         | 32/1014 [12:48:17<456:13:03, 1672.49s/it]Turns 2160-2170:   3%|▎         | 33/1014 [13:16:59<460:32:31, 1690.06s/it]Turns 2170-2180:   3%|▎         | 33/1014 [13:17:08<460:32:31, 1690.06s/it]Turns 2170-2180:   3%|▎         | 34/1014 [13:45:49<463:22:52, 1702.22s/it]Turns 2170-2180:   3%|▎         | 35/1014 [13:45:58<324:47:43, 1194.34s/it]Turns 2180-2190:   3%|▎         | 35/1014 [13:45:58<324:47:43, 1194.34s/it]Turns 2180-2190:   4%|▎         | 36/1014 [14:14:37<367:09:54, 1351.53s/it]Turns 2190-2200:   4%|▎         | 36/1014 [14:17:15<367:09:54, 1351.53s/it]Turns 2190-2200:   4%|▎         | 37/1014 [14:45:55<409:41:44, 1509.63s/it]Turns 2200-2210:   4%|▎         | 37/1014 [14:46:05<409:41:44, 1509.63s/it]Turns 2200-2210:   4%|▎         | 38/1014 [15:14:44<427:07:02, 1575.43s/it]Turns 2210-2220:   4%|▎         | 38/1014 [15:14:53<427:07:02, 1575.43s/it]Turns 2210-2220:   4%|▍         | 39/1014 [15:43:30<438:53:28, 1620.52s/it]Turns 2220-2230:   4%|▍         | 39/1014 [15:43:39<438:53:28, 1620.52s/it]Turns 2220-2230:   4%|▍         | 40/1014 [16:12:18<447:09:31, 1652.74s/it]Turns 2230-2240:   4%|▍         | 40/1014 [16:12:27<447:09:31, 1652.74s/it]Turns 2230-2240:   4%|▍         | 41/1014 [16:41:06<452:50:47, 1675.49s/it]Turns 2240-2250:   4%|▍         | 41/1014 [16:47:27<452:50:47, 1675.49s/it]Turns 2240-2250:   4%|▍         | 42/1014 [17:16:07<486:50:23, 1803.11s/it]Turns 2250-2260:   4%|▍         | 42/1014 [17:16:17<486:50:23, 1803.11s/it]Turns 2250-2260:   4%|▍         | 43/1014 [17:44:55<480:14:00, 1780.47s/it]Turns 2250-2260:   4%|▍         | 44/1014 [17:45:04<336:33:48, 1249.10s/it]Turns 2260-2270:   4%|▍         | 44/1014 [17:45:04<336:33:48, 1249.10s/it]Turns 2260-2270:   4%|▍         | 45/1014 [18:13:45<374:20:25, 1390.74s/it]Turns 2270-2280:   4%|▍         | 45/1014 [18:13:55<374:20:25, 1390.74s/it]Turns 2270-2280:   5%|▍         | 46/1014 [18:42:35<401:18:28, 1492.47s/it]Turns 2280-2290:   5%|▍         | 46/1014 [18:42:45<401:18:28, 1492.47s/it]Turns 2280-2290:   5%|▍         | 47/1014 [19:11:24<419:54:21, 1563.25s/it]Turns 2290-2300:   5%|▍         | 47/1014 [19:17:02<419:54:21, 1563.25s/it]Turns 2290-2300:   5%|▍         | 48/1014 [19:45:43<459:25:25, 1712.14s/it]Turns 2300-2310:   5%|▍         | 48/1014 [19:45:53<459:25:25, 1712.14s/it]Turns 2300-2310:   5%|▍         | 49/1014 [20:14:32<460:17:42, 1717.16s/it]Turns 2310-2320:   5%|▍         | 49/1014 [20:14:41<460:17:42, 1717.16s/it]Turns 2310-2320:   5%|▍         | 50/1014 [20:43:21<460:47:15, 1720.78s/it]Turns 2320-2330:   5%|▍         | 50/1014 [20:43:31<460:47:15, 1720.78s/it]Turns 2320-2330:   5%|▌         | 51/1014 [21:12:10<460:58:26, 1723.27s/it]Turns 2330-2340:   5%|▌         | 51/1014 [21:12:20<460:58:26, 1723.27s/it]Turns 2330-2340:   5%|▌         | 52/1014 [21:41:01<461:03:10, 1725.35s/it]Turns 2340-2350:   5%|▌         | 52/1014 [21:45:24<461:03:10, 1725.35s/it]Turns 2340-2350:   5%|▌         | 53/1014 [22:14:03<481:11:00, 1802.56s/it]Turns 2340-2350:   5%|▌         | 54/1014 [22:14:13<337:13:07, 1264.57s/it]Turns 2350-2360:   5%|▌         | 54/1014 [22:14:13<337:13:07, 1264.57s/it]Turns 2350-2360:   5%|▌         | 55/1014 [22:42:52<373:11:55, 1400.95s/it]Turns 2360-2370:   5%|▌         | 55/1014 [22:43:01<373:11:55, 1400.95s/it]Turns 2360-2370:   6%|▌         | 56/1014 [23:11:40<398:58:09, 1499.26s/it]Turns 2370-2380:   6%|▌         | 56/1014 [23:11:50<398:58:09, 1499.26s/it]Turns 2370-2380:   6%|▌         | 57/1014 [23:40:28<416:45:25, 1567.74s/it]Turns 2370-2380:   5%|▍         | 47/1014 [23:43:58<488:17:40, 1817.85s/it]
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1822, bytes this sub-write = 1822, offset = 27012)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1822, bytes this sub-write = 1822, offset = 27012)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1833, bytes this sub-write = 1833, offset = 28834)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1833, bytes this sub-write = 1833, offset = 28834)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1834, bytes this sub-write = 1834, offset = 30667)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1834, bytes this sub-write = 1834, offset = 30667)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1831, bytes this sub-write = 1831, offset = 34549)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1831, bytes this sub-write = 1831, offset = 34549)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1773, bytes this sub-write = 1773, offset = 36380)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1773, bytes this sub-write = 1773, offset = 36380)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1428, bytes this sub-write = 1428, offset = 2596)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1428, bytes this sub-write = 1428, offset = 2596)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1501, bytes this sub-write = 1501, offset = 38153)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1501, bytes this sub-write = 1501, offset = 38153)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1538, bytes this sub-write = 1538, offset = 41702)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1538, bytes this sub-write = 1538, offset = 41702)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1542, bytes this sub-write = 1542, offset = 43240)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1542, bytes this sub-write = 1542, offset = 43240)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1509, bytes this sub-write = 1509, offset = 44782)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1509, bytes this sub-write = 1509, offset = 44782)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1523, bytes this sub-write = 1523, offset = 46291)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1523, bytes this sub-write = 1523, offset = 46291)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1453, bytes this sub-write = 1453, offset = 47814)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1453, bytes this sub-write = 1453, offset = 47814)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1469, bytes this sub-write = 1469, offset = 49267)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-RuntimeError: Can't decrement id ref count (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0xd223f10, total write size = 1469, bytes this sub-write = 1469, offset = 49267)
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-OSError: [Errno 116] Driver write request failed (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0x9f137d0, total write size = 2806, bytes this sub-write = 2806, offset = 53518)
-Exception ignored in: 'h5py._objects.ObjectID.__dealloc__'
-Traceback (most recent call last):
-  File "h5py/_objects.pyx", line 219, in h5py._objects.ObjectID._dealloc
-  File "h5py/_objects.pyx", line 222, in h5py._objects.ObjectID._dealloc
-OSError: [Errno 116] Driver write request failed (file write failed: time = Sat Feb  7 13:24:02 2026
-, filename = '/sps/m4cast/FCCee/_results/_results_ccin2p3/w1_i1_d0_j0_lattice_z_20260130_153742/data/output_combined.h5', file descriptor = 32, errno = 116, error message = 'Stale file handle', buf = 0x9f137d0, total write size = 2806, bytes this sub-write = 2806, offset = 53518)
-[ccwpslurm0022:2910676:0:2910676] Caught signal 11 (Segmentation fault: address not mapped to object at address (nil))
-==== backtrace (tid:2910676) ====
- 0  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/libucs.so.0(ucs_handle_error+0x2fd) [0x14f36574968d]
- 1  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/libucs.so.0(+0x2f87f) [0x14f36574987f]
- 2  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/lib/libucs.so.0(+0x2fa4a) [0x14f365749a4a]
- 3  /lib64/libc.so.6(+0x3fc30) [0x14f36623fc30]
- 4  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/../h5py.libs/libhdf5-7d060e2f.so.310.5.1(H5D_close+0x1a) [0x14f31636cb0a]
- 5  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/../h5py.libs/libhdf5-7d060e2f.so.310.5.1(H5VL__native_dataset_close+0x9) [0x14f3165d6b29]
- 6  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/../h5py.libs/libhdf5-7d060e2f.so.310.5.1(H5VL_dataset_close+0x3c) [0x14f3165c41bc]
- 7  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/../h5py.libs/libhdf5-7d060e2f.so.310.5.1(+0xce3c2) [0x14f3163683c2]
- 8  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/../h5py.libs/libhdf5-7d060e2f.so.310.5.1(H5I_dec_app_ref+0x7a) [0x14f316429baa]
- 9  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/../h5py.libs/libhdf5-7d060e2f.so.310.5.1(H5Idec_ref+0x33) [0x14f3164264e3]
-10  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/defs.cpython-311-x86_64-linux-gnu.so(+0x1c714) [0x14f3161e6714]
-11  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/_objects.cpython-311-x86_64-linux-gnu.so(+0x10168) [0x14f3161a2168]
-12  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/_objects.cpython-311-x86_64-linux-gnu.so(+0xfccc) [0x14f3161a1ccc]
-13  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/_objects.cpython-311-x86_64-linux-gnu.so(+0x21073) [0x14f3161b3073]
-14  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(PyObject_VectorcallMethod+0x82) [0x50ae12]
-15  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/_objects.cpython-311-x86_64-linux-gnu.so(+0xf86a) [0x14f3161a186a]
-16  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/_objects.cpython-311-x86_64-linux-gnu.so(+0xf7c4) [0x14f3161a17c4]
-17  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/_objects.cpython-311-x86_64-linux-gnu.so(+0x1648f) [0x14f3161a848f]
-18  /pbs/home/a/aghribi/.local/lib/python3.11/site-packages/h5py/h5d.cpython-311-x86_64-linux-gnu.so(+0x2d891) [0x14f315dc0891]
-19  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x55f000]
-20  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x541055]
-21  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x53fa48]
-22  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x53fa84]
-23  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x54e5e3]
-24  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(_PyEval_EvalFrameDefault+0x6f13) [0x517e83]
-25  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x5cc38a]
-26  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(PyEval_EvalCode+0x9f) [0x5cba5f]
-27  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x5ec977]
-28  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x5e8510]
-29  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x5fd2a2]
-30  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(_PyRun_SimpleFileObject+0x19f) [0x5fc6bf]
-31  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(_PyRun_AnyFileObject+0x43) [0x5fc3e3]
-32  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(Py_RunMain+0x2ee) [0x5f710e]
-33  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python(Py_BytesMain+0x39) [0x5bbf49]
-34  /lib64/libc.so.6(+0x2a610) [0x14f36622a610]
-35  /lib64/libc.so.6(__libc_start_main+0x80) [0x14f36622a6c0]
-36  /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim/bin/python() [0x5bbd97]
-=================================
-srun: error: ccwpslurm0022: task 0: Segmentation fault (core dumped)
-[2026-02-07T13:24:03.870] error:  mpi/pmix_v5: _errhandler: ccwpslurm0022 [0]: pmixp_client_v2.c:219: Error handler invoked: status = -61, source = [slurm.pmix.25952975.0:0]
-[2026-02-07T13:24:03.876] error: *** STEP 25952975.0 ON ccwpslurm0022 CANCELLED AT 2026-02-07T13:24:03 DUE to SIGNAL Killed ***
-srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
-srun: error: ccwpslurm0022: tasks 1-3: Killed
-sbatch: INFO: Account set to: m4cast
-sbatch: INFO: mail will be sent to adnan.ghribi@ganil.fr

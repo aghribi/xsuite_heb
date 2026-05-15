@@ -3,24 +3,40 @@
 ## Overview
 This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel pyhdt_heb repository.
 
+## Current Version
+
+**Active branch: `v19`** — Longitudinal jitter and filamentation at injection energy (20 GeV, Z mode, 60,000 turns)
+
+| Branch | Focus                                              | Turns       | Ramp |
+|--------|----------------------------------------------------|-------------|------|
+| v17    | MPI parallelization, chunked tracking              | ~2,200      | No   |
+| v18    | Experiment manager, checkpointing, energy ramp     | ~12,000     | Yes  |
+| v19    | Longitudinal jitter, filamentation analysis        | **60,000**  | No   |
+
 ## Repository Structure
 
+Each version lives on its own git branch. The active branch (`v19`) contains only the current version's code.
+
 ```
-xsuite_heb/
-├── code/                     # Main simulation code
-│   ├── v0/ - v13/           # Version-controlled implementations
-│   ├── test_script/         # Test cases and validation scripts  
-│   ├── wakes_examples/      # Example wake function implementations
-│   └── presentation_CEI/    # Analysis results & presentations
-├── input_data/              # Input data files
-│   ├── impedances_30mm/     # Impedance tables for 30mm pipe
-│   ├── optics/             # Lattice/optics files
-│   └── *.json              # Machine & beam parameters
-└── results/                # Simulation outputs
-    ├── results_bench/      # Benchmark results
-    ├── results_criann/     # HPC cluster results 
-    └── results_local/      # Local test results
+xsuite_heb/                  (branch: v19)
+├── code/
+│   └── v19/                 # Longitudinal jitter + filamentation [CURRENT]
+│       ├── _classes/        # utilities60.py, experiment_manager.py
+│       ├── _inputs/         # Booster params, lattice JSON, wake CSV
+│       ├── analysis/        # analysis_01.ipynb, analysis_filamentation.ipynb
+│       ├── logs/
+│       ├── run_simulation.py
+│       ├── submit_single.sh
+│       ├── submit_test.sh
+│       └── test_v19.py
+├── input_data/              # Shared raw input data (lattice, impedance files)
+│   ├── impedances_30mm/
+│   └── optics/
+├── conda_list_xsuite.yml
+└── XS.yml
 ```
+
+Previous versions are preserved on their own branches (`v17`, `v18`, etc.) and are not duplicated here.
 
 ## Key Features
 - Full xsuite-based beam tracking with impedance effects
@@ -46,11 +62,13 @@ conda activate xsuite_env
 ```
 
 ### Basic Usage
-1. Configure simulation parameters in input JSON files under `input_data/`
-2. Choose appropriate driver script from latest version (v13)
-3. Run simulation:
+1. Configure simulation parameters in `code/v19/_inputs/`
+2. Submit a job using the v19 scripts:
 ```bash
-python code/v13/main_tracking.py --input input_data/_inj90_.json
+cd code/v19
+sbatch submit_single.sh
+# or with custom parameters:
+sbatch --export=ALL,WAKE=1,IBS=1,JITTER=1,JITTER_AMPLITUDE=1.0 submit_single.sh
 ```
 
 ## Input Data
@@ -70,10 +88,8 @@ python code/v13/main_tracking.py --input input_data/_inj90_.json
 - Tune shift data: `results/tune_shift_data.txt`
 
 ## Development & Testing
-- Current version: v13
-- Test scripts in `code/test_script/`
-- Example wake implementations: `code/wakes_examples/`
-- Lattice validation: `code/xsuite-lattice-vs-segment-map-investigation/`
+- Current version: v19 (branch `v19`)
+- See `code/v19/README.md` for detailed plan, todo list, and folder organisation
 
 ## HPC Usage
 Results directories for different compute resources:
