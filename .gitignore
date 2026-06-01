@@ -41,12 +41,15 @@ line_output*.json
 part.json
 mon.json
 
+# Experiment ID scratch files
+.current_exp_id*
+
 # ===== BRANCH EXCLUSIONS =====
 # Exclude version_summary and other code versions
 version_summary/
 pdf-forge-exports/
 
-# Exclude all code versions
+# Exclude all old code version subfolders (each lives on its own branch)
 code/v0/
 code/v1/
 code/v2/
@@ -65,13 +68,12 @@ code/v13/
 code/v14/
 code/v15/
 code/v16/
+code/v17/
+code/v18/
+code/v19/
+code/v20/
 code/test_script/
 code/presentation_CEI/
 code/wakes_examples/
-code/README.md
 code/.activate
 code/test_script.zip
-
-# UNIGNORE current version
-!code/v16/
-!code/v16/**
