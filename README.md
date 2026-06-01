@@ -7,14 +7,15 @@ This repository contains xsuite-based tracking and analysis tools for studying s
 
 Each version lives on its own git branch. The active branch contains only the code for that version — no `code/vXX/` subfolder. The branch name carries the version.
 
-| Branch | Focus                                              | Turns       | Ramp |
-|--------|----------------------------------------------------|-------------|------|
-| v17    | MPI parallelization, chunked tracking              | ~2,200      | No   |
-| v18    | Experiment manager, checkpointing, energy ramp     | ~12,000     | Yes  |
-| v19    | Longitudinal jitter, filamentation analysis        | 60,000      | No   |
-| **v20**| **TMCI intensity scans, transverse moments**       | **60,000**  | **No**|
+| Branch | Focus                                              | Turns       | Ramp | Inputs        |
+|--------|----------------------------------------------------|-------------|------|---------------|
+| v17    | MPI parallelization, chunked tracking              | ~2,200      | No   | v24.1         |
+| v18    | Experiment manager, checkpointing, energy ramp     | ~12,000     | Yes  | v24.1         |
+| v19    | Longitudinal jitter, filamentation analysis        | 60,000      | No   | v24.1         |
+| v20    | TMCI intensity scans, transverse moments           | 60,000      | No   | v24.1         |
+| **v21**| **Ramp + TMCI + IBS/wake/SR/SC interplay**         | **TBD**     | **Yes**| **v26.1 (new)**|
 
-**Active branch: `v20`**
+**Active branch: `v21`**
 
 ## Repository structure
 
@@ -37,12 +38,15 @@ xsuite_heb/                    (branch: v20)
 
 Previous versions are preserved on their own branches (`v17`, `v18`, `v19`) and are not present on the active branch.
 
-## Key physics — v20
+## Key physics — v21
 
-- **TMCI** (Transverse Mode Coupling Instability) threshold scans vs bunch intensity
-- Transverse cross-moments `<x · (ζ−⟨ζ⟩)ⁿ>` for n = 0..10 saved per turn
-- Fixed energy 20 GeV, Z mode, 60 000 turns, no energy ramp
-- Scan parameter: `--intensity` (bunch population Np)
+Three scenarios, updated inputs (lattice v26.1, full wake `heb_wake_total.csv`):
+
+- **ramp** — energy increase 20 → 45.6 GeV, RF + SR + IBS, full lattice
+- **tmci** — TMCI threshold vs Np, transverse cross-moments, one-turn map
+- **interplay** — IBS + wake + SR + **space charge** (frozen BiGaussian, new), full lattice
+
+Input provenance tracked via `_inputs/upstream.yaml` manifest + `fetch_inputs.py`.
 
 ## Getting started
 

@@ -1,121 +1,135 @@
-# V20 — TMCI Intensity Scans
+# V21 — Updated inputs + multi-scenario studies
 
-## Physics Focus
+## Physics focus
 
-Transverse Mode Coupling Instability (TMCI) threshold scans for the FCC-ee High Energy Booster (HEB) at injection energy (20 GeV, Z mode).
+V21 unifies three study types under a single codebase, all using updated machine inputs (lattice v26.1, full wake potential, refreshed parameter table):
 
-TMCI appears when, above a critical bunch intensity, transverse betatron modes couple through the wake field and an unstable mode pair develops. This version measures the TMCI threshold by scanning bunch intensity Np.
+| Scenario | Key physics | Origin | New in v21 |
+|----------|-------------|--------|------------|
+| `ramp`   | Energy increase 20 → 45.6 GeV, RF ramp, SR, IBS | lattice | New inputs |
+| `tmci`   | TMCI threshold vs. Np, transverse moments | map | New inputs |
+| `interplay` | IBS + wake + SR + space charge, fixed energy | lattice | **Space charge (new)** |
 
-## Key Changes from V19
+## Key changes from V20
 
-| Feature | V19 | V20 |
-|---------|-----|-----|
-| Physics focus | Longitudinal jitter / filamentation | TMCI threshold vs. intensity |
-| Scan variable | `jitter_amplitude` [0..3 × σ_z] | `Np` (bunch intensity) |
-| Jitter | ✓ (coherent ζ offset) | ✗ (removed) |
-| Transverse moments | Defined but not called | **Computed and saved every turn** |
-| HDF5 new group | — | `moments/` (mom_x, mom_y, Q_s, Q_x, Q_y) |
-| Simulation class | `utilities60.py` | `utilities61.py` |
-| Experiment ID | `w{w}_i{i}_d{d}_j{j}_{origin}_{mode}` | `w{w}_i{i}_d{d}_n{Np/1e10}_{origin}_{mode}` |
+| Item | V20 | V21 |
+|------|-----|-----|
+| Lattice | v24.1 FODO | **v26.1 inner-side** |
+| Wake file | `heb_wake_round_cu_30.0mm.csv` (partial) | **`heb_wake_total.csv`** (all components) |
+| Parameter table | Local snapshot | **Fetched from upstream** (versioned) |
+| Space charge | Not implemented | **Frozen BiGaussian** (lattice origin) |
+| Scenarios | TMCI only | **ramp / tmci / interplay** |
+| Simulation class | `utilities61.py` | `utilities62.py` |
+| Input provenance | None | `_inputs/provenance.json` (URL + commit hash + SHA256) |
 
-## Transverse Cross-Moments
-
-Per-turn cross-moments saved to HDF5 `moments/` group:
-
-```
-mom_x[t, 0]  = <x>(t)                       (centroid)
-mom_x[t, ii] = <x · (ζ - <ζ>)^ii>(t)       (order ii = 1..10)
-mom_y[t, ii] = same for y
-```
-
-Shape: `(n_turns, max_order+1)` = `(60000, 11)` for default settings.
-
-These are the same quantities as PyHEADTAIL's `x_moments_*.h5` (but transposed).
-
-## Folder Structure
+## Folder structure
 
 ```
-code/v20/
+code/
 ├── _classes/
-│   ├── utilities61.py          main simulation class (moments activated)
-│   └── experiment_manager.py   checkpointing / experiment lifecycle (v20 ID format)
-├── _inputs/                    same machine parameter files as v19
-│   ├── Booster_parameter_table.json
-│   ├── heb_ring_z_v24.1_fodo.json
-│   └── heb_wake_round_cu_30.0mm.csv
-├── analysis/
-│   └── analysis_tmci.ipynb     TMCI FFT waterfall analysis
-├── run_simulation.py           CLI entry point
-├── submit_single.sh            SLURM production job (24h, 4 ranks × 8 OMP)
+│   ├── utilities62.py          main simulation class
+│   └── experiment_manager.py   experiment lifecycle
+├── _inputs/
+│   ├── Booster_parameter_table.xlsx   (fetched from fcc-ee-heb)
+│   ├── heb_ring_z_v26.1_fodo.json    (fetched from fcc-ee-heb, V26.1_inner_side)
+│   ├── heb_wake_total.csv            (fetched from fcc_ee_booster_pywit_model)
+│   ├── upstream.yaml                 upstream source manifest
+│   └── provenance.json               auto-written by fetch_inputs.py on each update
+├── _analysis/
+│   ├── analysis_tmci.ipynb           TMCI FFT waterfall (from v20)
+│   ├── analysis_ramp.ipynb           energy ramp + emittance evolution
+│   └── analysis_interplay.ipynb      IBS/SC/SR interplay
+├── _experiments/               exp_id_{SLURM_JOB_ID} tracking files
+├── fetch_inputs.py             download & version-lock upstream inputs
+├── run_simulation.py           CLI entry point (--scenario ramp|tmci|interplay)
+├── submit_single.sh            SLURM production job
 ├── submit_test.sh              SLURM 20-min test job
-├── test_v20.py                 test suite (static + runtime)
+├── test_v21.py                 test suite
 └── README.md                   this file
 ```
 
-## HDF5 Output Structure
+## Input provenance
 
+Inputs are tracked in `_inputs/upstream.yaml` and version-locked by upstream commit hash.
+Run `python fetch_inputs.py` to pull the latest files. Each fetch rewrites `_inputs/provenance.json`:
+
+```json
+{
+  "lattice": {
+    "source": "https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb",
+    "branch": "V26.1_inner_side",
+    "commit": "abc123...",
+    "file": "heb_ring_z_v26.1_fodo.json",
+    "sha256": "...",
+    "fetched_at": "2026-06-01T..."
+  },
+  ...
+}
 ```
-output_combined.h5
-├── inputs/        (all simulation parameters, including Np, Qx, Qy, Qs, wake, ...)
-├── bunch/         (turn-by-turn: emit_nx, emit_ny, sigma_x/y/z, mean_x/y/z, ...)
-├── tunes/         (qx, qy: per-particle tune samples)
-├── moments/       (NEW in v20)
-│   ├── mom_x      (n_turns, 11) — transverse x cross-moments
-│   ├── mom_y      (n_turns, 11) — transverse y cross-moments
-│   ├── Q_s        scalar — synchrotron tune
-│   ├── Q_x        scalar — horizontal betatron tune
-│   └── Q_y        scalar — vertical betatron tune
-└── metadata/
+
+## Scenarios
+
+### ramp
+Energy ramp 20 → 45.6 GeV over ~12 000 turns. Requires full lattice (`--origin lattice`).
+SR and IBS active. Space charge optional.
+
+```bash
+sbatch --export=ALL,SCENARIO=ramp,WAKE=1,IBS=1,SC=0 submit_single.sh
 ```
 
-## Intensity Scan
-
-Typical scan: Np = 1e10 to 2e11 in steps of ~2× (10–15 points). Example:
+### tmci
+TMCI threshold scan: intensity loop at fixed energy. Uses one-turn map (`--origin map`).
+Transverse cross-moments saved to `moments/` group.
 
 ```bash
 for NP in 1e10 2e10 5e10 1e11 2e11; do
-    sbatch --export=ALL,INTENSITY=$NP,WAKE=1,IBS=1 submit_single.sh
+    sbatch --export=ALL,SCENARIO=tmci,INTENSITY=$NP,WAKE=1,IBS=1 submit_single.sh
 done
 ```
 
-Each job produces one `output_combined.h5`. The analysis notebook discovers all files in `RESULTS_DIR` automatically.
-
-## TMCI Analysis
-
-Open `analysis/analysis_tmci.ipynb`. Set `RESULTS_DIR` to the results base folder, then run all cells.
-
-The notebook:
-1. Discovers all `output_combined.h5` files and filters by `inputs/wake == True`
-2. Loads `moments/mom_x` and `moments/mom_y` (transposes to `(max_order+1, n_turns)`)
-3. Computes FFT-based TMCI spectrum per intensity (summed over moment orders)
-4. Produces:
-   - Per-intensity FFT spectra (semilogy)
-   - Waterfall plot: log₁₀(FFT amplitude) vs. Np and ΔQ/Q_s (x and y planes)
-   - Single-experiment centroid time evolution
-
-## Running Tests
+### interplay
+Fixed energy, all effects active (IBS + wake + SR + space charge). Requires full lattice.
+Single long run, no intensity loop.
 
 ```bash
-# Static checks (no MPI/xsuite needed)
-python test_v20.py --stage static
-
-# Full test via SLURM (20 min)
-sbatch submit_test.sh
+sbatch --export=ALL,SCENARIO=interplay,WAKE=1,IBS=1,SC=1 submit_single.sh
 ```
 
-## Resuming Interrupted Jobs
+## Space charge (new)
 
-Jobs auto-resubmit via `submit_single.sh`. Manual resume:
+Frozen BiGaussian space charge implemented via `xfields`. Requires `origin='lattice'`
+(incompatible with one-turn map). The lattice must be built before frozen SC installation.
 
-```bash
-sbatch --export=ALL,RESUME=w1_i1_d0_n5_map_z_20260601_120000 submit_single.sh
+Reference implementation: see git history on branches < v17 or the pyhdt_heb repo.
+
+## HDF5 output structure
+
+```
+output_combined.h5
+├── inputs/        simulation parameters (scenario, Np, wake, ibs, sc, ...)
+├── bunch/         emit_nx/y/s, sigma_x/y/z/e, mean_x/y/z/px/py  (n_turns,)
+├── tunes/         qx, qy per-particle samples
+├── moments/       mom_x, mom_y  (n_turns, 11) — tmci scenario only
+└── metadata/      exp_id, status, git hash, input provenance
 ```
 
 ## Targets / Todo
 
-- [ ] Run intensity scan: Np = [1e10, 2e10, 5e10, 1e11, 2e11, 5e11] × particles, wake=1, ibs=1
-- [ ] Identify TMCI threshold from waterfall plot
-- [ ] Compare x and y plane thresholds
-- [ ] Compare with PyHEADTAIL v23 results
-- [ ] Scan vs. pipe radius (r_pipe)
-- [ ] Scan vs. chromaticity
+### Inputs
+- [ ] Inspect `heb_wake_total.csv` — verify column format matches current reader
+- [ ] Inspect `heb_wake_total.csv` metadata for provenance / version info
+- [ ] Fetch and validate `heb_ring_z_v26.1_fodo.json`
+- [ ] Refresh `Booster_parameter_table.xlsx` from upstream
+
+### Implementation
+- [ ] Write `fetch_inputs.py` (Option A manifest + provenance)
+- [ ] Port `utilities62.py` from `utilities61.py`, add frozen space charge
+- [ ] Add `--scenario` flag to `run_simulation.py`
+- [ ] Update `submit_single.sh` for multi-scenario dispatch
+- [ ] Write `test_v21.py`
+
+### Studies
+- [ ] Ramp scenario: reproduce v18 results with new lattice/inputs
+- [ ] TMCI scenario: repeat v20 scans with new wake
+- [ ] Interplay scenario: IBS + wake + SR baseline (SC=0), then SC=1
+- [ ] Compare TMCI threshold old vs. new wake
