@@ -164,14 +164,17 @@ echo "End Time: $(date)"
 echo "========================================================================"
 
 # Auto-resubmit if simulation was interrupted.
-# Each job writes its experiment ID to a per-job file (.current_exp_id_$SLURM_JOB_ID)
-# to avoid race conditions when multiple jobs run from the same directory.
+# New location: _experiments/exp_id_$SLURM_JOB_ID (kept permanently for tracking).
+# Legacy location: .current_exp_id_$SLURM_JOB_ID in cwd (backward compat).
 CURRENT_EXP_ID=""
-EXP_ID_FILE=".current_exp_id_${SLURM_JOB_ID}"
-if [ -f "$EXP_ID_FILE" ]; then
-    CURRENT_EXP_ID=$(cat "$EXP_ID_FILE")
-    rm -f "$EXP_ID_FILE"
+EXP_ID_FILE_NEW="_experiments/exp_id_${SLURM_JOB_ID}"
+EXP_ID_FILE_OLD=".current_exp_id_${SLURM_JOB_ID}"
+if [ -f "$EXP_ID_FILE_NEW" ]; then
+    CURRENT_EXP_ID=$(cat "$EXP_ID_FILE_NEW")
+elif [ -f "$EXP_ID_FILE_OLD" ]; then
+    CURRENT_EXP_ID=$(cat "$EXP_ID_FILE_OLD")
 fi
+rm -f "$EXP_ID_FILE_OLD"
 
 if [ "$AUTO_RESUBMIT" -eq 1 ] && [ -n "$CURRENT_EXP_ID" ]; then
     EXP_STATUS=$(python -c "

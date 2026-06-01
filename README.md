@@ -1,119 +1,109 @@
-# XSuite HEB - Single-bunch instability studies for FCC-ee HEB using xsuite
+# XSuite HEB — Single-bunch instability studies for FCC-ee HEB using xsuite
 
 ## Overview
-This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel pyhdt_heb repository.
+This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel `pyhdt_heb` repository.
 
-## Current Version
+## Branch structure
 
-**Active branch: `v19`** — Longitudinal jitter and filamentation at injection energy (20 GeV, Z mode, 60,000 turns)
+Each version lives on its own git branch. The active branch contains only the code for that version — no `code/vXX/` subfolder. The branch name carries the version.
 
 | Branch | Focus                                              | Turns       | Ramp |
 |--------|----------------------------------------------------|-------------|------|
 | v17    | MPI parallelization, chunked tracking              | ~2,200      | No   |
 | v18    | Experiment manager, checkpointing, energy ramp     | ~12,000     | Yes  |
-| v19    | Longitudinal jitter, filamentation analysis        | **60,000**  | No   |
+| v19    | Longitudinal jitter, filamentation analysis        | 60,000      | No   |
+| **v20**| **TMCI intensity scans, transverse moments**       | **60,000**  | **No**|
 
-## Repository Structure
+**Active branch: `v20`**
 
-Each version lives on its own git branch. The active branch (`v19`) contains only the current version's code.
+## Repository structure
 
 ```
-xsuite_heb/                  (branch: v19)
+xsuite_heb/                    (branch: v20)
 ├── code/
-│   └── v19/                 # Longitudinal jitter + filamentation [CURRENT]
-│       ├── _classes/        # utilities60.py, experiment_manager.py
-│       ├── _inputs/         # Booster params, lattice JSON, wake CSV
-│       ├── analysis/        # analysis_01.ipynb, analysis_filamentation.ipynb
-│       ├── logs/
-│       ├── run_simulation.py
-│       ├── submit_single.sh
-│       ├── submit_test.sh
-│       └── test_v19.py
-├── input_data/              # Shared raw input data (lattice, impedance files)
-│   ├── impedances_30mm/
-│   └── optics/
+│   ├── _classes/              # utilities61.py, experiment_manager.py
+│   ├── _inputs/               # Booster params JSON, lattice JSON, wake CSV
+│   ├── _analysis/             # analysis_tmci.ipynb
+│   ├── _experiments/          # exp_id_{SLURM_JOB_ID} tracking files (per run)
+│   ├── run_simulation.py      # Simulation entry point
+│   ├── submit_single.sh       # Production SLURM submit
+│   ├── submit_test.sh         # 20-min test job
+│   ├── test_v20.py            # Test suite (12 static + 10 runtime)
+│   └── README.md              # Version-specific notes
+├── input_data/                # Shared raw input data (lattice, impedance)
 ├── conda_list_xsuite.yml
 └── XS.yml
 ```
 
-Previous versions are preserved on their own branches (`v17`, `v18`, etc.) and are not duplicated here.
+Previous versions are preserved on their own branches (`v17`, `v18`, `v19`) and are not present on the active branch.
 
-## Key Features
-- Full xsuite-based beam tracking with impedance effects
-- Modular architecture with version-controlled implementations
-- Comprehensive parameter scan capabilities
-- HPC-ready with cluster submission scripts
-- Analysis tools and visualization notebooks
+## Key physics — v20
 
-## Getting Started
+- **TMCI** (Transverse Mode Coupling Instability) threshold scans vs bunch intensity
+- Transverse cross-moments `<x · (ζ−⟨ζ⟩)ⁿ>` for n = 0..10 saved per turn
+- Fixed energy 20 GeV, Z mode, 60 000 turns, no energy ramp
+- Scan parameter: `--intensity` (bunch population Np)
+
+## Getting started
 
 ### Prerequisites
-Required Python packages are specified in:
-- `conda_list_xsuite.yml` - Full conda environment
-- `XS.yml` - Core xsuite dependencies
-
-### Installation
 ```bash
-# Create conda environment
 conda env create -f conda_list_xsuite.yml
-
-# Activate environment
 conda activate xsuite_env
 ```
 
-### Basic Usage
-1. Configure simulation parameters in `code/v19/_inputs/`
-2. Submit a job using the v19 scripts:
+### Running a test job
 ```bash
-cd code/v19
-sbatch submit_single.sh
-# or with custom parameters:
-sbatch --export=ALL,WAKE=1,IBS=1,JITTER=1,JITTER_AMPLITUDE=1.0 submit_single.sh
+cd code
+sbatch submit_test.sh
 ```
 
-## Input Data
-- Machine parameters: `Booster_parameter_table.json`
-- Injection scenarios:
-  - `_inj90_.json`
-  - `_inj60_.json`
-- Wake/impedance data:
-  - `heb_wake_round_cu_30.0mm.csv`
-  - Additional tables in `impedances_30mm/`
+### Production intensity scan
+```bash
+cd code
+for NP in 1e10 2e10 5e10 1e11 2e11; do
+    sbatch --export=ALL,INTENSITY=$NP,WAKE=1,IBS=1 submit_single.sh
+done
+```
 
-## Results Structure
-- `results_local/`: Development and testing outputs
-- `results_bench/`: Benchmark cases and validation results 
-- `results_criann/`: Large-scale parameter scans on HPC
-- Analysis scripts in `code/analysis/`
-- Tune shift data: `results/tune_shift_data.txt`
+### Key CLI options (run_simulation.py)
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--intensity` | None (table) | Np override |
+| `--wake` | 1 | Enable wakefields |
+| `--ibs` | 1 | Enable IBS |
+| `--damper` | 0 | Enable transverse damper |
+| `--moments` | 1 | Compute cross-moments |
+| `--max_mom_order` | 10 | Highest moment order |
 
-## Development & Testing
-- Current version: v19 (branch `v19`)
-- See `code/v19/README.md` for detailed plan, todo list, and folder organisation
+## Experiment tracking
 
-## HPC Usage
-Results directories for different compute resources:
-- Local: `results_local/`
-- Benchmark cluster: `results_bench/`
-- CRIANN cluster: `results_criann/`
+Each run creates:
+- Lightweight metadata + checkpoint: `/pbs/throng/m4cast/projects/fcc-ee/experiments/<exp_id>/`
+- HDF5 statistics: `/sps/m4cast/FCCee/_results/_results_ccin2p3/<exp_id>/data/output_combined.h5`
+- Tracking file: `code/_experiments/exp_id_{SLURM_JOB_ID}` (kept permanently)
 
-## Contributing
-- Use version-controlled directories (`v*/`) for new implementations
-- Add tests to `test_script/`
-- Document changes in version-specific READMEs
+Experiment ID format: `w{wake}_i{ibs}_d{damper}_n{Np_e10}_{origin}_{mode}_{timestamp}`
 
-## Related Projects
-- PyHEADTAIL implementation: pyhdt_heb
-- Common input data formats shared between implementations
-- Complementary analysis tools and notebooks
+Auto-resubmit on timeout: set `AUTO_RESUBMIT=1` in the submit script.
 
-## Authors & Contact
-For technical questions, use the project issue tracker or contact information in the repository metadata.
+## HDF5 output structure
 
-## License
-Refer to repository license file. If not present, assume proprietary code.
+| Group | Key | Shape |
+|-------|-----|-------|
+| `bunch/` | `emit_nx`, `emit_ny`, `emit_s`, `sigma_x/y/z/e`, `mean_x/y/z/px/py` | `(n_turns,)` |
+| `moments/` | `mom_x`, `mom_y` | `(n_turns, 11)` |
+| `moments/` | `Q_s`, `Q_x`, `Q_y` | `(n_turns,)` |
+| `inputs/` | simulation config | — |
+| `metadata/` | exp_id, status, git hash | — |
 
-## Further Reading
-- Implementation notes: `code/README.md`
-- Version changelogs in respective `v*/README.md` files
-- Presentation materials: `code/presentation_CEI/`
+## MPI
+
+Always use `mpirun -n 4` (never `srun` on login nodes — it requires a SLURM allocation):
+```bash
+mpirun -n 4 python run_simulation.py --intensity 5e10 --wake 1
+```
+
+## Related projects
+- PyHEADTAIL implementation: `pyhdt_heb`
+- See `code/README.md` for version-specific plan, todo, and changelog

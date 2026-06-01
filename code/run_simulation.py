@@ -204,12 +204,17 @@ def main():
     # Update config with experiment-specific dir_name
     config['dir_name'] = exp_manager.exp_id
 
-    # Write experiment ID to a per-job file for bash auto-resubmit to read.
-    # Using SLURM_JOB_ID avoids race conditions when multiple jobs run from the same directory.
+    # Write experiment ID for bash auto-resubmit and tracking.
+    # New location: _experiments/exp_id_{job_id} (permanent record).
+    # Legacy location: .current_exp_id_{job_id} in cwd (for backward compat
+    # with submit scripts already queued in SLURM).
     if rank == 0:
         job_id = os.environ.get('SLURM_JOB_ID', 'local')
-        exp_id_file = os.path.join(os.getcwd(), f'.current_exp_id_{job_id}')
-        with open(exp_id_file, 'w') as f:
+        experiments_dir = os.path.join(os.getcwd(), '_experiments')
+        os.makedirs(experiments_dir, exist_ok=True)
+        with open(os.path.join(experiments_dir, f'exp_id_{job_id}'), 'w') as f:
+            f.write(exp_manager.exp_id)
+        with open(os.path.join(os.getcwd(), f'.current_exp_id_{job_id}'), 'w') as f:
             f.write(exp_manager.exp_id)
 
     # Print configuration (rank 0 only)

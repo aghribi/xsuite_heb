@@ -96,7 +96,9 @@ RUN_A_EXIT=$?
 echo "Stage 2A exit code: $RUN_A_EXIT"
 
 EXP_ID_A=""
-if [ -f ".current_exp_id" ]; then
+if [ -f "_experiments/exp_id_${SLURM_JOB_ID}" ]; then
+    EXP_ID_A=$(cat "_experiments/exp_id_${SLURM_JOB_ID}")
+elif [ -f ".current_exp_id" ]; then
     EXP_ID_A=$(cat .current_exp_id)
 fi
 echo "Experiment ID (wake=1): $EXP_ID_A"
@@ -132,7 +134,9 @@ RUN_B_EXIT=$?
 echo "Stage 2B exit code: $RUN_B_EXIT"
 
 EXP_ID_B=""
-if [ -f ".current_exp_id" ]; then
+if [ -f "_experiments/exp_id_${SLURM_JOB_ID}" ]; then
+    EXP_ID_B=$(cat "_experiments/exp_id_${SLURM_JOB_ID}")
+elif [ -f ".current_exp_id" ]; then
     EXP_ID_B=$(cat .current_exp_id)
 fi
 echo "Experiment ID (wake=0): $EXP_ID_B"
