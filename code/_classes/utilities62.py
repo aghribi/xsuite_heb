@@ -375,6 +375,13 @@ class _collective_():
             if self.rank == 0:
                 print('\n== setting energy ramp ==')
             self._set_ramp()
+        # Space charge must be installed BEFORE wake/damper/IBS are appended to the line.
+        # install_spacecharge_frozen calls line.twiss() internally, which tries to copy all
+        # line elements — WakeFromTable/IBSKick do not support .copy() and would cause failure.
+        if self.space_charge:
+            if self.rank == 0:
+                print('\n== setting space charge ==\n')
+            self._set_space_charge()
         if self.rank == 0:
             print('\n== creating bunch ==')
         self._set_bunch()
@@ -391,10 +398,6 @@ class _collective_():
         if self.rank == 0:
             print('\n== setting IBS ==\n')
         self._set_ibs()
-        if self.space_charge:
-            if self.rank == 0:
-                print('\n== setting space charge ==\n')
-            self._set_space_charge()
         if self.rank == 0:
             print('\n== Initialization complete ==\n')
 
