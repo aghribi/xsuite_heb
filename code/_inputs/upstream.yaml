@@ -29,8 +29,12 @@ sources:
         local: _inputs/heb_wake_total.csv
         notes: >
           Replaces heb_wake_round_cu_30.0mm.csv (single component, round pipe only).
-          Inspect column format before use — expected: z[m], Wx[V/pC/m], Wy[V/pC/m], Wz[V/pC].
-          Also inspect file metadata (header comments) for provenance / version tag.
+          Format: ECSV 1.0 (astropy), whitespace-separated, 4 columns.
+          Columns: time [ns], longitudinal [V/C?], dipole_x [V/C/m], dipole_y [V/C/m].
+          Header provenance: origin=CST+IW2D, author=Keon Hee Kim, date=2026/05/15,
+          contributions from RW bellows BPMs RF cavities.
+          NOTE: column name is 'time' not 'z' — reader needs updating (see fetch note below).
+          Also available in same directory: W_total_dipx/dipy (transverse), Z_total (impedance).
 
   parameters:
     description: "HEB machine parameter table (energy, tunes, emittances, RF, ...)"
@@ -52,9 +56,9 @@ provenance_file: _inputs/provenance.json
 validation:
   heb_wake_total.csv:
     - check: column_count
-      expected: 4        # z, Wx, Wy, Wz  (TBC after inspection)
+      expected: 4        # confirmed: time, longitudinal, dipole_x, dipole_y
     - check: no_nan
-    - check: z_monotonic
+    - check: z_monotonic   # checks first column (time) is monotonically increasing
   heb_ring_z_v26.1_fodo.json:
     - check: json_valid
     - check: key_exists
