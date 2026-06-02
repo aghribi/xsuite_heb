@@ -5,9 +5,20 @@ FCCee Collective Effects Simulation - v21
 Entry point with experiment management, checkpointing, and auto-resume.
 Uses utilities62: v26.1 lattice, full wake, new parameter table, space charge.
 
+Scenarios (--scenario):
+  tmci       TMCI intensity scan — map origin, wake+IBS, variable Np, moments
+  ramp       Energy ramp 20→45.6 GeV — lattice origin, IBS+SR, ~12k turns
+  interplay  IBS+wake+SR+space charge at injection — lattice origin, 60k turns
+
 Usage:
-    # New simulation (intensity scan point Np = 5e10)
-    python run_simulation.py --wake 1 --ibs 1 --intensity 5e10
+    # TMCI scan at 5e10 particles
+    python run_simulation.py --scenario tmci --intensity 5e10
+
+    # Ramp scenario
+    python run_simulation.py --scenario ramp --ibs 1
+
+    # Interplay (IBS+wake+SC)
+    python run_simulation.py --scenario interplay
 
     # Resume from checkpoint
     python run_simulation.py --resume <exp_id>
@@ -33,26 +44,52 @@ from _classes.experiment_manager import ExperimentManager, list_experiments
 from _classes.utilities62 import _collective_
 
 
+# Scenario-specific physics defaults.
+# Any flag left as None on the CLI resolves to the scenario default.
+SCENARIO_DEFAULTS = {
+    'tmci': {
+        'wake': 1, 'ibs': 1, 'damper': 0, 'space_charge': 0, 'ramp': 0,
+        'origin': 'map', 'turns': 60000,
+        'moments': 1, 'max_mom_order': 10,
+        'detuning': 1, 'dispersion': 1,
+    },
+    'ramp': {
+        'wake': 0, 'ibs': 1, 'damper': 0, 'space_charge': 0, 'ramp': 1,
+        'origin': 'lattice', 'turns': 12000,
+        'moments': 0, 'max_mom_order': 0,
+        'detuning': 0, 'dispersion': 1,
+    },
+    'interplay': {
+        'wake': 1, 'ibs': 1, 'damper': 0, 'space_charge': 1, 'ramp': 0,
+        'origin': 'lattice', 'turns': 60000,
+        'moments': 0, 'max_mom_order': 0,
+        'detuning': 0, 'dispersion': 1,
+    },
+}
+
+
 def parse_arguments():
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(
-        description='FCCee TMCI intensity scan simulation (v20)',
+        description='FCCee collective effects simulation (v21)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
+Scenarios set physics defaults; explicit flags always override.
+
 Examples:
-  # TMCI scan point at 5e10 particles
-  python run_simulation.py --wake 1 --ibs 1 --intensity 5e10
-
-  # TMCI scan, 1M macroparticles, map tracking
-  python run_simulation.py --wake 1 --ibs 1 --intensity 1e11 --particles 1000000 --origin map
-
-  # Resume interrupted simulation
+  python run_simulation.py --scenario tmci --intensity 5e10
+  python run_simulation.py --scenario tmci --intensity 1e11 --particles 1000000
+  python run_simulation.py --scenario ramp
+  python run_simulation.py --scenario interplay --space_charge 0
   python run_simulation.py --resume w1_i1_d0_n5_map_z_20260101_120000
-
-  # List all experiments
   python run_simulation.py --list
 """
     )
+
+    # Scenario
+    parser.add_argument('--scenario', type=str, default='tmci',
+                        choices=['tmci', 'ramp', 'interplay'],
+                        help='Physics scenario — sets defaults for physics flags (default: tmci)')
 
     # Experiment management
     parser.add_argument('--resume', type=str, default=None,
@@ -63,37 +100,38 @@ Examples:
                         choices=['running', 'completed', 'failed', 'interrupted'],
                         help='Filter experiments by status (use with --list)')
 
-    # Physics parameters
-    parser.add_argument('--wake', type=int, choices=[0, 1], default=0)
-    parser.add_argument('--ibs', type=int, choices=[0, 1], default=0)
-    parser.add_argument('--damper', type=int, choices=[0, 1], default=0)
+    # Physics flags — default None means "use scenario default"
+    parser.add_argument('--wake', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--ibs', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--damper', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--space_charge', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--ramp', type=int, choices=[0, 1], default=None)
 
-    # v20: physical bunch intensity (overrides Np from Booster_parameter_table.json)
+    # TMCI: physical bunch intensity override
     parser.add_argument('--intensity', type=float, default=None,
                         help='Physical bunch population Np [particles] (e.g. 5e10). '
                              'Overrides the default from Booster_parameter_table.json.')
 
-    # v20: moments computation
-    parser.add_argument('--moments', type=int, choices=[0, 1], default=1,
-                        help='Compute transverse cross-moments for TMCI analysis (default: 1)')
-    parser.add_argument('--max_mom_order', type=int, default=10,
-                        help='Maximum order of transverse moments (default: 10)')
+    # Moments computation — default None → scenario default
+    parser.add_argument('--moments', type=int, choices=[0, 1], default=None,
+                        help='Compute transverse cross-moments for TMCI analysis')
+    parser.add_argument('--max_mom_order', type=int, default=None,
+                        help='Maximum order of transverse moments')
 
-    # Tracking
-    parser.add_argument('--origin', type=str, choices=['lattice', 'map'], default='map')
+    # Tracking — default None → scenario default
+    parser.add_argument('--origin', type=str, choices=['lattice', 'map'], default=None)
+    parser.add_argument('--turns', type=int, default=None)
+    parser.add_argument('--detuning', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
+
+    # Tracking — these have fixed defaults (not scenario-dispatched)
     parser.add_argument('--particles', type=int, default=1000000)
-    parser.add_argument('--turns', type=int, default=60000)
-    parser.add_argument('--mode', type=str, default='z', choices=['z', 'w', 'zh', 'ttbar'])
+    parser.add_argument('--mode', type=str, default='z', choices=['z', 'w', 'h', 't'])
     parser.add_argument('--kernel', type=str, default='omp', choices=['cpu', 'gpu', 'omp'])
     parser.add_argument('--comp', type=str, default='ccin2p3')
-
-    # Advanced options
-    parser.add_argument('--dir_name', type=str, default=None)
-    parser.add_argument('--space_charge', type=int, choices=[0, 1], default=0)
-    parser.add_argument('--bunch', type=str, default='matched', choices=['matched', 'unmatched'])
-    parser.add_argument('--detuning', type=int, choices=[0, 1], default=1)
-    parser.add_argument('--dispersion', type=int, choices=[0, 1], default=1)
     parser.add_argument('--gaussian_noise', type=int, choices=[0, 1], default=1)
+    parser.add_argument('--bunch', type=str, default='matched', choices=['matched', 'unmatched'])
+    parser.add_argument('--dir_name', type=str, default=None)
 
     # Checkpointing
     parser.add_argument('--checkpoint-interval', type=int, default=7200,
@@ -134,29 +172,35 @@ def handle_list_command(args):
 
 
 def build_config(args) -> dict:
-    """Build configuration dictionary from arguments."""
+    """Build configuration from scenario defaults, overridden by any explicit CLI flags."""
+    sd = SCENARIO_DEFAULTS[args.scenario]
+
+    def resolve(arg_val, key):
+        """None = not explicitly set → use scenario default."""
+        return sd[key] if arg_val is None else arg_val
+
     return {
+        'scenario': args.scenario,
         'n_macroparticles': args.particles,
-        'n_turns': args.turns,
+        'n_turns': resolve(args.turns, 'turns'),
         'mode': args.mode,
-        'ibs': bool(args.ibs),
-        'wake': bool(args.wake),
-        'transverse_damper': bool(args.damper),
-        'detuning': bool(args.detuning),
-        'dispersion': bool(args.dispersion),
+        'ibs': bool(resolve(args.ibs, 'ibs')),
+        'wake': bool(resolve(args.wake, 'wake')),
+        'transverse_damper': bool(resolve(args.damper, 'damper')),
+        'detuning': bool(resolve(args.detuning, 'detuning')),
+        'dispersion': bool(resolve(args.dispersion, 'dispersion')),
         'gaussian_noise': bool(args.gaussian_noise),
-        'origin': args.origin,
+        'origin': resolve(args.origin, 'origin'),
         'kernel': args.kernel,
         'comp': args.comp,
         'dir_name': args.dir_name,
         'bunch': args.bunch,
-        'space_charge': bool(args.space_charge),
-        'ramp': False,
+        'space_charge': bool(resolve(args.space_charge, 'space_charge')),
+        'ramp': bool(resolve(args.ramp, 'ramp')),
         'jitter': False,
         'jitter_amplitude': 0.0,
-        # v20: moments and intensity
-        'compute_moments': bool(args.moments),
-        'max_mom_order': args.max_mom_order,
+        'compute_moments': bool(resolve(args.moments, 'moments')),
+        'max_mom_order': resolve(args.max_mom_order, 'max_mom_order'),
         'Np_override': args.intensity,
     }
 
@@ -172,7 +216,7 @@ def main():
 
     # Initialize experiment manager
     if args.resume:
-        # Resume mode
+        # Resume mode — reload config from checkpoint metadata
         exp_manager = ExperimentManager(
             exp_id=args.resume,
             comp=args.comp,
@@ -202,10 +246,7 @@ def main():
     # Update config with experiment-specific dir_name
     config['dir_name'] = exp_manager.exp_id
 
-    # Write experiment ID for bash auto-resubmit and tracking.
-    # New location: _experiments/exp_id_{job_id} (permanent record).
-    # Legacy location: .current_exp_id_{job_id} in cwd (for backward compat
-    # with submit scripts already queued in SLURM).
+    # Write experiment ID for bash auto-resubmit and tracking
     if rank == 0:
         job_id = os.environ.get('SLURM_JOB_ID', 'local')
         experiments_dir = os.path.join(os.getcwd(), '_experiments')
@@ -219,19 +260,23 @@ def main():
     if rank == 0:
         np_val = config.get('Np_override')
         np_str = f"{np_val:.3e}" if np_val is not None else "default (from param table)"
+        scenario = config.get('scenario', 'tmci')
         print("="*80)
-        print("SIMULATION CONFIGURATION (v20 — TMCI scan)")
+        print(f"SIMULATION CONFIGURATION (v21 — {scenario.upper()})")
         print("="*80)
+        print(f"Scenario:            {scenario}")
         print(f"Experiment ID:       {exp_manager.exp_id}")
         print(f"MPI Ranks:           {size}")
         print(f"Resume mode:         {exp_manager.is_resumed}")
+        print(f"Origin:              {config.get('origin')}")
         print(f"Wake field:          {config.get('wake')}")
         print(f"IBS:                 {config.get('ibs')}")
+        print(f"Space charge:        {config.get('space_charge')}")
+        print(f"Ramp:                {config.get('ramp')}")
         print(f"Intensity (Np):      {np_str}")
         print(f"Compute moments:     {config.get('compute_moments')} (order 0..{config.get('max_mom_order')})")
-        print(f"Origin:              {config.get('origin')}")
         print(f"Macroparticles:      {config.get('n_macroparticles')}")
-        print(f"Turns:               {config.get('n_turns')} (fixed injection energy, no ramp)")
+        print(f"Turns:               {config.get('n_turns')}")
         print(f"Checkpoint interval: {args.checkpoint_interval}s")
         if args.wall_time:
             print(f"Wall time:           {args.wall_time}s ({args.wall_time/3600:.1f}h)")
@@ -263,11 +308,11 @@ def main():
         'dir_name': exp_manager.exp_id,
         'bunch': config['bunch'],
         'space_charge': config['space_charge'],
-        'ramp': False,
+        'ramp': config['ramp'],
         'compute_moments': config['compute_moments'],
         'max_mom_order': config['max_mom_order'],
         'Np_override': config.get('Np_override'),
-        'comments': f'Experiment: {exp_manager.exp_id}',
+        'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,
     }
 

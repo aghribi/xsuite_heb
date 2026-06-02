@@ -371,6 +371,10 @@ class _collective_():
         if self.rank == 0:
             print('\n== calculating one turn map ==')
         self._set_map()
+        if self.ramp:
+            if self.rank == 0:
+                print('\n== setting energy ramp ==')
+            self._set_ramp()
         if self.rank == 0:
             print('\n== creating bunch ==')
         self._set_bunch()
