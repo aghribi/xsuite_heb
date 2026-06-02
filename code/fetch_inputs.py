@@ -36,6 +36,35 @@ except ImportError:
     sys.exit("PyYAML not found. Run: pip install pyyaml  (or: conda install pyyaml)")
 
 
+# ── token resolution ─────────────────────────────────────────────────────────
+
+_SCRIPT_DIR = Path(__file__).parent
+TOKEN_FILES = [
+    _SCRIPT_DIR / '.gitlab_token',          # local to code/ dir (easiest to create)
+    Path.home() / '.cern_gitlab_token',     # home dir fallback
+]
+
+def resolve_token(auth_env: str) -> str:
+    """
+    Resolve auth token from (in order):
+      1. Environment variable (auth_env)
+      2. code/.gitlab_token  ← create with: echo $CERN_GITLAB_TOKEN > code/.gitlab_token
+      3. ~/.cern_gitlab_token
+    """
+    if not auth_env:
+        return ''
+    token = os.environ.get(auth_env, '').strip()
+    if token:
+        return token
+    for tf in TOKEN_FILES:
+        if tf.exists():
+            token = tf.read_text().strip()
+            if token:
+                print(f"  (token loaded from {tf})")
+                return token
+    return ''
+
+
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 def sha256_file(path: str) -> str:
@@ -87,18 +116,22 @@ def _gitlab_headers(token: str) -> dict:
 
 
 def gitlab_latest_commit(host: str, project_path: str, branch: str, token: str) -> str:
+    # Try API with token first; fall back gracefully (project may be public but API-gated).
     encoded = urllib.parse.quote(project_path, safe='')
     url = (f"https://{host}/api/v4/projects/{encoded}/repository/commits"
            f"?ref_name={urllib.parse.quote(branch)}&per_page=1")
-    data = json.loads(_request(url, _gitlab_headers(token), label=f"GitLab commits/{branch}"))
-    return data[0]['id'] if data else "unknown"
+    try:
+        data = json.loads(_request(url, _gitlab_headers(token), label=f"GitLab commits/{branch}"))
+        return data[0]['id'] if data else "unknown"
+    except RuntimeError:
+        # API not accessible — return branch name as version identifier
+        return f"branch:{branch}"
 
 
 def gitlab_raw_url(host: str, project_path: str, branch: str, file_path: str) -> str:
-    encoded_proj = urllib.parse.quote(project_path, safe='')
-    encoded_file = urllib.parse.quote(file_path, safe='')
-    return (f"https://{host}/api/v4/projects/{encoded_proj}"
-            f"/repository/files/{encoded_file}/raw?ref={urllib.parse.quote(branch)}")
+    # Use the web raw URL — works without auth for public projects.
+    # API URL (/api/v4/projects/.../repository/files/.../raw) requires PAT auth.
+    return f"https://{host}/{project_path}/-/raw/{branch}/{file_path}"
 
 
 # ── GitHub helpers ────────────────────────────────────────────────────────────
@@ -119,6 +152,10 @@ def github_raw_url(owner: str, repo: str, branch: str, file_path: str) -> str:
 
 # ── download ──────────────────────────────────────────────────────────────────
 
+def _is_html_login_page(data: bytes) -> bool:
+    return data[:100].lstrip().startswith(b'<!DOCTYPE html') or data[:100].lstrip().startswith(b'<html')
+
+
 def download_file(url: str, local_path: str, headers: dict = None, dry_run: bool = False):
     if dry_run:
         print(f"    [dry-run] {url}")
@@ -126,6 +163,14 @@ def download_file(url: str, local_path: str, headers: dict = None, dry_run: bool
         return
     os.makedirs(str(Path(local_path).parent), exist_ok=True)
     data = _request(url, headers, label=Path(local_path).name)
+    if _is_html_login_page(data):
+        raise RuntimeError(
+            f"Got HTML login page instead of file — CERN GitLab requires browser SSO.\n"
+            f"    Download manually:\n"
+            f"      Browser URL: {url.split('/-/raw/')[0].replace('/api/v4/projects/','/')}\n"
+            f"      Save to:     {local_path}\n"
+            f"    Then run:  python fetch_inputs.py --register-local"
+        )
     with open(local_path, 'wb') as f:
         f.write(data)
     size_kb = os.path.getsize(local_path) / 1e3
@@ -227,19 +272,25 @@ def validate_file(local_path: str, checks: list):
                     print(f"      ✓ no_nan")
 
             elif kind == 'z_monotonic':
+                # Works for comma-separated and whitespace-separated (ECSV) files.
+                # Skips comment lines (#) and non-numeric header lines.
                 vals = []
                 with open(local_path) as f:
                     for line in f:
                         line = line.strip()
                         if not line or line.startswith('#'):
                             continue
+                        sep = ',' if ',' in line else None
+                        first = line.split(sep)[0].strip()
                         try:
-                            vals.append(float(line.split(',')[0]))
+                            vals.append(float(first))
                         except ValueError:
-                            pass
+                            pass  # skip header name row
                 if vals:
                     mono = all(vals[i] <= vals[i+1] for i in range(len(vals)-1))
                     print(f"      {'✓' if mono else '⚠'} z_monotonic ({len(vals)} rows)")
+                else:
+                    print(f"      ⚠ z_monotonic: no numeric rows found in first column")
 
             elif kind == 'sheet_exists':
                 try:
@@ -277,7 +328,7 @@ def check_upstream(manifest: dict, provenance: dict, script_dir: Path):
         repo_url = source['repo']
         branch = source['branch']
         auth_env = source.get('auth_env')
-        token = os.environ.get(auth_env) if auth_env else None
+        token = resolve_token(auth_env) if auth_env else ''
         host, owner, project_path, repo_type = parse_repo_url(repo_url)
 
         print(f"  {source_name} ({branch})")
@@ -315,6 +366,9 @@ def main():
                         help="Print first lines of downloaded CSV/text files")
     parser.add_argument('--manifest', default='_inputs/upstream.yaml',
                         help="Path to upstream.yaml (default: _inputs/upstream.yaml)")
+    parser.add_argument('--register-local', action='store_true',
+                        help="Skip download; validate existing local files and write provenance. "
+                             "Use when files were downloaded manually via browser.")
     args = parser.parse_args()
 
     script_dir = Path(__file__).parent
@@ -351,10 +405,10 @@ def main():
         repo_url = source['repo']
         branch = source['branch']
         auth_env = source.get('auth_env')
-        token = os.environ.get(auth_env) if auth_env else None
+        token = resolve_token(auth_env) if auth_env else ''
 
         if auth_env and not token and not args.dry_run:
-            print(f"  ⚠ Auth env var '{auth_env}' not set — requests may be rejected")
+            print(f"  ⚠ Token not found in ${auth_env} or {TOKEN_FILE} — requests will be rejected")
 
         host, owner, project_path, repo_type = parse_repo_url(repo_url)
 
@@ -393,15 +447,21 @@ def main():
                 headers = {}
                 url = github_raw_url(owner, project_path, branch, remote_path)
 
-            try:
-                download_file(url, local_path, headers=headers, dry_run=args.dry_run)
-            except RuntimeError as e:
-                if optional:
-                    print(f"    ℹ Optional — skipped: {e}")
+            if args.register_local:
+                if not Path(local_path).exists():
+                    print(f"    ⚠ --register-local: file not found at {local_path} — place it there first")
                     continue
-                else:
-                    print(f"    ✗ {e}")
-                    sys.exit(1)
+                print(f"    Using existing local file ({Path(local_path).stat().st_size/1e3:.1f} kB)")
+            else:
+                try:
+                    download_file(url, local_path, headers=headers, dry_run=args.dry_run)
+                except RuntimeError as e:
+                    if optional:
+                        print(f"    ℹ Optional — skipped: {e}")
+                        continue
+                    else:
+                        print(f"    ✗ {e}")
+                        continue  # report error but continue with other files
 
             if args.dry_run:
                 if file_entry.get('extract'):
