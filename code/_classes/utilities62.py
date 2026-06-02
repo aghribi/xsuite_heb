@@ -460,6 +460,14 @@ class _collective_():
             if self.origin not in valid_origins:
                 errors.append(f"origin must be one of {valid_origins}, got '{self.origin}'")
 
+        # Space charge requires lattice origin — SC elements live on the full lattice,
+        # not on the one-turn map (LineSegmentMap has no position information for
+        # distributing SC kicks around the ring)
+        if getattr(self, 'space_charge', False) and getattr(self, 'origin', None) == 'map':
+            errors.append("space_charge=True requires origin='lattice' — "
+                          "frozen SC elements need the full ring to distribute kicks; "
+                          "LineSegmentMap is incompatible")
+
         # Validate bunch type
         if hasattr(self, 'bunch'):
             valid_bunch = ['matched', 'unmatched']
@@ -1692,9 +1700,11 @@ class _collective_():
             return
 
         if self.origin != 'lattice':
-            if self.rank == 0:
-                print('⚠️  Space charge skipped (requires origin="lattice")')
-            return
+            raise ValueError(
+                "space_charge=True requires origin='lattice'. "
+                "Frozen SC elements need the full ring for kick distribution; "
+                "LineSegmentMap (origin='map') is incompatible."
+            )
 
         try:
             lprofile = xf.LongitudinalProfileQGaussian(
