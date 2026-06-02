@@ -528,7 +528,7 @@ class _collective_():
         if not hasattr(self, 'input_dir'):
             self.input_dir = '_inputs/'
         if not hasattr(self, 'optics_file'):
-            self.optics_file = self.input_dir + 'heb_ring_z.json' # v26.1 lattice
+            self.optics_file = self.input_dir + 'heb_ring_z_v261.json' # v26.1 lattice
         if not hasattr(self, 'mass'):
             self.mass = xp.ELECTRON_MASS_EV # mass of the particle
         if not hasattr(self, 'q0'):

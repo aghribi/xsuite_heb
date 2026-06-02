@@ -18,7 +18,7 @@ Checklist Stage 1 — source:
   [S02]  read_param uses CIRCUMFERENCE (ALL_CAPS key, not old C->value)
   [S03]  chix/chiy placeholder = 2.0 in read_param
   [S04]  phi_s computed in set_param after U0
-  [S05]  optics_file default is heb_ring_z.json
+  [S05]  optics_file default is heb_ring_z_v261.json
   [S06]  wakefile default is heb_wake_total.csv
   [S07]  num_spacecharge_interactions default = 360
   [S08]  _set_space_charge method present
@@ -32,7 +32,7 @@ Checklist Stage 1 — source:
 Checklist Stage 1 — inputs:
   [P01]  Booster_parameter_table.json uses ALL_CAPS keys (CIRCUMFERENCE)
   [P02]  Energy injection z-mode = 20 GeV
-  [P03]  heb_ring_z.json exists (v26.1 lattice)
+  [P03]  heb_ring_z_v261.json exists (v26.1 lattice)
   [P04]  heb_wake_total.csv exists (full wake)
   [P05]  heb_wake_total.csv has columns: time, longitudinal, dipole_x, dipole_y
 
@@ -92,7 +92,7 @@ def run_static_checks():
     util_path = "_classes/utilities62.py"
     run_path  = "run_simulation.py"
     param_path = "_inputs/Booster_parameter_table.json"
-    lattice_path = "_inputs/heb_ring_z.json"
+    lattice_path = "_inputs/heb_ring_z_v261.json"
     wake_path = "_inputs/heb_wake_total.csv"
 
     for p in [util_path, run_path, param_path]:
@@ -124,8 +124,8 @@ def run_static_checks():
     check("S04  phi_s computed in set_param after U0",
           "self.phi_s  = np.arcsin" in u or "self.phi_s = np.arcsin" in u)
 
-    check("S05  optics_file default is heb_ring_z.json",
-          "heb_ring_z.json" in u and "heb_ring_z_v24.1_fodo.json" not in u)
+    check("S05  optics_file default is heb_ring_z_v261.json",
+          "heb_ring_z_v261.json" in u and "heb_ring_z_v24.1_fodo.json" not in u)
 
     check("S06  wakefile default is heb_wake_total.csv",
           "heb_wake_total.csv" in u and "heb_wake_round_cu_30.0mm.csv" not in u)
@@ -161,12 +161,17 @@ def run_static_checks():
     check("P01  Booster_parameter_table.json uses ALL_CAPS keys (CIRCUMFERENCE)",
           'CIRCUMFERENCE' in ptab.get('z', {}))
 
+    meta = ptab.get('metadata', {})
+    check("P01b Booster_parameter_table.json has metadata block with version + date",
+          'version' in meta and 'date_fetched' in meta,
+          f"version={meta.get('version')}, date={meta.get('date_fetched')}")
+
     z = ptab.get('z', {})
     e_inj = z.get('ENERGY_INJECTION', 0)
     check("P02  Energy injection z-mode = 20 GeV",
           abs(e_inj - 20e9) < 1e6, f"{e_inj/1e9:.1f} GeV")
 
-    check("P03  heb_ring_z.json exists (v26.1 lattice)",
+    check("P03  heb_ring_z_v261.json exists (v26.1 lattice)",
           os.path.exists(lattice_path),
           f"{Path(lattice_path).stat().st_size/1e6:.1f} MB" if os.path.exists(lattice_path) else "missing")
 

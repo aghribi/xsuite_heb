@@ -19,7 +19,7 @@ WRN = lambda s: f"\033[33m⚠ {s}\033[0m"
 HDR = lambda s: f"\n{'='*60}\n  {s}\n{'='*60}"
 
 INPUT_DIR = Path(__file__).parent / '_inputs'
-LATTICE   = INPUT_DIR / 'heb_ring_z.json'
+LATTICE   = INPUT_DIR / 'heb_ring_z_v261.json'
 PARAMS    = INPUT_DIR / 'Booster_parameter_table.json'
 
 errors = []

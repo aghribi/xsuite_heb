@@ -24,12 +24,14 @@ sources:
         local: _inputs/heb_ring_z.7z
         extract: true
         extract_to: _inputs/
+        rename_extracted: {heb_ring_z.json: heb_ring_z_v261.json}
         notes: >
           7-zip archive containing heb_ring_z.json (xsuite lattice, ~12 MB).
-          The 7z is deleted after extraction — only heb_ring_z.json is kept.
+          Extracted file is renamed to heb_ring_z_v261.json to encode version.
+          The 7z is deleted after extraction.
       - remote: lattices/z/heb_ring_z_read.py
-        local: _inputs/heb_ring_z_read.py
-        notes: "Reader/verification script — loads lattice and computes Twiss."
+        local: _inputs/legacy/heb_ring_z_read.py
+        notes: "Upstream reader script — moved to legacy/, not used by simulation."
 
   parameters:
     description: "HEB machine parameter table — energy, tunes, emittances, RF, ..."
@@ -61,7 +63,7 @@ sources:
 provenance_file: _inputs/provenance.json
 
 validation:
-  heb_ring_z.json:
+  heb_ring_z_v261.json:
     - check: json_valid
     - check: key_exists
       keys: [elements, particle_ref]

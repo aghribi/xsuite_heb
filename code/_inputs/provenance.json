@@ -20,7 +20,7 @@
     "sha256": "5e95b910fda4efa8e7da11b357b0b88b088a69951bd3cc6d54ae109d541b22e2",
     "extracted_files": [
       "_inputs/provenance.json",
-      "_inputs/heb_ring_z.json",
+      "_inputs/heb_ring_z_v261.json",
       "_inputs/heb_ring_z_v24.1_fodo.json",
       "_inputs/Booster_parameter_table.json"
     ],
