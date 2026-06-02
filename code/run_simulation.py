@@ -107,6 +107,16 @@ Examples:
     parser.add_argument('--space_charge', type=int, choices=[0, 1], default=None)
     parser.add_argument('--ramp', type=int, choices=[0, 1], default=None)
 
+    # Jitter (independent of scenario — always explicit)
+    parser.add_argument('--jitter_l', type=int, choices=[0, 1], default=0,
+                        help='Longitudinal jitter at injection: coherent zeta offset (default: 0)')
+    parser.add_argument('--jitter_l_amplitude', type=float, default=1.0,
+                        help='Longitudinal jitter amplitude in units of sigma_z (default: 1.0)')
+    parser.add_argument('--jitter_t', type=int, choices=[0, 1], default=0,
+                        help='Transverse jitter at injection: coherent x/y offset (default: 0)')
+    parser.add_argument('--jitter_t_amplitude', type=float, default=1.0,
+                        help='Transverse jitter amplitude in units of sigma_x/y (default: 1.0)')
+
     # TMCI: physical bunch intensity override
     parser.add_argument('--intensity', type=float, default=None,
                         help='Physical bunch population Np [particles] (e.g. 5e10). '
@@ -197,8 +207,13 @@ def build_config(args) -> dict:
         'bunch': args.bunch,
         'space_charge': bool(resolve(args.space_charge, 'space_charge')),
         'ramp': bool(resolve(args.ramp, 'ramp')),
-        'jitter': False,
-        'jitter_amplitude': 0.0,
+        'jitter_l': bool(args.jitter_l),
+        'jitter_l_amplitude': args.jitter_l_amplitude,
+        'jitter_t': bool(args.jitter_t),
+        'jitter_t_amplitude': args.jitter_t_amplitude,
+        # backward compat
+        'jitter': bool(args.jitter_l),
+        'jitter_amplitude': args.jitter_l_amplitude,
         'compute_moments': bool(resolve(args.moments, 'moments')),
         'max_mom_order': resolve(args.max_mom_order, 'max_mom_order'),
         'Np_override': args.intensity,
@@ -273,6 +288,10 @@ def main():
         print(f"IBS:                 {config.get('ibs')}")
         print(f"Space charge:        {config.get('space_charge')}")
         print(f"Ramp:                {config.get('ramp')}")
+        jl = config.get('jitter_l'); jla = config.get('jitter_l_amplitude', 1.0)
+        jt = config.get('jitter_t'); jta = config.get('jitter_t_amplitude', 1.0)
+        print(f"Long. jitter:        {jl}  (A={jla} σ_z)" if jl else f"Long. jitter:        off")
+        print(f"Trans. jitter:       {jt}  (A={jta} σ_x/y)" if jt else f"Trans. jitter:       off")
         print(f"Intensity (Np):      {np_str}")
         print(f"Compute moments:     {config.get('compute_moments')} (order 0..{config.get('max_mom_order')})")
         print(f"Macroparticles:      {config.get('n_macroparticles')}")
@@ -309,6 +328,12 @@ def main():
         'bunch': config['bunch'],
         'space_charge': config['space_charge'],
         'ramp': config['ramp'],
+        'jitter_l': config.get('jitter_l', False),
+        'jitter_l_amplitude': config.get('jitter_l_amplitude', 1.0),
+        'jitter_t': config.get('jitter_t', False),
+        'jitter_t_amplitude': config.get('jitter_t_amplitude', 1.0),
+        'jitter': config.get('jitter_l', False),
+        'jitter_amplitude': config.get('jitter_l_amplitude', 1.0),
         'compute_moments': config['compute_moments'],
         'max_mom_order': config['max_mom_order'],
         'Np_override': config.get('Np_override'),

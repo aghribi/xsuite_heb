@@ -569,11 +569,21 @@ class _collective_():
         # v61: physical bunch intensity override (replaces beam_param default Np)
         if not hasattr(self, 'Np_override'):
             self.Np_override = None
-        # v60 compat: jitter off by default; ramp always off
+        # Longitudinal jitter (v60): coherent zeta offset at injection
+        if not hasattr(self, 'jitter_l'):
+            self.jitter_l = False
+        if not hasattr(self, 'jitter_l_amplitude'):
+            self.jitter_l_amplitude = 0.0
+        # v62: transverse jitter — coherent x/y offset at injection
+        if not hasattr(self, 'jitter_t'):
+            self.jitter_t = False
+        if not hasattr(self, 'jitter_t_amplitude'):
+            self.jitter_t_amplitude = 0.0
+        # backward-compat aliases (v60 used 'jitter'/'jitter_amplitude')
         if not hasattr(self, 'jitter'):
-            self.jitter = False
+            self.jitter = self.jitter_l
         if not hasattr(self, 'jitter_amplitude'):
-            self.jitter_amplitude = 0.0
+            self.jitter_amplitude = self.jitter_l_amplitude
         if not hasattr(self, 'ramp'):
             self.ramp = False
         # v62: frozen space charge
@@ -1898,9 +1908,14 @@ class _collective_():
                         weight=self.Np / self.n_macroparticles
                     )
 
-                # 1.4 Apply longitudinal jitter (v60): coherent zeta offset at injection
-                if self.jitter:
-                    self.particles.zeta += self.jitter_amplitude * np.std(self.particles.zeta)
+                # 1.4 Longitudinal jitter: coherent zeta offset = A * sigma_z
+                if self.jitter_l or self.jitter:
+                    amp = self.jitter_l_amplitude if self.jitter_l_amplitude else self.jitter_amplitude
+                    self.particles.zeta += amp * np.std(self.particles.zeta)
+                # 1.5 Transverse jitter (v62): coherent x/y offset = A * sigma_x/y
+                if self.jitter_t:
+                    self.particles.x += self.jitter_t_amplitude * np.std(self.particles.x)
+                    self.particles.y += self.jitter_t_amplitude * np.std(self.particles.y)
 
             except Exception as e:
                 raise RuntimeError(f"❌ Failed to generate bunch on Rank 0: {e}")

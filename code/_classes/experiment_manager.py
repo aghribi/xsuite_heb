@@ -158,19 +158,30 @@ class ExperimentManager:
         return max(0, self._job_wall_time - elapsed)
 
     def _generate_exp_id(self) -> str:
-        """Generate unique experiment ID from config."""
+        """Generate unique experiment ID from config.
+        v21 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_{jitter_tag}_{np_tag}_{origin}_{mode}_{ts}
+        """
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
-        # v20: intensity scan — encode Np_override in ID (in units of 1e10)
-        wake = int(self.config.get('wake', 0))
-        ibs = int(self.config.get('ibs', 0))
-        damper = int(self.config.get('transverse_damper', 0))
+        scenario   = self.config.get('scenario', 'run')[:4]   # tmci/inpl/ramp/sc
+        wake       = int(self.config.get('wake', 0))
+        ibs        = int(self.config.get('ibs', 0))
+        damper     = int(self.config.get('transverse_damper', 0))
+        sc         = int(self.config.get('space_charge', 0))
+        ramp       = int(self.config.get('ramp', 0))
+        jl         = int(self.config.get('jitter_l', self.config.get('jitter', 0)))
+        jt         = int(self.config.get('jitter_t', 0))
+        origin     = self.config.get('origin', 'unk')
+        mode       = self.config.get('mode', 'z')
         np_override = self.config.get('Np_override', None)
-        np_tag = f"n{int(round(np_override / 1e10))}" if np_override is not None else "nD"
-        origin = self.config.get('origin', 'unknown')
-        mode = self.config.get('mode', 'z')
+        np_tag     = f"n{int(round(np_override / 1e10))}" if np_override is not None else "nD"
 
-        return f"w{wake}_i{ibs}_d{damper}_{np_tag}_{origin}_{mode}_{timestamp}"
+        # jitter tag: 'j00' = none, 'j10' = long only, 'j01' = trans only, 'j11' = both
+        jitter_tag = f"j{jl}{jt}"
+        ramp_tag   = f"_r{ramp}" if ramp else ""
+
+        return (f"{scenario}_w{wake}_i{ibs}_d{damper}_sc{sc}"
+                f"_{jitter_tag}{ramp_tag}_{np_tag}_{origin}_{mode}_{timestamp}")
 
     def _setup_paths(self):
         """Setup all experiment paths."""
