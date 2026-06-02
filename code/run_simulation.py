@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """
-FCCee Collective Effects Simulation - v20
+FCCee Collective Effects Simulation - v21
 
 Entry point with experiment management, checkpointing, and auto-resume.
-Focus: TMCI (Transverse Mode Coupling Instability) intensity scans at fixed
-injection energy (20 GeV, Z mode). Transverse cross-moments are computed
-and saved every turn for FFT-based TMCI modal analysis.
+Uses utilities62: v26.1 lattice, full wake, new parameter table, space charge.
 
 Usage:
     # New simulation (intensity scan point Np = 5e10)
@@ -32,7 +30,7 @@ size = comm.Get_size()
 
 # Import after MPI init
 from _classes.experiment_manager import ExperimentManager, list_experiments
-from _classes.utilities61 import _collective_
+from _classes.utilities62 import _collective_
 
 
 def parse_arguments():
