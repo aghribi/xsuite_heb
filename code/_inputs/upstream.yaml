@@ -15,9 +15,14 @@ sources:
     branch: V26.1_inner_side
     auth_env: CERN_GITLAB_TOKEN
     files:
-      - remote: TBD   # inspect repo tree to confirm exact path
-        local: _inputs/heb_ring_z_v26.1_fodo.json
-        notes: "Replace heb_ring_z_v24.1_fodo.json used in v17–v20"
+      - remote: lattices/z/heb_ring_z.7z
+        local: _inputs/heb_ring_z.7z
+        extract: true              # extract into _inputs/ after download
+        extract_to: _inputs/
+        notes: >
+          7-zip archive. Extracted content expected to be a JSON lattice file
+          (xsuite format). Replaces heb_ring_z_v24.1_fodo.json used in v17–v20.
+          Inspect extracted filename after first fetch to confirm.
 
   wake:
     description: "Complete HEB wake potential (all impedance components)"
@@ -39,15 +44,15 @@ sources:
   parameters:
     description: "HEB machine parameter table (energy, tunes, emittances, RF, ...)"
     repo: https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git
-    branch: main
+    branch: V26.1_inner_side   # parameter table versioned with lattice on same branch
     auth_env: CERN_GITLAB_TOKEN
     files:
       - remote: Booster_parameter_table.xlsx
         local: _inputs/Booster_parameter_table.xlsx
-        notes: "Refresh from upstream; current copy is a local snapshot (no version info)"
-      - remote: Booster_parameter_table.json   # if a JSON version exists
+        notes: "Refresh from upstream; consistent with lattice V26.1_inner_side"
+      - remote: Booster_parameter_table.json
         local: _inputs/Booster_parameter_table.json
-        optional: true
+        notes: "Confirmed present on V26.1_inner_side — JSON preferred for programmatic access"
 
 # Provenance file written automatically by fetch_inputs.py on each update.
 provenance_file: _inputs/provenance.json

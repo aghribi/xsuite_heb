@@ -24,6 +24,7 @@ import json
 import hashlib
 import datetime
 import argparse
+import subprocess
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -132,6 +133,53 @@ def download_file(url: str, local_path: str, headers: dict = None, dry_run: bool
 
 
 # ── validation ────────────────────────────────────────────────────────────────
+
+def extract_archive(archive_path: str, extract_to: str, dry_run: bool = False) -> list:
+    """
+    Extract a 7z archive. Returns list of extracted filenames.
+    Tries py7zr first, falls back to system 7z command.
+    """
+    if dry_run:
+        print(f"    [dry-run] Would extract {Path(archive_path).name} → {extract_to}")
+        return []
+
+    os.makedirs(extract_to, exist_ok=True)
+    extracted = []
+
+    # Try py7zr (pure Python, no system dependency)
+    try:
+        import py7zr
+        with py7zr.SevenZipFile(archive_path, mode='r') as z:
+            names = z.getnames()
+            z.extractall(path=extract_to)
+        extracted = names
+        print(f"    Extracted (py7zr): {', '.join(names)} → {extract_to}")
+        return extracted
+    except ImportError:
+        pass  # fall through to system 7z
+    except Exception as e:
+        print(f"    ⚠ py7zr failed: {e} — trying system 7z")
+
+    # Fall back to system 7z
+    try:
+        result = subprocess.run(
+            ['7z', 'x', archive_path, f'-o{extract_to}', '-y'],
+            capture_output=True, text=True, timeout=60
+        )
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip())
+        # List what was extracted
+        for line in result.stdout.splitlines():
+            if line.startswith('Extracting'):
+                extracted.append(line.split()[-1])
+        print(f"    Extracted (7z): {', '.join(extracted) if extracted else 'files'} → {extract_to}")
+        return extracted
+    except FileNotFoundError:
+        raise RuntimeError(
+            "Neither py7zr nor system 7z found.\n"
+            "Install one of: pip install py7zr   OR   conda install p7zip"
+        )
+
 
 def validate_file(local_path: str, checks: list):
     if not checks:
@@ -356,15 +404,30 @@ def main():
                     sys.exit(1)
 
             if args.dry_run:
+                if file_entry.get('extract'):
+                    extract_archive(local_path, str(script_dir / file_entry.get('extract_to', '_inputs/')), dry_run=True)
                 continue
 
-            # Inspect CSV header if requested
-            if args.inspect and Path(local_path).suffix in ('.csv', '.txt', '.dat'):
-                inspect_csv_header(local_path)
+            # Extract archive if needed (e.g. .7z)
+            extracted_files = []
+            if file_entry.get('extract') and Path(local_path).exists():
+                extract_to = str(script_dir / file_entry.get('extract_to', '_inputs/'))
+                try:
+                    extracted_files = extract_archive(local_path, extract_to)
+                except RuntimeError as e:
+                    print(f"    ✗ Extraction failed: {e}")
+                    sys.exit(1)
 
-            # Validate
-            file_checks = validation_rules.get(Path(local_rel).name, [])
-            validate_file(local_path, file_checks)
+            # Inspect CSV header if requested
+            target_path = local_path
+            if args.inspect and Path(target_path).suffix in ('.csv', '.txt', '.dat'):
+                inspect_csv_header(target_path)
+
+            # Validate (validate extracted files if applicable, otherwise the downloaded file)
+            validate_targets = [str(script_dir / f) for f in extracted_files] if extracted_files else [local_path]
+            for vpath in validate_targets:
+                file_checks = validation_rules.get(Path(vpath).name, [])
+                validate_file(vpath, file_checks)
 
             # Record provenance
             key = source_name + '/' + Path(local_rel).name
@@ -376,6 +439,7 @@ def main():
                 "remote_path": remote_path,
                 "local_path": local_rel,
                 "sha256": sha256_file(local_path),
+                "extracted_files": extracted_files,
                 "fetched_at": datetime.datetime.utcnow().isoformat() + "Z",
             }
 
