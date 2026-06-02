@@ -1,0 +1,62 @@
+{
+  "wake/heb_wake_total.csv": {
+    "source_name": "wake",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "dry-run",
+    "remote_path": "fcc_ee_booster_pywit_model/data/total/heb_wake_total.csv",
+    "local_path": "_inputs/heb_wake_total.csv",
+    "sha256": "e77c7d6949d33da4a95cf16052dfaae29ae4c9ef8eb29628d88f4001249e4df0",
+    "extracted_files": [],
+    "fetched_at": "2026-06-02T13:46:35.745922Z"
+  },
+  "lattice/heb_ring_z.7z": {
+    "source_name": "lattice",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git",
+    "branch": "V26.1_inner_side",
+    "commit": "register-local",
+    "remote_path": "lattices/z/heb_ring_z.7z",
+    "local_path": "_inputs/heb_ring_z.7z",
+    "sha256": "5e95b910fda4efa8e7da11b357b0b88b088a69951bd3cc6d54ae109d541b22e2",
+    "extracted_files": [
+      "_inputs/provenance.json",
+      "_inputs/heb_ring_z.json",
+      "_inputs/heb_ring_z_v24.1_fodo.json",
+      "_inputs/Booster_parameter_table.json"
+    ],
+    "fetched_at": "2026-06-02T13:46:35.724253Z"
+  },
+  "lattice/heb_ring_z_read.py": {
+    "source_name": "lattice",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git",
+    "branch": "V26.1_inner_side",
+    "commit": "register-local",
+    "remote_path": "lattices/z/heb_ring_z_read.py",
+    "local_path": "_inputs/heb_ring_z_read.py",
+    "sha256": "dd5f6c42244dfff9ab2f11c6e04e667bcff2eb168a53c2473bf0a09ea69c7fab",
+    "extracted_files": [],
+    "fetched_at": "2026-06-02T13:46:35.725211Z"
+  },
+  "parameters/Booster_parameter_table.json": {
+    "source_name": "parameters",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git",
+    "branch": "V26.1_inner_side",
+    "commit": "register-local",
+    "remote_path": "Booster_parameter_table.json",
+    "local_path": "_inputs/Booster_parameter_table.json",
+    "sha256": "1159c7cbdf377e2056e1202052d0992225c9a8d47a968e2774eb99fa4bb992ca",
+    "extracted_files": [],
+    "fetched_at": "2026-06-02T13:46:35.728300Z"
+  },
+  "parameters/Booster_parameter_table.xlsx": {
+    "source_name": "parameters",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git",
+    "branch": "V26.1_inner_side",
+    "commit": "register-local",
+    "remote_path": "Booster_parameter_table.xlsx",
+    "local_path": "_inputs/Booster_parameter_table.xlsx",
+    "sha256": "7230e8e7fb29e0164633d5fac51f517dfbb1887af54f47f0e231c34048a1bcec",
+    "extracted_files": [],
+    "fetched_at": "2026-06-02T13:46:35.729854Z"
+  }
+}

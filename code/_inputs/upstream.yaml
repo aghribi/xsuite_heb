@@ -1,73 +1,74 @@
 # upstream.yaml — manifest of external input sources
 #
-# Run `python fetch_inputs.py` from the code/ directory to download/update files.
-# Each fetch records exact commit hash + SHA256 in _inputs/provenance.json.
+# GitLab sources are fetched via git archive --remote (bypasses browser SSO).
+# GitHub sources are fetched via HTTPS raw download (public, no auth).
 #
-# Authentication:
-#   CERN GitLab sources require a personal access token:
-#   export CERN_GITLAB_TOKEN=<your_token>   (never commit this value)
+# Run from code/ directory:
+#   python fetch_inputs.py               # fetch all (needs PAT with read_repository)
+#   python fetch_inputs.py --source wake # GitHub only, no auth needed
+#   python fetch_inputs.py --register-local  # process manually-placed files
+#   python fetch_inputs.py --check       # check if upstream has new commits
+#
+# GitLab auth (PAT with read_repository scope):
+#   echo 'glpat-...' > code/.gitlab_token   (gitignored)
 
 sources:
 
   lattice:
-    description: "HEB ring lattice — optics, element strengths, RF"
+    description: "HEB ring lattice v26.1 inner-side — optics, RF, element strengths"
     repo: https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git
     branch: V26.1_inner_side
     auth_env: CERN_GITLAB_TOKEN
     files:
       - remote: lattices/z/heb_ring_z.7z
         local: _inputs/heb_ring_z.7z
-        extract: true              # extract into _inputs/ after download
+        extract: true
         extract_to: _inputs/
         notes: >
-          7-zip archive. Extracted content expected to be a JSON lattice file
-          (xsuite format). Replaces heb_ring_z_v24.1_fodo.json used in v17–v20.
-          Inspect extracted filename after first fetch to confirm.
+          7-zip archive containing heb_ring_z.json (xsuite lattice, ~12 MB).
+          The 7z is deleted after extraction — only heb_ring_z.json is kept.
+      - remote: lattices/z/heb_ring_z_read.py
+        local: _inputs/heb_ring_z_read.py
+        notes: "Reader/verification script — loads lattice and computes Twiss."
+
+  parameters:
+    description: "HEB machine parameter table — energy, tunes, emittances, RF, ..."
+    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git
+    branch: V26.1_inner_side
+    auth_env: CERN_GITLAB_TOKEN
+    files:
+      - remote: Booster_parameter_table.json
+        local: _inputs/Booster_parameter_table.json
+        notes: "JSON format preferred for programmatic access."
+      - remote: Booster_parameter_table.xlsx
+        local: _inputs/Booster_parameter_table.xlsx
+        notes: "Human-readable spreadsheet version."
 
   wake:
-    description: "Complete HEB wake potential (all impedance components)"
+    description: "Complete HEB wake potential — all impedance components"
     repo: https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git
     branch: main
-    auth_env: null   # public GitHub repo
+    auth_env: null
     files:
       - remote: fcc_ee_booster_pywit_model/data/total/heb_wake_total.csv
         local: _inputs/heb_wake_total.csv
         notes: >
-          Replaces heb_wake_round_cu_30.0mm.csv (single component, round pipe only).
-          Format: ECSV 1.0 (astropy), whitespace-separated, 4 columns.
-          Columns: time [ns], longitudinal [V/C?], dipole_x [V/C/m], dipole_y [V/C/m].
-          Header provenance: origin=CST+IW2D, author=Keon Hee Kim, date=2026/05/15,
-          contributions from RW bellows BPMs RF cavities.
-          NOTE: column name is 'time' not 'z' — reader needs updating (see fetch note below).
-          Also available in same directory: W_total_dipx/dipy (transverse), Z_total (impedance).
+          ECSV 1.0 (astropy), whitespace-separated, 4 columns:
+          time [ns], longitudinal, dipole_x, dipole_y.
+          Header provenance: origin=CST+IW2D, author=Keon Hee Kim, date=2026/05/15.
+          Replaces heb_wake_round_cu_30.0mm.csv (single component only).
 
-  parameters:
-    description: "HEB machine parameter table (energy, tunes, emittances, RF, ...)"
-    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git
-    branch: V26.1_inner_side   # parameter table versioned with lattice on same branch
-    auth_env: CERN_GITLAB_TOKEN
-    files:
-      - remote: Booster_parameter_table.xlsx
-        local: _inputs/Booster_parameter_table.xlsx
-        notes: "Refresh from upstream; consistent with lattice V26.1_inner_side"
-      - remote: Booster_parameter_table.json
-        local: _inputs/Booster_parameter_table.json
-        notes: "Confirmed present on V26.1_inner_side — JSON preferred for programmatic access"
-
-# Provenance file written automatically by fetch_inputs.py on each update.
 provenance_file: _inputs/provenance.json
 
-# Validation checks run by fetch_inputs.py after each file download:
 validation:
-  heb_wake_total.csv:
-    - check: column_count
-      expected: 4        # confirmed: time, longitudinal, dipole_x, dipole_y
-    - check: no_nan
-    - check: z_monotonic   # checks first column (time) is monotonically increasing
-  heb_ring_z_v26.1_fodo.json:
+  heb_ring_z.json:
     - check: json_valid
     - check: key_exists
       keys: [elements, particle_ref]
-  Booster_parameter_table.xlsx:
-    - check: sheet_exists
-      sheet: Sheet1     # TBC after inspection
+  heb_wake_total.csv:
+    - check: column_count
+      expected: 4
+    - check: no_nan
+    - check: z_monotonic
+  Booster_parameter_table.json:
+    - check: json_valid
