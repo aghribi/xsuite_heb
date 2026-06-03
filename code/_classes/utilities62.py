@@ -1359,13 +1359,32 @@ class _collective_():
                     print(f'✓ RF ramp applied to {n_cavities} cavities')
 
             elif self.origin == 'map':
-                # Apply to the single map cavity
-                # Ensure the 'ring_map' element is correctly targeted
+                # Apply voltage ramp to the single map cavity.
+                # IMPORTANT: also update lag_rf to maintain correct energy balance.
+                # lag_rf on the map was computed from the parameter table Vtot (64.25 MV).
+                # The cycle file uses a different voltage (e.g. 51.33 MV at injection).
+                # With wrong lag_rf the beam loses net energy every turn → NaN at ~150 turns.
+                # Fix: compute lag_rf at each turn from SR energy loss and cycle voltage.
+                eneloss_arr = np.array([
+                    self.Cgamma * (e * 1e-9)**4 / (2 * np.pi) * self.I2 * 1e9
+                    for e in energy_ramp_eV
+                ])
+                # lag_rf = 180 - arcsin(eneloss / V) in degrees (xtrack convention:
+                # energy_gain = V * sin(lag_rf * pi/180))
+                ratio = np.clip(eneloss_arr / np.array(V_ramp), -1.0, 1.0)
+                lag_rf_arr = list(180.0 - np.rad2deg(np.arcsin(ratio)))
+
+                active_line.functions['fun_lag_rf'] = xt.FunctionPieceWiseLinear(
+                    x=t_s, y=lag_rf_arr)
+                lag_expr = active_line.functions['fun_lag_rf'](active_line.ref['t_turn_s'])
+
                 self.env.elements['ring_map'].voltage_rf[0] = voltage_expr
+                self.env.elements['ring_map'].lag_rf[0]     = lag_expr
                 active_line['t_turn_s'] = 0
-                
+
                 if self.rank == 0:
-                    print('✓ RF voltage ramp applied to map')
+                    print(f'✓ RF voltage + lag_rf ramp applied to map '
+                          f'(V0={V_ramp[0]/1e6:.2f} MV, lag0={lag_rf_arr[0]:.4f}°)')
 
         except Exception as e:
             raise RuntimeError(f"❌ [Rank {self.rank}] Error applying ramp to line: {e}")
