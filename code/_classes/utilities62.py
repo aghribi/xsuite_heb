@@ -376,7 +376,7 @@ class _collective_():
                 print('\n== setting energy ramp ==')
             self._set_ramp()
         # Space charge must be installed BEFORE wake/damper/IBS are appended to the line.
-        # install_spacecharge_frozen calls line.twiss() internally, which tries to copy all
+        # install_spacecharge_frozen calls line.twiss() internally, which copies all
         # line elements — WakeFromTable/IBSKick do not support .copy() and would cause failure.
         if self.space_charge:
             if self.rank == 0:
@@ -983,6 +983,7 @@ class _collective_():
                     xt.Strategy(slicing=xt.Teapot(5), element_type=xt.Quadrupole),
                     xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Sextupole),
                 ])
+
                 line_dict = line.to_dict()
             except Exception as e:
                 raise RuntimeError(f"❌ Failed to load/slice lattice on Rank 0: {e}")
@@ -1707,19 +1708,17 @@ class _collective_():
             )
 
         try:
-            # Clamp tiny negative drift lengths that are floating-point residuals from
-            # element slicing (e.g. -1.3e-10 m upstream of sliced quadrupoles).
-            # install_spacecharge_frozen splits drifts to insert SC elements and asserts
-            # all sub-drifts are non-negative — these residuals would cause AssertionError.
-            n_clamped = 0
-            for el in self.line.elements:
-                if hasattr(el, 'length') and -1e-6 < el.length < 0:
-                    el.length = 0.
-                    n_clamped += 1
-            if n_clamped > 0:
-                self.line.remove_zero_length_drifts()
-                if self.rank == 0:
-                    print(f'  Clamped {n_clamped} near-zero negative drifts before SC install')
+            # install_spacecharge_frozen uses uniformly-spaced s positions and splits
+            # drifts at those positions to insert SC elements. Some Teapot inter-slice
+            # drifts are ~0 length; a split there produces a negative sub-drift and
+            # raises AssertionError. Fix: place SC elements at midpoints of long drifts
+            # (> 1 mm) only, using the s_spacecharge parameter.
+            s_sc = self._safe_sc_positions(self.num_spacecharge_interactions,
+                                           min_drift_length=1e-3)
+            n_actual = len(s_sc)
+            if self.rank == 0 and n_actual != self.num_spacecharge_interactions:
+                print(f'  SC: requested {self.num_spacecharge_interactions} positions, '
+                      f'using {n_actual} (limited by available long drifts)')
 
             lprofile = xf.LongitudinalProfileQGaussian(
                 number_of_particles=self.Np,
@@ -1736,7 +1735,7 @@ class _collective_():
                     nemitt_x=self.epsnx,
                     nemitt_y=self.epsny,
                     sigma_z=self.sigmaz,
-                    num_spacecharge_interactions=self.num_spacecharge_interactions
+                    s_spacecharge=s_sc
                 )
 
             # Rebuild tracker with SC elements in place
@@ -1746,10 +1745,45 @@ class _collective_():
             comm.Barrier()
 
             if self.rank == 0:
-                print(f'✓ Frozen BiGaussian space charge installed ({self.num_spacecharge_interactions} interactions)')
+                print(f'✓ Frozen BiGaussian space charge installed ({n_actual} interactions, safe positions)')
 
         except Exception as e:
             raise RuntimeError(f'❌ [Rank {self.rank}] Failed to configure space charge: {e}') from e
+
+    def _safe_sc_positions(self, n_target, min_drift_length=1e-3):
+        """
+        Return n_target s-positions for SC element insertion, placed at midpoints
+        of Drift elements with length >= min_drift_length. This avoids the
+        AssertionError from install_spacecharge_frozen when it tries to split a
+        near-zero-length Teapot inter-slice drift.
+        Returns approximately n_target positions spaced uniformly among safe drifts.
+        """
+        s_starts = np.array(self.line.get_s_elements())
+        safe_mids = []
+        for i, (name, el) in enumerate(zip(self.line.element_names, self.line.elements)):
+            if isinstance(el, xt.Drift) and el.length >= min_drift_length:
+                safe_mids.append(float(s_starts[i] + el.length / 2.0))
+
+        if len(safe_mids) == 0:
+            raise RuntimeError('No drifts longer than min_drift_length found — cannot place SC elements')
+
+        safe_mids = sorted(safe_mids)
+        n_safe = len(safe_mids)
+
+        # Exclude positions within 1m of ring end to avoid boundary indexing issues
+        C = self.line.get_length()
+        safe_mids = [s for s in safe_mids if s < C - 1.0]
+        n_safe = len(safe_mids)
+
+        if n_safe == 0:
+            raise RuntimeError('No safe drift positions found after boundary filtering')
+
+        if n_safe <= n_target:
+            return np.array(safe_mids)  # use all available safe positions
+
+        # Select n_target positions distributed uniformly across safe_mids
+        indices = np.round(np.linspace(0, n_safe - 1, n_target)).astype(int)
+        return np.array([safe_mids[i] for i in indices])
 
     # def _set_ibs(self):
     #     """
