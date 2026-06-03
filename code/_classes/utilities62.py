@@ -1707,6 +1707,20 @@ class _collective_():
             )
 
         try:
+            # Clamp tiny negative drift lengths that are floating-point residuals from
+            # element slicing (e.g. -1.3e-10 m upstream of sliced quadrupoles).
+            # install_spacecharge_frozen splits drifts to insert SC elements and asserts
+            # all sub-drifts are non-negative — these residuals would cause AssertionError.
+            n_clamped = 0
+            for el in self.line.elements:
+                if hasattr(el, 'length') and -1e-6 < el.length < 0:
+                    el.length = 0.
+                    n_clamped += 1
+            if n_clamped > 0:
+                self.line.remove_zero_length_drifts()
+                if self.rank == 0:
+                    print(f'  Clamped {n_clamped} near-zero negative drifts before SC install')
+
             lprofile = xf.LongitudinalProfileQGaussian(
                 number_of_particles=self.Np,
                 sigma_z=self.sigmaz,
