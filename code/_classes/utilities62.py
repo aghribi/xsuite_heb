@@ -544,8 +544,10 @@ class _collective_():
             self.mass = xp.ELECTRON_MASS_EV # mass of the particle
         if not hasattr(self, 'q0'):
             self.q0 = -1 # charge of the particle
-        if not hasattr(self, 'wakefile'):
+        if not hasattr(self, 'wakefile') or self.wakefile is None:
             self.wakefile = self.input_dir + 'heb_wake_total.csv' # full wake (all components)
+        if not hasattr(self, 'ramp_file') or self.ramp_file is None:
+            self.ramp_file = self.input_dir + 'cycle_Z_overshoot_no_wigglers.pickle'
         if not hasattr(self, 'output_xsuite_file'):
             self.output_xsuite_file = self.input_dir + 'xsuite_inputs.json' # output file for xsuite inputs
         # slicing parameters
@@ -1297,8 +1299,7 @@ class _collective_():
         Set up energy ramp with MPI synchronization.
         Ensures all ranks use the same energy and voltage program.
         """
-        # ramp_path = '_inputs/ramp_Z_overshoot_no_wigglers.pickle' # this file contains only the ramp
-        ramp_path = '_inputs/cycle_Z_overshoot_no_wigglers.pickle' # this file contains the cycle
+        ramp_path = self.ramp_file
         ramp_data = None
 
         # Step 1 & 2: Load data on Rank 0 and Broadcast (or all read)
@@ -2171,6 +2172,10 @@ class _collective_():
                     temp_file = 'temp_wake_rank0.txt'
                     np.savetxt(temp_file, np.transpose(np.array(T)))
                     wake_df = xw.read_headtail_file(temp_file, ["time", "longitudinal", "dipole_x", "dipole_y"])
+                    # File is in V/pC/m; read_headtail_file assumes V/pC/mm (×1e15).
+                    # Correct the 1000× overestimate on transverse columns only.
+                    wake_df["dipole_x"] *= 1e-3
+                    wake_df["dipole_y"] *= 1e-3
                 else:
                     wake_df = None
 

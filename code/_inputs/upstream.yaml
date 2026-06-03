@@ -56,9 +56,13 @@ sources:
         local: _inputs/heb_wake_total.csv
         notes: >
           ECSV 1.0 (astropy), whitespace-separated, 4 columns:
-          time [ns], longitudinal, dipole_x, dipole_y.
+          time [ns], longitudinal [V/pC], dipole_x [V/pC/m], dipole_y [V/pC/m].
+          All wake columns are beta-weighted and integrated over the full ring
+          circumference (C_ring = 90644.836 m). Apply x1e12 to convert to SI
+          (V/C and V/C/m respectively); do NOT use read_headtail_file (applies
+          x1e15, assumes V/pC/mm, gives 1000x too large transverse wake).
           Header provenance: origin=CST+IW2D, author=Keon Hee Kim, date=2026/05/15.
-          Replaces heb_wake_round_cu_30.0mm.csv (single component only).
+          Replaces heb_wake_round_cu_30.0mm.csv (single component, also V/pC/m).
 
 provenance_file: _inputs/provenance.json
 

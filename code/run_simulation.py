@@ -32,6 +32,22 @@ import os
 import sys
 import argparse
 import datetime
+
+# ── Redirect cffi kernel compilation to logs/ ────────────────────────────────
+# xobjects (xsuite) compiles C kernels with cffi, writing .c/.o source files
+# into the current working directory.  On NFS, the subsequent os.remove() of
+# those files leaves .nfs* stubs in code/.  Patching cffi.FFI.compile to use
+# logs/ as tmpdir keeps all build artefacts (.c, .o, .nfs*) out of code/.
+_LOGS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs')
+os.makedirs(_LOGS_DIR, exist_ok=True)
+import cffi as _cffi
+_orig_ffi_compile = _cffi.FFI.compile
+def _ffi_compile_to_logs(self, tmpdir='.', target=None, verbose=False, debug=None):
+    return _orig_ffi_compile(self, tmpdir=_LOGS_DIR, target=target,
+                              verbose=verbose, debug=debug)
+_cffi.FFI.compile = _ffi_compile_to_logs
+# ─────────────────────────────────────────────────────────────────────────────
+
 from mpi4py import MPI
 
 # Initialize MPI
@@ -116,6 +132,15 @@ Examples:
                         help='Transverse jitter at injection: coherent x/y offset (default: 0)')
     parser.add_argument('--jitter_t_amplitude', type=float, default=1.0,
                         help='Transverse jitter amplitude in units of sigma_x/y (default: 1.0)')
+
+    # Override wake file (default from scenario; use legacy path to test old wake)
+    parser.add_argument('--wakefile', type=str, default=None,
+                        help='Path to wake file (overrides default). E.g. _inputs/legacy/heb_wake_round_cu_30.0mm.csv')
+
+    # Override ramp file (default: cycle_Z_overshoot_no_wigglers.pickle)
+    parser.add_argument('--ramp_file', type=str, default=None,
+                        help='Path to ramp cycle pickle (overrides default). '
+                             'E.g. _inputs/cycle_Z_overshoot_no_wigglers_v261.pickle')
 
     # TMCI: physical bunch intensity override
     parser.add_argument('--intensity', type=float, default=None,
@@ -217,6 +242,8 @@ def build_config(args) -> dict:
         'compute_moments': bool(resolve(args.moments, 'moments')),
         'max_mom_order': resolve(args.max_mom_order, 'max_mom_order'),
         'Np_override': args.intensity,
+        'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
+        'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
     }
 
 
@@ -268,7 +295,7 @@ def main():
         os.makedirs(experiments_dir, exist_ok=True)
         with open(os.path.join(experiments_dir, f'exp_id_{job_id}'), 'w') as f:
             f.write(exp_manager.exp_id)
-        with open(os.path.join(os.getcwd(), f'.current_exp_id_{job_id}'), 'w') as f:
+        with open(os.path.join(experiments_dir, f'.current_exp_id_{job_id}'), 'w') as f:
             f.write(exp_manager.exp_id)
 
     # Print configuration (rank 0 only)
@@ -337,6 +364,8 @@ def main():
         'compute_moments': config['compute_moments'],
         'max_mom_order': config['max_mom_order'],
         'Np_override': config.get('Np_override'),
+        'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
+        'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,
     }
