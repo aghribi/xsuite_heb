@@ -82,3 +82,12 @@ code/presentation_CEI/
 code/wakes_examples/
 code/.activate
 code/test_script.zip
+
+# Generated analysis output — do not track
+code/_analysis/*.png
+code/_analysis/*_executed.ipynb
+
+# Runtime SLURM tracking files — ephemeral, do not track
+code/_experiments/.current_exp_id*
+code/_experiments/exp_id_*
+code/logs/
