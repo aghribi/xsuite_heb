@@ -44,6 +44,7 @@ JITTER_L=${JITTER_L:-0}
 JITTER_L_AMP=${JITTER_L_AMP:-1.0}
 JITTER_T=${JITTER_T:-0}
 JITTER_T_AMP=${JITTER_T_AMP:-1.0}
+ORIGIN=${ORIGIN:-}           # empty = use scenario default (lattice); set to 'map' to override
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-12032}        # full cycle: plateau + ramp + flat-top
 MODE=${MODE:-z}
@@ -57,7 +58,7 @@ export WALL_TIME
 
 echo "========================================================================"
 echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
-echo "Scenario: ramp  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T  Turns=$TURNS"
+echo "Scenario: ramp  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T  Turns=$TURNS  Origin=${ORIGIN:-default(lattice)}"
 echo "========================================================================"
 mkdir -p logs
 
@@ -78,11 +79,15 @@ if [ -n "$RESUME" ]; then
     mpirun -n 4 python run_simulation.py \
         --resume "$RESUME" --comp $COMP --wall-time $WALL_TIME &
 else
+    ORIGIN_FLAG=""
+    [ -n "$ORIGIN" ] && ORIGIN_FLAG="--origin $ORIGIN"
+
     mpirun -n 4 python run_simulation.py \
         --scenario ramp \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
+        $ORIGIN_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $COMP \
         --wall-time $WALL_TIME &
