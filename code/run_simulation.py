@@ -54,7 +54,7 @@ SCENARIO_DEFAULTS = {
         'detuning': 1, 'dispersion': 1,
     },
     'ramp': {
-        'wake': 0, 'ibs': 1, 'damper': 0, 'space_charge': 0, 'ramp': 1,
+        'wake': 0, 'ibs': 1, 'damper': 1, 'space_charge': 0, 'ramp': 1,
         'origin': 'lattice', 'turns': 12000,
         'moments': 0, 'max_mom_order': 0,
         'detuning': 0, 'dispersion': 1,
