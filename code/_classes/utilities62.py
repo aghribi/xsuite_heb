@@ -2498,34 +2498,41 @@ class _collective_():
         rng = np.random.default_rng(seed=42)  # Use a fixed seed for reproducibility
         # print(n_part, self.n_sample)
         selected_indices = rng.choice(n_part, size=self.n_sample, replace=False) # keep this to choose a different sampling for tune calculation
-        # Extract data for the selected particles
-        x_sample = monitor.x[selected_indices, :]
-        y_sample = monitor.y[selected_indices, :]
+        # Slice to chunk_size — the pre-allocated monitor may be larger than the actual tracked turns
+        # (last chunk when n_turns % chunk_size != 0), so only use the valid portion.
+        mx  = np.array(monitor.x[:,  :chunk_size])
+        mpx = np.array(monitor.px[:, :chunk_size])
+        my  = np.array(monitor.y[:,  :chunk_size])
+        mpy = np.array(monitor.py[:, :chunk_size])
+        mz  = np.array(monitor.zeta[:, :chunk_size])
+        md  = np.array(monitor.delta[:, :chunk_size])
+        x_sample = mx[selected_indices, :]
+        y_sample = my[selected_indices, :]
         _qx = np.zeros((self.n_sample, chunk_size))  # Initialize arrays for tunes
         _qy = np.zeros((self.n_sample, chunk_size))
         for ii in range(self.n_sample):
             _qx[ii] = np.abs(nl.get_tune(x_sample[ii, :]))
             _qy[ii] = np.abs(nl.get_tune(y_sample[ii, :]))
         stats = {
-            "mean_x": np.average(monitor.x, axis=0), # mean horizontal position
-            "mean_px": np.average(monitor.px, axis=0), # mean horizontal momentum
-            "mean_y": np.average(monitor.y, axis=0), # mean vertical position
-            "mean_py": np.average(monitor.py, axis=0), # mean horizontal momentum
-            "mean_z": np.average(monitor.zeta, axis=0), # mean longitudinal position
-            "sigma_x": np.std(monitor.x, axis=0), # horizontal beam size
-            "sigma_y": np.std(monitor.y, axis=0), # vertical beam size
-            "sigma_z": np.std(monitor.zeta, axis=0), # bunch length
-            "sigma_e": np.std(monitor.delta, axis=0), # energy spread
-            "emit_x": emittance(monitor.x, monitor.px, dp=None), # different with emittance function
-            "emit_y": emittance(monitor.y, monitor.py, dp=None), # different with emittance function
-            "emit_nx": emittance(monitor.x, monitor.px, dp=None) * self.gamma, # different with emittance function
-            "emit_ny": emittance(monitor.y, monitor.py, dp=None) * self.gamma, # different with emittance function
+            "mean_x": np.average(mx, axis=0),
+            "mean_px": np.average(mpx, axis=0),
+            "mean_y": np.average(my, axis=0),
+            "mean_py": np.average(mpy, axis=0),
+            "mean_z": np.average(mz, axis=0),
+            "sigma_x": np.std(mx, axis=0),
+            "sigma_y": np.std(my, axis=0),
+            "sigma_z": np.std(mz, axis=0),
+            "sigma_e": np.std(md, axis=0),
+            "emit_x": emittance(mx, mpx, dp=None),
+            "emit_y": emittance(my, mpy, dp=None),
+            "emit_nx": emittance(mx, mpx, dp=None) * self.gamma,
+            "emit_ny": emittance(my, mpy, dp=None) * self.gamma,
             "emit_s": 0.5 * (
-                monitor.zeta ** 2 / self.beta_s +
-                self.beta_s * monitor.delta ** 2
-            ).mean(axis=0), # longitudinal emittance
-            "qx": _qx,  # horizontal tune
-            "qy": _qy, # vertical tune
+                mz ** 2 / self.beta_s +
+                self.beta_s * md ** 2
+            ).mean(axis=0),
+            "qx": _qx,
+            "qy": _qy,
         }
 
         # v61: transverse cross-moments for TMCI analysis
@@ -2535,9 +2542,9 @@ class _collective_():
             mom_x_chunk = np.zeros((chunk_size, max_order + 1))
             mom_y_chunk = np.zeros((chunk_size, max_order + 1))
             for t in range(chunk_size):
-                x_t = monitor.x[:, t]
-                y_t = monitor.y[:, t]
-                z_t = monitor.zeta[:, t]
+                x_t = mx[:, t]
+                y_t = my[:, t]
+                z_t = mz[:, t]
                 z_c = z_t - np.mean(z_t)
                 mom_x_chunk[t, 0] = np.mean(x_t)
                 mom_y_chunk[t, 0] = np.mean(y_t)
@@ -3543,6 +3550,15 @@ class _collective_():
             rank_stats_accumulator = []
             current_turn = start_turn  # Track current turn for checkpointing
 
+            # Create monitor once — reusing the same object avoids per-chunk kernel recompilation.
+            # Update start_at_turn / stop_at_turn as in-place XObject field assignments each chunk.
+            self.monitor = xt.ParticlesMonitor(
+                _context=tracking_context,
+                start_at_turn=0,
+                stop_at_turn=self.chunk_size,
+                num_particles=initial_particles
+            )
+
             for i_chunk in loop_iterator:
                 # --- PRE-CHUNK TIMEOUT CHECK ---
                 # Check before starting chunk to avoid starting a 15-min chunk when close to timeout
@@ -3592,13 +3608,9 @@ class _collective_():
                     pbar.set_description(f"Turns {t1}-{t2}")
                     sys.stdout.flush()
                     # print(f"\r🚀 Tracking: Turn {t2}/{self.n_turns} [{(t2/self.n_turns)*100:.1f}%]", end="", flush=True)
-                # Fixed size monitor
-                self.monitor = xt.ParticlesMonitor(
-                    _context=tracking_context,
-                    start_at_turn=t1,
-                    stop_at_turn=t2,
-                    num_particles=initial_particles
-                )
+                # Update monitor window in-place (same object = same kernel hash = no recompilation)
+                self.monitor.start_at_turn = t1
+                self.monitor.stop_at_turn = t2
 
                 # Execution
                 active_line.enable_time_dependent_vars = True
