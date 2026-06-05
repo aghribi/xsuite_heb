@@ -168,6 +168,7 @@ class ExperimentManager:
         ibs        = int(self.config.get('ibs', 0))
         damper     = int(self.config.get('transverse_damper', 0))
         sc         = int(self.config.get('space_charge', 0))
+        chroma     = int(self.config.get('chromaticity', 1))  # 1=natural, 0=zero
         ramp       = int(self.config.get('ramp', 0))
         jl         = int(self.config.get('jitter_l', self.config.get('jitter', 0)))
         jt         = int(self.config.get('jitter_t', 0))
@@ -180,7 +181,7 @@ class ExperimentManager:
         jitter_tag = f"j{jl}{jt}"
         ramp_tag   = f"_r{ramp}" if ramp else ""
 
-        return (f"{scenario}_w{wake}_i{ibs}_d{damper}_sc{sc}"
+        return (f"{scenario}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}"
                 f"_{jitter_tag}{ramp_tag}_{np_tag}_{origin}_{mode}_{timestamp}")
 
     def _setup_paths(self):

@@ -1088,6 +1088,11 @@ class _collective_():
         self.det_yx = physics_params.get('det_yx', 0)
         self.C, self.qx, self.qy = physics_params['C'], physics_params['qx'], physics_params['qy']
         self.dqx, self.dqy = physics_params['dqx'], physics_params['dqy']
+        # Zero chromaticity override: dqx=dqy=0 for pure TMCI baseline without Landau damping
+        if not self._inputs.get('chromaticity', 1):
+            self.dqx, self.dqy = 0.0, 0.0
+            if self.rank == 0:
+                print(f"   Chromaticity zeroed (dqx=0, dqy=0) — pure TMCI baseline mode")
         self.eneloss_turn = physics_params['eneloss_turn']
         self.index = physics_params['index']
         self.betax, self.betay = physics_params['betax'], physics_params['betay']

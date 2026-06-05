@@ -30,6 +30,7 @@
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}
 DAMPER=${DAMPER:-0}
+CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=zero (pure baseline)
 INTENSITY=${INTENSITY:-}       # e.g. 5e10; empty = default from param table
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
@@ -46,7 +47,7 @@ export WALL_TIME
 
 echo "========================================================================"
 echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
-echo "Scenario: tmci  Wake=$WAKE IBS=$IBS  Intensity=${INTENSITY:-default}"
+echo "Scenario: tmci  Wake=$WAKE IBS=$IBS Damper=$DAMPER Chroma=$CHROMA  Intensity=${INTENSITY:-default}"
 echo "========================================================================"
 mkdir -p logs
 
@@ -73,6 +74,7 @@ else
     mpirun -n 4 python run_simulation.py \
         --scenario tmci \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
+        --chromaticity $CHROMA \
         $INTENSITY_FLAG \
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
         --particles $PARTICLES --turns $TURNS \

@@ -158,6 +158,8 @@ Examples:
     parser.add_argument('--turns', type=int, default=None)
     parser.add_argument('--detuning', type=int, choices=[0, 1], default=None)
     parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--chromaticity', type=int, choices=[0, 1], default=1,
+                        help='Chromaticity: 1=natural from Twiss (default), 0=zero (pure TMCI baseline)')
 
     # Tracking — these have fixed defaults (not scenario-dispatched)
     parser.add_argument('--particles', type=int, default=1000000)
@@ -244,6 +246,7 @@ def build_config(args) -> dict:
         'Np_override': args.intensity,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
+        'chromaticity': args.chromaticity,  # 1=natural, 0=zero
     }
 
 
