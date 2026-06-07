@@ -369,6 +369,7 @@ def main():
         'Np_override': config.get('Np_override'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
+        'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=zero (pure TMCI baseline)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,
     }
