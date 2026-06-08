@@ -44,6 +44,8 @@ JITTER_L=${JITTER_L:-0}
 JITTER_L_AMP=${JITTER_L_AMP:-1.0}
 JITTER_T=${JITTER_T:-0}
 JITTER_T_AMP=${JITTER_T_AMP:-1.0}
+ORIGIN=${ORIGIN:-}
+SPACE_CHARGE=${SPACE_CHARGE:-}
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
 MODE=${MODE:-z}
@@ -78,11 +80,17 @@ if [ -n "$RESUME" ]; then
     mpirun -n 4 python run_simulation.py \
         --resume "$RESUME" --comp $COMP --wall-time $WALL_TIME &
 else
+    ORIGIN_FLAG=""
+    [ -n "$ORIGIN" ] && ORIGIN_FLAG="--origin $ORIGIN"
+    SC_FLAG=""
+    [ -n "$SPACE_CHARGE" ] && SC_FLAG="--space_charge $SPACE_CHARGE"
+
     mpirun -n 4 python run_simulation.py \
         --scenario interplay \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
+        $ORIGIN_FLAG $SC_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $COMP \
         --wall-time $WALL_TIME &

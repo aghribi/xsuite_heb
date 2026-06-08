@@ -19,7 +19,7 @@
 # Transverse cross-moments saved every turn for FFT modal analysis
 #
 # Suggested scan points (in units of 1e10):
-#   for NP in 1e10 2e10 5e10 1e11 2e11 3e11 4e11 5e11; do
+#   for NP in 2.5e11 3.5e11 4.5e11; do
 #       sbatch --export=ALL,INTENSITY=$NP submit_tmci.sh
 #   done
 #
@@ -30,7 +30,7 @@
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}
 DAMPER=${DAMPER:-0}
-CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=zero (pure baseline)
+CHROMA=${CHROMA:-0}            # 1=natural chromaticity (default), 0=zero (pure baseline)
 INTENSITY=${INTENSITY:-}       # e.g. 5e10; empty = default from param table
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
