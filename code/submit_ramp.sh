@@ -49,6 +49,8 @@ RAMP_FILE=${RAMP_FILE:-}     # empty = use default pickle; set to override (e.g.
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-12032}        # full cycle: plateau + ramp + flat-top
 MODE=${MODE:-z}
+CHUNK_SIZE=${CHUNK_SIZE:-200}      # turns per tracking chunk (perf knob)
+COMPUTE_TUNES=${COMPUTE_TUNES:-0}  # ramp: per-particle NAFF tunes off by default (expensive)
 KERNEL=${KERNEL:-omp}
 COMP=${COMP:-ccin2p3}
 RESUME=${RESUME:-}
@@ -59,7 +61,7 @@ export WALL_TIME
 
 echo "========================================================================"
 echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
-echo "Scenario: ramp  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T  Turns=$TURNS  Origin=${ORIGIN:-default(lattice)}"
+echo "Scenario: ramp  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T  Turns=$TURNS  Origin=${ORIGIN:-default(lattice)}  Chunk=$CHUNK_SIZE  Tunes=$COMPUTE_TUNES"
 echo "========================================================================"
 mkdir -p logs
 
@@ -92,6 +94,7 @@ else
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
         $ORIGIN_FLAG $RAMP_FILE_FLAG \
         --particles $PARTICLES --turns $TURNS \
+        --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --mode $MODE --kernel $KERNEL --comp $COMP \
         --wall-time $WALL_TIME &
 fi

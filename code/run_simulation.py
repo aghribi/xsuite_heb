@@ -148,6 +148,11 @@ Examples:
                              'Overrides the default from Booster_parameter_table.json.')
 
     # Moments computation — default None → scenario default
+    parser.add_argument('--chunk_size', type=int, default=200,
+                        help='Turns per tracking chunk. Larger = less per-chunk statistics '
+                             'overhead but more monitor memory (~n_part/rank x chunk x 6 x 8 B).')
+    parser.add_argument('--compute_tunes', type=int, choices=[0, 1], default=1,
+                        help='1=compute per-particle NAFF tunes each chunk (expensive), 0=skip.')
     parser.add_argument('--moments', type=int, choices=[0, 1], default=None,
                         help='Compute transverse cross-moments for TMCI analysis')
     parser.add_argument('--max_mom_order', type=int, default=None,
@@ -243,6 +248,8 @@ def build_config(args) -> dict:
         'jitter_amplitude': args.jitter_l_amplitude,
         'compute_moments': bool(resolve(args.moments, 'moments')),
         'max_mom_order': resolve(args.max_mom_order, 'max_mom_order'),
+        'compute_tunes': bool(args.compute_tunes),
+        'chunk_size': args.chunk_size,
         'Np_override': args.intensity,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
@@ -366,6 +373,8 @@ def main():
         'jitter_amplitude': config.get('jitter_l_amplitude', 1.0),
         'compute_moments': config['compute_moments'],
         'max_mom_order': config['max_mom_order'],
+        'compute_tunes': config.get('compute_tunes', True),
+        'chunk_size': config.get('chunk_size', 200),
         'Np_override': config.get('Np_override'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle

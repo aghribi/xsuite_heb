@@ -666,7 +666,7 @@ class _collective_():
         if not hasattr(self, 'fixed_cuts_perc_min_max'):
             self.fixed_cuts_perc_min_max = 0.50
         if not hasattr(self, 'chunk_size'):
-            self.chunk_size = 10 # sets the chunk size
+            self.chunk_size = 200 # turns per tracking chunk (CLI/env: --chunk_size)
         if hasattr(self, 'n_turns'):  # Only set if n_turns is available
             if not hasattr(self, 'n_chunk'):
                 self.n_chunk = int(np.ceil(self.n_turns / self.chunk_size))
@@ -687,6 +687,9 @@ class _collective_():
             self.damping_time = 1/310 # damping time for the transverse damper in 1/Turns
         if not hasattr(self, 'is_resumed'):
             self.is_resumed = False
+        # per-particle tune (NAFF) computation — expensive; CLI/env: --compute_tunes
+        if not hasattr(self, 'compute_tunes'):
+            self.compute_tunes = True
         # v61: moments computation (TMCI analysis)
         if not hasattr(self, 'compute_moments'):
             self.compute_moments = True
@@ -2617,11 +2620,6 @@ class _collective_():
         Computes statistics for the current chunk, including tunes.
         """
         n_part = monitor.x.shape[0]  # Number of particles
-        self.n_sample = min(1000, n_part)  # Limit to 1000 particles or fewer if n_part < 1000
-        # Randomly select 1000 particles
-        rng = np.random.default_rng(seed=42)  # Use a fixed seed for reproducibility
-        # print(n_part, self.n_sample)
-        selected_indices = rng.choice(n_part, size=self.n_sample, replace=False) # keep this to choose a different sampling for tune calculation
         # Slice to chunk_size — the pre-allocated monitor may be larger than the actual tracked turns
         # (last chunk when n_turns % chunk_size != 0), so only use the valid portion.
         mx  = np.array(monitor.x[:,  :chunk_size])
@@ -2630,17 +2628,6 @@ class _collective_():
         mpy = np.array(monitor.py[:, :chunk_size])
         mz  = np.array(monitor.zeta[:, :chunk_size])
         md  = np.array(monitor.delta[:, :chunk_size])
-        x_sample = mx[selected_indices, :]
-        y_sample = my[selected_indices, :]
-        _qx = np.zeros((self.n_sample, chunk_size))  # Initialize arrays for tunes
-        _qy = np.zeros((self.n_sample, chunk_size))
-        for ii in range(self.n_sample):
-            _qx[ii] = np.abs(nl.get_tune(x_sample[ii, :]))
-            _qy[ii] = np.abs(nl.get_tune(y_sample[ii, :]))
-        _sz0 = float(np.std(mz[:, 0]))
-        if not getattr(self, '_diag_done', False):
-            print(f"[DIAG _compute_statistics rank={self.rank}] mz.shape={mz.shape} std(mz[:,0])={_sz0*1e3:.4f}mm", flush=True)
-            self._diag_done = True
         stats = {
             "mean_x": np.average(mx, axis=0),
             "mean_px": np.average(mpx, axis=0),
@@ -2659,9 +2646,25 @@ class _collective_():
                 mz ** 2 / self.beta_s +
                 self.beta_s * md ** 2
             ).mean(axis=0),
-            "qx": _qx,
-            "qy": _qy,
         }
+
+        # Per-particle tunes (NAFF) — optional and expensive: one get_tune() call per
+        # sampled particle per plane per chunk. Disable with compute_tunes=False (the
+        # qx/qy keys are then simply absent and all downstream code skips them). Tunes are
+        # only meaningful when chunk_size spans enough turns to resolve the frequency.
+        if getattr(self, 'compute_tunes', True):
+            self.n_sample = min(1000, n_part)  # cap the tune sample
+            rng = np.random.default_rng(seed=42)  # fixed seed for reproducibility
+            selected_indices = rng.choice(n_part, size=self.n_sample, replace=False)
+            x_sample = mx[selected_indices, :]
+            y_sample = my[selected_indices, :]
+            _qx = np.zeros((self.n_sample, chunk_size))
+            _qy = np.zeros((self.n_sample, chunk_size))
+            for ii in range(self.n_sample):
+                _qx[ii] = np.abs(nl.get_tune(x_sample[ii, :]))
+                _qy[ii] = np.abs(nl.get_tune(y_sample[ii, :]))
+            stats["qx"] = _qx
+            stats["qy"] = _qy
 
         # MPI pooling accumulators: raw per-turn moment sums (Σu, Σu², Σu·u') for this
         # rank's particles. _combine_statistics sums these across ranks to reconstruct the
@@ -2829,8 +2832,11 @@ class _collective_():
 
             # --- Finalize ---
             self.output_data.flush()
-            total_turns = next(iter(stats.values())).shape[0] if stats else 0
-            prev_turns = next(iter(existing_bunch.values())).shape[0] if existing_bunch else 0
+            # Use a 1-D per-turn key for the turn count (qx/qy are 2-D: particles x turns).
+            _tk = 'sigma_z' if 'sigma_z' in stats else next(iter(stats))
+            total_turns = np.atleast_1d(stats[_tk]).shape[-1] if stats else 0
+            prev_turns = (existing_bunch['sigma_z'].shape[0]
+                          if 'sigma_z' in existing_bunch else 0)
             print(f"✓ Statistics written: {prev_turns} (previous) + {total_turns} (new) = {prev_turns + total_turns} total turns")
 
         except Exception as e:
@@ -2951,8 +2957,10 @@ class _collective_():
                     moments_live.create_dataset(mom_key, data=data_to_write, dtype='f',
                                                 compression="gzip", compression_opts=4)
 
-            prev_n = next(iter(existing_bunch.values())).shape[0] if existing_bunch else 0
-            new_n = next(iter(stats.values())).shape[0] if stats else 0
+            prev_n = (existing_bunch['sigma_z'].shape[0]
+                      if 'sigma_z' in existing_bunch else 0)
+            _tk = 'sigma_z' if 'sigma_z' in stats else next(iter(stats))
+            new_n = np.atleast_1d(stats[_tk]).shape[-1] if stats else 0
             print(f"✓ Live statistics written (turn {current_turn}/{self.n_turns}, total: {prev_n + new_n} turns)")
 
         except Exception as e:
@@ -3790,7 +3798,6 @@ class _collective_():
 
                 # Only Rank 0 updates the description
                 if self.rank == 0:
-                    print(f"DEBUG: Compiling/Tracking chunk {i_chunk} (Turns {t1}-{t2})...", flush=True)
                     pbar.set_description(f"Turns {t1}-{t2}")
                     sys.stdout.flush()
                     # print(f"\r🚀 Tracking: Turn {t2}/{self.n_turns} [{(t2/self.n_turns)*100:.1f}%]", end="", flush=True)
@@ -4043,11 +4050,6 @@ class _collective_():
         transverse cross-moments are averaged across the equal-size rank sub-samples.
         """
         combined = {}
-
-        # Diagnostic: per-rank sigma_z[0] should now be ~equal across ranks (all real).
-        _sz = [float(np.atleast_1d(s['sigma_z'])[0]) for s in all_stats if 'sigma_z' in s]
-        print(f"[DIAG _combine_statistics] num_ranks={len(all_stats)} "
-              f"per-rank sigma_z[0] (mm): {[f'{v*1e3:.4f}' for v in _sz]}", flush=True)
 
         # Tunes -> concatenate over the per-rank particle samples
         for q in ('qx', 'qy'):
