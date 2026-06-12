@@ -203,21 +203,99 @@ class beam_param:
     
     #@timeit
     def filename(self):
-        # parent_dir = os.path.dirname(os.path.dirname(os.getcwd()))
-        input_dir = '_inputs/'#parent_dir + '/input_data/'
-        self.filename = input_dir + 'Booster_parameter_table.json'
-    
+        input_dir = '_inputs/'
+        self.filename     = input_dir + 'Booster_parameter_table.json'
+        self.xlsx_filename = input_dir + 'Booster_parameter_table.xlsx'
+
+    @staticmethod
+    def _unit_to_si(val, unit_str):
+        """Convert *val* from the xlsx unit to SI.  Returns (si_value, applied_factor)."""
+        if val is None:
+            return None, 1.0
+        # Numeric unit column means a plain scale factor (e.g. I2 column shows 0.0001)
+        try:
+            factor = float(unit_str)
+            return val * factor, factor
+        except (TypeError, ValueError):
+            pass
+        unit_map = {
+            'km': 1e3,   'm': 1.0,    'mm': 1e-3,   'µm': 1e-6,  'nm': 1e-9,  'pm': 1e-12,
+            'GeV': 1e9,  'MeV': 1e6,  'keV': 1e3,   'eV': 1.0,
+            'MHz': 1e6,  'kHz': 1e3,  'Hz': 1.0,
+            'MV': 1e6,   'kV': 1e3,   'V': 1.0,
+            's': 1.0,    'ms': 1e-3,
+            'A': 1.0,    'mA': 1e-3,
+            'C': 1.0,    'nC': 1e-9,  'pC': 1e-12,
+            '%': 1e-2,
+            'µrad': 1e-6, 'mrad': 1e-3, 'rad': 1.0,
+            'kJ': 1e3,   'J': 1.0,
+            'Tm': 1.0,   'T': 1.0,
+            '-': 1.0,    '': 1.0,
+            'degree': 1.0,
+        }
+        factor = unit_map.get(str(unit_str).strip(), 1.0)
+        return val * factor, factor
+
+    def _load_xlsx_params(self, mode):
+        """Read Booster_parameter_table.xlsx and return {keyword: si_value} for *mode*.
+
+        Uses the 'Keyword' and 'Unit' columns to convert to SI automatically.
+        Only rows with a non-empty Keyword cell are included.
+        Returns an empty dict if the file is absent or unreadable.
+        """
+        if not os.path.exists(self.xlsx_filename):
+            return {}
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(self.xlsx_filename, data_only=True)
+        except Exception:
+            return {}
+
+        # Header layout: Keyword(0) | Parameter(1) | Unit(2) | Z(3) | W(4) | ZH(5) | ttbar(6)
+        mode_col = {'z': 3, 'w': 4, 'zh': 5, 'ttbar': 6}  # 0-based column index
+        col_idx = mode_col.get(mode, 3)
+
+        result = {}
+        for sheet in wb.worksheets:
+            rows = list(sheet.iter_rows(values_only=True))
+            if not rows:
+                continue
+            header = rows[0]
+            if str(header[0] or '').strip().lower() != 'keyword':
+                continue
+            # This is the parameter table sheet
+            for row in rows[1:]:
+                kw   = row[0]
+                unit = row[2] if len(row) > 2 else None
+                val  = row[col_idx] if len(row) > col_idx else None
+                if not kw or not str(kw).strip():
+                    continue
+                if val is None:
+                    continue
+                try:
+                    si_val, _ = self._unit_to_si(float(val), str(unit or '').strip())
+                    result[str(kw).strip()] = si_val
+                except (TypeError, ValueError):
+                    pass
+            break  # first matching sheet is enough
+        return result
+
     #@timeit
     def read_param(self, mode):
-        """Load beam parameters from JSON file with error handling.
-        v62: new ALL_CAPS flat key structure — d[mode]['CIRCUMFERENCE'] etc.
+        """Load beam parameters.
+
+        Beam-physics injection inputs (emittances, bunch length, population, energy) are
+        read from the xlsx with automatic unit conversion — the xlsx Keyword/Unit columns
+        are the canonical source for these values.  Lattice-computed quantities (I2/I3/I5,
+        tunes, alpha, damping times, Vrf, Qs) are read from the JSON which tracks the
+        current lattice version (V26.1_LCC) and may differ from the xlsx (V24.1_FODO).
         """
-        # Step 1: Check file exists
+        # Step 1: Check JSON exists
         if not os.path.exists(self.filename):
             raise RuntimeError(f"❌ Beam parameter file not found: {self.filename}\n   "
                              f"Please ensure the parameter file is in the _inputs directory")
 
-        # Step 2: Load JSON file
+        # Step 2: Load JSON
         try:
             with open(self.filename, 'r') as f:
                 d = json.load(f)
@@ -226,47 +304,77 @@ class beam_param:
         except Exception as e:
             raise RuntimeError(f"❌ Failed to load parameter file: {self.filename}\n   Error: {e}") from e
 
-        # Step 3: Extract parameters — v62 ALL_CAPS flat structure: p = d[mode]
+        # Step 3: Load xlsx (beam-physics inputs with units) — empty dict if xlsx absent
+        xl = self._load_xlsx_params(mode)
+        if xl:
+            xl_src = 'xlsx'
+        else:
+            xl_src = 'json-fallback'
+
+        # Step 4: Extract parameters
         try:
             p = d[mode]
 
-            self.C      = p['CIRCUMFERENCE']                          # m
-            self.Np     = p['BUNCH_POPULATION_FILLING']               # particles
+            # --- Circumference & beam composition (same in both sources) ---
+            self.C      = p['CIRCUMFERENCE']                          # m  (V26.1 lattice)
             self.Nb     = p['NUMBER_BUNCHES']
-            self.Etot   = p['ENERGY_INJECTION']                       # eV
+
+            # --- Beam-physics injection inputs: xlsx (unit-safe) or JSON fallback ---
+            if xl:
+                self.Np     = xl['BUNCH_POPULATION_FILLING']          # particles
+                self.Etot   = xl['ENERGY_INJECTION']                  # eV  (xlsx GeV → ×1e9)
+                self.epsnx  = xl['NORM_EMITTANCE_X_INJECTION']        # m   (xlsx µm  → ×1e-6)
+                self.epsny  = xl['NORM_EMITTANCE_Y_INJECTION']        # m   (xlsx µm  → ×1e-6)
+                self.sigmaz = xl['BUNCH_LENGTH_INJECTION']            # m   (xlsx mm  → ×1e-3)
+                self.sigmae = xl.get('ENERGY_SPREAD_INJECTION', p['ENERGY_SPREAD_INJECTION'])
+            else:
+                self.Np     = p['BUNCH_POPULATION_FILLING']
+                self.Etot   = p['ENERGY_INJECTION']                   # eV
+                self.epsnx  = p['NORM_EMITTANCE_X_INJECTION'] * 1e-6  # µm → m (JSON has no unit)
+                self.epsny  = p['NORM_EMITTANCE_Y_INJECTION'] * 1e-6  # µm → m
+                self.sigmaz = p['BUNCH_LENGTH_INJECTION']             # m
+                self.sigmae = p['ENERGY_SPREAD_INJECTION']
+
+            # --- Extraction energy (JSON only — lattice version specific) ---
             self.E_ext  = p['ENERGY_EXTRACTION']                      # eV
-            self.epsnx  = p['NORM_EMITTANCE_X_INJECTION'] * 1e-6      # μm·rad → m
-            self.epsny  = p['NORM_EMITTANCE_Y_INJECTION'] * 1e-6      # μm·rad → m
-            self.sigmaz = p['BUNCH_LENGTH_INJECTION']                  # m
-            self.sigmae = p['ENERGY_SPREAD_INJECTION']
+
+            # --- Tunes & optics — JSON (V26.1 lattice) ---
             self.Qx     = p['QX']
             self.Qy     = p['QY']
             # chix/chiy not in parameter table — placeholder, overridden by Twiss in _set_line_param
             self.chix   = 2.0
             self.chiy   = 2.0
-            self.alpha  = p['ALPHA_P']                                 # momentum compaction
+            self.alpha  = p['ALPHA_P']                                # momentum compaction (V26.1)
             self.I2     = p['I2']
             self.I3     = p['I3']
             self.I5     = p['I5']
             self.I6     = 0
+
+            # --- RF & synchrotron — JSON (V26.1 lattice) ---
             self.dpt    = p['RF_ENERGY_ACCEPTANCE_INJECTION']
             self.damp_xy = p['DAMPING_TIME_X_INJECTION']              # s
             self.damp_s  = p['DAMPING_TIME_LONG_INJECTION']           # s
+            self.freq   = p['RF_FREQUENCY']                           # Hz
+            self.Vtot   = p['RF_VOLTAGE_INJECTION']                   # V
+            self.Qs     = p['QS_INJECTION']
+
+            # --- Physical constants / placeholders ---
             self.coupling = 0.01                                       # not in table; placeholder
             self.Cq     = 3.8319e-13
             self.Cgamma = 8.846e-05
             self.Erest  = 510998.9499961642                           # rest energy [eV]
             self.Egain  = 0
-            self.freq   = p['RF_FREQUENCY']                           # Hz
-            self.Vtot   = p['RF_VOLTAGE_INJECTION']                   # V
-            self.Qs     = p['QS_INJECTION']
             self.phi_s  = 0.0  # computed in set_param() after U0 is known
+
         except KeyError as e:
             raise RuntimeError(f"❌ Missing required parameter in {self.filename}\n   "
                              f"Key not found: {e}\n   "
                              f"Mode: '{mode}'") from e
         except (TypeError, ValueError) as e:
             raise RuntimeError(f"❌ Invalid parameter value in {self.filename}\n   Error: {e}") from e
+
+        if rank == 0:
+            print(f"   beam_param: injection inputs from {xl_src} | lattice params from json (V26.1)")
     
     #@timeit
     def set_param(self):
@@ -569,7 +677,12 @@ class _collective_():
             self.ibs_formalism = 'nagaitsev' # can be 'nagaitsev' or 'kinetic'
         # bunch parameters
         if not hasattr(self, 'bunch'):
-            self.bunch = 'matched' # can be 'matched' or 'unmatched'
+            self.bunch = 'unmatched' # can be 'matched' or 'unmatched'
+        # phase space snapshots: save first n_phasespace_turns turns, subsampled to n_phasespace_sample particles
+        if not hasattr(self, 'n_phasespace_turns'):
+            self.n_phasespace_turns = 200
+        if not hasattr(self, 'n_phasespace_sample'):
+            self.n_phasespace_sample = 5000
         if not hasattr(self, 'damping_time'):
             self.damping_time = 1/310 # damping time for the transverse damper in 1/Turns
         if not hasattr(self, 'is_resumed'):
@@ -639,9 +752,13 @@ class _collective_():
         self.context = xo.ContextCpu()
         self.lag_rf = 180
 
-        # --- HDF5 Writing (Rank 0 ONLY, fresh runs only) ---
-        # On resume, inputs/metadata are identical to the previous run and already in the file.
-        if self.rank == 0 and not getattr(self, 'is_resumed', False):
+        # --- HDF5 Writing (Rank 0 ONLY) ---
+        # On resume we normally skip this (inputs/tunes are already in the file).
+        # Exception: if the H5 was deleted before resuming, the inputs group is empty —
+        # write everything so the file is self-contained regardless of resume history.
+        _inputs_empty = (self._inputs_group is not None and
+                         len(list(self._inputs_group.keys())) == 0)
+        if self.rank == 0 and (not getattr(self, 'is_resumed', False) or _inputs_empty):
             # Save Inputs
             if hasattr(self, '_inputs') and self._inputs:
                 for key, value in self._inputs.items():
@@ -937,13 +1054,15 @@ class _collective_():
             self._slices        = self.output_data.require_group("slices")
             self._tunes         = self.output_data.require_group("tunes")
             self._moments_group = self.output_data.require_group("moments")
+            self._phase_space   = self.output_data.require_group("phase_space")
             print(f"✓ HDF5 groups ready on Rank 0")
         else:
-            # Workers (Ranks 1-7) hold None. 
+            # Workers (Ranks 1-7) hold None.
             # They will never call _write_statistics; they only send data via MPI.
             self.output_data = None
             self._metadata = self._inputs_group = self._bunch = None
             self._slices = self._tunes = self._moments_group = None
+            self._phase_space = None
 
         # Final Barrier to ensure Rank 0 has finished file initialization
         comm.Barrier()
@@ -1986,7 +2105,7 @@ class _collective_():
                 else:
                     self.particles = gen_line.build_particles(
                         _context=self.context,
-                        particle_ref=self.particle_ref,
+                        particle_ref=gen_line.particle_ref,
                         zeta=zeta, delta=delta,
                         x_norm=x_norm, px_norm=px_norm,
                         y_norm=y_norm, py_norm=py_norm,
@@ -2518,6 +2637,10 @@ class _collective_():
         for ii in range(self.n_sample):
             _qx[ii] = np.abs(nl.get_tune(x_sample[ii, :]))
             _qy[ii] = np.abs(nl.get_tune(y_sample[ii, :]))
+        _sz0 = float(np.std(mz[:, 0]))
+        if not getattr(self, '_diag_done', False):
+            print(f"[DIAG _compute_statistics rank={self.rank}] mz.shape={mz.shape} std(mz[:,0])={_sz0*1e3:.4f}mm", flush=True)
+            self._diag_done = True
         stats = {
             "mean_x": np.average(mx, axis=0),
             "mean_px": np.average(mpx, axis=0),
@@ -2539,6 +2662,24 @@ class _collective_():
             "qx": _qx,
             "qy": _qy,
         }
+
+        # MPI pooling accumulators: raw per-turn moment sums (Σu, Σu², Σu·u') for this
+        # rank's particles. _combine_statistics sums these across ranks to reconstruct the
+        # EXACT global sigmas/emittances/means, instead of averaging per-rank RMS values
+        # (which is only approximate and collapses to raw/num_ranks if any rank is empty).
+        # _acc_n is a scalar (constant across chunks -> kept by _merge_chunk_stats); the
+        # Σ arrays are 1-D per-turn series concatenated across chunks.
+        stats.update({
+            '_acc_n':    float(mx.shape[0]),
+            '_acc_S1x':  mx.sum(axis=0),  '_acc_S2x':  (mx * mx).sum(axis=0),
+            '_acc_S1px': mpx.sum(axis=0), '_acc_S2px': (mpx * mpx).sum(axis=0),
+            '_acc_Sxpx': (mx * mpx).sum(axis=0),
+            '_acc_S1y':  my.sum(axis=0),  '_acc_S2y':  (my * my).sum(axis=0),
+            '_acc_S1py': mpy.sum(axis=0), '_acc_S2py': (mpy * mpy).sum(axis=0),
+            '_acc_Sypy': (my * mpy).sum(axis=0),
+            '_acc_S1z':  mz.sum(axis=0),  '_acc_S2z':  (mz * mz).sum(axis=0),
+            '_acc_S1d':  md.sum(axis=0),  '_acc_S2d':  (md * md).sum(axis=0),
+        })
 
         # v61: transverse cross-moments for TMCI analysis
         # mom_x[t, 0] = <x>(t),  mom_x[t, ii] = <x * (z-<z>)^ii>(t)
@@ -2562,6 +2703,33 @@ class _collective_():
             stats['mom_y'] = mom_y_chunk
 
         return stats
+
+    def _write_phase_space(self):
+        """
+        Write phase space snapshots (first n_phasespace_turns turns, n_phasespace_sample particles)
+        to the phase_space HDF5 group. Called from _track() before _write_statistics2().
+        Stored as (n_ps_turns, n_ps_sample) float32 arrays for each coordinate.
+        """
+        if self.rank != 0 or self.output_data is None:
+            return
+        try:
+            grp = self._phase_space
+            for key in ('x', 'px', 'y', 'py', 'zeta', 'delta'):
+                chunks = self._ps_acc.get(key, [])
+                if not chunks:
+                    continue
+                # Each chunk: (n_sub, t_keep) → concatenate along time axis, then transpose
+                data = np.concatenate(chunks, axis=1).T  # → (n_ps_turns, n_sub)
+                if key in grp:
+                    del grp[key]
+                grp.create_dataset(key, data=data, dtype='f4',
+                                   compression='gzip', compression_opts=4)
+            n_turns_saved = grp['x'].shape[0] if 'x' in grp else 0
+            n_part_saved  = grp['x'].shape[1] if 'x' in grp else 0
+            self.output_data.flush()
+            print(f"✓ Phase space snapshots: {n_turns_saved} turns × {n_part_saved} particles saved.")
+        except Exception as e:
+            print(f"⚠️ Phase space write error: {e}")
 
     #@timeit
     def _write_statistics2(self, stats):
@@ -3555,13 +3723,26 @@ class _collective_():
             rank_stats_accumulator = []
             current_turn = start_turn  # Track current turn for checkpointing
 
+            # Phase space snapshot accumulator — first n_phasespace_turns turns, Rank 0 only
+            self._ps_acc = {k: [] for k in ('x', 'px', 'y', 'py', 'zeta', 'delta')}
+            _ps_n_chunks = int(np.ceil(self.n_phasespace_turns / self.chunk_size))
+            _ps_idx = None  # subsampling index, built once
+
             # Create monitor once — reusing the same object avoids per-chunk kernel recompilation.
             # Update start_at_turn / stop_at_turn as in-place XObject field assignments each chunk.
+            #
+            # MPI BUG FIX: a ParticlesMonitor built with `num_particles=N` only records
+            # particles whose particle_id is in [0, N). Worker ranks track particle_ids in
+            # [i_start, i_end) with i_start >= p_per_rank, so NONE of their particles fell in
+            # that window and every worker monitor recorded all-zeros. After tracking,
+            # _combine_statistics averaged the (real) rank-0 monitor with the (empty) worker
+            # monitors, yielding every sigma_*/emit_*/mean_* = raw / num_ranks (the 4x-too-small
+            # emittances). Recording this rank's actual id slice fixes it.
             self.monitor = xt.ParticlesMonitor(
                 _context=tracking_context,
                 start_at_turn=0,
                 stop_at_turn=self.chunk_size,
-                num_particles=initial_particles
+                particle_id_range=(i_start, i_end)
             )
 
             for i_chunk in loop_iterator:
@@ -3641,6 +3822,17 @@ class _collective_():
 
                 stats_chunk = self._compute_statistics(self.monitor, n_turns_chunk)
                 rank_stats_accumulator.append(stats_chunk)
+
+                # Phase space snapshots: accumulate from Rank 0 for first n_phasespace_turns turns
+                if self.rank == 0 and i_chunk < _ps_n_chunks and start_turn == 0:
+                    if _ps_idx is None:
+                        n_sub = min(self.n_phasespace_sample, initial_particles)
+                        _ps_idx = np.round(np.linspace(0, initial_particles - 1, n_sub)).astype(int)
+                    t_keep = min(n_turns_chunk, self.n_phasespace_turns - t1)
+                    if t_keep > 0:
+                        for _k in ('x', 'px', 'y', 'py', 'zeta', 'delta'):
+                            arr = np.array(getattr(self.monitor, _k)[_ps_idx, :t_keep], dtype='f4')
+                            self._ps_acc[_k].append(arr)  # shape (n_sub, t_keep)
 
                 # Update current turn
                 current_turn = t2
@@ -3749,6 +3941,9 @@ class _collective_():
                     if valid_data:
                         try:
                             combined = self._combine_statistics(valid_data)
+                            # Write phase space snapshots before closing the file
+                            if hasattr(self, '_ps_acc') and self._ps_acc.get('x') and self.output_data:
+                                self._write_phase_space()
                             self._write_statistics2(combined)
                             print(f"[Rank 0] Statistics written", flush=True)
                         except Exception as write_err:
@@ -3835,30 +4030,83 @@ class _collective_():
     #             combined_stats[stat_name] = sum(stats[stat_name] for stats in all_stats)
     #     return combined_stats
     def _combine_statistics(self, all_stats):
-        combined_stats = {}
-        num_ranks = len(all_stats)
+        """
+        Combine per-rank statistics into global bunch statistics.
 
-        for stat_name in all_stats[0].keys():
-            # 1. Particle-specific arrays (Tunes) -> Concatenate along particle axis
-            if stat_name in ['qx', 'qy']:
-                combined_stats[stat_name] = np.concatenate([s[stat_name] for s in all_stats], axis=0)
+        Sigmas, emittances and means are POOLED from the raw per-rank moment sums
+        (_acc_* keys from _compute_statistics): the global covariance matrix is rebuilt
+        from Σu / Σu² / Σu·u' summed over all ranks, which is exact regardless of how
+        particles are split. The previous implementation averaged per-rank RMS values,
+        which (a) is only approximate even when every rank is populated and (b) collapsed
+        to raw/num_ranks when worker monitors were empty (see the ParticlesMonitor
+        particle_id_range fix). Tunes (qx, qy) are concatenated along the particle axis;
+        transverse cross-moments are averaged across the equal-size rank sub-samples.
+        """
+        combined = {}
 
-            # 2. Transverse moments -> Average across ranks (MPI-distributed particles)
-            elif stat_name in ['mom_x', 'mom_y']:
-                combined_stats[stat_name] = np.mean([s[stat_name] for s in all_stats], axis=0)
+        # Diagnostic: per-rank sigma_z[0] should now be ~equal across ranks (all real).
+        _sz = [float(np.atleast_1d(s['sigma_z'])[0]) for s in all_stats if 'sigma_z' in s]
+        print(f"[DIAG _combine_statistics] num_ranks={len(all_stats)} "
+              f"per-rank sigma_z[0] (mm): {[f'{v*1e3:.4f}' for v in _sz]}", flush=True)
 
-            # 3. Global Bunch Means -> Average across ranks
-            elif stat_name.startswith('mean_'):
-                combined_stats[stat_name] = np.mean([s[stat_name] for s in all_stats], axis=0)
+        # Tunes -> concatenate over the per-rank particle samples
+        for q in ('qx', 'qy'):
+            if q in all_stats[0]:
+                combined[q] = np.concatenate([s[q] for s in all_stats], axis=0)
 
-            # 4. Global Bunch Sizes/Emittance -> Average across ranks
-            elif stat_name.startswith('sigma_') or stat_name.startswith('emit_'):
-                combined_stats[stat_name] = np.mean([s[stat_name] for s in all_stats], axis=0)
+        # Transverse cross-moments -> average across equal-N rank sub-samples
+        for m in ('mom_x', 'mom_y'):
+            if m in all_stats[0]:
+                combined[m] = np.mean([s[m] for s in all_stats], axis=0)
 
-            else:
-                # Fallback for other data
-                if isinstance(all_stats[0][stat_name], np.ndarray):
-                    combined_stats[stat_name] = np.concatenate([s[stat_name] for s in all_stats], axis=0)
+        if '_acc_n' in all_stats[0]:
+            # --- Exact pooling from raw moment sums ---
+            N = sum(float(s['_acc_n']) for s in all_stats)
+            S = lambda key: sum(s[key] for s in all_stats)  # per-turn sum over ranks
+
+            mean_x  = S('_acc_S1x')  / N
+            mean_px = S('_acc_S1px') / N
+            mean_y  = S('_acc_S1y')  / N
+            mean_py = S('_acc_S1py') / N
+            mean_z  = S('_acc_S1z')  / N
+            mean_d  = S('_acc_S1d')  / N
+
+            cov_xx = S('_acc_S2x')  / N - mean_x * mean_x
+            cov_pp = S('_acc_S2px') / N - mean_px * mean_px
+            cov_xp = S('_acc_Sxpx') / N - mean_x * mean_px
+            cov_yy = S('_acc_S2y')  / N - mean_y * mean_y
+            cov_qq = S('_acc_S2py') / N - mean_py * mean_py
+            cov_yq = S('_acc_Sypy') / N - mean_y * mean_py
+            cov_zz = S('_acc_S2z')  / N - mean_z * mean_z
+            cov_dd = S('_acc_S2d')  / N - mean_d * mean_d
+
+            m2_z = S('_acc_S2z') / N   # <z^2> about zero (matches original emit_s definition)
+            m2_d = S('_acc_S2d') / N   # <delta^2> about zero
+
+            clip = lambda a: np.sqrt(np.clip(a, 0.0, None))
+            emit_x = clip(cov_xx * cov_pp - cov_xp * cov_xp)
+            emit_y = clip(cov_yy * cov_qq - cov_yq * cov_yq)
+
+            combined.update({
+                'mean_x':  mean_x,  'mean_px': mean_px,
+                'mean_y':  mean_y,  'mean_py': mean_py,
+                'mean_z':  mean_z,
+                'sigma_x': clip(cov_xx), 'sigma_y': clip(cov_yy),
+                'sigma_z': clip(cov_zz), 'sigma_e': clip(cov_dd),
+                'emit_x':  emit_x,            'emit_y':  emit_y,
+                'emit_nx': emit_x * self.gamma, 'emit_ny': emit_y * self.gamma,
+                'emit_s':  0.5 * (m2_z / self.beta_s + self.beta_s * m2_d),
+            })
+        else:
+            # Fallback for legacy stats without accumulators: average per-rank values.
+            num_ranks = len(all_stats)
+            for stat_name in all_stats[0]:
+                if stat_name in ('qx', 'qy', 'mom_x', 'mom_y') or stat_name.startswith('_acc_'):
+                    continue
+                if stat_name.startswith(('mean_', 'sigma_', 'emit_')):
+                    combined[stat_name] = np.mean([s[stat_name] for s in all_stats], axis=0)
+                elif isinstance(all_stats[0][stat_name], np.ndarray):
+                    combined[stat_name] = np.concatenate([s[stat_name] for s in all_stats], axis=0)
                 else:
-                    combined_stats[stat_name] = sum(s[stat_name] for s in all_stats) / num_ranks
-        return combined_stats
+                    combined[stat_name] = sum(s[stat_name] for s in all_stats) / num_ranks
+        return combined

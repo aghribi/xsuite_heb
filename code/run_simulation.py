@@ -167,7 +167,7 @@ Examples:
     parser.add_argument('--kernel', type=str, default='omp', choices=['cpu', 'gpu', 'omp'])
     parser.add_argument('--comp', type=str, default='ccin2p3')
     parser.add_argument('--gaussian_noise', type=int, choices=[0, 1], default=1)
-    parser.add_argument('--bunch', type=str, default='matched', choices=['matched', 'unmatched'])
+    parser.add_argument('--bunch', type=str, default='unmatched', choices=['matched', 'unmatched'])
     parser.add_argument('--dir_name', type=str, default=None)
 
     # Checkpointing
