@@ -666,7 +666,16 @@ class _collective_():
         if not hasattr(self, 'fixed_cuts_perc_min_max'):
             self.fixed_cuts_perc_min_max = 0.50
         if not hasattr(self, 'chunk_size'):
-            self.chunk_size = 200 # turns per tracking chunk (CLI/env: --chunk_size)
+            # turns per tracking chunk (CLI/env: --chunk_size). Window [100,128]:
+            #  - FLOOR ~100: with compute_tunes=True the NAFF tune is taken over each
+            #    chunk, so the chunk must span enough turns to resolve a tune (10 is
+            #    meaningless). 100 is the smallest tune-compatible value.
+            #  - CEILING ~128: the turn-by-turn monitor stores ~38 particle fields
+            #    (~288 B per particle-turn) = ~7.2 GB/rank at chunk=100, 250k part/rank
+            #    (~29 GB/node + ~7 GB baseline ~= 35 GB). chunk=200 -> ~58 GB monitor
+            #    -> OOM on a 64 GB node. Also keeps H5/accumulator churn ~10x lower
+            #    than chunk=10.
+            self.chunk_size = 100
         if hasattr(self, 'n_turns'):  # Only set if n_turns is available
             if not hasattr(self, 'n_chunk'):
                 self.n_chunk = int(np.ceil(self.n_turns / self.chunk_size))

@@ -148,9 +148,11 @@ Examples:
                              'Overrides the default from Booster_parameter_table.json.')
 
     # Moments computation — default None → scenario default
-    parser.add_argument('--chunk_size', type=int, default=200,
-                        help='Turns per tracking chunk. Larger = less per-chunk statistics '
-                             'overhead but more monitor memory (~n_part/rank x chunk x 6 x 8 B).')
+    parser.add_argument('--chunk_size', type=int, default=100,
+                        help='Turns per tracking chunk. Use ~100-128: >=100 so per-chunk NAFF '
+                             'tunes are resolvable (when --compute_tunes 1); <=128 to fit the '
+                             '~38-field monitor (~288 B/particle-turn -> ~29 GB/node at chunk=100, '
+                             '1M particles/4 ranks). chunk>=200 OOMs a 64 GB node.')
     parser.add_argument('--compute_tunes', type=int, choices=[0, 1], default=1,
                         help='1=compute per-particle NAFF tunes each chunk (expensive), 0=skip.')
     parser.add_argument('--moments', type=int, choices=[0, 1], default=None,

@@ -49,7 +49,7 @@ RAMP_FILE=${RAMP_FILE:-}     # empty = use default pickle; set to override (e.g.
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-12032}        # full cycle: plateau + ramp + flat-top
 MODE=${MODE:-z}
-CHUNK_SIZE=${CHUNK_SIZE:-200}      # turns per tracking chunk (perf knob)
+CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; window [100,128]: >=100 for tune resolution, <=128 to fit monitor in 64G
 COMPUTE_TUNES=${COMPUTE_TUNES:-0}  # ramp: per-particle NAFF tunes off by default (expensive)
 KERNEL=${KERNEL:-omp}
 COMP=${COMP:-ccin2p3}

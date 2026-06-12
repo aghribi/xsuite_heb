@@ -36,6 +36,8 @@ PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
 MOMENTS=${MOMENTS:-1}
 MAX_MOM_ORDER=${MAX_MOM_ORDER:-10}
+CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; [100,128]: >=100 for NAFF tune resolution, <=128 to fit monitor in 64G
+COMPUTE_TUNES=${COMPUTE_TUNES:-1}  # TMCI: per-particle tunes on (tune footprint / mode coupling)
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
 COMP=${COMP:-ccin2p3}
@@ -77,6 +79,7 @@ else
         --chromaticity $CHROMA \
         $INTENSITY_FLAG \
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
+        --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $COMP \
         --wall-time $WALL_TIME &
