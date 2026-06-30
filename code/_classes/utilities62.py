@@ -2629,32 +2629,48 @@ class _collective_():
         Computes statistics for the current chunk, including tunes.
         """
         n_part = monitor.x.shape[0]  # Number of particles
-        # Slice to chunk_size — the pre-allocated monitor may be larger than the actual tracked turns
-        # (last chunk when n_turns % chunk_size != 0), so only use the valid portion.
-        mx  = np.array(monitor.x[:,  :chunk_size])
-        mpx = np.array(monitor.px[:, :chunk_size])
-        my  = np.array(monitor.y[:,  :chunk_size])
-        mpy = np.array(monitor.py[:, :chunk_size])
-        mz  = np.array(monitor.zeta[:, :chunk_size])
-        md  = np.array(monitor.delta[:, :chunk_size])
+        # Slice to chunk_size — the pre-allocated monitor may be larger than the actual tracked
+        # turns (last chunk when n_turns % chunk_size != 0), so only use the valid portion.
+        # np.asarray keeps these as VIEWS into the monitor buffer (no copy on CPU context).
+        mx  = np.asarray(monitor.x[:,  :chunk_size])
+        mpx = np.asarray(monitor.px[:, :chunk_size])
+        my  = np.asarray(monitor.y[:,  :chunk_size])
+        mpy = np.asarray(monitor.py[:, :chunk_size])
+        mz  = np.asarray(monitor.zeta[:, :chunk_size])
+        md  = np.asarray(monitor.delta[:, :chunk_size])
+
+        # Raw per-turn moment sums computed with einsum, which performs a FUSED reduction:
+        # it never materializes the (n_part x chunk) product arrays. This is the critical
+        # memory fix — building mx*mx, mx*mpx, (mx-mean)**2 (np.std), mz**2 (emit_s) etc.
+        # as full arrays spikes memory by O(n_part x chunk) on top of the ~38-field monitor
+        # and OOMs the node at chunk>=100 with wake+IBS. All per-rank stats below are derived
+        # from these length-chunk sums; the MPI combine re-pools the same sums exactly.
+        n = float(n_part)
+        ein = lambda a, b: np.einsum('ij,ij->j', a, b)
+        S1x, S1px = mx.sum(axis=0), mpx.sum(axis=0)
+        S1y, S1py = my.sum(axis=0), mpy.sum(axis=0)
+        S1z, S1d  = mz.sum(axis=0), md.sum(axis=0)
+        S2x, S2px, Sxpx = ein(mx, mx), ein(mpx, mpx), ein(mx, mpx)
+        S2y, S2py, Sypy = ein(my, my), ein(mpy, mpy), ein(my, mpy)
+        S2z, S2d        = ein(mz, mz), ein(md, md)
+
+        mean_x, mean_px = S1x / n, S1px / n
+        mean_y, mean_py = S1y / n, S1py / n
+        mean_z, mean_d  = S1z / n, S1d / n
+        cov_xx, cov_pp, cov_xp = S2x / n - mean_x**2, S2px / n - mean_px**2, Sxpx / n - mean_x * mean_px
+        cov_yy, cov_qq, cov_yq = S2y / n - mean_y**2, S2py / n - mean_py**2, Sypy / n - mean_y * mean_py
+        cov_zz, cov_dd  = S2z / n - mean_z**2, S2d / n - mean_d**2
+        clip = lambda a: np.sqrt(np.clip(a, 0.0, None))
+        emit_x = clip(cov_xx * cov_pp - cov_xp**2)
+        emit_y = clip(cov_yy * cov_qq - cov_yq**2)
         stats = {
-            "mean_x": np.average(mx, axis=0),
-            "mean_px": np.average(mpx, axis=0),
-            "mean_y": np.average(my, axis=0),
-            "mean_py": np.average(mpy, axis=0),
-            "mean_z": np.average(mz, axis=0),
-            "sigma_x": np.std(mx, axis=0),
-            "sigma_y": np.std(my, axis=0),
-            "sigma_z": np.std(mz, axis=0),
-            "sigma_e": np.std(md, axis=0),
-            "emit_x": emittance(mx, mpx, dp=None),
-            "emit_y": emittance(my, mpy, dp=None),
-            "emit_nx": emittance(mx, mpx, dp=None) * self.gamma,
-            "emit_ny": emittance(my, mpy, dp=None) * self.gamma,
-            "emit_s": 0.5 * (
-                mz ** 2 / self.beta_s +
-                self.beta_s * md ** 2
-            ).mean(axis=0),
+            "mean_x": mean_x, "mean_px": mean_px,
+            "mean_y": mean_y, "mean_py": mean_py, "mean_z": mean_z,
+            "sigma_x": clip(cov_xx), "sigma_y": clip(cov_yy),
+            "sigma_z": clip(cov_zz), "sigma_e": clip(cov_dd),
+            "emit_x": emit_x, "emit_y": emit_y,
+            "emit_nx": emit_x * self.gamma, "emit_ny": emit_y * self.gamma,
+            "emit_s": 0.5 * (S2z / n / self.beta_s + self.beta_s * S2d / n),
         }
 
         # Per-particle tunes (NAFF) — optional and expensive: one get_tune() call per
@@ -2665,8 +2681,8 @@ class _collective_():
             self.n_sample = min(1000, n_part)  # cap the tune sample
             rng = np.random.default_rng(seed=42)  # fixed seed for reproducibility
             selected_indices = rng.choice(n_part, size=self.n_sample, replace=False)
-            x_sample = mx[selected_indices, :]
-            y_sample = my[selected_indices, :]
+            x_sample = np.array(mx[selected_indices, :])  # small: n_sample x chunk
+            y_sample = np.array(my[selected_indices, :])
             _qx = np.zeros((self.n_sample, chunk_size))
             _qy = np.zeros((self.n_sample, chunk_size))
             for ii in range(self.n_sample):
@@ -2675,22 +2691,19 @@ class _collective_():
             stats["qx"] = _qx
             stats["qy"] = _qy
 
-        # MPI pooling accumulators: raw per-turn moment sums (Σu, Σu², Σu·u') for this
-        # rank's particles. _combine_statistics sums these across ranks to reconstruct the
-        # EXACT global sigmas/emittances/means, instead of averaging per-rank RMS values
-        # (which is only approximate and collapses to raw/num_ranks if any rank is empty).
-        # _acc_n is a scalar (constant across chunks -> kept by _merge_chunk_stats); the
-        # Σ arrays are 1-D per-turn series concatenated across chunks.
+        # MPI pooling accumulators: the raw per-turn moment sums above. _combine_statistics
+        # sums these across ranks to reconstruct the EXACT global sigmas/emittances/means,
+        # instead of averaging per-rank RMS values (only approximate; collapses to
+        # raw/num_ranks if any rank is empty). _acc_n is a scalar (constant across chunks ->
+        # kept by _merge_chunk_stats); the Σ arrays are 1-D per-turn series.
         stats.update({
-            '_acc_n':    float(mx.shape[0]),
-            '_acc_S1x':  mx.sum(axis=0),  '_acc_S2x':  (mx * mx).sum(axis=0),
-            '_acc_S1px': mpx.sum(axis=0), '_acc_S2px': (mpx * mpx).sum(axis=0),
-            '_acc_Sxpx': (mx * mpx).sum(axis=0),
-            '_acc_S1y':  my.sum(axis=0),  '_acc_S2y':  (my * my).sum(axis=0),
-            '_acc_S1py': mpy.sum(axis=0), '_acc_S2py': (mpy * mpy).sum(axis=0),
-            '_acc_Sypy': (my * mpy).sum(axis=0),
-            '_acc_S1z':  mz.sum(axis=0),  '_acc_S2z':  (mz * mz).sum(axis=0),
-            '_acc_S1d':  md.sum(axis=0),  '_acc_S2d':  (md * md).sum(axis=0),
+            '_acc_n':    n,
+            '_acc_S1x':  S1x,  '_acc_S2x':  S2x,
+            '_acc_S1px': S1px, '_acc_S2px': S2px, '_acc_Sxpx': Sxpx,
+            '_acc_S1y':  S1y,  '_acc_S2y':  S2y,
+            '_acc_S1py': S1py, '_acc_S2py': S2py, '_acc_Sypy': Sypy,
+            '_acc_S1z':  S1z,  '_acc_S2z':  S2z,
+            '_acc_S1d':  S1d,  '_acc_S2d':  S2d,
         })
 
         # v61: transverse cross-moments for TMCI analysis
@@ -3810,20 +3823,37 @@ class _collective_():
                     pbar.set_description(f"Turns {t1}-{t2}")
                     sys.stdout.flush()
                     # print(f"\r🚀 Tracking: Turn {t2}/{self.n_turns} [{(t2/self.n_turns)*100:.1f}%]", end="", flush=True)
-                # Update monitor window in-place (same object = same kernel hash = no recompilation)
-                self.monitor.start_at_turn = t1
-                self.monitor.stop_at_turn = t2
+                # Select the monitor for this chunk. Full chunks reuse self.monitor
+                # (same object = same kernel hash = no recompilation), updating its window
+                # in place. The FINAL PARTIAL chunk (n_turns_chunk < chunk_size, when
+                # n_turns is not a multiple of chunk_size) needs a correctly-sized monitor:
+                # reusing the chunk_size-wide one with a shorter span makes ParticlesMonitor
+                # reshape its flat buffer from (n_part, chunk_size) to
+                # (n_part*chunk_size/n_turns_chunk, n_turns_chunk), scrambling the
+                # particle/turn layout and corrupting that chunk's stats (sigma_z -> 0,
+                # mean_z -> garbage). Build a fresh monitor for it (one extra compile, once).
+                if n_turns_chunk == self.chunk_size:
+                    mon = self.monitor
+                    mon.start_at_turn = t1
+                    mon.stop_at_turn = t2
+                else:
+                    mon = xt.ParticlesMonitor(
+                        _context=tracking_context,
+                        start_at_turn=t1,
+                        stop_at_turn=t2,
+                        particle_id_range=(i_start, i_end),
+                    )
 
                 # Execution
                 active_line.enable_time_dependent_vars = True
-                
+
                 # --- IMPORTANT: Silence Xsuite internal progress bars on workers ---
                 with self.silence_worker():
                     active_line.track(
                         particles_local,
                         num_turns=n_turns_chunk,
-                        turn_by_turn_monitor=self.monitor,
-                        with_progress=False 
+                        turn_by_turn_monitor=mon,
+                        with_progress=False
                     )
                 if self.rank == 0:
                     pbar.update(1)
@@ -3834,9 +3864,9 @@ class _collective_():
 
                 # Data Migration: If we tracked on GPU, move monitor to CPU for statistics
                 if tracking_context != self.context:
-                    self.monitor.move(_context=self.context)
+                    mon.move(_context=self.context)
 
-                stats_chunk = self._compute_statistics(self.monitor, n_turns_chunk)
+                stats_chunk = self._compute_statistics(mon, n_turns_chunk)
                 rank_stats_accumulator.append(stats_chunk)
 
                 # Phase space snapshots: accumulate from Rank 0 for first n_phasespace_turns turns
@@ -3847,7 +3877,7 @@ class _collective_():
                     t_keep = min(n_turns_chunk, self.n_phasespace_turns - t1)
                     if t_keep > 0:
                         for _k in ('x', 'px', 'y', 'py', 'zeta', 'delta'):
-                            arr = np.array(getattr(self.monitor, _k)[_ps_idx, :t_keep], dtype='f4')
+                            arr = np.array(getattr(mon, _k)[_ps_idx, :t_keep], dtype='f4')
                             self._ps_acc[_k].append(arr)  # shape (n_sub, t_keep)
 
                 # Update current turn
