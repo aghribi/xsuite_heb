@@ -257,8 +257,14 @@ class ExperimentManager:
             else:
                 config_serializable[k] = str(v)
 
-        with open(self.config_file, 'w') as f:
+        # Atomic for the same reason as _save_metadata: never leave a 0-byte
+        # config.json behind on ENOSPC/SIGKILL.
+        tmp = self.config_file + ".tmp"
+        with open(tmp, 'w') as f:
             json.dump(config_serializable, f, indent=2, default=str)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, self.config_file)
 
     def _load_config(self) -> Dict[str, Any]:
         """Load configuration from JSON file."""
@@ -268,17 +274,58 @@ class ExperimentManager:
             return json.load(f)
 
     def _save_metadata(self):
-        """Save metadata to JSON file."""
+        """Save metadata to JSON file.
+
+        Atomic write (tmp + os.replace): a plain open('w') truncates first, so a
+        SIGKILL or ENOSPC mid-write leaves a 0-byte metadata.json that breaks
+        every later resume (2026-06-29 disk-full event poisoned 20 experiments).
+        """
         self.metadata["updated_at"] = datetime.datetime.now().isoformat()
-        with open(self.metadata_file, 'w') as f:
-            json.dump(self.metadata, f, indent=2)
+        self._save_metadata_dict(self.metadata)
 
     def _load_metadata(self) -> Dict[str, Any]:
-        """Load metadata from JSON file."""
-        if not os.path.exists(self.metadata_file):
-            raise FileNotFoundError(f"Metadata file not found: {self.metadata_file}")
-        with open(self.metadata_file, 'r') as f:
-            return json.load(f)
+        """Load metadata from JSON file.
+
+        An empty/corrupt metadata.json (legacy non-atomic write hit by ENOSPC or
+        SIGKILL) is recoverable: everything essential lives in config.json and
+        checkpoint.npz, so rebuild a minimal metadata dict instead of crashing
+        the whole MPI job at resume.
+        """
+        # NOTE: a missing file is handled like a corrupt one. config.json was
+        # already loaded successfully (a bad exp_id fails there first), and in
+        # MPI resume every rank runs this concurrently — rank 0 renaming the
+        # corrupt file must not turn into FileNotFoundError on the other ranks.
+        try:
+            with open(self.metadata_file, 'r') as f:
+                return json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError) as e:
+            if self.rank == 0:
+                print(f"⚠️  metadata.json is corrupt or missing ({e}); rebuilding "
+                      f"a minimal one from config.json "
+                      f"(backup: metadata.json.corrupt-bak)")
+                try:
+                    os.replace(self.metadata_file, self.metadata_file + ".corrupt-bak")
+                except OSError:
+                    pass
+            metadata = self._init_metadata()
+            metadata["status"] = "interrupted"
+            metadata["job_history"].append({
+                "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+                "started_at": datetime.datetime.now().isoformat(),
+                "action": "metadata rebuilt after corruption"
+            })
+            if self.rank == 0:
+                self._save_metadata_dict(metadata)
+            return metadata
+
+    def _save_metadata_dict(self, metadata: Dict[str, Any]):
+        """Atomically write an explicit metadata dict (used during rebuild)."""
+        tmp = self.metadata_file + ".tmp"
+        with open(tmp, 'w') as f:
+            json.dump(metadata, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, self.metadata_file)
 
     def update_status(self, status: str, completed_turns: Optional[int] = None):
         """Update experiment status."""
@@ -373,22 +420,39 @@ class ExperimentManager:
             return None
 
         print(f"Loading checkpoint from {self.checkpoint_file}...")
-        data = np.load(self.checkpoint_file, allow_pickle=True)
+        # A SIGKILL/ENOSPC mid-write leaves checkpoint.npz truncated or with
+        # corrupt members. np.load is LAZY: it can succeed (valid central
+        # directory) and still raise a zipfile/CRC error when an individual
+        # member is read — so the whole extraction must live inside the guard,
+        # not just np.load. Treat a corrupt checkpoint like a missing one: back
+        # it up and return None so the caller restarts cleanly from turn 0
+        # instead of crashing (which, in MPI, aborts the whole job).
+        try:
+            data = np.load(self.checkpoint_file, allow_pickle=True)
 
-        # Reconstruct particles dict
-        particles_dict = {}
-        statistics = {}
+            particles_dict = {}
+            statistics = {}
+            for key in data.files:
+                if key.startswith("particles_"):
+                    particles_dict[key[10:]] = data[key]  # Remove "particles_" prefix
+                elif key.startswith("stats_"):
+                    statistics[key[6:]] = data[key]  # Remove "stats_" prefix
 
-        for key in data.files:
-            if key.startswith("particles_"):
-                particles_dict[key[10:]] = data[key]  # Remove "particles_" prefix
-            elif key.startswith("stats_"):
-                statistics[key[6:]] = data[key]  # Remove "stats_" prefix
-
-        result = {
-            "current_turn": int(data["current_turn"]),
-            "particles_dict": particles_dict,
-        }
+            result = {
+                "current_turn": int(data["current_turn"]),
+                "particles_dict": particles_dict,
+            }
+        except Exception as e:
+            import datetime as _dt
+            bad = f"{self.checkpoint_file}.corrupt-{_dt.datetime.now():%Y%m%d_%H%M%S}"
+            print(f"⚠️  Checkpoint is CORRUPT ({e}); backing up to {os.path.basename(bad)} "
+                  f"and restarting from turn 0.")
+            if self.rank == 0:
+                try:
+                    os.rename(self.checkpoint_file, bad)
+                except OSError:
+                    pass
+            return None
 
         if statistics:
             result["statistics"] = statistics
