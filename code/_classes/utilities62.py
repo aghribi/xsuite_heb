@@ -1029,36 +1029,70 @@ class _collective_():
                         print(f"⚠️  Warning: Could not remove {old_file}: {e}")
 
         # --- STEP 5: Initialize HDF5 Handle (Rank 0 ONLY) ---
+        _REQUIRED_GROUPS = ("metadata", "inputs", "bunch", "slices", "tunes",
+                            "moments", "phase_space")
         if self.rank == 0:
+            # Set by the corruption path below; broadcast to all ranks in
+            # run_simulation so the checkpoint is skipped and the run restarts clean.
+            self.h5_corrupt_restart = False
             is_resume = getattr(self, 'is_resumed', False) and os.path.exists(self.output_statistics_file)
-            # Resume → "a" (append): groups and turn data already present, _set_params will skip writes.
-            # Fresh  → "w" (write): empty file, _set_params will create everything.
-            mode = "a" if is_resume else "w"
-            label = "Opening existing" if is_resume else "Creating master"
-            print(f"Rank 0: {label} HDF5 file (mode='{mode}'): {os.path.basename(self.output_statistics_file)}")
-            try:
-                self.output_data = h5py.File(self.output_statistics_file, mode, libver="latest")
-            except Exception as e:
-                # SWMR consistency flags are left set when SLURM kills a job without a clean shutdown.
-                # h5clear resets them so the file can be reopened in append mode.
-                if mode == "a" and ("SWMR" in str(e) or "already open for write" in str(e)):
-                    print(f"⚠️  Stale SWMR flag detected — running h5clear and retrying...")
-                    import subprocess
-                    result = subprocess.run(
-                        ["h5clear", "-s", self.output_statistics_file],
-                        capture_output=True, text=True
-                    )
-                    if result.returncode != 0:
-                        raise RuntimeError(
-                            f"h5clear failed (rc={result.returncode}): {result.stderr}"
-                        ) from e
-                    print(f"✓ h5clear succeeded, retrying file open")
+
+            def _open_h5(mode):
+                """Open the master file and TOUCH every required group. Corruption
+                from a SIGKILL mid-write (e.g. 'bad object header version number')
+                frequently surfaces only on group access, not on h5py.File()."""
+                f = h5py.File(self.output_statistics_file, mode, libver="latest")
+                for g in _REQUIRED_GROUPS:
+                    f.require_group(g)
+                return f
+
+            if is_resume:
+                # Resume → "a" (append): groups/turn data present, _set_params skips writes.
+                print(f"Rank 0: Opening existing HDF5 file (mode='a'): {os.path.basename(self.output_statistics_file)}")
+                try:
+                    self.output_data = _open_h5("a")
+                except Exception as e:
+                    self.output_data = None
+                    # (a) Stale SWMR flag left by an unclean kill — h5clear resets it.
+                    if "SWMR" in str(e) or "already open for write" in str(e):
+                        print("⚠️  Stale SWMR flag detected — running h5clear and retrying...")
+                        import subprocess
+                        subprocess.run(["h5clear", "-s", self.output_statistics_file],
+                                       capture_output=True, text=True)
+                        try:
+                            self.output_data = _open_h5("a")
+                        except Exception as e2:
+                            e = e2
+                            self.output_data = None
+                    # (b) Genuine corruption (bad object header, truncated file, …):
+                    #     the partial statistics are unrecoverable. Preserve the bad
+                    #     file for forensics and RESTART this experiment cleanly from
+                    #     turn 0 (fresh file) rather than crash/hang or write a gapped
+                    #     dataset. run_simulation skips the checkpoint when this flag is set.
+                    if self.output_data is None:
+                        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                        bad = f"{self.output_statistics_file}.corrupt-{ts}"
+                        print(f"⚠️  HDF5 output is CORRUPT ({e}).")
+                        print(f"    Backing up to {os.path.basename(bad)} and restarting from turn 0.")
+                        try:
+                            os.rename(self.output_statistics_file, bad)
+                        except Exception as me:
+                            print(f"    (rename failed: {me}; removing corrupt file)")
+                            os.remove(self.output_statistics_file)
+                        self.h5_corrupt_restart = True
+                        self.is_resumed = False
+                        is_resume = False
+
+            if not is_resume:
+                # Fresh run (or post-corruption clean restart): start from an empty file.
+                if os.path.exists(self.output_statistics_file):
                     try:
-                        self.output_data = h5py.File(self.output_statistics_file, mode, libver="latest")
-                    except Exception as e2:
-                        raise RuntimeError(f"Failed to open HDF5 on Rank 0 after h5clear: {e2}") from e2
-                else:
-                    raise RuntimeError(f"Failed to open HDF5 on Rank 0: {e}") from e
+                        os.remove(self.output_statistics_file)
+                    except Exception:
+                        pass
+                print(f"Rank 0: Creating master HDF5 file (mode='w'): {os.path.basename(self.output_statistics_file)}")
+                self.output_data = _open_h5("w")
+
             # require_group: returns existing group on resume, creates on fresh run
             self._metadata      = self.output_data.require_group("metadata")
             self._inputs_group  = self.output_data.require_group("inputs")
@@ -3845,7 +3879,17 @@ class _collective_():
                     )
 
                 # Execution
-                active_line.enable_time_dependent_vars = True
+                # Time-dependent vars are only needed for the energy RAMP (the
+                # EnergyProgram shifts the reference energy turn-by-turn). For
+                # fixed-energy runs (interplay/TMCI, self.ramp=False) there are no
+                # time-dependent elements, so enabling this is not only unnecessary
+                # but HARMFUL: toggling it changes the tracker config and forces a
+                # kernel rebuild on the first chunk. With MPI, all ranks then compile
+                # the same kernel into the shared build dir simultaneously and clobber
+                # each other's artefacts → gcc/ld deadlocks and the job hangs at
+                # "Turns 0-100" for the whole wall time. Only enable it for the ramp.
+                if self.ramp:
+                    active_line.enable_time_dependent_vars = True
 
                 # --- IMPORTANT: Silence Xsuite internal progress bars on workers ---
                 with self.silence_worker():

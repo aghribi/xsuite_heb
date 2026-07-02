@@ -39,11 +39,33 @@ import datetime
 # those files leaves .nfs* stubs in code/.  Patching cffi.FFI.compile to use
 # logs/ as tmpdir keeps all build artefacts (.c, .o, .nfs*) out of code/.
 _LOGS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs')
-os.makedirs(_LOGS_DIR, exist_ok=True)
+# PER-PROCESS build dir. Every MPI rank runs this module, so a SHARED tmpdir means
+# all ranks compile the same kernel module (same hash → same filenames) into the
+# same directory at once and clobber each other's .c/.o/.so mid-build → gcc/ld
+# deadlock (the interplay/ramp "hang at Turns 0-100"). A pid-scoped dir isolates
+# each rank's build artefacts. Still under logs/ so nothing lands in code/ (NFS).
+_BUILD_DIR = os.path.join(_LOGS_DIR, f'_build_{os.getpid()}')
+os.makedirs(_BUILD_DIR, exist_ok=True)
+import atexit, shutil as _shutil, glob as _glob, time as _time
+atexit.register(lambda: _shutil.rmtree(_BUILD_DIR, ignore_errors=True))
+# Sweep stale build dirs left by HARD-KILLED jobs (SIGKILL skips the atexit cleanup).
+# Anything older than 26h (> max 24h walltime) cannot belong to a live job. Without
+# this, leaked _build_* dirs (and the old flat .c/.o dumping) silently filled the
+# 100G /pbs/throng quota → every job failed at startup with ENOSPC.
+try:
+    _now = _time.time()
+    for _d in _glob.glob(os.path.join(_LOGS_DIR, '_build_*')):
+        try:
+            if _now - os.path.getmtime(_d) > 26 * 3600:
+                _shutil.rmtree(_d, ignore_errors=True)
+        except OSError:
+            pass
+except Exception:
+    pass
 import cffi as _cffi
 _orig_ffi_compile = _cffi.FFI.compile
 def _ffi_compile_to_logs(self, tmpdir='.', target=None, verbose=False, debug=None):
-    return _orig_ffi_compile(self, tmpdir=_LOGS_DIR, target=target,
+    return _orig_ffi_compile(self, tmpdir=_BUILD_DIR, target=target,
                               verbose=verbose, debug=debug)
 _cffi.FFI.compile = _ffi_compile_to_logs
 # ─────────────────────────────────────────────────────────────────────────────
@@ -389,7 +411,12 @@ def main():
         with _collective_(_inputs=_inputs, rank=rank, size=size) as sim:
             # Check for checkpoint to resume from
             start_turn = 0
-            if exp_manager.is_resumed and exp_manager.has_checkpoint():
+            # If rank 0 found the output HDF5 corrupt, it backed it up and is
+            # restarting from a fresh file → skip the checkpoint on ALL ranks so the
+            # dataset is complete and ranks stay in sync. Decision is rank-0-only;
+            # broadcast it so workers agree.
+            h5_corrupt_restart = comm.bcast(getattr(sim, 'h5_corrupt_restart', False), root=0)
+            if exp_manager.is_resumed and exp_manager.has_checkpoint() and not h5_corrupt_restart:
                 checkpoint = exp_manager.load_checkpoint()
                 if checkpoint:
                     start_turn = checkpoint['current_turn']
@@ -436,10 +463,18 @@ def main():
 
     except Exception as e:
         exp_manager.mark_failed(str(e))
-        if rank == 0:
-            print(f"ERROR [Rank {rank}]: {e}")
+        print(f"ERROR [Rank {rank}]: {e}")
         import traceback
         traceback.print_exc()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        # In an MPI job, one rank raising here leaves the other ranks blocked in a
+        # collective (e.g. the init Barrier after rank-0 opens the HDF5 file) — the
+        # job then HANGS until the wall clock (24h zombie burning a whole node).
+        # Abort the communicator so the whole job dies immediately; the batch script
+        # then exits/resubmits or surfaces the error instead of hanging.
+        if size > 1:
+            comm.Abort(1)
         return 1
 
 

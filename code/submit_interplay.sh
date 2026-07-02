@@ -5,6 +5,7 @@
 #SBATCH --mail-user=adnan.ghribi@ganil.fr
 #SBATCH --mail-type=end,fail
 #SBATCH --time=01-00:00:00
+#SBATCH --signal=B:USR1@300       # send SIGUSR1 to batch shell 300s before wall (resubmit hook)
 #SBATCH --qos=normal
 #SBATCH --partition=htc
 #SBATCH --nodes=1
@@ -63,7 +64,9 @@ echo "Scenario: interplay  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T"
 echo "========================================================================"
 mkdir -p logs
 
-trap 'echo "SIGUSR1 received"' USR1
+RSB_SCRIPT="submit_interplay.sh"
+source "${SLURM_SUBMIT_DIR:-.}/_resubmit_lib.sh"
+rsb_install_trap
 
 module purge
 CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
@@ -97,26 +100,10 @@ else
 fi
 
 SRUN_PID=$!
-wait $SRUN_PID
-EXIT_CODE=$?
+rsb_wait "$SRUN_PID"        # sets EXIT_CODE; survives the USR1 trap interrupting wait
 
 echo "Job ended exit=$EXIT_CODE at $(date)"
 
-# Auto-resubmit on timeout
-CURRENT_EXP_ID=""
-EXP_ID_FILE="_experiments/exp_id_${SLURM_JOB_ID}"
-[ -f "$EXP_ID_FILE" ] && CURRENT_EXP_ID=$(cat "$EXP_ID_FILE")
-
-if [ "$AUTO_RESUBMIT" -eq 1 ] && [ -n "$CURRENT_EXP_ID" ]; then
-    EXP_STATUS=$(python -c "
-import json, os
-mf = '/pbs/throng/m4cast/projects/fcc-ee/experiments/$CURRENT_EXP_ID/metadata.json'
-print(json.load(open(mf)).get('status','unknown') if os.path.exists(mf) else 'unknown')
-" 2>/dev/null)
-    if [ "$EXP_STATUS" = "interrupted" ] || [ "$EXIT_CODE" -eq 2 ]; then
-        echo "Auto-resubmitting $CURRENT_EXP_ID..."
-        sbatch --export=ALL,RESUME=$CURRENT_EXP_ID,AUTO_RESUBMIT=1 submit_interplay.sh
-    fi
-fi
+rsb_finalize               # resubmit if Python self-interrupted (USR1 path already handled live)
 
 exit $EXIT_CODE
