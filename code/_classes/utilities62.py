@@ -3684,6 +3684,62 @@ class _collective_():
     #             MPI.COMM_WORLD.Barrier()
     #         except Exception as final_err:
     #             if self.rank == 0: print(f"Finalization error: {final_err}")
+    def _gather_stats_safe(self, rank_stats, what="stats gather"):
+        """Gather per-rank stats dicts on rank 0 without deadlocking.
+
+        MPI collectives must be entered by every rank in the same order. The
+        naive pattern `if my_data: comm.gather(...)`, or a root-side exception
+        on an oversized payload (pickled gathers >2GB raise MPI_ERR_ARG), leaves
+        the other ranks blocked in gather forever and the next Barrier deadlocks
+        the whole job (2026-07-03: compute_tunes=1 tune arrays grew the payload
+        past 2GB → all interplay jobs hung in finalization with data-less H5).
+
+        All ranks therefore (1) agree on the max payload size via allreduce,
+        then (2) all gather, or all fall back to pickle files in the output dir
+        (no MPI size limit) so the data still reaches rank 0.
+        Returns the gathered list on rank 0, None on workers (gather semantics).
+        """
+        import pickle
+        payload = rank_stats if rank_stats else None
+        try:
+            blob = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception as e:
+            print(f"⚠️ [Rank {self.rank}] {what}: payload unpicklable ({e})", flush=True)
+            payload, blob = None, pickle.dumps(None)
+        max_sz = MPI.COMM_WORLD.allreduce(len(blob), op=MPI.MAX)
+        if max_sz < 1_500_000_000:
+            return MPI.COMM_WORLD.gather(payload, root=0)
+
+        # File fallback for oversized payloads
+        base = os.path.dirname(self.filename) if getattr(self, 'filename', None) else '.'
+        if self.rank == 0:
+            print(f"⚠️ {what}: {max_sz/1e9:.1f}GB payload exceeds MPI gather limit — "
+                  f"using file fallback in {base}", flush=True)
+        path = os.path.join(base, f"_rankstats_{self.rank}.pkl")
+        try:
+            with open(path, 'wb') as f:
+                f.write(blob)
+        except Exception as e:
+            print(f"⚠️ [Rank {self.rank}] {what}: file fallback write failed ({e})", flush=True)
+        MPI.COMM_WORLD.Barrier()
+        result = None
+        if self.rank == 0:
+            result = []
+            for r in range(self.size):
+                p = os.path.join(base, f"_rankstats_{r}.pkl")
+                try:
+                    with open(p, 'rb') as f:
+                        result.append(pickle.load(f))
+                except Exception as e:
+                    print(f"⚠️ {what}: could not read rank {r} fallback ({e})", flush=True)
+                    result.append(None)
+        MPI.COMM_WORLD.Barrier()
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return result
+
     def _track(self, exp_manager=None, start_turn=0, enable_checkpoint=True):
         """
         Finalized MPI tracking function with checkpointing support.
@@ -3832,15 +3888,24 @@ class _collective_():
 
                         # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
                         # This ensures H5 has valid data even if job is killed after checkpoint
+                        # ALL ranks must enter the gather (it is a collective);
+                        # only the payload is conditional. An `if accumulator:`
+                        # around the gather, or a root-only failure inside it,
+                        # desyncs the collective order → permanent deadlock at
+                        # the next Barrier (seen 2026-07-03). _gather_stats_safe
+                        # also handles >2GB payloads (MPI_ERR_ARG) via files.
                         try:
-                            if rank_stats_accumulator:
-                                rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
-                                all_rank_stats = MPI.COMM_WORLD.gather(rank_stats, root=0)
-                                if self.rank == 0 and all_rank_stats:
-                                    valid_stats = [s for s in all_rank_stats if s]
-                                    if valid_stats:
-                                        combined = self._combine_statistics(valid_stats)
-                                        self._write_statistics_incremental(combined, current_turn)
+                            rank_stats = (self._merge_chunk_stats(rank_stats_accumulator)
+                                          if rank_stats_accumulator else None)
+                        except Exception:
+                            rank_stats = None
+                        try:
+                            all_rank_stats = self._gather_stats_safe(rank_stats, "live H5 write")
+                            if self.rank == 0 and all_rank_stats:
+                                valid_stats = [s for s in all_rank_stats if s]
+                                if valid_stats:
+                                    combined = self._combine_statistics(valid_stats)
+                                    self._write_statistics_incremental(combined, current_turn)
                         except Exception as e:
                             if self.rank == 0:
                                 print(f"⚠️ Live H5 write skipped: {e}")
@@ -3949,15 +4014,24 @@ class _collective_():
 
                         # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
                         # This ensures H5 has valid data even if job is killed after checkpoint
+                        # ALL ranks must enter the gather (it is a collective);
+                        # only the payload is conditional. An `if accumulator:`
+                        # around the gather, or a root-only failure inside it,
+                        # desyncs the collective order → permanent deadlock at
+                        # the next Barrier (seen 2026-07-03). _gather_stats_safe
+                        # also handles >2GB payloads (MPI_ERR_ARG) via files.
                         try:
-                            if rank_stats_accumulator:
-                                rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
-                                all_rank_stats = MPI.COMM_WORLD.gather(rank_stats, root=0)
-                                if self.rank == 0 and all_rank_stats:
-                                    valid_stats = [s for s in all_rank_stats if s]
-                                    if valid_stats:
-                                        combined = self._combine_statistics(valid_stats)
-                                        self._write_statistics_incremental(combined, current_turn)
+                            rank_stats = (self._merge_chunk_stats(rank_stats_accumulator)
+                                          if rank_stats_accumulator else None)
+                        except Exception:
+                            rank_stats = None
+                        try:
+                            all_rank_stats = self._gather_stats_safe(rank_stats, "live H5 write")
+                            if self.rank == 0 and all_rank_stats:
+                                valid_stats = [s for s in all_rank_stats if s]
+                                if valid_stats:
+                                    combined = self._combine_statistics(valid_stats)
+                                    self._write_statistics_incremental(combined, current_turn)
                         except Exception as e:
                             if self.rank == 0:
                                 print(f"⚠️ Live H5 write skipped: {e}")
@@ -3982,15 +4056,24 @@ class _collective_():
 
                         # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
                         # This ensures H5 has valid data even if job is killed after checkpoint
+                        # ALL ranks must enter the gather (it is a collective);
+                        # only the payload is conditional. An `if accumulator:`
+                        # around the gather, or a root-only failure inside it,
+                        # desyncs the collective order → permanent deadlock at
+                        # the next Barrier (seen 2026-07-03). _gather_stats_safe
+                        # also handles >2GB payloads (MPI_ERR_ARG) via files.
                         try:
-                            if rank_stats_accumulator:
-                                rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
-                                all_rank_stats = MPI.COMM_WORLD.gather(rank_stats, root=0)
-                                if self.rank == 0 and all_rank_stats:
-                                    valid_stats = [s for s in all_rank_stats if s]
-                                    if valid_stats:
-                                        combined = self._combine_statistics(valid_stats)
-                                        self._write_statistics_incremental(combined, current_turn)
+                            rank_stats = (self._merge_chunk_stats(rank_stats_accumulator)
+                                          if rank_stats_accumulator else None)
+                        except Exception:
+                            rank_stats = None
+                        try:
+                            all_rank_stats = self._gather_stats_safe(rank_stats, "live H5 write")
+                            if self.rank == 0 and all_rank_stats:
+                                valid_stats = [s for s in all_rank_stats if s]
+                                if valid_stats:
+                                    combined = self._combine_statistics(valid_stats)
+                                    self._write_statistics_incremental(combined, current_turn)
                         except Exception as e:
                             if self.rank == 0:
                                 print(f"⚠️ Live H5 write skipped: {e}")
@@ -4023,7 +4106,7 @@ class _collective_():
                 MPI.COMM_WORLD.Barrier()
                 print(f"[Rank {self.rank}] Passed barrier 1", flush=True)
 
-                all_rank_data = MPI.COMM_WORLD.gather(final_rank_stats, root=0)
+                all_rank_data = self._gather_stats_safe(final_rank_stats, "final stats gather")
                 print(f"[Rank {self.rank}] Gathered stats", flush=True)
 
                 if self.rank == 0 and all_rank_data is not None:

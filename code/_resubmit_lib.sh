@@ -88,7 +88,11 @@ rsb_wait() {
 }
 
 # Graceful path: Python self-interrupted at a chunk boundary (status=interrupted
-# / exit 2). Resubmit unless USR1 already did.
+# / exit 2) → resume. CRASH path: any other nonzero exit (e.g. 139 = the
+# intermittent segfault in the collective tracking stack, 2026-07-03) → resume
+# from the last checkpoint instead of losing the run. Both are guarded by
+# rsb_resubmit (checkpoint required — an init-crash loop has no checkpoint and
+# stops immediately; RSB_MAX caps generations).
 rsb_finalize() {
     local eid; eid=$(_rsb_exp_id)
     [ -n "$eid" ] || return 0
@@ -100,5 +104,7 @@ print(json.load(open(mf)).get('status','unknown') if os.path.exists(mf) else 'un
 " 2>/dev/null)
     if [ "$status" = "interrupted" ] || [ "${EXIT_CODE:-0}" -eq 2 ]; then
         rsb_resubmit "graceful"
+    elif [ "${EXIT_CODE:-0}" -ne 0 ] && [ "$status" != "completed" ]; then
+        rsb_resubmit "crash exit=${EXIT_CODE}"
     fi
 }

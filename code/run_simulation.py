@@ -77,6 +77,21 @@ comm = MPI.COMM_WORLD
 rank = comm.Get_rank()
 size = comm.Get_size()
 
+# Optional stall diagnostics: FCC_STACKDUMP=1 makes every rank dump all Python
+# stacks to stderr every FCC_STACKDUMP_INTERVAL seconds (default 300).
+#
+# ⚠️ NEVER SET THIS ON PRODUCTION JOBS. dump_traceback_later walks the frame
+# objects of RUNNING threads without stopping them; a tick landing during
+# numba-JIT (NAFF) or xobjects C-kernel execution intermittently reads freed
+# frames → SIGSEGV. On 2026-07-02/03 this killed 8 jobs — every crash at
+# exactly k*300s+(4-7)s elapsed, reproduced 3/3 with 5s ticks, 0/7 without.
+# Proof: _analysis/segfault_watchdog_proof.ipynb. Short diagnostics runs only.
+if os.environ.get('FCC_STACKDUMP'):
+    import faulthandler
+    faulthandler.enable()
+    faulthandler.dump_traceback_later(
+        int(os.environ.get('FCC_STACKDUMP_INTERVAL', '300')), repeat=True)
+
 # Import after MPI init
 from _classes.experiment_manager import ExperimentManager, list_experiments
 from _classes.utilities62 import _collective_

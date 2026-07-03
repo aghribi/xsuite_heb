@@ -49,6 +49,8 @@ ORIGIN=${ORIGIN:-}
 SPACE_CHARGE=${SPACE_CHARGE:-}
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
+COMPUTE_TUNES=${COMPUTE_TUNES:-1}  # per-particle NAFF tunes; =0 avoids the numba
+                                   # segfault path AND the >2GB stats gathers
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
 COMP=${COMP:-ccin2p3}
@@ -95,6 +97,7 @@ else
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
         $ORIGIN_FLAG $SC_FLAG \
         --particles $PARTICLES --turns $TURNS \
+        --compute_tunes $COMPUTE_TUNES \
         --mode $MODE --kernel $KERNEL --comp $COMP \
         --wall-time $WALL_TIME &
 fi
