@@ -125,6 +125,19 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
   - Microwave: 800/650/600 MHz × Np {0.25, 0.5, 1, 1.5, 2.5, 4}e10, wake, no IBS/damper, matched bunch, 10k turns
 - Analysis: `python _analysis/v22_rf_campaign.py` on the cluster → `_analysis/v22_campaign/summary.json` + figures.
 
+## Coupled-bunch, Sacherer (2026-10-15) — `_analysis/analysis_cbi_v22.ipynb`
+Z injection, 14.8 mA, 1120 bunches, no feedback.
+- **TCBI (resistive wall):** impedance from the pywit total above 12.5 MHz, joined to legacy IW2D Cu 30 mm below (agree within 1–5%).
+  - Smooth R/Q gives 274 turns (reproduces the old 276).
+  - Lattice ⟨β⟩ (59.1 / 68.7 m) gives **182 turns (x), 150 turns (y)**: vertical is faster than horizontal. Identical at 800/650/600 MHz (lowest line, 2.6 kHz).
+- **LCBI, fundamental mode:** Q_L = 1e7 and 112 six-cell cavities (I. Karpov, FCC-AD 18.09.2026); R/Q = 600 Ω linac **assumed**; reactive beam-loading detuning.
+  - All cavities in phase: unstable in 7–340 turns.
+  - Reverse phasing: SR damping alone suffices for V_cav ≥ **7.3 MV (800), 5.1 MV (650), 4.4 MV (600)**.
+  - A lower f helps (Re Z at the ±f₀ lines ∝ ~f²); the cavity count hardly matters at fixed V_cav.
+- Old CBI studies: `code/_analysis/analysis_cbi.ipynb`, `analysis_filling.ipynb`, and `../../_coupled_bunch_instabilities/code/v1/tcbi_explore*.ipynb` (PA31, RW only).
+- To ask the RF team: cavity R/Q, V_cav and N_foc/N_defoc per mode in RPO, LLRF/comb feedback gain, HOM table.
+- Slides: https://claude.ai/artifact/TSc3Yfsr2WVUrRNYdoVYaw (3 slides; private until shared).
+
 ## Open questions for the requester
 - Does the collider RF frequency change too (unified 600 MHz scheme)? That decides the bucket-compatibility constraints. *(requester checking)*
 - Intended harmonic number / exact RF frequency for v26.1 (see WP0 findings).
