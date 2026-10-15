@@ -50,11 +50,11 @@ For f_RF ∈ {800, 650, 600} MHz, all four modes (Z/W/H/tt̄), at injection and 
 - [x] IBS / SC scaling vs σz (Bane): ×0.90 (650) / ×0.87 (600). Check with xfields IBS in WP4.
 
 ### WP2 — Code knobs for simulations
-- [ ] `--rf_freq` CLI override (map: `frequency_rf`; lattice: rewrite cavity `frequency` + recompute `lag`), propagated to `_inputs` and the H5 `inputs/` group
-- [ ] `--rf_voltage_policy {fixed_v, fixed_qs, fixed_bucket}` that implements the WP1 voltage choices
+- [x] `--rf_freq` / `--sigmaz` CLI overrides; Qs rescaled ∝ √f; lattice RF knobs (`f_rev`, `harmonic_number`, `rf_voltage`, `rf_lag`) set from the run parameters, which fixes the lattice/map mismatch (commit 9544bc0)
+- [x] Voltage policy: fixed V only (decided), so no policy flag is needed
 - [x] RF-cavity-only scaling: done through files (`python _classes/rf_scaling.py` → `_inputs/wake_scaled/heb_wake_rf{800,650,600}_*.csv`), passed with the existing `--wakefile`
 - [ ] `--wake_scale` (global factor, to bound missing elements)
-- [ ] Extend `test_v21.py` → `test_v22.py` with checks: Qs and σz match the analytical values for each frequency
+- [x] `test_v22.py`: static (V01–V05), xtrack physics (X01–X03: lattice Qs = map Qs = analytic within 0.2%) and runtime (V10–V11) checks
 - [ ] Ramp: the cycle pickles hold voltage programs for 800 MHz; decide on rescaling (`_inputs/remap_voltage_ramp.py`) vs. a fixed-Qs policy
 
 ### WP3 — Impedance model inventory (Q2)
@@ -114,6 +114,16 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - **New finding for Q3:** the microwave (Boussard) criterion is violated at nominal intensity already at 800 MHz (factor 4–14), driven by α_p = 9.2e-6. Confirm with tracking.
 - Validation: the RW and RF-transverse effective impedances reproduce K.H. Kim's FCC Week 2026 budget within 0.1%. RF-longitudinal +20% and bellows ×0.5 are probably differences between the time-domain and frequency-domain inputs.
 - Local `heb_wake_total.csv` (2026-06-02) is ~1.6% below the latest upstream in the transverse planes. The v22 wakes are rebuilt from the components.
+
+## WP2/WP4 status (2026-10-15)
+- Lattice `harmonic_number` = 242 400 (an integer: the intended h) with a stale `f_rev` = 3306.82 Hz (C ≈ 90 659 m) → 801.57 MHz. v22 recomputes f_rev from C.
+- Before the fix the lattice Qs was 0.02992 vs 0.03386 for the map/table (−12%); after it they agree.
+- Deployed to CC-IN2P3: `/pbs/throng/m4cast/projects/fcc-ee/cloned_repo_v22/xsuite_heb` (shared clone of cloned_repo + v22 bundle).
+- Pilot jobs 61524796/7 (600 MHz, 200 turns) OK. Runtime tests pass except R10 (`inputs/scenario` never written, a v21 issue) and R07/R08 on microwave runs (moments off on purpose).
+- Campaign submitted (`submit_rf_campaign.sh`), jobs 61527954–61527989:
+  - TMCI: 800/650/600 MHz × Np {5, 10, 14, 18, 25, 35}e10, wake only, Q′ = 0, no damper/IBS, matched bunch, 15k turns
+  - Microwave: 800/650/600 MHz × Np {0.25, 0.5, 1, 1.5, 2.5, 4}e10, wake, no IBS/damper, matched bunch, 10k turns
+- Analysis: `python _analysis/v22_rf_campaign.py` on the cluster → `_analysis/v22_campaign/summary.json` + figures.
 
 ## Open questions for the requester
 - Does the collider RF frequency change too (unified 600 MHz scheme)? That decides the bucket-compatibility constraints. *(requester checking)*
