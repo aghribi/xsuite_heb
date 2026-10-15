@@ -3,6 +3,10 @@
 ## Overview
 This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel `pyhdt_heb` repository.
 
+## Paths
+Path of code at ccin2p3 cluster `/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb`
+Path of data at ccin2p3 cluster `/sps/m4cast/FCCee/_results/_results_ccin2p3`
+
 ## Branch structure
 
 Each version lives on its own git branch. The active branch contains only the code for that version — no `code/vXX/` subfolder. The branch name carries the version.
