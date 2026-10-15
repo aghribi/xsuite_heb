@@ -13,9 +13,10 @@ Each version lives on its own git branch. The active branch contains only the co
 | v18    | Experiment manager, checkpointing, energy ramp     | ~12,000     | Yes  | v24.1         |
 | v19    | Longitudinal jitter, filamentation analysis        | 60,000      | No   | v24.1         |
 | v20    | TMCI intensity scans, transverse moments           | 60,000      | No   | v24.1         |
-| **v21**| **Ramp + TMCI + IBS/wake/SR/SC interplay**         | **TBD**     | **Yes**| **v26.1 (new)**|
+| v21    | Ramp + TMCI + IBS/wake/SR/SC interplay             | TBD         | Yes  | v26.1         |
+| **v22**| **RF 800→650/600 MHz, impedance completeness, limits** | **TBD** | **Yes**| **v26.1 + per-component wakes**|
 
-**Active branch: `v21`**
+**Active branch: `v22`** — plan and findings in `code/V22_PLAN.md`
 
 ## Repository structure
 

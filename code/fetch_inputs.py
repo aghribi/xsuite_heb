@@ -277,7 +277,7 @@ def github_commit(owner: str, repo: str, branch: str) -> str:
 
 def github_download(owner: str, repo: str, branch: str,
                     remote_path: str, local_path: str, dry_run: bool = False):
-    url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{remote_path}"
+    url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{urllib.parse.quote(remote_path)}"
     if dry_run:
         print(f"    [dry-run] {url} → {local_path}")
         return

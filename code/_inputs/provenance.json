@@ -58,5 +58,170 @@
     "sha256": "7230e8e7fb29e0164633d5fac51f517dfbb1887af54f47f0e231c34048a1bcec",
     "extracted_files": [],
     "fetched_at": "2026-06-02T13:46:35.729854Z"
+  },
+  "wake_components/W_rf_single_long.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/rf_cavities/W_single_rf_cavity_long_filter (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_rf_single_long.txt",
+    "sha256": "0f9d1ebe32a0dbfb4caa379638f62387b958a30048edacde36c5f853747a82c4",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:27.718978Z"
+  },
+  "wake_components/W_rf_single_dipx_bw.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/rf_cavities/W_single_rf_cavity_dipx_filter_beta_weighted (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_rf_single_dipx_bw.txt",
+    "sha256": "73b257fe7393ee5bb37b434c06a0178cc0c1dea57d9339debdbbc8463f06e1c5",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:28.153268Z"
+  },
+  "wake_components/W_rf_single_dipy_bw.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/rf_cavities/W_single_rf_cavity_dipy_filter_beta_weighted (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_rf_single_dipy_bw.txt",
+    "sha256": "e4c0ff9ae3f91f97060d7ddd7750052782b9bb46b0f8bcaa80b4684ece78bd05",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:28.502776Z"
+  },
+  "wake_components/W_bpm_single_long.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/bpm/W_bpm_long (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_bpm_single_long.txt",
+    "sha256": "bd7ef2e9625445950119ab1abe66c2c283004da4c8c38616c1b4acd824e6769d",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:28.936013Z"
+  },
+  "wake_components/W_bpm_single_dipx_bw.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/bpm/W_bpm_dipx_beta_weighted (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_bpm_single_dipx_bw.txt",
+    "sha256": "39c4e86bab186c27aacadafc7101627b3eafc6ccecdd738387e8aa926101c81c",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:29.454537Z"
+  },
+  "wake_components/W_bpm_single_dipy_bw.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/bpm/W_bpm_dipy_beta_weighted (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_bpm_single_dipy_bw.txt",
+    "sha256": "e559239724ba5147ea34384a33a0d528a0ee3e1d30c1dcdd1f2d774b02550228",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:29.803751Z"
+  },
+  "wake_components/W_bellows_long.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/bellows/W_bellows_long (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_bellows_long.txt",
+    "sha256": "ff132efee622b5341664b30be42867a92821972e0a4ca52ff59474bb86ead8b9",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:30.085329Z"
+  },
+  "wake_components/W_bellows_dipx.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/bellows/W_bellows_dipx_avg_beta (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_bellows_dipx.txt",
+    "sha256": "8786357ad83f3392bb3ab3be9cfc9133881ebe789e89dd241c7f17b2e77717af",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:30.377517Z"
+  },
+  "wake_components/W_bellows_dipy.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/bellows/W_bellows_dipy_avg_beta (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_bellows_dipy.txt",
+    "sha256": "29e8f1d1890c042ef5b809db8ee464a40bf21571eef2cefbf0c8f00e7e46d1bf",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:30.852328Z"
+  },
+  "wake_components/W_rw_long.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/W_rw_long (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_rw_long.txt",
+    "sha256": "6bf645aae19e0a099ed352866b706476bccd6f20b688d01b6c32cf082d6c5420",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:31.294177Z"
+  },
+  "wake_components/W_rw_dipx.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/W_rw_x_dipole (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_rw_dipx.txt",
+    "sha256": "74bb8f155aa0bf23843a281445329011ba6b5066c907c0df836a38201fc3f380",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:31.756347Z"
+  },
+  "wake_components/W_rw_dipy.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/W_rw_y_dipole (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_rw_dipy.txt",
+    "sha256": "25fdefbce7e4f4b6251d071b0e2ba840a26ff7a59fc20f524c743a525308a483",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:32.182849Z"
+  },
+  "wake_components/W_total_long.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/total/W_total_long (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_total_long.txt",
+    "sha256": "d66b50afe64163bca75422a20a26117abda1e43e7ff871084a3c15be87c5a92d",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:32.594395Z"
+  },
+  "wake_components/W_total_dipx_bw.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/total/W_total_dipx_beta_weighted (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_total_dipx_bw.txt",
+    "sha256": "0e4bb33cdb2fa3922e0bbfe86f2bbcecb5b873dac2f7e25603a88506e16828cb",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:32.912010Z"
+  },
+  "wake_components/W_total_dipy_bw.txt": {
+    "source_name": "wake_components",
+    "repo": "https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git",
+    "branch": "main",
+    "commit": "9f7fd2d2c45e8b93f7495c44bcf844b4d79a13ac",
+    "remote_path": "fcc_ee_booster_pywit_model/data/total/W_total_dipy_beta_weighted (sigma 0.4 mm).txt",
+    "local_path": "_inputs/wake_components/W_total_dipy_bw.txt",
+    "sha256": "891312b2a12643aa41b9786f0753852a25f1c48d43df4255b77045d35871c8ae",
+    "extracted_files": [],
+    "fetched_at": "2026-10-15T08:50:33.196662Z"
   }
 }

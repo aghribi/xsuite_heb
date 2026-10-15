@@ -64,6 +64,46 @@ sources:
           Header provenance: origin=CST+IW2D, author=Keon Hee Kim, date=2026/05/15.
           Replaces heb_wake_round_cu_30.0mm.csv (single component, also V/pC/m).
 
+  wake_components:
+    description: "Per-component HEB wake potentials (0.4 mm bunch) — used to rescale the RF-cavity term (v22)"
+    repo: https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git
+    branch: main
+    auth_env: null
+    files:
+      # Units: s [mm] (s > 0 behind the source), W [V/pC] longitudinal, W_perp_beta [V/pC] per metre
+      # of offset (i.e. V/pC/m), beta-weighted (n * beta_elem / <beta>) for RF and BPM.
+      # Total = RW + 112 * RF_single + 2720 * BPM_single + bellows (bellows file already x10000).
+      - remote: "fcc_ee_booster_pywit_model/data/rf_cavities/W_single_rf_cavity_long_filter (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_rf_single_long.txt
+      - remote: "fcc_ee_booster_pywit_model/data/rf_cavities/W_single_rf_cavity_dipx_filter_beta_weighted (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_rf_single_dipx_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/rf_cavities/W_single_rf_cavity_dipy_filter_beta_weighted (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_rf_single_dipy_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/bpm/W_bpm_long (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_bpm_single_long.txt
+      - remote: "fcc_ee_booster_pywit_model/data/bpm/W_bpm_dipx_beta_weighted (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_bpm_single_dipx_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/bpm/W_bpm_dipy_beta_weighted (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_bpm_single_dipy_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/bellows/W_bellows_long (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_bellows_long.txt
+      - remote: "fcc_ee_booster_pywit_model/data/bellows/W_bellows_dipx_avg_beta (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_bellows_dipx.txt
+      - remote: "fcc_ee_booster_pywit_model/data/bellows/W_bellows_dipy_avg_beta (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_bellows_dipy.txt
+      - remote: "fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/W_rw_long (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_rw_long.txt
+      - remote: "fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/W_rw_x_dipole (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_rw_dipx.txt
+      - remote: "fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/W_rw_y_dipole (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_rw_dipy.txt
+      - remote: "fcc_ee_booster_pywit_model/data/total/W_total_long (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_total_long.txt
+      - remote: "fcc_ee_booster_pywit_model/data/total/W_total_dipx_beta_weighted (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_total_dipx_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/total/W_total_dipy_beta_weighted (sigma 0.4 mm).txt"
+        local: _inputs/wake_components/W_total_dipy_bw.txt
+
 provenance_file: _inputs/provenance.json
 
 validation:
