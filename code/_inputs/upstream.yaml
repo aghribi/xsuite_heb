@@ -103,6 +103,13 @@ sources:
         local: _inputs/wake_components/W_total_dipx_bw.txt
       - remote: "fcc_ee_booster_pywit_model/data/total/W_total_dipy_beta_weighted (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_total_dipy_bw.txt
+      # Frequency-domain totals (GHz, Re, Im): Ohm/m beta-weighted transverse, Ohm longitudinal; start at ~10 MHz
+      - remote: "fcc_ee_booster_pywit_model/data/total/Z_total_dipx_beta_weighted.txt"
+        local: _inputs/wake_components/Z_total_dipx_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/total/Z_total_dipy_beta_weighted.txt"
+        local: _inputs/wake_components/Z_total_dipy_bw.txt
+      - remote: "fcc_ee_booster_pywit_model/data/total/Z_total_long.txt"
+        local: _inputs/wake_components/Z_total_long.txt
 
 provenance_file: _inputs/provenance.json
 
