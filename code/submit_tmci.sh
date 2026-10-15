@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=tmci_v21
+#SBATCH --job-name=tmci_v22
 #SBATCH --output=logs/fccee_tmci_%j.out
 #SBATCH --error=logs/fccee_tmci_%j.err
 #SBATCH --mail-user=adnan.ghribi@ganil.fr
@@ -14,7 +14,7 @@
 #SBATCH --mem=96G            # TMCI: 64G OOMs (4-rank cgroup + chunk-0 einsum); 96G needed incl. resumes
 
 # ============================================================================
-# FCCee Collective Effects — TMCI intensity scan (v21)
+# FCCee Collective Effects — TMCI intensity scan (v22)
 # Fixed injection energy, Z mode, map origin, 60 000 turns
 # Variable bunch population 1e10 → 5e11 particles
 # Transverse cross-moments saved every turn for FFT modal analysis
@@ -26,6 +26,11 @@
 #
 # Resume:
 #   sbatch --export=ALL,RESUME=<exp_id> submit_tmci.sh
+#
+# v22 RF-frequency study (fixed RF voltage, scaled-cavity wake, matched bunch):
+#   sbatch --export=ALL,INTENSITY=1e11,RF_FREQ=600e6,SIGMAZ=4.553e-3,BUNCH=matched,\
+#          WAKEFILE=_inputs/wake_scaled/heb_wake_rf600_same_gradient.csv submit_tmci.sh
+#   (see submit_rf_campaign.sh)
 # ============================================================================
 
 WAKE=${WAKE:-1}
@@ -43,6 +48,10 @@ MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
 COMP=${COMP:-ccin2p3}
 RESUME=${RESUME:-}
+RF_FREQ=${RF_FREQ:-}           # v22: RF frequency [Hz]; empty = table (800 MHz)
+WAKEFILE=${WAKEFILE:-}         # v22: wake file; empty = _inputs/heb_wake_total.csv
+SIGMAZ=${SIGMAZ:-}             # v22: initial sigma_z [m]; empty = table
+BUNCH=${BUNCH:-unmatched}      # matched | unmatched
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 WALL_TIME=86400
@@ -51,6 +60,7 @@ export WALL_TIME
 echo "========================================================================"
 echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
 echo "Scenario: tmci  Wake=$WAKE IBS=$IBS Damper=$DAMPER Chroma=$CHROMA  Intensity=${INTENSITY:-default}"
+echo "RF=${RF_FREQ:-table}  Wakefile=${WAKEFILE:-default}  sigma_z=${SIGMAZ:-table}  Bunch=$BUNCH  Turns=$TURNS"
 echo "========================================================================"
 mkdir -p logs
 
@@ -75,12 +85,16 @@ if [ -n "$RESUME" ]; then
 else
     INTENSITY_FLAG=""
     [ -n "$INTENSITY" ] && INTENSITY_FLAG="--intensity $INTENSITY"
+    V22_FLAGS="--bunch $BUNCH"
+    [ -n "$RF_FREQ" ]  && V22_FLAGS="$V22_FLAGS --rf_freq $RF_FREQ"
+    [ -n "$WAKEFILE" ] && V22_FLAGS="$V22_FLAGS --wakefile $WAKEFILE"
+    [ -n "$SIGMAZ" ]   && V22_FLAGS="$V22_FLAGS --sigmaz $SIGMAZ"
 
     mpirun -n 4 python run_simulation.py \
         --scenario tmci \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --chromaticity $CHROMA \
-        $INTENSITY_FLAG \
+        $INTENSITY_FLAG $V22_FLAGS \
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --particles $PARTICLES --turns $TURNS \

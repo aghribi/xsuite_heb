@@ -707,6 +707,11 @@ class _collective_():
         # v61: physical bunch intensity override (replaces beam_param default Np)
         if not hasattr(self, 'Np_override'):
             self.Np_override = None
+        # v22: RF frequency [Hz] and bunch length [m] overrides (None = parameter table)
+        if not hasattr(self, 'rf_freq_override'):
+            self.rf_freq_override = None
+        if not hasattr(self, 'sigmaz_override'):
+            self.sigmaz_override = None
         # Longitudinal jitter (v60): coherent zeta offset at injection
         if not hasattr(self, 'jitter_l'):
             self.jitter_l = False
@@ -745,6 +750,26 @@ class _collective_():
             self._inputs['Np'] = self.Np
             if self.rank == 0:
                 print(f'   Np overridden to {self.Np:.3e} (TMCI intensity scan)')
+
+        # v22: RF frequency override at fixed RF voltage (fixed RF budget).
+        # Qs ∝ sqrt(h) at fixed V, so the table Qs is rescaled; it is saved to moments/Q_s
+        # and normalises the TMCI mode axis.
+        if self.rf_freq_override is not None:
+            f_table = self.freq
+            self.freq = float(self.rf_freq_override)
+            self.Qs = self.Qs * np.sqrt(self.freq / f_table)
+            self.lambdaRF = cons.c / self.freq
+            self.h = self.freq / self.frev
+            for key in ('freq', 'Qs', 'lambdaRF', 'h'):
+                self._inputs[key] = getattr(self, key)
+            if self.rank == 0:
+                print(f'   RF frequency overridden: {f_table/1e6:.2f} → {self.freq/1e6:.2f} MHz '
+                      f'(V = {self.Vtot/1e6:.2f} MV fixed, Qs = {self.Qs:.5f})')
+        if self.sigmaz_override is not None:
+            self.sigmaz = float(self.sigmaz_override)
+            self._inputs['sigmaz'] = self.sigmaz
+            if self.rank == 0:
+                print(f'   Bunch length overridden: sigma_z = {self.sigmaz*1e3:.3f} mm')
 
         self.limit_z = 3 * self.sigmaz
         
@@ -1142,7 +1167,20 @@ class _collective_():
             try:
                 print(f'Rank 0: Loading and slicing lattice from {self.optics_file}...')
                 line = xt.Line.from_json(self.optics_file)
-                
+
+                # v22: drive the lattice RF knobs from the run parameters so that lattice and
+                # map origins share one RF system. The v26.1 lattice ships 50.1 MV at
+                # harmonic_number * f_rev = 801.57 MHz (f_rev stale vs C), lag 180° (no U0
+                # compensation), whereas the map uses the table (800 MHz, 64.25 MV).
+                f_rev = line.particle_ref.beta0[0] * cons.c / self.C
+                line.vars['f_rev'] = f_rev
+                line.vars['harmonic_number'] = self.freq / f_rev
+                line.vars['rf_voltage'] = self.Vtot / 1e6               # knob in MV
+                line.vars['rf_lag'] = 0.5 - np.arcsin(min(self.U0 / self.Vtot, 1.0)) / (2 * np.pi)
+                cav = line.get_elements_of_type(xt.Cavity)[1][0]
+                print(f'   Lattice RF set from run parameters: f = {line[cav].frequency/1e6:.3f} MHz, '
+                      f'V = {line[cav].voltage/1e6:.2f} MV, lag = {line[cav].lag:.3f}°')
+
                 # Step 3 (Slicing) moved here inside Rank 0
                 line.slice_thick_elements(slicing_strategies=[
                     xt.Strategy(slicing=xt.Teapot(2)),

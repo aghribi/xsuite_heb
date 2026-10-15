@@ -184,6 +184,15 @@ Examples:
                         help='Physical bunch population Np [particles] (e.g. 5e10). '
                              'Overrides the default from Booster_parameter_table.json.')
 
+    # v22: RF frequency and bunch length overrides (fixed RF voltage)
+    parser.add_argument('--rf_freq', type=float, default=None,
+                        help='RF frequency [Hz] (e.g. 600e6). Voltage stays at the table value; '
+                             'Qs is rescaled ∝ sqrt(f). Pair with --wakefile _inputs/wake_scaled/... '
+                             'for the scaled-cavity impedance.')
+    parser.add_argument('--sigmaz', type=float, default=None,
+                        help='Initial rms bunch length [m] (default: table BUNCH_LENGTH_INJECTION). '
+                             'Use the matched value for the chosen --rf_freq to avoid a mismatched start.')
+
     # Moments computation — default None → scenario default
     parser.add_argument('--chunk_size', type=int, default=100,
                         help='Turns per tracking chunk. Use ~100-128: >=100 so per-chunk NAFF '
@@ -290,6 +299,8 @@ def build_config(args) -> dict:
         'compute_tunes': bool(args.compute_tunes),
         'chunk_size': args.chunk_size,
         'Np_override': args.intensity,
+        'rf_freq_override': args.rf_freq,
+        'sigmaz_override': args.sigmaz,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': args.chromaticity,  # 1=natural, 0=zero
@@ -415,6 +426,8 @@ def main():
         'compute_tunes': config.get('compute_tunes', True),
         'chunk_size': config.get('chunk_size', 200),
         'Np_override': config.get('Np_override'),
+        'rf_freq_override': config.get('rf_freq_override'),
+        'sigmaz_override': config.get('sigmaz_override'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=zero (pure TMCI baseline)

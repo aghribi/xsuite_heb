@@ -1,0 +1,59 @@
+#!/bin/bash
+# ============================================================================
+# v22 RF-frequency campaign — submits submit_tmci.sh jobs at 800 / 650 / 600 MHz.
+# Fixed RF voltage, matched bunch, RF-cavity wake scaled geometrically (same_gradient).
+#
+#   bash submit_rf_campaign.sh pilot     # 2 short jobs on flash (600 MHz) — run first
+#   bash submit_rf_campaign.sh tmci      # pure TMCI calibration: 3 freq x 6 Np, 15k turns
+#   bash submit_rf_campaign.sh mw        # microwave: 3 freq x 6 Np, 10k turns, no moments
+#   DRY_RUN=1 bash submit_rf_campaign.sh tmci   # print the sbatch commands only
+#
+# Matched sigma_z at 20 GeV, 64.25 MV (rf_scaling.operating_points): 3.943 / 4.374 / 4.553 mm
+# ============================================================================
+set -euo pipefail
+cd "$(dirname "$0")"
+
+STUDY=${1:?usage: submit_rf_campaign.sh pilot|tmci|mw}
+VARIANT=${VARIANT:-same_gradient}
+sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
+wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
+                      *)     echo _inputs/wake_scaled/heb_wake_rf${1%e6}_${VARIANT}.csv;; esac; }
+FREQS=(800e6 650e6 600e6)
+
+submit() {   # $1 = extra sbatch options, $2 = exports
+    local cmd="sbatch $1 --export=ALL,$2 submit_tmci.sh"
+    if [ "${DRY_RUN:-0}" = "1" ]; then echo "$cmd"; else echo "$cmd"; eval "$cmd"; fi
+}
+
+common() {   # $1 = freq
+    echo "RF_FREQ=$1,SIGMAZ=$(sigmaz $1),WAKEFILE=$(wake $1),BUNCH=matched,MODE=z"
+}
+
+case "$STUDY" in
+  pilot)
+    # one TMCI-style and one microwave-style job, few turns, small bunch
+    submit "--partition=flash --time=01:00:00 --mem=32G --job-name=v22_pilot_tmci" \
+           "$(common 600e6),INTENSITY=1e11,WAKE=1,IBS=0,DAMPER=0,CHROMA=0,TURNS=200,PARTICLES=20000,MOMENTS=1,COMPUTE_TUNES=1,AUTO_RESUBMIT=0"
+    submit "--partition=flash --time=01:00:00 --mem=32G --job-name=v22_pilot_mw" \
+           "$(common 600e6),INTENSITY=2.5e10,WAKE=1,IBS=0,DAMPER=0,CHROMA=1,TURNS=200,PARTICLES=20000,MOMENTS=0,COMPUTE_TUNES=0,AUTO_RESUBMIT=0"
+    ;;
+  tmci)
+    # pure TMCI: wake only, zero chromaticity, no damper, no IBS (same settings as the v21 baseline)
+    for f in "${FREQS[@]}"; do
+      for np in 5e10 1e11 1.4e11 1.8e11 2.5e11 3.5e11; do
+        submit "--job-name=v22_tmci_${f%e6}" \
+               "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=0,TURNS=15000,PARTICLES=1000000,MOMENTS=1,COMPUTE_TUNES=1"
+      done
+    done
+    ;;
+  mw)
+    # microwave: watch sigma_delta / sigma_z vs Np; transverse diagnostics off (cheap)
+    for f in "${FREQS[@]}"; do
+      for np in 2.5e9 5e9 1e10 1.5e10 2.5e10 4e10; do
+        submit "--job-name=v22_mw_${f%e6} --mem=64G" \
+               "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=1,TURNS=10000,PARTICLES=1000000,MOMENTS=0,COMPUTE_TUNES=0"
+      done
+    done
+    ;;
+  *) echo "unknown study: $STUDY"; exit 1 ;;
+esac

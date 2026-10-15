@@ -159,7 +159,7 @@ class ExperimentManager:
 
     def _generate_exp_id(self) -> str:
         """Generate unique experiment ID from config.
-        v21 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_{jitter_tag}_{np_tag}_{origin}_{mode}_{ts}
+        v22 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}_{jitter_tag}[_r1][_f{MHz}]_{np_tag}_{origin}_{mode}_{ts}
         """
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -175,14 +175,20 @@ class ExperimentManager:
         origin     = self.config.get('origin', 'unk')
         mode       = self.config.get('mode', 'z')
         np_override = self.config.get('Np_override', None)
-        np_tag     = f"n{int(round(np_override / 1e10))}" if np_override is not None else "nD"
+        if np_override is None:
+            np_tag = "nD"
+        else:
+            n10 = np_override / 1e10   # integer multiples keep the v21 form (n5); others: n0p25, n1p5
+            np_tag = f"n{int(round(n10))}" if abs(n10 - round(n10)) < 1e-9 else "n" + f"{n10:g}".replace(".", "p")
 
         # jitter tag: 'j00' = none, 'j10' = long only, 'j01' = trans only, 'j11' = both
         jitter_tag = f"j{jl}{jt}"
         ramp_tag   = f"_r{ramp}" if ramp else ""
+        rf_freq    = self.config.get('rf_freq_override', None)
+        rf_tag     = f"_f{int(round(rf_freq / 1e6))}" if rf_freq is not None else ""
 
         return (f"{scenario}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}"
-                f"_{jitter_tag}{ramp_tag}_{np_tag}_{origin}_{mode}_{timestamp}")
+                f"_{jitter_tag}{ramp_tag}{rf_tag}_{np_tag}_{origin}_{mode}_{timestamp}")
 
     def _setup_paths(self):
         """Setup all experiment paths."""
