@@ -2380,8 +2380,8 @@ class _collective_():
                     # Unique temp file per process: a fixed name in the shared code/ directory
                     # let concurrent jobs delete or overwrite each other's wake (v22 fix).
                     fd, temp_file = tempfile.mkstemp(prefix='temp_wake_', suffix='.txt')
-                    os.close(fd)
-                    np.savetxt(temp_file, np.transpose(np.array(T)))
+                    with os.fdopen(fd, 'w') as fh:   # write through the exclusive fd (no reopen by name)
+                        np.savetxt(fh, np.transpose(np.array(T)))
                     wake_df = xw.read_headtail_file(temp_file, ["time", "longitudinal", "dipole_x", "dipole_y"])
                     # File is in V/pC/m; read_headtail_file assumes V/pC/mm (×1e15).
                     # Correct the 1000× overestimate on transverse columns only.

@@ -36,7 +36,7 @@ os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
 import h5py  # noqa: E402
 
 ID_RE = re.compile(r"^(?P<scen>\w{4})_w(?P<w>\d)_i(?P<i>\d)_d(?P<d>\d)_sc(?P<sc>\d)_c(?P<c>\d)_j\d\d"
-                   r"_f(?P<f>\d+)_n(?P<n>[0-9p]+)_(?P<origin>map|lattice)_(?P<mode>\w)_\d{8}_\d{6}$")
+                   r"_f(?P<f>\d+)_n(?P<n>[0-9p]+)_(?P<origin>map|lattice)_(?P<mode>\w)_(?P<ts>\d{8}_\d{6})$")
 MW_THRESHOLD = 1.05
 TMCI_RATE_THRESHOLD = 2e-4
 
@@ -48,9 +48,9 @@ def _get(group, *names):
     return None
 
 
-def load_run(path: Path) -> dict | None:
+def load_run(path: Path, since: str | None = None) -> dict | None:
     m = ID_RE.match(path.name)
-    if not m:
+    if not m or (since and m["ts"] < since):
         return None
     h5 = path / "data" / "output_combined.h5"
     if not h5.exists():
@@ -114,8 +114,8 @@ def centroid_tune(u):
     return k / len(u)
 
 
-def analyse(results: Path, out: Path):
-    runs = [r for p in sorted(results.iterdir()) if p.is_dir() and (r := load_run(p))]
+def analyse(results: Path, out: Path, since: str | None = None):
+    runs = [r for p in sorted(results.iterdir()) if p.is_dir() and (r := load_run(p, since))]
     print(f"{len(runs)} v22 runs found in {results}")
     summary = {"runs": [], "microwave": {}, "tmci": {}}
 
@@ -186,6 +186,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="/sps/m4cast/FCCee/_results/_results_ccin2p3")
     ap.add_argument("--out", default="_analysis/v22_campaign")
+    ap.add_argument("--since", default="20261015_114200",
+                    help="ignore runs with an exp_id timestamp before this (YYYYmmdd_HHMMSS); "
+                         "default skips the 2026-10-15 11:18 submission hit by the wake temp-file race")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    analyse(Path(a.results), out)
+    analyse(Path(a.results), out, a.since)
