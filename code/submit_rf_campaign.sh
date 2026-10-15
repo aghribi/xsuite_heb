@@ -50,7 +50,7 @@ case "$STUDY" in
     # microwave: watch sigma_delta / sigma_z vs Np; transverse diagnostics off (cheap)
     for f in "${FREQS[@]}"; do
       for np in 2.5e9 5e9 1e10 1.5e10 2.5e10 4e10; do
-        submit "--job-name=v22_mw_${f%e6} --mem=64G" \
+        submit "--job-name=v22_mw_${f%e6}" \
                "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=1,TURNS=10000,PARTICLES=1000000,MOMENTS=0,COMPUTE_TUNES=0"
       done
     done

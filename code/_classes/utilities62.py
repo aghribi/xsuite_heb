@@ -20,7 +20,7 @@ Version: v62 (v21 branch)
 ## Import the necessary packages
 from copyreg import pickle
 import pickle
-import json, sys, os, warnings, random, string, shutil
+import json, sys, os, warnings, random, string, shutil, tempfile
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
 import numpy as np
 from astropy.io import ascii
@@ -2377,7 +2377,10 @@ class _collective_():
                     print(f'Loading wake field from {os.path.basename(self.wakefile)}')
                     T = ascii.read(self.wakefile)
                     
-                    temp_file = 'temp_wake_rank0.txt'
+                    # Unique temp file per process: a fixed name in the shared code/ directory
+                    # let concurrent jobs delete or overwrite each other's wake (v22 fix).
+                    fd, temp_file = tempfile.mkstemp(prefix='temp_wake_', suffix='.txt')
+                    os.close(fd)
                     np.savetxt(temp_file, np.transpose(np.array(T)))
                     wake_df = xw.read_headtail_file(temp_file, ["time", "longitudinal", "dipole_x", "dipole_y"])
                     # File is in V/pC/m; read_headtail_file assumes V/pC/mm (×1e15).
