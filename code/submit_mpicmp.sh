@@ -33,7 +33,6 @@ export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=8
 export HDF5_USE_FILE_LOCKING=FALSE
 
-cd /pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code
 BASE="--origin map --wake 0 --ibs 0 --damper 1 --gaussian_noise 0 \
       --compute_tunes 0 --chunk_size 100 --particles 200000 \
       --mode z --kernel omp --comp ccin2p3 --no-checkpoint"

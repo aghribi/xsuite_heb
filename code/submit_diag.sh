@@ -18,8 +18,6 @@ conda activate /pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim
 export OMP_NUM_THREADS=8
 export XTRACK_VERBOSE_KERNEL_COMPILATION=0
 
-cd /pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb/code
-
 mpirun -n 4 python3 run_simulation.py \
     --scenario ramp \
     --wake 1 \
