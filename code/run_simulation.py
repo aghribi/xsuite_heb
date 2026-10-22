@@ -93,7 +93,7 @@ if os.environ.get('FCC_STACKDUMP'):
         int(os.environ.get('FCC_STACKDUMP_INTERVAL', '300')), repeat=True)
 
 # Import after MPI init
-from _classes.experiment_manager import ExperimentManager, list_experiments
+from _classes.experiment_manager import ExperimentManager, list_experiments, code_version
 from _classes.utilities62 import _collective_
 
 
@@ -433,6 +433,7 @@ def main():
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=zero (pure TMCI baseline)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,
+        'code': code_version(),   # written to HDF5 metadata/, not inputs/
     }
 
     try:

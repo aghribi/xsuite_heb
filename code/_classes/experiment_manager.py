@@ -19,9 +19,28 @@ import json
 import time
 import signal
 import datetime
+import subprocess
 import numpy as np
 from typing import Dict, Any, Optional
 from pathlib import Path
+
+
+def code_version() -> Dict[str, str]:
+    """Branch, `git describe` (vN.M-k-gHASH[-dirty]) and commit of the running code; "unknown" outside git."""
+    here = os.path.dirname(os.path.abspath(__file__))
+
+    def git(*args):
+        try:
+            return subprocess.run(["git", "-C", here, *args], capture_output=True,
+                                  text=True, timeout=10, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return "unknown"
+
+    return {
+        "code_branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+        "code_version": git("describe", "--tags", "--always", "--dirty"),
+        "code_commit": git("rev-parse", "HEAD"),
+    }
 
 
 class ExperimentManager:
@@ -524,7 +543,9 @@ class ExperimentManager:
         self.metadata["job_history"].append({
             "job_id": os.environ.get("SLURM_JOB_ID", "local"),
             "started_at": datetime.datetime.now().isoformat(),
-            "action": "resumed" if self.is_resumed else "started"
+            "action": "resumed" if self.is_resumed else "started",
+            # per job: a resume may run different code than the start
+            **code_version(),
         })
         self._save_metadata()
         self._write_status_file("running")

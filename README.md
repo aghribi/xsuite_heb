@@ -90,7 +90,7 @@ done
 Each run creates:
 - Lightweight metadata + checkpoint: `/pbs/throng/m4cast/projects/fcc-ee/experiments/<exp_id>/`
 - HDF5 statistics: `/sps/m4cast/FCCee/_results/_results_ccin2p3/<exp_id>/data/output_combined.h5`
-- Tracking file: `code/_experiments/exp_id_{SLURM_JOB_ID}` (kept permanently)
+- Tracking file: `code/_experiments/exp_id_{SLURM_JOB_ID}` (runtime only, not tracked by git)
 
 Experiment ID format: `w{wake}_i{ibs}_d{damper}_n{Np_e10}_{origin}_{mode}_{timestamp}`
 
@@ -104,7 +104,7 @@ Auto-resubmit on timeout: set `AUTO_RESUBMIT=1` in the submit script.
 | `moments/` | `mom_x`, `mom_y` | `(n_turns, 11)` |
 | `moments/` | `Q_s`, `Q_x`, `Q_y` | `(n_turns,)` |
 | `inputs/` | simulation config | — |
-| `metadata/` | exp_id, status, git hash | — |
+| `metadata/` | author, date, project, `code_branch`, `code_version` (git describe), `code_commit` | — |
 
 ## MPI
 

@@ -799,6 +799,8 @@ class _collective_():
             # Save Inputs
             if hasattr(self, '_inputs') and self._inputs:
                 for key, value in self._inputs.items():
+                    if key == 'code':
+                        continue
                     try:
                         # Conversion logic for strings/lists
                         if isinstance(value, str):
@@ -818,6 +820,7 @@ class _collective_():
                 'date': date.today().strftime("%Y-%m-%d"),
                 'project': 'FCC-ee High Energy Booster',
                 'simulation_software': 'XSuite',
+                **self._inputs.get('code', {}),
             }
             for key, value in metadata.items():
                 self._metadata.create_dataset(key, data=value)

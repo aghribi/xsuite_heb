@@ -47,7 +47,6 @@ mon.json
 
 # Legacy experiment ID scratch files at root (anchored: root only)
 /.current_exp_id*
-# _experiments/exp_id_* are NOT ignored — kept for tracking
 
 # ===== BRANCH EXCLUSIONS =====
 # Exclude version_summary and other code versions
