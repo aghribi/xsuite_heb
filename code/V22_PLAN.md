@@ -118,7 +118,7 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 ## WP2/WP4 status (2026-10-15)
 - Lattice `harmonic_number` = 242 400 (an integer: the intended h) with a stale `f_rev` = 3306.82 Hz (C ≈ 90 659 m) → 801.57 MHz. v22 recomputes f_rev from C.
 - Before the fix the lattice Qs was 0.02992 vs 0.03386 for the map/table (−12%); after it they agree.
-- Deployed to CC-IN2P3: `/pbs/throng/m4cast/projects/fcc-ee/cloned_repo_v22/xsuite_heb` (shared clone of cloned_repo + v22 bundle).
+- Deployed to CC-IN2P3: `/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb.v22` (git worktree of `cloned_repo/xsuite_heb`).
 - Pilot jobs 61524796/7 (600 MHz, 200 turns) OK. Runtime tests pass except R10 (`inputs/scenario` never written, a v21 issue) and R07/R08 on microwave runs (moments off on purpose).
 - Campaign submitted (`submit_rf_campaign.sh`), jobs 61527954–61527989:
   - TMCI: 800/650/600 MHz × Np {5, 10, 14, 18, 25, 35}e10, wake only, Q′ = 0, no damper/IBS, matched bunch, 15k turns
