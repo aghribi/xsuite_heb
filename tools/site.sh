@@ -8,6 +8,8 @@
 #   tools/site.sh <site> status               your jobs in the site queue
 #   tools/site.sh <site> logs <jobid>         tail of the job's output and error logs
 #   tools/site.sh <site> index [--dry-run]    rebuild the site's run index
+#   tools/site.sh <site> view --name N [--where Q] [--scan P] [--by P ...]   build a view on the site (code/_analysis/views.py)
+#   tools/site.sh <site> pull-views           copy the site's views to views/<site>/ in this clone
 #   tools/site.sh <site> shell                interactive shell in the site copy
 #
 # deploy and submit refuse a dirty or unpushed laptop branch; submit also refuses
@@ -16,7 +18,7 @@ set -euo pipefail
 
 die() { echo "site.sh: $*" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
-[ $# -ge 2 ] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 site="$1" cmd="$2"; shift 2
 [ -f "$root/sites/$site.env" ] || die "unknown site '$site' (no sites/$site.env)"
 source "$root/sites/$site.env"
@@ -119,6 +121,19 @@ $cd_copy
 ${INDEX_SETUP:-${CONTAINER_SETUP:-}}
 cd code
 XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' $run_py build_run_index.py $args"
+  ;;
+view)
+  args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
+  remote "set -e
+$cd_copy
+${CONTAINER_SETUP:-}
+cd code/_analysis
+XSH_RESULTS='$XSH_RESULTS' $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python views.py $args"
+  ;;
+pull-views)
+  mkdir -p "$root/views/$site"
+  rsync -a "$SSH:$(dirname "$XSH_RESULTS")/views/" "$root/views/$site/"
+  echo "views in $root/views/$site/ (open <name>/index.html)"
   ;;
 shell)
   ssh -t "$SSH" "cd \"\$(git -C '$CLONE' worktree list --porcelain | awk -v b='refs/heads/$branch' '/^worktree /{w=\$2} \$0==\"branch \"b{print w}')\" && exec \$SHELL -l"

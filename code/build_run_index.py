@@ -37,7 +37,7 @@ RESULTS_ROOT = os.path.dirname(_results)
 SCHED = os.environ.get("SCHED", "slurm")
 CC_TZ = zoneinfo.ZoneInfo("Europe/Paris")   # metadata.json timestamps are naive CC local time
 
-CONFIG_COLUMNS = {   # config.json key -> column
+CONFIG_COLUMNS = {   # config.json key -> column; every other config key becomes a column of the same name
     "scenario": "scenario", "origin": "origin", "mode": "mode", "bunch": "bunch",
     "n_macroparticles": "n_macroparticles", "n_turns": "n_turns", "wake": "wake", "ibs": "ibs",
     "transverse_damper": "damper", "space_charge": "space_charge", "ramp": "ramp",
@@ -156,6 +156,7 @@ def managed_rows(problems, live, write, stale):
         history = m.get("job_history", [])
         code = last_with(history, "code_commit")
         inputs = last_with(history, "input_files").get("input_files", {})
+        env = last_with(history, "env_hash")
         sps_dir = os.path.realpath(m.get("output_paths", {}).get("sps_dir") or os.devnull)
         inside = os.path.commonpath([sps_dir, os.path.realpath(RESULTS_ROOT)]) == os.path.realpath(RESULTS_ROOT)
         if inside:
@@ -176,6 +177,9 @@ def managed_rows(problems, live, write, stale):
             "config_json": json.dumps(cfg, sort_keys=True) if cfg else None,
         }
         row.update({col: cfg.get(key) for key, col in CONFIG_COLUMNS.items()})
+        row.update({k: json.dumps(v) if isinstance(v, (list, dict)) else v
+                    for k, v in cfg.items() if k not in CONFIG_COLUMNS and k not in ("comp", "dir_name") and k not in row})
+        row.update({k: v for k, v in env.items() if k.startswith("env_")})
         for role, rec in inputs.items():
             row.update({f"input_{role}_{k}": v for k, v in rec.items()})
         yield row
@@ -237,7 +241,8 @@ def main():
         elif col in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "runtime_s"):
             df[col] = df[col].astype("float64")
         else:
-            df[col] = df[col].astype("string")
+            num = pd.to_numeric(df[col], errors="coerce")   # numeric config values stay numeric
+            df[col] = num if num.notna().sum() == df[col].notna().sum() and df[col].notna().any() else df[col].astype("string")
     df = df.sort_values(["source", "exp_id"], ignore_index=True)
 
     print(f"{len(df)} runs under {RESULTS_ROOT} ({df['size_bytes'].sum() / 1e9:.1f} GB)")
