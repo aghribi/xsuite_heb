@@ -1,4 +1,4 @@
-# XSuite HEB — Single-bunch instability studies for FCC-ee HEB using xsuite
+# XSuite HEB: single-bunch instability studies for FCC-ee HEB using xsuite
 
 ## Overview
 This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel `pyhdt_heb` repository.
@@ -9,7 +9,7 @@ Path of data at ccin2p3 cluster `/sps/m4cast/FCCee/_results/_results_ccin2p3`
 
 ## Branch structure
 
-Each version lives on its own git branch. The active branch contains only the code for that version — no `code/vXX/` subfolder. The branch name carries the version.
+Each version lives on its own git branch. The active branch contains only the code for that version, with no `code/vXX/` subfolder. The branch name carries the version.
 
 | Branch | Focus                                              | Turns       | Ramp | Inputs        |
 |--------|----------------------------------------------------|-------------|------|---------------|
@@ -20,7 +20,7 @@ Each version lives on its own git branch. The active branch contains only the co
 | v21    | Ramp + TMCI + IBS/wake/SR/SC interplay             | TBD         | Yes  | v26.1         |
 | **v22**| **RF 800→650/600 MHz, impedance completeness, limits** | **TBD** | **Yes**| **v26.1 + per-component wakes**|
 
-**Active branch: `v22`** — plan and findings in `code/V22_PLAN.md`
+**Active branch: `v22`**. Plan and findings in `code/V22_PLAN.md`
 
 ## Repository structure
 
@@ -43,13 +43,13 @@ xsuite_heb/                    (branch: v20)
 
 Previous versions are preserved on their own branches (`v17`, `v18`, `v19`) and are not present on the active branch.
 
-## Key physics — v21
+## Key physics (v21)
 
 Three scenarios, updated inputs (lattice v26.1, full wake `heb_wake_total.csv`):
 
-- **ramp** — energy increase 20 → 45.6 GeV, RF + SR + IBS, full lattice
-- **tmci** — TMCI threshold vs Np, transverse cross-moments, one-turn map
-- **interplay** — IBS + wake + SR + **space charge** (frozen BiGaussian, new), full lattice
+- **ramp**: energy increase 20 → 45.6 GeV, RF + SR + IBS, full lattice
+- **tmci**: TMCI threshold vs Np, transverse cross-moments, one-turn map
+- **interplay**: IBS + wake + SR + **space charge** (frozen BiGaussian, new), full lattice
 
 Input provenance tracked via `_inputs/upstream.yaml` manifest + `fetch_inputs.py`.
 
@@ -116,12 +116,12 @@ runs.query("scenario == 'tmci' and status == 'completed'")[["exp_id", "code_vers
 | `bunch/` | `emit_nx`, `emit_ny`, `emit_s`, `sigma_x/y/z/e`, `mean_x/y/z/px/py` | `(n_turns,)` |
 | `moments/` | `mom_x`, `mom_y` | `(n_turns, 11)` |
 | `moments/` | `Q_s`, `Q_x`, `Q_y` | `(n_turns,)` |
-| `inputs/` | simulation config | — |
-| `metadata/` | author, date, project, `code_branch`, `code_version` (git describe), `code_commit`, `input_<role>_{path,sha256,upstream}` for each input file read (roles: params, params_xlsx, lattice, wake, ramp) | — |
+| `inputs/` | simulation config | |
+| `metadata/` | author, date, project, `code_branch`, `code_version` (git describe), `code_commit`, `input_<role>_{path,sha256,upstream}` for each input file read (roles: params, params_xlsx, lattice, wake, ramp) | |
 
 ## MPI
 
-Always use `mpirun -n 4` (never `srun` on login nodes — it requires a SLURM allocation):
+Always use `mpirun -n 4` (never `srun` on login nodes: it requires a SLURM allocation):
 ```bash
 mpirun -n 4 python run_simulation.py --intensity 5e10 --wake 1
 ```
