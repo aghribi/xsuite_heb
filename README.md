@@ -96,6 +96,19 @@ Experiment ID format: `w{wake}_i{ibs}_d{damper}_n{Np_e10}_{origin}_{mode}_{times
 
 Auto-resubmit on timeout: set `AUTO_RESUBMIT=1` in the submit script.
 
+Run index: `/sps/m4cast/FCCee/_results/run_index.parquet`, one row per run (managed runs and legacy folders: status, code version, inputs, configuration, path, size). Rebuild on CC from `code/`:
+
+```bash
+source /pbs/software/redhat-9-x86_64/anaconda/3.11/etc/profile.d/conda.sh && conda activate base
+python build_run_index.py
+```
+
+```python
+import pandas as pd
+runs = pd.read_parquet("/sps/m4cast/FCCee/_results/run_index.parquet")
+runs.query("scenario == 'tmci' and status == 'completed'")[["exp_id", "code_version", "np_override", "path"]]
+```
+
 ## HDF5 output structure
 
 | Group | Key | Shape |

@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""
+build_run_index.py: one Parquet row per simulation run found on CC-IN2P3.
+
+Runs are either managed (ExperimentManager: metadata.json + config.json under
+PBS_BASE) or unmanaged (any directory under the results root whose data/ is
+empty or holds run output: .h5/.hdf5, statistics*.json, a .completed/.failed
+marker; e.g. legacy/ and results_criann/). Unmanaged rows carry the nearest
+PROVENANCE.md instead of a code version.
+
+Run on CC from code/ with the central anaconda python (pandas + pyarrow):
+    source /pbs/software/redhat-9-x86_64/anaconda/3.11/etc/profile.d/conda.sh
+    conda activate base
+    python build_run_index.py            # writes <results root>/run_index.parquet
+    python build_run_index.py --dry-run  # print the summary only
+"""
+import argparse
+import json
+import os
+import zoneinfo
+from datetime import datetime, timezone
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from _classes.experiment_manager import ExperimentManager, code_version
+
+PBS_BASE = ExperimentManager.PBS_BASE
+RESULTS_ROOT = os.path.dirname(ExperimentManager.SPS_BASE)
+CC_TZ = zoneinfo.ZoneInfo("Europe/Paris")   # metadata.json timestamps are naive CC local time
+
+CONFIG_COLUMNS = {   # config.json key -> column
+    "scenario": "scenario", "origin": "origin", "mode": "mode", "bunch": "bunch",
+    "n_macroparticles": "n_macroparticles", "n_turns": "n_turns", "wake": "wake", "ibs": "ibs",
+    "transverse_damper": "damper", "space_charge": "space_charge", "ramp": "ramp",
+    "Np_override": "np_override", "rf_freq_override": "rf_freq_override_hz",
+    "sigmaz_override": "sigmaz_override_m", "wakefile": "wakefile",
+}
+UNITS = {"rf_freq_override_hz": "Hz", "sigmaz_override_m": "m", "np_override": "particles per bunch",
+         "size_bytes": "byte", "runtime_s": "s"}
+
+
+def dir_stats(path):
+    size = n = 0
+    latest = None
+    for d, _, files in os.walk(path):
+        for f in files:
+            try:
+                st = os.stat(os.path.join(d, f))
+            except OSError:
+                continue
+            size += st.st_size
+            n += 1
+            latest = max(latest or st.st_mtime, st.st_mtime)
+    modified = datetime.fromtimestamp(latest, timezone.utc) if latest else None
+    return size, n, modified
+
+
+def local_time(s):
+    return datetime.fromisoformat(s).replace(tzinfo=CC_TZ) if s else None
+
+
+def last_with(history, key):
+    return next((h for h in reversed(history) if key in h), {})
+
+
+def managed_rows(problems):
+    for exp_id in sorted(os.listdir(PBS_BASE)):
+        mfile = os.path.join(PBS_BASE, exp_id, "metadata.json")
+        if not os.path.isfile(mfile):
+            continue
+        try:
+            with open(mfile) as f:
+                m = json.load(f)
+            cfile = os.path.join(PBS_BASE, exp_id, "config.json")
+            cfg = json.loads(open(cfile).read()) if os.path.isfile(cfile) else {}
+        except (OSError, json.JSONDecodeError) as e:
+            problems.append(f"{mfile}: {e}")
+            yield {"exp_id": exp_id, "source": "experiments", "status": "unreadable_metadata",
+                   "path": os.path.join(PBS_BASE, exp_id)}
+            continue
+        history = m.get("job_history", [])
+        code = last_with(history, "code_commit")
+        inputs = last_with(history, "input_files").get("input_files", {})
+        sps_dir = m.get("output_paths", {}).get("sps_dir", "")
+        size, n, modified = dir_stats(sps_dir) if os.path.isdir(sps_dir) else (None, None, None)
+        row = {
+            "exp_id": exp_id, "source": "experiments", "site": cfg.get("comp"),
+            "status": m.get("status"),
+            "code_branch": code.get("code_branch"), "code_version": code.get("code_version"),
+            "code_commit": code.get("code_commit"),
+            "slurm_job_id": m.get("slurm_job_id"), "n_jobs": len({h.get("job_id") for h in history}),
+            "created_at": local_time(m.get("created_at")), "completed_at": local_time(m.get("completed_at")),
+            "modified_at": modified,
+            "total_turns": m.get("total_turns"), "completed_turns": m.get("completed_turns"),
+            "runtime_s": m.get("compute", {}).get("total_runtime_seconds"),
+            "path": sps_dir, "pbs_path": os.path.join(PBS_BASE, exp_id),
+            "size_bytes": size, "n_files": n, "provenance_file": None,
+            "config_json": json.dumps(cfg, sort_keys=True) if cfg else None,
+        }
+        row.update({col: cfg.get(key) for key, col in CONFIG_COLUMNS.items()})
+        for role, rec in inputs.items():
+            row.update({f"input_{role}_{k}": v for k, v in rec.items()})
+        yield row
+
+
+def is_run_dir(path):
+    data = os.path.join(path, "data")
+    if not os.path.isdir(data):
+        return False
+    files = [f for _, _, fs in os.walk(data) for f in fs]
+    # empty data/ = a run that wrote nothing; input models (csv, madx) also have a data/
+    return not files or any(f.endswith((".h5", ".hdf5", ".completed", ".failed"))
+                            or (f.startswith("statistics") and f.endswith(".json")) for f in files)
+
+
+def nearest_provenance(path):
+    while path.startswith(RESULTS_ROOT) and path != RESULTS_ROOT:
+        p = os.path.join(path, "PROVENANCE.md")
+        if os.path.isfile(p):
+            return os.path.relpath(p, RESULTS_ROOT)
+        path = os.path.dirname(path)
+    return None
+
+
+def unmanaged_rows(known_paths):
+    for d, dirs, _ in os.walk(RESULTS_ROOT):
+        if os.path.normpath(d) in known_paths:
+            dirs[:] = []
+            continue
+        if is_run_dir(d):
+            dirs[:] = []   # a run does not contain runs
+            size, n, modified = dir_stats(d)
+            rel = os.path.relpath(d, RESULTS_ROOT)
+            yield {"exp_id": os.path.basename(d), "source": os.path.dirname(rel) or ".",
+                   "site": "criann" if "criann" in rel else None, "status": "unmanaged",
+                   "modified_at": modified, "path": d, "size_bytes": size, "n_files": n,
+                   "provenance_file": nearest_provenance(d)}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dry-run", action="store_true", help="print the summary, do not write")
+    args = ap.parse_args()
+
+    problems = []
+    managed = list(managed_rows(problems))
+    known = {os.path.normpath(r["path"]) for r in managed if r.get("path")}
+    rows = managed + list(unmanaged_rows(known))
+    df = pd.DataFrame(rows)
+    for col in df.columns:
+        if col.endswith("_at"):
+            df[col] = pd.to_datetime(df[col], utc=True)
+        elif col in ("total_turns", "completed_turns", "n_macroparticles", "n_turns", "n_jobs",
+                     "size_bytes", "n_files"):
+            df[col] = df[col].astype("Int64")
+        elif col in ("wake", "ibs", "damper", "space_charge", "ramp"):
+            df[col] = df[col].astype("boolean")
+        elif col in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "runtime_s"):
+            df[col] = df[col].astype("float64")
+        else:
+            df[col] = df[col].astype("string")
+    df = df.sort_values(["source", "exp_id"], ignore_index=True)
+
+    print(f"{len(df)} runs under {RESULTS_ROOT} ({df['size_bytes'].sum() / 1e9:.1f} GB)")
+    print(df.groupby("source", dropna=False).agg(runs=("exp_id", "size"), GB=("size_bytes", lambda s: round(s.sum() / 1e9, 2))).to_string())
+    print(f"managed runs without code version (pre v22.1): {int((df['source'].eq('experiments') & df['code_commit'].isna()).sum())}")
+    for p in problems:
+        print("unreadable:", p)
+    if args.dry_run:
+        return
+
+    table = pa.Table.from_pandas(df, preserve_index=False)
+    meta = {"description": "FCCee run index, one row per run (managed: ExperimentManager; unmanaged: legacy folders)",
+            "built_at": datetime.now(timezone.utc).isoformat(), "builder": json.dumps(code_version()),
+            "units": json.dumps(UNITS)}
+    table = table.replace_schema_metadata({**(table.schema.metadata or {}), **{k: v.encode() for k, v in meta.items()}})
+    out = os.path.join(RESULTS_ROOT, "run_index.parquet")
+    pq.write_table(table, out + ".tmp")
+    os.replace(out + ".tmp", out)
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    main()
