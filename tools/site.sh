@@ -67,10 +67,9 @@ setup)
   remote "set -e
 $cd_copy
 $ENV_SETUP
-if [ -d '$ENV_PREFIX/conda-meta' ]; then echo 'env exists: $ENV_PREFIX'; exit 0; fi
 mkdir -p '$(dirname "$ENV_PREFIX")' '$XSH_RUN_STATE' '$XSH_RESULTS'
 mkdir -p \"\${XDG_CACHE_HOME:-\$HOME/.cache}\" \${CONDA_PKGS_DIRS:+\"\$CONDA_PKGS_DIRS\"}
-conda create -q -y -p '$ENV_PREFIX' --file environment/fccee_sim.conda.txt
+[ -d '$ENV_PREFIX/conda-meta' ] || conda create -q -y -p '$ENV_PREFIX' --file environment/fccee_sim.conda.txt
 conda activate '$ENV_PREFIX'
 PYTHONNOUSERSITE=1 pip install -q -r environment/fccee_sim.pip.txt
 python -c 'import xtrack, xpart, xfields, mpi4py, h5py, pyarrow; print(\"created $ENV_PREFIX: xtrack\", xtrack.__version__)'"
