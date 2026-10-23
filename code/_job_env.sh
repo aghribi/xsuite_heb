@@ -16,6 +16,8 @@ _img_hash="$("$CONTAINER" exec "$XSH_IMAGE" cat /opt/lock/HASH)"
 # python and mpirun run inside the image; MPI stays inside it (single-node jobs).
 mkdir -p "$XSH_RUN_STATE" "$XSH_RESULTS"   # bind sources must exist
 _binds="$XSH_ROOT,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS${TMPDIR:+,$TMPDIR}"   # CLONE: git data of worktrees; TMPDIR: MPI session files
+# Kerberos ticket cache: EOS (lxbatch) refuses writes from the image without it.
+case "${KRB5CCNAME:-}" in FILE:*|/*) _binds="$_binds,$(dirname "${KRB5CCNAME#FILE:}")" ;; esac
 python() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" python "$@"; }
 # No binding: OpenMPI otherwise pins each rank, and its OMP_NUM_THREADS threads, to one or two cores.
 mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun --bind-to none "$@"; }
