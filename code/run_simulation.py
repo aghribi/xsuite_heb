@@ -510,4 +510,14 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:
+        # Errors raised before the tracking loop (setup, directories) would leave
+        # the other ranks blocked in MPI until the wall clock.
+        import traceback
+        traceback.print_exc()
+        sys.stderr.flush()
+        if MPI.COMM_WORLD.Get_size() > 1:
+            MPI.COMM_WORLD.Abort(1)
+        sys.exit(1)
