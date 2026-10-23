@@ -74,7 +74,7 @@ echo 'created $ENV_PREFIX'"
   ;;
 submit)
   clean_and_pushed
-  args="$(printf '%q ' "$@")"
+  args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
   remote "set -e
 $cd_copy
 [ \"\$(git rev-parse HEAD)\" = \"\$HEAD\" ] || { echo \"site copy is at \$(git rev-parse --short HEAD), laptop at \${HEAD:0:7}: run tools/site.sh $site deploy\" >&2; exit 5; }
@@ -89,7 +89,7 @@ logs)
 for f in code/logs/*_$1.out code/logs/*_$1.err code/logs/*_$1.0.out code/logs/*_$1.0.err; do [ -f \"\$f\" ] && { echo \"== \$f\"; tail -n 40 \"\$f\"; }; done; true"
   ;;
 index)
-  args="$(printf '%q ' "$@")"
+  args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
   remote "set -e
 $cd_copy
 ${INDEX_SETUP:-$ENV_SETUP; conda activate '$ENV_PREFIX'}
