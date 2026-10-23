@@ -307,10 +307,8 @@ class beam_param:
 
         # Step 3: Load xlsx (beam-physics inputs with units) — empty dict if xlsx absent
         xl = self._load_xlsx_params(mode)
-        if xl:
-            xl_src = 'xlsx'
-        else:
-            xl_src = 'json-fallback'
+        xl_src = 'xlsx' if xl else 'json-fallback'
+        self.xl_src = xl_src   # input_files() records the xlsx only when it was read
 
         # Step 4: Extract parameters
         try:
@@ -640,7 +638,7 @@ class _collective_():
     def input_files(self):
         """Input files this run reads, by role (valid once _set_params has run)."""
         files = {'params': self.param.filename, 'lattice': self.optics_file}
-        if os.path.exists(self.param.xlsx_filename):
+        if getattr(self.param, 'xl_src', None) == 'xlsx':
             files['params_xlsx'] = self.param.xlsx_filename
         if self.wake:
             files['wake'] = self.wakefile
