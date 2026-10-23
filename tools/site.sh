@@ -38,8 +38,8 @@ cd_copy='dir=$(git -C "$CLONE" worktree list --porcelain 2>/dev/null | awk -v b=
 [ -n "$dir" ] || { echo "no site copy of $BRANCH: run tools/site.sh '"$site"' deploy" >&2; exit 3; }
 cd "$dir"'
 
-remote() {   # run a bash script on the site with the site variables set
-  ssh -o BatchMode=yes "$SSH" "CLONE='$CLONE' BRANCH='$branch' HEAD='$head' URL='$url' SITE='$site' bash -s" <<< "$1"
+remote() {   # run a bash script on the site, in a login shell (site proxies and modules), with the site variables set
+  ssh -o BatchMode=yes "$SSH" "CLONE='$CLONE' BRANCH='$branch' HEAD='$head' URL='$url' SITE='$site' bash -l -s" <<< "$1"
 }
 
 case "$cmd" in
