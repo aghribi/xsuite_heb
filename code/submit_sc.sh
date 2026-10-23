@@ -24,7 +24,7 @@
 #   tools/xsh-submit code/submit_sc.sh RESUME=<exp_id>
 # ============================================================================
 
-source _job_env.sh
+source _job_env.sh || exit 3
 
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}

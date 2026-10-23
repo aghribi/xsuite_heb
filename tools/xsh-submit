@@ -95,8 +95,11 @@ condor)
   [ -z "$after" ] || die "--after is not supported on HTCondor; resume with RESUME=<exp_id>"
   ncpu=$(( h_ntasks * h_cpus ))
   env_str="XSH_NTASKS=$h_ntasks XSH_CPUS=$h_cpus XSH_JOB_NAME=$name XSH_CONDOR_ID=\$(ClusterId).\$(ProcId) ${exports[*]}"
+  # lxbatch runs jobs from a scratch copy of the executable: start bash in code/ instead.
   sub="universe = vanilla
-executable = $script
+executable = /bin/bash
+arguments = \"-c 'cd $codedir && exec bash $script'\"
+transfer_executable = false
 initialdir = $codedir
 environment = \"$env_str\"
 request_cpus = $ncpu
@@ -111,7 +114,6 @@ request_memory = $(megabytes "$mem")"
 queue"
   if [ "$dry" = 1 ]; then echo "$sub"; exit 0; fi
   mkdir -p "$codedir/logs"
-  chmod +x "$script"
   subfile="$codedir/logs/${name}_$(date +%Y%m%d_%H%M%S).sub"
   echo "$sub" > "$subfile"
   condor_submit -terse "$subfile" | head -1 | cut -d. -f1

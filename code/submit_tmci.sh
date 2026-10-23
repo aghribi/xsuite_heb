@@ -22,7 +22,7 @@
 #   (see submit_rf_campaign.sh)
 # ============================================================================
 
-source _job_env.sh
+source _job_env.sh || exit 3
 
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}

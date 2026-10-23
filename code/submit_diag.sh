@@ -1,7 +1,7 @@
 #!/bin/bash
 # XSH name=heb_diag time=00:30:00 ntasks=4 cpus=8 mem=64G
 
-source _job_env.sh
+source _job_env.sh || exit 3
 
 export XTRACK_VERBOSE_KERNEL_COMPILATION=0
 

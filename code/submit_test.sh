@@ -24,7 +24,7 @@ MODE=z
 KERNEL=omp
 WALL_TIME=3600
 
-source _job_env.sh
+source _job_env.sh || exit 3
 
 echo "========================================================================"
 echo "V21 TEST JOB (short queue)"

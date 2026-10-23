@@ -14,7 +14,7 @@
 #            accumulation / many-chunk combine stress test)
 # Each run prints its "Experiment ID:"; parse the log by RUN marker to pair them.
 # ============================================================================
-source _job_env.sh
+source _job_env.sh || exit 3
 
 BASE="--origin map --wake 0 --ibs 0 --damper 1 --gaussian_noise 0 \
       --compute_tunes 0 --chunk_size 100 --particles 200000 \

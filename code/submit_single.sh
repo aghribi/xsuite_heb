@@ -21,7 +21,7 @@
 #
 # ============================================================================
 
-source _job_env.sh
+source _job_env.sh || exit 3
 
 # Get parameters from environment or use defaults
 WAKE=${WAKE:-1}
