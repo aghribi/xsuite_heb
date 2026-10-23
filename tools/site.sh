@@ -69,6 +69,7 @@ $cd_copy
 $ENV_SETUP
 if [ -d '$ENV_PREFIX/conda-meta' ]; then echo 'env exists: $ENV_PREFIX'; exit 0; fi
 mkdir -p '$(dirname "$ENV_PREFIX")' '$XSH_RUN_STATE' '$XSH_RESULTS'
+mkdir -p \"\${XDG_CACHE_HOME:-\$HOME/.cache}\" \${CONDA_PKGS_DIRS:+\"\$CONDA_PKGS_DIRS\"}
 conda env create -q -p '$ENV_PREFIX' -f environment/fccee_sim.yml
 echo 'created $ENV_PREFIX'"
   ;;
