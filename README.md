@@ -59,7 +59,7 @@ From the laptop clone, on a pushed branch (`SITE` is one of `sites/*.env`):
 
 ```bash
 make deploy SITE=cc     # clone or fast-forward the site copy of the current branch
-make setup  SITE=cc     # create the Python env from environment/fccee_sim.yml (new site only)
+make setup  SITE=cc     # create the Python env from the CC lock in environment/ (new site only)
 make submit SITE=cc OPTS=--test JOB=code/submit_tmci.sh ARGS="INTENSITY=1e11 TURNS=200"
 make status SITE=cc
 make logs   SITE=cc ID=<jobid>

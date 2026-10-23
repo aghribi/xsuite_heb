@@ -2,7 +2,7 @@
 # site.sh: drive a compute site from the laptop clone. Sites: sites/<site>.env.
 #
 #   tools/site.sh <site> deploy               clone or update the site copy of the current branch
-#   tools/site.sh <site> setup                create the Python env from environment/fccee_sim.yml
+#   tools/site.sh <site> setup                create the Python env from environment/fccee_sim.{conda,pip}.txt
 #   tools/site.sh <site> submit [opts] code/<job>.sh [KEY=VALUE ...]   (options: tools/xsh-submit --help)
 #   tools/site.sh <site> status               your jobs in the site queue
 #   tools/site.sh <site> logs <jobid>         tail of the job's output and error logs
@@ -70,8 +70,10 @@ $ENV_SETUP
 if [ -d '$ENV_PREFIX/conda-meta' ]; then echo 'env exists: $ENV_PREFIX'; exit 0; fi
 mkdir -p '$(dirname "$ENV_PREFIX")' '$XSH_RUN_STATE' '$XSH_RESULTS'
 mkdir -p \"\${XDG_CACHE_HOME:-\$HOME/.cache}\" \${CONDA_PKGS_DIRS:+\"\$CONDA_PKGS_DIRS\"}
-conda env create -q -p '$ENV_PREFIX' -f environment/fccee_sim.yml
-echo 'created $ENV_PREFIX'"
+conda create -q -y -p '$ENV_PREFIX' --file environment/fccee_sim.conda.txt
+conda activate '$ENV_PREFIX'
+PYTHONNOUSERSITE=1 pip install -q -r environment/fccee_sim.pip.txt
+python -c 'import xtrack, xpart, xfields, mpi4py, h5py, pyarrow; print(\"created $ENV_PREFIX: xtrack\", xtrack.__version__)'"
   ;;
 submit)
   clean_and_pushed
