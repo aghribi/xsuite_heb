@@ -202,12 +202,10 @@ def process_gitlab_source(source: dict, source_name: str, script_dir: Path,
             # Maybe it was already extracted (json present, 7z gone)
             if entry.get('extract'):
                 extract_to = script_dir / entry.get('extract_to', '_inputs/')
-                # Check if extracted files already exist
-                already = list(extract_to.glob('*.json'))
-                if already:
+                already = [extract_to / n for n in entry.get('rename_extracted', {}).values()]
+                if already and all(f.exists() for f in already):
                     print(f"\n  File: {local_path.name} — 7z already extracted")
-                    extracted_files = [str(f.relative_to(script_dir)) for f in already
-                                       if f.name != local_path.name]
+                    extracted_files = [str(f.relative_to(script_dir)) for f in already]
                 else:
                     print(f"\n  ⚠ {local_rel} not found — skipping")
                     continue
@@ -217,10 +215,15 @@ def process_gitlab_source(source: dict, source_name: str, script_dir: Path,
                 continue
         else:
             if entry.get('extract'):
-                extract_to = str(script_dir / entry.get('extract_to', '_inputs/'))
+                extract_to = script_dir / entry.get('extract_to', '_inputs/')
+                renames = entry.get('rename_extracted', {})
                 print(f"\n  File: {local_path.name} — extracting 7z...")
                 try:
-                    extracted_files = extract_archive(str(local_path), extract_to)
+                    for name in extract_archive(str(local_path), str(extract_to)):
+                        src = extract_to / name
+                        dst = src.with_name(renames.get(name, name))
+                        src.replace(dst)
+                        extracted_files.append(str(dst.relative_to(script_dir)))
                     os.remove(str(local_path))
                     print(f"    (7z removed — keeping extracted files only)")
                 except RuntimeError as e:
@@ -258,7 +261,7 @@ def process_gitlab_source(source: dict, source_name: str, script_dir: Path,
             "local_path": local_rel,
             "sha256": sha,
             "extracted_files": extracted_files,
-            "fetched_at": datetime.datetime.utcnow().isoformat() + "Z",
+            "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         }
 
 
@@ -507,7 +510,7 @@ def main():
                     "local_path": local_rel,
                     "sha256": sha256_file(local_path),
                     "extracted_files": [],
-                    "fetched_at": datetime.datetime.utcnow().isoformat() + "Z",
+                    "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 }
 
     if not args.dry_run:
