@@ -9,6 +9,6 @@ build-env-image:
     - changes: [environment/*]
     - if: $CI_PIPELINE_SOURCE == "web"
   script:
-    - HASH=$(cat environment/fccee_sim.conda.txt environment/fccee_sim.pip.txt | sha256sum | cut -c1-12)
+    - HASH=$(sh tools/env-hash)
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile environment/Dockerfile --destination "$CI_REGISTRY_IMAGE/fccee_sim:$HASH"

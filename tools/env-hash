@@ -1,5 +1,5 @@
 #!/bin/sh
-# env-hash: 12-character hash of the environment lock files: the image tag, checked by code/_job_env.sh.
+# env-hash: 12-character hash of the image recipe (Dockerfile and lock files): the image tag, checked by code/_job_env.sh.
 root="$(cd "$(dirname "$0")/.." && pwd)"
 if command -v sha256sum >/dev/null; then sum="sha256sum"; else sum="shasum -a 256"; fi
-cat "$root/environment/fccee_sim.conda.txt" "$root/environment/fccee_sim.pip.txt" | $sum | cut -c1-12
+cat "$root/environment/Dockerfile" "$root/environment/fccee_sim.conda.txt" "$root/environment/fccee_sim.pip.txt" | $sum | cut -c1-12

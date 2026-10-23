@@ -93,7 +93,7 @@ The simulation runs in a container image built from the lock files in `environme
 - `fccee_sim.pip.txt`: the packages the code imports and their dependencies, by exact version;
 - `Dockerfile`: base image pinned by digest, plus gcc (xobjects compiles kernels at run time) and git.
 
-`tools/env-hash` gives the 12-character hash of the two lock files. GitLab CI (`.gitlab-ci.yml`) builds the image when `environment/` changes and pushes it as `gitlab-registry.cern.ch/<project>/fccee_sim:<hash>`; `make setup` installs it on a site as `fccee_sim-<hash>.sif`. A job refuses to start when the image's hash differs from the lock of its commit. Each run records the hash, the image and the versions of xtrack, xpart, xfields, xobjects, xdeps, xwakes, numpy, scipy, mpi4py and h5py (`env_*` keys in `metadata.json` and HDF5 `metadata/`).
+`tools/env-hash` gives the 12-character hash of the recipe (Dockerfile and the two lock files). GitLab CI (`.gitlab-ci.yml`) builds the image when `environment/` changes and pushes it as `gitlab-registry.cern.ch/<project>/fccee_sim:<hash>`; `make setup` installs it on a site as `fccee_sim-<hash>.sif`. A job refuses to start when the image's hash differs from the recipe of its commit. Kernels are compiled at run time (about 2 min per job on CC with the image's gcc 13). Each run records the hash, the image and the versions of xtrack, xpart, xfields, xobjects, xdeps, xwakes, numpy, scipy, mpi4py and h5py (`env_*` keys in `metadata.json` and HDF5 `metadata/`).
 
 Changing a version (for example a new xtrack): edit `fccee_sim.pip.txt`, push, wait for the CI image, `make setup SITE=<site>`, then rerun the pilot (`code/submit_rf_campaign.sh pilot`) and compare with the previous image. Branches with the same lock share an image.
 
