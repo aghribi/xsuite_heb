@@ -77,7 +77,7 @@ setup)
 ${CONTAINER_SETUP:-}
 mkdir -p '$IMAGE_DIR' '$XSH_RUN_STATE' '$XSH_RESULTS' ${IMAGE_STAGE:+'$IMAGE_STAGE'}
 dest='${IMAGE_STAGE:-$IMAGE_DIR}/$image'
-[ -f '$IMAGE_DIR/$image' ] || [ -f \"\$dest\" ] || $CONTAINER pull -q \"\$dest\" 'docker://$registry/fccee_sim:$hash'
+[ -f '$IMAGE_DIR/$image' ] || [ -f \"\$dest\" ] || $CONTAINER pull \"\$dest\" 'docker://$registry/fccee_sim:$hash'
 ${IMAGE_INSTALL:+[ -f '$IMAGE_DIR/$image' ] || $IMAGE_INSTALL \"\$dest\"}"
   fi
   exec "$0" "$site" envcheck
