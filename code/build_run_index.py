@@ -8,15 +8,21 @@ empty or holds run output: .h5/.hdf5, statistics*.json, a .completed/.failed
 marker; e.g. legacy/ and results_criann/). Unmanaged rows carry the nearest
 PROVENANCE.md instead of a code version.
 
+A managed run still marked 'running' whose last SLURM job has left the queue
+is set to 'interrupted' (metadata.json + data/ marker), with the job's final
+sacct state in errors. Resume stays explicit: --resume <exp_id>.
+
 Run on CC from code/ with the central anaconda python (pandas + pyarrow):
     source /pbs/software/redhat-9-x86_64/anaconda/3.11/etc/profile.d/conda.sh
     conda activate base
     python build_run_index.py            # writes <results root>/run_index.parquet
-    python build_run_index.py --dry-run  # print the summary only
+    python build_run_index.py --dry-run  # print the summary, write nothing
 """
 import argparse
+import getpass
 import json
 import os
+import subprocess
 import tempfile
 import zoneinfo
 from datetime import datetime, timezone
@@ -79,7 +85,50 @@ def last_with(history, key):
     return next((h for h in reversed(history) if key in h), {})
 
 
-def managed_rows(problems):
+def slurm(*args):
+    return subprocess.run(args, capture_output=True, text=True, timeout=120, check=True).stdout
+
+
+def live_jobs():
+    """Job ids of this user still in the queue; None when SLURM is not reachable."""
+    try:
+        return {j.split("_")[0] for j in slurm("squeue", "-h", "-u", getpass.getuser(), "-o", "%i").split()}
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def reconcile_stale(exp_id, mfile, m, sps_dir, live, write, stale):
+    """A run left 'running' by a job that is gone (OOM, node failure, kill -9) becomes 'interrupted'."""
+    history = m.get("job_history", [])
+    job = str(history[-1].get("job_id") if history else m.get("slurm_job_id"))
+    if live is None or m.get("status") != "running" or job in live or job == "local":
+        return
+    try:
+        state = (slurm("sacct", "-j", job, "-X", "-n", "-P", "-o", "State").splitlines() or ["unknown"])[0]
+    except (OSError, subprocess.SubprocessError):
+        state = "unknown"
+    stale.append((exp_id, job, state))
+    now = datetime.now(CC_TZ).replace(tzinfo=None).isoformat()
+    m["status"] = "interrupted"
+    m["interrupted_at"] = now
+    m.setdefault("errors", []).append({"timestamp": now, "error":
+        f"SLURM job {job} ended ({state}) while status was running; marked interrupted by build_run_index"})
+    if not write:
+        return
+    def dump(tmp):
+        with open(tmp, "w") as f:
+            json.dump(m, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+    atomic_write(mfile, dump, os.stat(mfile).st_mode & 0o777)
+    data = os.path.join(sps_dir, "data")
+    if os.path.isdir(data):
+        if os.path.exists(os.path.join(data, ".running")):
+            os.remove(os.path.join(data, ".running"))
+        open(os.path.join(data, ".interrupted"), "a").close()
+
+
+def managed_rows(problems, live, write, stale):
     for exp_id in sorted(os.listdir(PBS_BASE)):
         mfile = os.path.join(PBS_BASE, exp_id, "metadata.json")
         if not os.path.isfile(mfile):
@@ -99,6 +148,8 @@ def managed_rows(problems):
         inputs = last_with(history, "input_files").get("input_files", {})
         sps_dir = os.path.realpath(m.get("output_paths", {}).get("sps_dir") or os.devnull)
         inside = os.path.commonpath([sps_dir, os.path.realpath(RESULTS_ROOT)]) == os.path.realpath(RESULTS_ROOT)
+        if inside:
+            reconcile_stale(exp_id, mfile, m, sps_dir, live, write, stale)
         size, n, modified = dir_stats(sps_dir) if inside and os.path.isdir(sps_dir) else (None, None, None)
         row = {
             "exp_id": exp_id, "source": "experiments", "site": cfg.get("comp"),
@@ -156,11 +207,12 @@ def unmanaged_rows(known_paths):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dry-run", action="store_true", help="print the summary, do not write")
+    ap.add_argument("--dry-run", action="store_true", help="print the summary, write nothing")
     args = ap.parse_args()
 
-    problems = []
-    managed = list(managed_rows(problems))
+    problems, stale = [], []
+    live = live_jobs()
+    managed = list(managed_rows(problems, live, not args.dry_run, stale))
     known = {r["path"] for r in managed if r.get("status") != "invalid_output_path" and r.get("path")}
     rows = managed + list(unmanaged_rows(known))
     df = pd.DataFrame(rows)
@@ -181,6 +233,10 @@ def main():
     print(f"{len(df)} runs under {RESULTS_ROOT} ({df['size_bytes'].sum() / 1e9:.1f} GB)")
     print(df.groupby("source", dropna=False).agg(runs=("exp_id", "size"), GB=("size_bytes", lambda s: round(s.sum() / 1e9, 2))).to_string())
     print(f"managed runs without code version (pre v22.1): {int((df['source'].eq('experiments') & df['code_commit'].isna()).sum())}")
+    if live is None:
+        print("SLURM not reachable: stale 'running' runs not checked")
+    for exp_id, job, state in stale:
+        print(f"{'would mark' if args.dry_run else 'marked'} interrupted: {exp_id} (job {job}: {state})")
     for p in problems:
         print("unreadable:", p)
     if args.dry_run:
