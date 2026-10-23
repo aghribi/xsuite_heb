@@ -14,7 +14,7 @@ _img_hash="$("$CONTAINER" exec "$XSH_IMAGE" cat /opt/lock/HASH)"
 [ "$_img_hash" = "$XSH_ENV_HASH" ] || { echo "image $XSH_IMAGE has lock $_img_hash, code expects $XSH_ENV_HASH" >&2; exit 3; }
 
 # python and mpirun run inside the image; MPI stays inside it (single-node jobs).
-_binds="$XSH_ROOT,$XSH_RUN_STATE,$XSH_RESULTS"
+_binds="$XSH_ROOT,$XSH_RUN_STATE,$XSH_RESULTS${TMPDIR:+,$TMPDIR}"   # TMPDIR: MPI session files (CC: node-local /scratch)
 python() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" python "$@"; }
 mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun "$@"; }
 
@@ -27,5 +27,6 @@ export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-${XSH_CPUS:-1}}"
 export CFLAGS="-w -Wno-maybe-uninitialized"
 export PYTHONUNBUFFERED=1
 export HDF5_USE_FILE_LOCKING=FALSE
+export OMPI_MCA_btl=self,sm   # single-node jobs: shared memory only, no TCP interface probing
 mkdir -p logs _experiments
 echo "site=$XSH_SITE job=$XSH_JOB_ID host=$(hostname) image=$XSH_IMAGE code=$(git -C "$XSH_ROOT" describe --tags --always --dirty)"
