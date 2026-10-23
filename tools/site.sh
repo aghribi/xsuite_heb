@@ -83,7 +83,8 @@ ${IMAGE_INSTALL:+[ -f '$IMAGE_DIR/$image' ] || $IMAGE_INSTALL \"\$dest\"}"
   exec "$0" "$site" envcheck
   ;;
 envcheck)
-  [ "${IMAGE_FROM:-}" ] && { echo "$site: no container runtime on the login nodes; image $(ssh -o BatchMode=yes "$SSH" "ls -l '$IMAGE_DIR/$image'" 2>&1 | tail -1)"; exit 0; }
+  # Sites whose login nodes cannot run containers: show the image; every job checks it before Python starts.
+  [ "${COMPUTE_ONLY_RUNTIME:-}" ] && { echo "$site: containers run on compute nodes only; image $(ssh -o BatchMode=yes "$SSH" "ls -l '$IMAGE_DIR/$image'" 2>&1 | tail -1)"; exit 0; }
   remote "set -e
 $cd_copy
 ${CONTAINER_SETUP:-}
