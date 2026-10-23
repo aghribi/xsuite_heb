@@ -19,6 +19,7 @@ import json
 import time
 import signal
 import datetime
+import hashlib
 import subprocess
 import numpy as np
 from typing import Dict, Any, Optional
@@ -41,6 +42,31 @@ def code_version() -> Dict[str, str]:
         "code_version": git("describe", "--tags", "--always", "--dirty"),
         "code_commit": git("rev-parse", "HEAD"),
     }
+
+
+def input_record(files: Dict[str, str]) -> Dict[str, Dict[str, str]]:
+    """Path, sha256 and upstream source of each input file, by role.
+
+    The input files are tracked in git, so code_commit pins them; sha256 catches local edits.
+    Upstream comes from _inputs/provenance.json ("local" when the file has no entry there).
+    """
+    prov_file = Path("_inputs/provenance.json")
+    prov = json.loads(prov_file.read_text()) if prov_file.exists() else {}
+
+    def upstream(path):
+        for e in prov.values():
+            if path in (e.get("local_path"), *e.get("extracted_files", [])):
+                return f'{e["repo"]}@{e["branch"]}:{e["commit"]}'
+        return "local"
+
+    def sha256(path):
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        return h.hexdigest()
+
+    return {role: {"path": p, "sha256": sha256(p), "upstream": upstream(p)} for role, p in files.items()}
 
 
 class ExperimentManager:
@@ -253,11 +279,6 @@ class ExperimentManager:
             "mpi_size": self.size,
             "total_turns": self.config.get("n_turns", 0),
             "completed_turns": 0,
-            "input_files": {
-                "params": self.config.get("params_file", ""),
-                "lattice": self.config.get("lattice_file", ""),
-                "wake": self.config.get("wake_file", ""),
-            },
             "output_paths": {
                 "pbs_dir": self.pbs_dir,
                 "sps_dir": self.sps_dir,
@@ -549,6 +570,13 @@ class ExperimentManager:
         })
         self._save_metadata()
         self._write_status_file("running")
+
+    def record_inputs(self, files: Dict[str, str]):
+        """Add the input files of this job (see input_record) to its job_history entry."""
+        if self.rank != 0:
+            return
+        self.metadata["job_history"][-1]["input_files"] = input_record(files)
+        self._save_metadata()
 
     def mark_completed(self, final_turn: int):
         """Mark experiment as completed with compute metadata."""

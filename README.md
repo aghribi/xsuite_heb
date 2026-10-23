@@ -104,7 +104,7 @@ Auto-resubmit on timeout: set `AUTO_RESUBMIT=1` in the submit script.
 | `moments/` | `mom_x`, `mom_y` | `(n_turns, 11)` |
 | `moments/` | `Q_s`, `Q_x`, `Q_y` | `(n_turns,)` |
 | `inputs/` | simulation config | — |
-| `metadata/` | author, date, project, `code_branch`, `code_version` (git describe), `code_commit` | — |
+| `metadata/` | author, date, project, `code_branch`, `code_version` (git describe), `code_commit`, `input_<role>_{path,sha256,upstream}` for each input file read (roles: params, params_xlsx, lattice, wake, ramp) | — |
 
 ## MPI
 

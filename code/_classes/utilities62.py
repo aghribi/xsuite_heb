@@ -44,6 +44,7 @@ import matplotlib.pyplot as plt
 import xplt
 xplt.apply_style()
 
+from _classes.experiment_manager import input_record
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -641,6 +642,17 @@ class _collective_():
         total = (particle_memory + monitor_memory + stats_memory + tune_memory) * buffer
         return total
 
+    def input_files(self):
+        """Input files this run reads, by role (valid once _set_params has run)."""
+        files = {'params': self.param.filename, 'lattice': self.optics_file}
+        if os.path.exists(self.param.xlsx_filename):
+            files['params_xlsx'] = self.param.xlsx_filename
+        if self.wake:
+            files['wake'] = self.wakefile
+        if self.ramp:
+            files['ramp'] = self.ramp_file
+        return files
+
     #@timeit
     def _set_defaults(self):
         # Only set defaults if not already provided by user
@@ -821,6 +833,8 @@ class _collective_():
                 'project': 'FCC-ee High Energy Booster',
                 'simulation_software': 'XSuite',
                 **self._inputs.get('code', {}),
+                **{f'input_{role}_{k}': v for role, rec in input_record(self.input_files()).items()
+                   for k, v in rec.items()},
             }
             for key, value in metadata.items():
                 self._metadata.create_dataset(key, data=value)

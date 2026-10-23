@@ -438,6 +438,7 @@ def main():
 
     try:
         with _collective_(_inputs=_inputs, rank=rank, size=size) as sim:
+            exp_manager.record_inputs(sim.input_files())
             # Check for checkpoint to resume from
             start_turn = 0
             # If rank 0 found the output HDF5 corrupt, it backed it up and is
