@@ -15,6 +15,7 @@ Storage split:
 """
 
 import os
+import sys
 import json
 import time
 import signal
@@ -41,6 +42,28 @@ def code_version() -> Dict[str, str]:
         "code_branch": git("rev-parse", "--abbrev-ref", "HEAD"),
         "code_version": git("describe", "--tags", "--always", "--dirty"),
         "code_commit": git("rev-parse", "HEAD"),
+    }
+
+
+ENV_PACKAGES = ("xtrack", "xpart", "xfields", "xobjects", "xdeps", "xwakes", "numpy", "scipy", "mpi4py", "h5py")
+
+
+def env_version() -> Dict[str, str]:
+    """Environment of the running code: lock hash and image (container sites, set by _job_env.sh),
+    Python prefix, and the versions of the packages the physics depends on."""
+    from importlib.metadata import version, PackageNotFoundError
+
+    def v(p):
+        try:
+            return version(p)
+        except PackageNotFoundError:
+            return "absent"
+
+    return {
+        "env_hash": os.environ.get("XSH_ENV_HASH", "none"),
+        "env_image": os.environ.get("XSH_IMAGE", "none"),
+        "env_prefix": sys.prefix,
+        **{f"env_{p}": v(p) for p in ENV_PACKAGES},
     }
 
 
@@ -574,6 +597,7 @@ class ExperimentManager:
             "action": "resumed" if self.is_resumed else "started",
             # per job: a resume may run different code than the start
             **code_version(),
+            **env_version(),
         })
         self._save_metadata()
         self._write_status_file("running")

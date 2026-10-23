@@ -5,7 +5,7 @@ This repository contains xsuite-based tracking and analysis tools for studying s
 
 ## Sites
 
-One file per compute site in `sites/<site>.env`: ssh alias, scheduler (`slurm` or `condor`), clone path, Python env, run-state root (`XSH_RUN_STATE`), results root (`XSH_RESULTS`), scheduler options. Sites: `cc` (CC-IN2P3), `jeanzay` (IDRIS), `criann`, `lxplus` (HTCondor). Personal overrides (for example `MAIL=...`, another `SSH` alias) go in `sites/<site>.local.env`, not tracked. A new site is one more file.
+One file per compute site in `sites/<site>.env`: ssh alias, scheduler (`slurm` or `condor`), clone path, container runtime and image directory, run-state root (`XSH_RUN_STATE`), results root (`XSH_RESULTS`), scheduler options. Sites: `cc` (CC-IN2P3), `jeanzay` (IDRIS), `criann`, `lxplus` (HTCondor). Personal overrides (for example `MAIL=...`, another `SSH` alias) go in `sites/<site>.local.env`, not tracked. A new site is one more file.
 
 ## Branch structure
 
@@ -59,14 +59,15 @@ From the laptop clone, on a pushed branch (`SITE` is one of `sites/*.env`):
 
 ```bash
 make deploy SITE=cc     # clone or fast-forward the site copy of the current branch
-make setup  SITE=cc     # create the Python env from the CC lock in environment/ (new site only)
+make setup  SITE=cc     # install the image of this commit's lock (new site, or after a lock change)
+make envcheck SITE=cc   # image present, lock hash and package versions as in the lock
 make submit SITE=cc OPTS=--test JOB=code/submit_tmci.sh ARGS="INTENSITY=1e11 TURNS=200"
 make status SITE=cc
 make logs   SITE=cc ID=<jobid>
 make index  SITE=cc     # rebuild the site run index
 ```
 
-`submit` refuses uncommitted or unpushed laptop code and a site copy at another commit. On the site itself, `tools/xsh-submit [--test] [--time T] [--mem M] [--ntasks N] [--cpus C] code/<job>.sh KEY=VALUE ...` does the same submission. Job resources are in the `# XSH` header line of each job script; `--test` selects the short queue of the site. Every job script starts with `source _job_env.sh`, which loads the site file and the env.
+`submit` refuses uncommitted or unpushed laptop code and a site copy at another commit. On the site itself, `tools/xsh-submit [--test] [--time T] [--mem M] [--ntasks N] [--cpus C] code/<job>.sh KEY=VALUE ...` does the same submission. Job resources are in the `# XSH` header line of each job script; `--test` selects the short queue of the site. Every job script starts with `source _job_env.sh`, which loads the site file and runs `python` and `mpirun` inside the image.
 
 Production intensity scan:
 ```bash
@@ -84,6 +85,17 @@ done
 | `--damper` | 0 | Enable transverse damper |
 | `--moments` | 1 | Compute cross-moments |
 | `--max_mom_order` | 10 | Highest moment order |
+
+## Environment
+
+The simulation runs in a container image built from the lock files in `environment/`:
+- `fccee_sim.conda.txt`: conda-forge packages (Python, OpenMPI) by explicit URL and md5;
+- `fccee_sim.pip.txt`: the packages the code imports and their dependencies, by exact version;
+- `Dockerfile`: base image pinned by digest, plus gcc (xobjects compiles kernels at run time) and git.
+
+`tools/env-hash` gives the 12-character hash of the two lock files. GitLab CI (`.gitlab-ci.yml`) builds the image when `environment/` changes and pushes it as `gitlab-registry.cern.ch/<project>/fccee_sim:<hash>`; `make setup` installs it on a site as `fccee_sim-<hash>.sif`. A job refuses to start when the image's hash differs from the lock of its commit. Each run records the hash, the image and the versions of xtrack, xpart, xfields, xobjects, xdeps, xwakes, numpy, scipy, mpi4py and h5py (`env_*` keys in `metadata.json` and HDF5 `metadata/`).
+
+Changing a version (for example a new xtrack): edit `fccee_sim.pip.txt`, push, wait for the CI image, `make setup SITE=<site>`, then rerun the pilot (`code/submit_rf_campaign.sh pilot`) and compare with the previous image. Branches with the same lock share an image.
 
 ## Experiment tracking
 

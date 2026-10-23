@@ -1,12 +1,23 @@
-# Sourced by every job script, from code/: site settings, Python environment, job identity.
-# tools/xsh-submit exports XSH_SITE; the site file gives the paths and the environment.
+# Sourced by every job script, from code/: site settings, container image, job identity.
+# tools/xsh-submit exports XSH_SITE; sites/<site>.env gives the paths and the container runtime.
 : "${XSH_SITE:?XSH_SITE is not set: submit with tools/xsh-submit}"
 XSH_ROOT="$(cd .. && pwd)"
 source "$XSH_ROOT/sites/$XSH_SITE.env"
 [ -f "$XSH_ROOT/sites/$XSH_SITE.local.env" ] && source "$XSH_ROOT/sites/$XSH_SITE.local.env"
-eval "$ENV_SETUP"
-conda activate "$ENV_PREFIX"
-export PATH="$ENV_PREFIX/bin:$PATH"   # some site modules (CRIANN) keep their own bin ahead of the env
+eval "${CONTAINER_SETUP:-}"
+
+# The image must be the one built from this commit's lock files (environment/).
+export XSH_ENV_HASH="$(sh "$XSH_ROOT/tools/env-hash")"
+export XSH_IMAGE="$IMAGE_DIR/fccee_sim-$XSH_ENV_HASH.sif"
+[ -f "$XSH_IMAGE" ] || { echo "no image $XSH_IMAGE: run tools/site.sh $XSH_SITE setup" >&2; exit 3; }
+_img_hash="$("$CONTAINER" exec "$XSH_IMAGE" cat /opt/lock/HASH)"
+[ "$_img_hash" = "$XSH_ENV_HASH" ] || { echo "image $XSH_IMAGE has lock $_img_hash, code expects $XSH_ENV_HASH" >&2; exit 3; }
+
+# python and mpirun run inside the image; MPI stays inside it (single-node jobs).
+_binds="$XSH_ROOT,$XSH_RUN_STATE,$XSH_RESULTS"
+python() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" python "$@"; }
+mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun "$@"; }
+
 export XSH_SITE XSH_RUN_STATE XSH_RESULTS
 # Scheduler-neutral job id: Slurm job id, or HTCondor cluster.proc (set by tools/xsh-submit).
 export XSH_JOB_ID="${SLURM_JOB_ID:-${XSH_CONDOR_ID:-local}}"
@@ -17,4 +28,4 @@ export CFLAGS="-w -Wno-maybe-uninitialized"
 export PYTHONUNBUFFERED=1
 export HDF5_USE_FILE_LOCKING=FALSE
 mkdir -p logs _experiments
-echo "site=$XSH_SITE job=$XSH_JOB_ID host=$(hostname) env=$CONDA_PREFIX code=$(git -C "$XSH_ROOT" describe --tags --always --dirty)"
+echo "site=$XSH_SITE job=$XSH_JOB_ID host=$(hostname) image=$XSH_IMAGE code=$(git -C "$XSH_ROOT" describe --tags --always --dirty)"

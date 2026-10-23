@@ -1,0 +1,14 @@
+# Builds the simulation image when the environment lock changes.
+# Image: $CI_REGISTRY_IMAGE/fccee_sim:<tools/env-hash>. Sites pull it with tools/site.sh <site> setup.
+build-env-image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  rules:
+    - changes: [environment/*]
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - HASH=$(cat environment/fccee_sim.conda.txt environment/fccee_sim.pip.txt | sha256sum | cut -c1-12)
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile environment/Dockerfile --destination "$CI_REGISTRY_IMAGE/fccee_sim:$HASH"

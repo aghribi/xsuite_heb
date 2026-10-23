@@ -2,7 +2,8 @@
 # site.sh: drive a compute site from the laptop clone. Sites: sites/<site>.env.
 #
 #   tools/site.sh <site> deploy               clone or update the site copy of the current branch
-#   tools/site.sh <site> setup                create the Python env from environment/fccee_sim.{conda,pip}.txt
+#   tools/site.sh <site> setup                install the image of the current lock (environment/), then envcheck
+#   tools/site.sh <site> envcheck             image present, lock hash and package versions as in the lock
 #   tools/site.sh <site> submit [opts] code/<job>.sh [KEY=VALUE ...]   (options: tools/xsh-submit --help)
 #   tools/site.sh <site> status               your jobs in the site queue
 #   tools/site.sh <site> logs <jobid>         tail of the job's output and error logs
@@ -15,7 +16,7 @@ set -euo pipefail
 
 die() { echo "site.sh: $*" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
-[ $# -ge 2 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 site="$1" cmd="$2"; shift 2
 [ -f "$root/sites/$site.env" ] || die "unknown site '$site' (no sites/$site.env)"
 source "$root/sites/$site.env"
@@ -24,8 +25,11 @@ source "$root/sites/$site.env"
 branch="$(git -C "$root" symbolic-ref --short HEAD)"
 head="$(git -C "$root" rev-parse HEAD)"
 
-# Anonymous https clone URL from the laptop's origin (ssh or https form).
+# Anonymous https clone URL from the laptop's origin (ssh or https form), and the project's image registry.
 url="$(git -C "$root" remote get-url origin | sed -E 's#^ssh://git@([^:/]+)(:[0-9]+)?/#https://\1/#; s#^git@([^:]+):#https://\1/#')"
+registry="$(echo "$url" | sed -E 's#^https://gitlab\.cern\.ch/(.*)\.git$#gitlab-registry.cern.ch/\1#' | tr '[:upper:]' '[:lower:]')"
+hash="$("$root/tools/env-hash")"
+image="fccee_sim-$hash.sif"
 
 clean_and_pushed() {
   [ -z "$(git -C "$root" status --porcelain --untracked-files=no)" ] || die "uncommitted changes: commit first"
@@ -64,16 +68,29 @@ echo "$SITE" > sites/.site
 echo "deployed $BRANCH $(git describe --tags --always) to $(hostname -s):$dir"'
   ;;
 setup)
+  if [ -n "${IMAGE_FROM:-}" ]; then   # no runtime on the login nodes: copy the image from another site
+    src_ssh="$(source "$root/sites/$IMAGE_FROM.env"; echo "$SSH")"; src_dir="$(source "$root/sites/$IMAGE_FROM.env"; echo "$IMAGE_DIR")"
+    remote "mkdir -p '$IMAGE_DIR' '$XSH_RUN_STATE' '$XSH_RESULTS'"
+    ssh -o BatchMode=yes "$SSH" "test -f '$IMAGE_DIR/$image'" || scp -3 -q "$src_ssh:$src_dir/$image" "$SSH:$IMAGE_DIR/$image"
+  else
+    remote "set -e
+${CONTAINER_SETUP:-}
+mkdir -p '$IMAGE_DIR' '$XSH_RUN_STATE' '$XSH_RESULTS' ${IMAGE_STAGE:+'$IMAGE_STAGE'}
+dest='${IMAGE_STAGE:-$IMAGE_DIR}/$image'
+[ -f '$IMAGE_DIR/$image' ] || [ -f \"\$dest\" ] || $CONTAINER pull -q \"\$dest\" 'docker://$registry/fccee_sim:$hash'
+${IMAGE_INSTALL:+[ -f '$IMAGE_DIR/$image' ] || $IMAGE_INSTALL \"\$dest\"}"
+  fi
+  exec "$0" "$site" envcheck
+  ;;
+envcheck)
+  [ "${IMAGE_FROM:-}" ] && { echo "$site: no container runtime on the login nodes; image $(ssh -o BatchMode=yes "$SSH" "ls -l '$IMAGE_DIR/$image'" 2>&1 | tail -1)"; exit 0; }
   remote "set -e
 $cd_copy
-$ENV_SETUP
-mkdir -p '$(dirname "$ENV_PREFIX")' '$XSH_RUN_STATE' '$XSH_RESULTS'
-mkdir -p \"\${XDG_CACHE_HOME:-\$HOME/.cache}\" \${CONDA_PKGS_DIRS:+\"\$CONDA_PKGS_DIRS\"}
-[ -d '$ENV_PREFIX/conda-meta' ] || conda create -q -y -p '$ENV_PREFIX' --file environment/fccee_sim.conda.txt
-conda activate '$ENV_PREFIX'
-export PATH='$ENV_PREFIX/bin':\$PATH
-PYTHONNOUSERSITE=1 python -m pip install -q -r environment/fccee_sim.pip.txt
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -c 'import xtrack, xpart, xfields, mpi4py, h5py, pyarrow; print(\"created $ENV_PREFIX: xtrack\", xtrack.__version__)'"
+${CONTAINER_SETUP:-}
+img='$IMAGE_DIR/$image'
+[ -f \"\$img\" ] || { echo \"no image \$img: run tools/site.sh $site setup\" >&2; exit 3; }
+echo \"image \$img, lock \$($CONTAINER exec \"\$img\" cat /opt/lock/HASH) (code expects $hash), \$($CONTAINER exec \"\$img\" cat /opt/lock/gcc.txt)\"
+OMP_NUM_THREADS=1 $CONTAINER exec --bind \"\$PWD\" \"\$img\" python tools/env-check.py"
   ;;
 submit)
   clean_and_pushed
@@ -92,12 +109,15 @@ logs)
 for f in code/logs/*_$1.out code/logs/*_$1.err code/logs/*_$1.0.out code/logs/*_$1.0.err; do [ -f \"\$f\" ] && { echo \"== \$f\"; tail -n 40 \"\$f\"; }; done; true"
   ;;
 index)
+  # On the host when INDEX_SETUP is set (it can then see the scheduler); otherwise inside the image,
+  # without the stale-run check (no scheduler commands in the image).
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
+  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$CONTAINER exec --bind \$PWD/..,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS") $IMAGE_DIR/$image python"; fi
   remote "set -e
 $cd_copy
-${INDEX_SETUP:-$ENV_SETUP; conda activate '$ENV_PREFIX'; export PATH='$ENV_PREFIX/bin':\$PATH}
+${INDEX_SETUP:-${CONTAINER_SETUP:-}}
 cd code
-XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' python build_run_index.py $args"
+XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' $run_py build_run_index.py $args"
   ;;
 shell)
   ssh -t "$SSH" "cd \"\$(git -C '$CLONE' worktree list --porcelain | awk -v b='refs/heads/$branch' '/^worktree /{w=\$2} \$0==\"branch \"b{print w}')\" && exec \$SHELL -l"
