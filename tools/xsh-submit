@@ -61,6 +61,7 @@ exports=("XSH_SITE=$site" "XSH_CLASS=$cls")
 for kv in "$@"; do
   [[ "$kv" == *=* ]] || die "job parameter '$kv' is not KEY=VALUE"
   [[ "$kv" != *,* ]] || die "job parameter '$kv' contains a comma (Slurm --export cannot carry it)"
+  [[ "$kv" != *[[:space:]]* ]] || die "job parameter '$kv' contains a space: pass one KEY=VALUE per argument"
   exports+=("$kv")
 done
 
