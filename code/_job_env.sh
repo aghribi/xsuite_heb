@@ -6,6 +6,7 @@ source "$XSH_ROOT/sites/$XSH_SITE.env"
 [ -f "$XSH_ROOT/sites/$XSH_SITE.local.env" ] && source "$XSH_ROOT/sites/$XSH_SITE.local.env"
 eval "$ENV_SETUP"
 conda activate "$ENV_PREFIX"
+export PATH="$ENV_PREFIX/bin:$PATH"   # some site modules (CRIANN) keep their own bin ahead of the env
 export XSH_SITE XSH_RUN_STATE XSH_RESULTS
 # Scheduler-neutral job id: Slurm job id, or HTCondor cluster.proc (set by tools/xsh-submit).
 export XSH_JOB_ID="${SLURM_JOB_ID:-${XSH_CONDOR_ID:-local}}"

@@ -71,7 +71,8 @@ mkdir -p '$(dirname "$ENV_PREFIX")' '$XSH_RUN_STATE' '$XSH_RESULTS'
 mkdir -p \"\${XDG_CACHE_HOME:-\$HOME/.cache}\" \${CONDA_PKGS_DIRS:+\"\$CONDA_PKGS_DIRS\"}
 [ -d '$ENV_PREFIX/conda-meta' ] || conda create -q -y -p '$ENV_PREFIX' --file environment/fccee_sim.conda.txt
 conda activate '$ENV_PREFIX'
-PYTHONNOUSERSITE=1 pip install -q -r environment/fccee_sim.pip.txt
+export PATH='$ENV_PREFIX/bin':\$PATH
+PYTHONNOUSERSITE=1 python -m pip install -q -r environment/fccee_sim.pip.txt
 python -c 'import xtrack, xpart, xfields, mpi4py, h5py, pyarrow; print(\"created $ENV_PREFIX: xtrack\", xtrack.__version__)'"
   ;;
 submit)
@@ -94,7 +95,7 @@ index)
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
   remote "set -e
 $cd_copy
-${INDEX_SETUP:-$ENV_SETUP; conda activate '$ENV_PREFIX'}
+${INDEX_SETUP:-$ENV_SETUP; conda activate '$ENV_PREFIX'; export PATH='$ENV_PREFIX/bin':\$PATH}
 cd code
 XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' python build_run_index.py $args"
   ;;
