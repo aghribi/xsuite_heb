@@ -28,5 +28,6 @@ export CFLAGS="-w -Wno-maybe-uninitialized"
 export PYTHONUNBUFFERED=1
 export HDF5_USE_FILE_LOCKING=FALSE
 export OMPI_MCA_btl=self,sm   # single-node jobs: shared memory only, no TCP interface probing
+export PRTE_MCA_plm=^slurm PRTE_MCA_ras=^slurm   # mpirun in the image must not launch through the host srun
 mkdir -p logs _experiments
 echo "site=$XSH_SITE job=$XSH_JOB_ID host=$(hostname) image=$XSH_IMAGE code=$(git -C "$XSH_ROOT" describe --tags --always --dirty)"
