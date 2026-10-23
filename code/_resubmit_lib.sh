@@ -11,7 +11,7 @@
 # this lost all 47 timed-out jobs (0 resubmitted).
 #
 # THE FIX
-# Each submit script adds `#SBATCH --signal=B:USR1@300`, so SLURM sends SIGUSR1
+# Each submit script has `signal=B:USR1@300` in its `# XSH` header, so SLURM sends SIGUSR1
 # to the *batch shell* 300 s before the wall. The shell is sitting in `wait`, can
 # always handle the signal, and resubmits the RESUME job itself — independent of
 # whether Python can exit gracefully. The new job is held with
@@ -21,7 +21,8 @@
 #
 # USAGE (in a submit script):
 #   RSB_SCRIPT="submit_tmci.sh"                       # this script's filename
-#   source "${SLURM_SUBMIT_DIR:-.}/_resubmit_lib.sh"
+#   source _job_env.sh                                # first: site, env, XSH_JOB_ID
+#   source _resubmit_lib.sh
 #   rsb_install_trap                                  # before launching mpirun
 #   ... mpirun ... &
 #   SRUN_PID=$!
@@ -29,13 +30,13 @@
 #   rsb_finalize                                      # graceful-exit resubmit path
 # ----------------------------------------------------------------------------
 
-EXP_BASE="/pbs/throng/m4cast/projects/fcc-ee/experiments"
+EXP_BASE="$XSH_RUN_STATE"   # from sites/<site>.env, via _job_env.sh
 RSB_DONE=0
 RSB_COUNT=${RSB_COUNT:-0}      # resubmit generation, threaded via --export
 RSB_MAX=${RSB_MAX:-40}         # hard backstop against runaway loops (~40 days)
 
 _rsb_exp_id() {
-    local f="_experiments/exp_id_${SLURM_JOB_ID}"
+    local f="_experiments/exp_id_${XSH_JOB_ID}"
     [ -f "$f" ] && cat "$f"
 }
 
@@ -62,10 +63,12 @@ rsb_resubmit() {
     RSB_DONE=1
     local next=$((RSB_COUNT + 1))
     echo "[resubmit] ($1) resuming $eid (generation $next) at $(date)"
-    # afterany:self  → held until this job fully ends, so no overlap on the exp dir
-    sbatch --dependency=afterany:${SLURM_JOB_ID} \
-           --export=ALL,RESUME=$eid,AUTO_RESUBMIT=1,RSB_COUNT=$next \
-           "$RSB_SCRIPT"
+    # Slurm: --after holds the new job until this one fully ends, so no overlap on the exp dir.
+    # HTCondor has no dependency: the resubmit only happens from rsb_finalize, as this job exits.
+    local after=()
+    [ "$SCHED" = slurm ] && after=(--after "$XSH_JOB_ID")
+    "$XSH_ROOT/tools/xsh-submit" "${after[@]}" --ntasks "$XSH_NTASKS" --cpus "$OMP_NUM_THREADS" \
+        "$RSB_SCRIPT" RESUME="$eid" AUTO_RESUBMIT=1 RSB_COUNT="$next"
 }
 
 _rsb_on_usr1() {

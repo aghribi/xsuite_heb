@@ -1,17 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=sc_v21
-#SBATCH --output=logs/fccee_sc_%j.out
-#SBATCH --error=logs/fccee_sc_%j.err
-#SBATCH --mail-user=adnan.ghribi@ganil.fr
-#SBATCH --mail-type=end,fail
-#SBATCH --time=01-00:00:00
-#SBATCH --signal=B:USR1@300       # send SIGUSR1 to batch shell 300s before wall (resubmit hook)
-#SBATCH --qos=normal
-#SBATCH --partition=htc
-#SBATCH --nodes=1
-#SBATCH --ntasks=4
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+# XSH name=sc_v21 time=01-00:00:00 ntasks=4 cpus=8 mem=64G signal=B:USR1@300
 
 # ============================================================================
 # FCCee Collective Effects — Space charge + interplay (v21)
@@ -28,13 +16,15 @@
 #
 # Launch matrix:
 #   for W in 0 1; do for I in 0 1; do
-#     sbatch --export=ALL,WAKE=$W,IBS=$I,SC=1 submit_sc.sh
+#     tools/xsh-submit code/submit_sc.sh WAKE=$W IBS=$I SC=1
 #   done; done
-#   sbatch --export=ALL,WAKE=0,IBS=0,SC=0 submit_sc.sh  # SC-off reference
+#   tools/xsh-submit code/submit_sc.sh WAKE=0 IBS=0 SC=0  # SC-off reference
 #
 # Resume:
-#   sbatch --export=ALL,RESUME=<exp_id> submit_sc.sh
+#   tools/xsh-submit code/submit_sc.sh RESUME=<exp_id>
 # ============================================================================
+
+source _job_env.sh
 
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}
@@ -44,7 +34,6 @@ PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
-COMP=${COMP:-ccin2p3}
 RESUME=${RESUME:-}
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
@@ -52,36 +41,24 @@ WALL_TIME=86400
 export WALL_TIME
 
 echo "========================================================================"
-echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
+echo "Job ID: $XSH_JOB_ID  Node: $(hostname)  Start: $(date)"
 echo "Scenario: interplay+SC  Wake=$WAKE IBS=$IBS SC=$SC"
 echo "========================================================================"
-mkdir -p logs
 
 RSB_SCRIPT="submit_sc.sh"
-source "${SLURM_SUBMIT_DIR:-.}/_resubmit_lib.sh"
+source _resubmit_lib.sh
 rsb_install_trap
 
-module purge
-CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
-ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
-source "${CONDA_BASE}/etc/profile.d/conda.sh"
-conda activate "$ENV_PATH"
-
-export CFLAGS="-w -Wno-maybe-uninitialized"
-export PYTHONUNBUFFERED=1
-export OMP_NUM_THREADS=8
-export HDF5_USE_FILE_LOCKING=FALSE
-
 if [ -n "$RESUME" ]; then
-    mpirun -n 4 python run_simulation.py \
-        --resume "$RESUME" --comp $COMP --wall-time $WALL_TIME &
+    mpirun -n $XSH_NTASKS python run_simulation.py \
+        --resume "$RESUME" --comp $XSH_SITE --wall-time $WALL_TIME &
 else
-    mpirun -n 4 python run_simulation.py \
+    mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario interplay \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --space_charge $SC \
         --particles $PARTICLES --turns $TURNS \
-        --mode $MODE --kernel $KERNEL --comp $COMP \
+        --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
         --wall-time $WALL_TIME &
 fi
 

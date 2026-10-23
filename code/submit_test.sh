@@ -1,19 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=v21_test
-#SBATCH --output=logs/test_%j.out
-#SBATCH --error=logs/test_%j.err
-#SBATCH --mail-user=adnan.ghribi@ganil.fr
-#SBATCH --mail-type=end,fail
-#SBATCH --time=01:00:00
-#SBATCH --qos=flash
-#SBATCH --partition=flash
-#SBATCH --nodes=1
-#SBATCH --ntasks=4
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=32G
+# XSH name=v21_test time=01:00:00 ntasks=4 cpus=8 mem=32G
 
 # ============================================================================
-# V21 test job — flash partition (1-hour limit, fast scheduling)
+# V21 test job — short queue of the site (--test), 1-hour limit
 #
 # Validates all three scenarios with minimal turns/particles:
 #   Stage 1  — static source checks (test_v21.py --stage static)
@@ -24,7 +13,7 @@
 #   Stage 3  — runtime HDF5 validation (test_v21.py --stage runtime)
 #
 # Usage:
-#   sbatch submit_test.sh
+#   tools/xsh-submit --test code/submit_test.sh
 # ============================================================================
 
 PARTICLES=10000
@@ -33,25 +22,13 @@ TURNS_INPL=100
 TURNS_RAMP=200
 MODE=z
 KERNEL=omp
-COMP=ccin2p3
 WALL_TIME=3600
 
-mkdir -p logs
-
-# ── environment ──────────────────────────────────────────────────────────────
-module purge
-CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
-ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
-source "${CONDA_BASE}/etc/profile.d/conda.sh"
-conda activate "$ENV_PATH"
-
-export PYTHONUNBUFFERED=1
-export OMP_NUM_THREADS=8
-export HDF5_USE_FILE_LOCKING=FALSE
+source _job_env.sh
 
 echo "========================================================================"
-echo "V21 TEST JOB (flash partition)"
-echo "Job ID : $SLURM_JOB_ID   Node: $SLURM_NODELIST   Start: $(date)"
+echo "V21 TEST JOB (short queue)"
+echo "Job ID : $XSH_JOB_ID   Node: $(hostname)   Start: $(date)"
 echo "Env    : $CONDA_PREFIX"
 echo "========================================================================"
 echo ""
@@ -81,17 +58,17 @@ echo "--------------------------------------------------------------------"
 echo "STAGE 2A — TMCI: map, wake+IBS, intensity=5e10, $TURNS_TMCI turns"
 echo "--------------------------------------------------------------------"
 
-mpirun -n 4 python run_simulation.py \
+mpirun -n $XSH_NTASKS python run_simulation.py \
     --scenario tmci \
     --intensity 5e10 \
     --particles $PARTICLES \
     --turns $TURNS_TMCI \
-    --mode $MODE --kernel $KERNEL --comp $COMP \
+    --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
     --no-checkpoint --wall-time $WALL_TIME
 
 EXIT_A=$?
-EXP_A=$(get_exp_id $SLURM_JOB_ID)
-H5_A="/sps/m4cast/FCCee/_results/_results_ccin2p3/${EXP_A}/data/output_combined.h5"
+EXP_A=$(get_exp_id $XSH_JOB_ID)
+H5_A="${XSH_RESULTS}/${EXP_A}/data/output_combined.h5"
 echo "Stage 2A: exit=$EXIT_A  exp_id=$EXP_A"
 
 # ── Stage 2B: Interplay with SC (key test for SC fix) ────────────────────────
@@ -101,17 +78,17 @@ echo "STAGE 2B — Interplay: lattice, wake+IBS+SC, $TURNS_INPL turns"
 echo "           (validates SC installed before wake — fix for WakeFromTable.copy())"
 echo "--------------------------------------------------------------------"
 
-mpirun -n 4 python run_simulation.py \
+mpirun -n $XSH_NTASKS python run_simulation.py \
     --scenario interplay \
     --wake 1 --ibs 1 --space_charge 1 \
     --particles $PARTICLES \
     --turns $TURNS_INPL \
-    --mode $MODE --kernel $KERNEL --comp $COMP \
+    --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
     --no-checkpoint --wall-time $WALL_TIME
 
 EXIT_B=$?
-EXP_B=$(get_exp_id $SLURM_JOB_ID)
-H5_B="/sps/m4cast/FCCee/_results/_results_ccin2p3/${EXP_B}/data/output_combined.h5"
+EXP_B=$(get_exp_id $XSH_JOB_ID)
+H5_B="${XSH_RESULTS}/${EXP_B}/data/output_combined.h5"
 echo "Stage 2B: exit=$EXIT_B  exp_id=$EXP_B"
 
 # ── Stage 2C: Ramp (lattice, SR only) ────────────────────────────────────────
@@ -120,17 +97,17 @@ echo "--------------------------------------------------------------------"
 echo "STAGE 2C — Ramp: lattice, SR only, $TURNS_RAMP turns"
 echo "--------------------------------------------------------------------"
 
-mpirun -n 4 python run_simulation.py \
+mpirun -n $XSH_NTASKS python run_simulation.py \
     --scenario ramp \
     --wake 0 --ibs 0 \
     --particles $PARTICLES \
     --turns $TURNS_RAMP \
-    --mode $MODE --kernel $KERNEL --comp $COMP \
+    --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
     --no-checkpoint --wall-time $WALL_TIME
 
 EXIT_C=$?
-EXP_C=$(get_exp_id $SLURM_JOB_ID)
-H5_C="/sps/m4cast/FCCee/_results/_results_ccin2p3/${EXP_C}/data/output_combined.h5"
+EXP_C=$(get_exp_id $XSH_JOB_ID)
+H5_C="${XSH_RESULTS}/${EXP_C}/data/output_combined.h5"
 echo "Stage 2C: exit=$EXIT_C  exp_id=$EXP_C"
 
 # ── Stage 3: runtime HDF5 validation ─────────────────────────────────────────

@@ -22,7 +22,7 @@ import datetime
 import hashlib
 import subprocess
 import numpy as np
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
 from pathlib import Path
 
 
@@ -42,6 +42,20 @@ def code_version() -> Dict[str, str]:
         "code_version": git("describe", "--tags", "--always", "--dirty"),
         "code_commit": git("rev-parse", "HEAD"),
     }
+
+
+def site_roots() -> Tuple[str, str]:
+    """Run-state and results roots of the current site: XSH_RUN_STATE and XSH_RESULTS from sites/<site>.env."""
+    missing = [v for v in ("XSH_RUN_STATE", "XSH_RESULTS") if not os.environ.get(v)]
+    if missing:
+        raise RuntimeError(f"{', '.join(missing)} not set: submit with tools/xsh-submit, "
+                           "or export them from sites/<site>.env")
+    return os.environ["XSH_RUN_STATE"], os.environ["XSH_RESULTS"]
+
+
+def job_id() -> str:
+    """Scheduler job id (Slurm, or HTCondor cluster.proc), exported by _job_env.sh; "local" outside a job."""
+    return os.environ.get("XSH_JOB_ID") or os.environ.get("SLURM_JOB_ID", "local")
 
 
 def input_record(files: Dict[str, str]) -> Dict[str, Dict[str, str]]:
@@ -72,10 +86,6 @@ def input_record(files: Dict[str, str]) -> Dict[str, Dict[str, str]]:
 class ExperimentManager:
     """Manages experiment lifecycle with PBS/SPS storage split."""
 
-    # Default paths
-    PBS_BASE = "/pbs/throng/m4cast/projects/fcc-ee/experiments"
-    SPS_BASE = "/sps/m4cast/FCCee/_results/_results_ccin2p3"
-
     # Checkpoint interval in seconds (default: 2 hours)
     DEFAULT_CHECKPOINT_INTERVAL = 7200
 
@@ -87,7 +97,7 @@ class ExperimentManager:
         self,
         exp_id: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
-        comp: str = "ccin2p3",
+        comp: str = "local",
         checkpoint_interval: int = DEFAULT_CHECKPOINT_INTERVAL,
         rank: int = 0,
         size: int = 1,
@@ -100,7 +110,7 @@ class ExperimentManager:
         Args:
             exp_id: Existing experiment ID for resume, or None to create new
             config: Simulation configuration dict (required for new experiments)
-            comp: Compute environment (ccin2p3, feynman, bench, etc.)
+            comp: Site name (sites/<comp>.env), recorded in the config
             checkpoint_interval: Seconds between checkpoints (default 2h)
             rank: MPI rank (only rank 0 handles I/O)
             size: MPI world size
@@ -110,6 +120,7 @@ class ExperimentManager:
         self.rank = rank
         self.size = size
         self.comp = comp
+        self.PBS_BASE, self.SPS_BASE = site_roots()
         self.checkpoint_interval = checkpoint_interval
         self._last_checkpoint_time = time.time()
         self._timeout_received = False
@@ -244,12 +255,8 @@ class ExperimentManager:
         self.checkpoint_file = os.path.join(self.pbs_dir, "checkpoint.npz")
         self.logs_dir = os.path.join(self.pbs_dir, "logs")
 
-        # SPS paths (heavy data) - maintain compatibility with existing structure
-        if self.comp == "ccin2p3":
-            self.sps_dir = os.path.join(self.SPS_BASE, self.exp_id)
-        else:
-            # For other compute environments, use PBS for everything
-            self.sps_dir = os.path.join(self.pbs_dir, "results")
+        # Heavy data under the site's results root
+        self.sps_dir = os.path.join(self.SPS_BASE, self.exp_id)
 
         self.data_dir = os.path.join(self.sps_dir, "data")
         self.fig_dir = os.path.join(self.sps_dir, "figures")
@@ -273,8 +280,8 @@ class ExperimentManager:
             "created_at": datetime.datetime.now().isoformat(),
             "updated_at": datetime.datetime.now().isoformat(),
             "status": "initialized",
-            "slurm_job_id": os.environ.get("SLURM_JOB_ID", "local"),
-            "slurm_job_name": os.environ.get("SLURM_JOB_NAME", "local"),
+            "slurm_job_id": job_id(),
+            "slurm_job_name": os.environ.get("XSH_JOB_NAME") or os.environ.get("SLURM_JOB_NAME", "local"),
             "hostname": os.environ.get("SLURM_NODELIST", os.uname().nodename),
             "mpi_size": self.size,
             "total_turns": self.config.get("n_turns", 0),
@@ -286,7 +293,7 @@ class ExperimentManager:
             },
             "checkpoints": [],
             "job_history": [{
-                "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+                "job_id": job_id(),
                 "started_at": datetime.datetime.now().isoformat(),
                 "action": "created"
             }],
@@ -356,7 +363,7 @@ class ExperimentManager:
             metadata = self._init_metadata()
             metadata["status"] = "interrupted"
             metadata["job_history"].append({
-                "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+                "job_id": job_id(),
                 "started_at": datetime.datetime.now().isoformat(),
                 "action": "metadata rebuilt after corruption"
             })
@@ -546,8 +553,8 @@ class ExperimentManager:
     def _get_slurm_info(self) -> dict:
         """Get SLURM job information for compute metadata."""
         return {
-            "job_id": os.environ.get("SLURM_JOB_ID", "local"),
-            "job_name": os.environ.get("SLURM_JOB_NAME", "unknown"),
+            "job_id": job_id(),
+            "job_name": os.environ.get("XSH_JOB_NAME") or os.environ.get("SLURM_JOB_NAME", "unknown"),
             "partition": os.environ.get("SLURM_JOB_PARTITION", "unknown"),
             "nodes": os.environ.get("SLURM_JOB_NUM_NODES", "1"),
             "ntasks": os.environ.get("SLURM_NTASKS", "1"),
@@ -562,7 +569,7 @@ class ExperimentManager:
             return
         self.metadata["status"] = "running"
         self.metadata["job_history"].append({
-            "job_id": os.environ.get("SLURM_JOB_ID", "local"),
+            "job_id": job_id(),
             "started_at": datetime.datetime.now().isoformat(),
             "action": "resumed" if self.is_resumed else "started",
             # per job: a resume may run different code than the start
@@ -707,7 +714,7 @@ def list_experiments(status: Optional[str] = None, limit: int = 20) -> list:
         List of experiment info dicts
     """
     experiments = []
-    pbs_base = ExperimentManager.PBS_BASE
+    pbs_base = site_roots()[0]
 
     if not os.path.exists(pbs_base):
         return experiments

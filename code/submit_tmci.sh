@@ -1,17 +1,6 @@
 #!/bin/bash
-#SBATCH --job-name=tmci_v22
-#SBATCH --output=logs/fccee_tmci_%j.out
-#SBATCH --error=logs/fccee_tmci_%j.err
-#SBATCH --mail-user=adnan.ghribi@ganil.fr
-#SBATCH --mail-type=end,fail
-#SBATCH --time=01-00:00:00
-#SBATCH --signal=B:USR1@300       # send SIGUSR1 to batch shell 300s before wall (resubmit hook)
-#SBATCH --qos=normal
-#SBATCH --partition=htc
-#SBATCH --nodes=1
-#SBATCH --ntasks=4
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=96G            # TMCI: 64G OOMs (4-rank cgroup + chunk-0 einsum); 96G needed incl. resumes
+# XSH name=tmci_v22 time=01-00:00:00 ntasks=4 cpus=8 mem=96G signal=B:USR1@300
+# mem: TMCI: 64G OOMs (4-rank cgroup + chunk-0 einsum); 96G needed incl. resumes
 
 # ============================================================================
 # FCCee Collective Effects — TMCI intensity scan (v22)
@@ -21,17 +10,19 @@
 #
 # Suggested scan points (in units of 1e10):
 #   for NP in 2.5e11 3.5e11 4.5e11; do
-#       sbatch --export=ALL,INTENSITY=$NP submit_tmci.sh
+#       tools/xsh-submit code/submit_tmci.sh INTENSITY=$NP
 #   done
 #
 # Resume:
-#   sbatch --export=ALL,RESUME=<exp_id> submit_tmci.sh
+#   tools/xsh-submit code/submit_tmci.sh RESUME=<exp_id>
 #
 # v22 RF-frequency study (fixed RF voltage, scaled-cavity wake, matched bunch):
-#   sbatch --export=ALL,INTENSITY=1e11,RF_FREQ=600e6,SIGMAZ=4.553e-3,BUNCH=matched,\
-#          WAKEFILE=_inputs/wake_scaled/heb_wake_rf600_same_gradient.csv submit_tmci.sh
+#   tools/xsh-submit code/submit_tmci.sh INTENSITY=1e11 RF_FREQ=600e6 SIGMAZ=4.553e-3 BUNCH=matched \
+#          WAKEFILE=_inputs/wake_scaled/heb_wake_rf600_same_gradient.csv
 #   (see submit_rf_campaign.sh)
 # ============================================================================
+
+source _job_env.sh
 
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}
@@ -46,7 +37,6 @@ CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; [100,128]: >=100 for NAFF tune
 COMPUTE_TUNES=${COMPUTE_TUNES:-1}  # TMCI: per-particle tunes on (tune footprint / mode coupling)
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
-COMP=${COMP:-ccin2p3}
 RESUME=${RESUME:-}
 RF_FREQ=${RF_FREQ:-}           # v22: RF frequency [Hz]; empty = table (800 MHz)
 WAKEFILE=${WAKEFILE:-}         # v22: wake file; empty = _inputs/heb_wake_total.csv
@@ -58,30 +48,18 @@ WALL_TIME=86400
 export WALL_TIME
 
 echo "========================================================================"
-echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
+echo "Job ID: $XSH_JOB_ID  Node: $(hostname)  Start: $(date)"
 echo "Scenario: tmci  Wake=$WAKE IBS=$IBS Damper=$DAMPER Chroma=$CHROMA  Intensity=${INTENSITY:-default}"
 echo "RF=${RF_FREQ:-table}  Wakefile=${WAKEFILE:-default}  sigma_z=${SIGMAZ:-table}  Bunch=$BUNCH  Turns=$TURNS"
 echo "========================================================================"
-mkdir -p logs
 
 RSB_SCRIPT="submit_tmci.sh"
-source "${SLURM_SUBMIT_DIR:-.}/_resubmit_lib.sh"
+source _resubmit_lib.sh
 rsb_install_trap
 
-module purge
-CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
-ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
-source "${CONDA_BASE}/etc/profile.d/conda.sh"
-conda activate "$ENV_PATH"
-
-export CFLAGS="-w -Wno-maybe-uninitialized"
-export PYTHONUNBUFFERED=1
-export OMP_NUM_THREADS=8
-export HDF5_USE_FILE_LOCKING=FALSE
-
 if [ -n "$RESUME" ]; then
-    mpirun -n 4 python run_simulation.py \
-        --resume "$RESUME" --comp $COMP --wall-time $WALL_TIME &
+    mpirun -n $XSH_NTASKS python run_simulation.py \
+        --resume "$RESUME" --comp $XSH_SITE --wall-time $WALL_TIME &
 else
     INTENSITY_FLAG=""
     [ -n "$INTENSITY" ] && INTENSITY_FLAG="--intensity $INTENSITY"
@@ -90,7 +68,7 @@ else
     [ -n "$WAKEFILE" ] && V22_FLAGS="$V22_FLAGS --wakefile $WAKEFILE"
     [ -n "$SIGMAZ" ]   && V22_FLAGS="$V22_FLAGS --sigmaz $SIGMAZ"
 
-    mpirun -n 4 python run_simulation.py \
+    mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario tmci \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --chromaticity $CHROMA \
@@ -98,7 +76,7 @@ else
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --particles $PARTICLES --turns $TURNS \
-        --mode $MODE --kernel $KERNEL --comp $COMP \
+        --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
         --wall-time $WALL_TIME &
 fi
 

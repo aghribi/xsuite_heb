@@ -2,7 +2,7 @@
 """
 v22 RF-frequency campaign analysis (run on CC-IN2P3, where the HDF5 files live).
 
-    python _analysis/v22_rf_campaign.py [--results /sps/.../_results_ccin2p3] [--out _analysis/v22_campaign]
+    python _analysis/v22_rf_campaign.py [--results <site results root>] [--out _analysis/v22_campaign]
 
 Discovers the v22 runs by exp_id (tag _f800/_f650/_f600) and writes
   <out>/summary.json          per-run metrics + per-frequency thresholds
@@ -184,7 +184,8 @@ def analyse(results: Path, out: Path, since: str | None = None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", default="/sps/m4cast/FCCee/_results/_results_ccin2p3")
+    ap.add_argument("--results", default=os.environ.get("XSH_RESULTS"), required=not os.environ.get("XSH_RESULTS"),
+                    help="results root of the site (default $XSH_RESULTS from sites/<site>.env)")
     ap.add_argument("--out", default="_analysis/v22_campaign")
     ap.add_argument("--since", default="20261015_114200",
                     help="ignore runs with an exp_id timestamp before this (YYYYmmdd_HHMMSS); "

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build_run_index.py: one Parquet row per simulation run found on CC-IN2P3.
+build_run_index.py: one Parquet row per simulation run found on the current site.
 
 Runs are either managed (ExperimentManager: metadata.json + config.json under
 PBS_BASE) or unmanaged (any directory under the results root whose data/ is
@@ -8,15 +8,14 @@ empty or holds run output: .h5/.hdf5, statistics*.json, a .completed/.failed
 marker; e.g. legacy/ and results_criann/). Unmanaged rows carry the nearest
 PROVENANCE.md instead of a code version.
 
-A managed run still marked 'running' whose last SLURM job has left the queue
+A managed run still marked 'running' whose last scheduler job has left the queue
 is set to 'interrupted' (metadata.json + data/ marker), with the job's final
-sacct state in errors. Resume stays explicit: --resume <exp_id>.
+state in errors. Resume stays explicit: --resume <exp_id>.
 
-Run on CC from code/ with the central anaconda python (pandas + pyarrow):
-    source /pbs/software/redhat-9-x86_64/anaconda/3.11/etc/profile.d/conda.sh
-    conda activate base
-    python build_run_index.py            # writes <results root>/run_index.parquet
-    python build_run_index.py --dry-run  # print the summary, write nothing
+Paths and scheduler come from sites/<site>.env (XSH_RUN_STATE, XSH_RESULTS, SCHED).
+From the laptop:
+    tools/site.sh cc index               # writes <results root>/run_index.parquet
+    tools/site.sh cc index --dry-run     # print the summary, write nothing
 """
 import argparse
 import getpass
@@ -31,10 +30,11 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from _classes.experiment_manager import ExperimentManager, code_version
+from _classes.experiment_manager import code_version, site_roots
 
-PBS_BASE = ExperimentManager.PBS_BASE
-RESULTS_ROOT = os.path.dirname(ExperimentManager.SPS_BASE)
+PBS_BASE, _results = site_roots()
+RESULTS_ROOT = os.path.dirname(_results)
+SCHED = os.environ.get("SCHED", "slurm")
 CC_TZ = zoneinfo.ZoneInfo("Europe/Paris")   # metadata.json timestamps are naive CC local time
 
 CONFIG_COLUMNS = {   # config.json key -> column
@@ -85,16 +85,29 @@ def last_with(history, key):
     return next((h for h in reversed(history) if key in h), {})
 
 
-def slurm(*args):
+def run(*args):
     return subprocess.run(args, capture_output=True, text=True, timeout=120, check=True).stdout
 
 
 def live_jobs():
-    """Job ids of this user still in the queue; None when SLURM is not reachable."""
+    """Job ids of this user still in the queue; None when the scheduler is not reachable."""
     try:
-        return {j.split("_")[0] for j in slurm("squeue", "-h", "-u", getpass.getuser(), "-o", "%i").split()}
-    except (OSError, subprocess.SubprocessError):
+        if SCHED == "condor":
+            return {f"{c}.{p}" for c, p in (l.split() for l in run("condor_q", "-af", "ClusterId", "ProcId").splitlines())}
+        return {j.split("_")[0] for j in run("squeue", "-h", "-u", getpass.getuser(), "-o", "%i").split()}
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None
+
+
+def final_state(job):
+    """Final scheduler state of a job that left the queue."""
+    try:
+        if SCHED == "condor":
+            out = run("condor_history", job, "-limit", "1", "-af", "JobStatus", "ExitCode").split()
+            return {"3": "REMOVED", "4": "COMPLETED", "5": "HELD"}.get(out[0], out[0]) + (f" exit {out[1]}" if len(out) > 1 else "") if out else "unknown"
+        return (run("sacct", "-j", job, "-X", "-n", "-P", "-o", "State").splitlines() or ["unknown"])[0]
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
 
 
 def reconcile_stale(exp_id, mfile, m, sps_dir, live, write, stale):
@@ -103,16 +116,13 @@ def reconcile_stale(exp_id, mfile, m, sps_dir, live, write, stale):
     job = str(history[-1].get("job_id") if history else m.get("slurm_job_id"))
     if live is None or m.get("status") != "running" or job in live or job == "local":
         return
-    try:
-        state = (slurm("sacct", "-j", job, "-X", "-n", "-P", "-o", "State").splitlines() or ["unknown"])[0]
-    except (OSError, subprocess.SubprocessError):
-        state = "unknown"
+    state = final_state(job)
     stale.append((exp_id, job, state))
     now = datetime.now(CC_TZ).replace(tzinfo=None).isoformat()
     m["status"] = "interrupted"
     m["interrupted_at"] = now
     m.setdefault("errors", []).append({"timestamp": now, "error":
-        f"SLURM job {job} ended ({state}) while status was running; marked interrupted by build_run_index"})
+        f"{SCHED} job {job} ended ({state}) while status was running; marked interrupted by build_run_index"})
     if not write:
         return
     def dump(tmp):
@@ -234,7 +244,7 @@ def main():
     print(df.groupby("source", dropna=False).agg(runs=("exp_id", "size"), GB=("size_bytes", lambda s: round(s.sum() / 1e9, 2))).to_string())
     print(f"managed runs without code version (pre v22.1): {int((df['source'].eq('experiments') & df['code_commit'].isna()).sum())}")
     if live is None:
-        print("SLURM not reachable: stale 'running' runs not checked")
+        print(f"{SCHED} not reachable: stale 'running' runs not checked")
     for exp_id, job, state in stale:
         print(f"{'would mark' if args.dry_run else 'marked'} interrupted: {exp_id} (job {job}: {state})")
     for p in problems:

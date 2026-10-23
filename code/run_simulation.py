@@ -93,7 +93,7 @@ if os.environ.get('FCC_STACKDUMP'):
         int(os.environ.get('FCC_STACKDUMP_INTERVAL', '300')), repeat=True)
 
 # Import after MPI init
-from _classes.experiment_manager import ExperimentManager, list_experiments, code_version
+from _classes.experiment_manager import ExperimentManager, list_experiments, code_version, job_id as current_job_id
 from _classes.utilities62 import _collective_
 
 
@@ -218,7 +218,8 @@ Examples:
     parser.add_argument('--particles', type=int, default=1000000)
     parser.add_argument('--mode', type=str, default='z', choices=['z', 'w', 'h', 't'])
     parser.add_argument('--kernel', type=str, default='omp', choices=['cpu', 'gpu', 'omp'])
-    parser.add_argument('--comp', type=str, default='ccin2p3')
+    parser.add_argument('--comp', type=str, default=os.environ.get('XSH_SITE', 'local'),
+                        help='site name (sites/<comp>.env); default $XSH_SITE')
     parser.add_argument('--gaussian_noise', type=int, choices=[0, 1], default=1)
     parser.add_argument('--bunch', type=str, default='unmatched', choices=['matched', 'unmatched'])
     parser.add_argument('--dir_name', type=str, default=None)
@@ -350,7 +351,7 @@ def main():
 
     # Write experiment ID for bash auto-resubmit and tracking
     if rank == 0:
-        job_id = os.environ.get('SLURM_JOB_ID', 'local')
+        job_id = current_job_id()
         experiments_dir = os.path.join(os.getcwd(), '_experiments')
         os.makedirs(experiments_dir, exist_ok=True)
         with open(os.path.join(experiments_dir, f'exp_id_{job_id}'), 'w') as f:

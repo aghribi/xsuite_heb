@@ -3,9 +3,9 @@
 ## Overview
 This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel `pyhdt_heb` repository.
 
-## Paths
-Path of code at ccin2p3 cluster `/pbs/throng/m4cast/projects/fcc-ee/cloned_repo/xsuite_heb`
-Path of data at ccin2p3 cluster `/sps/m4cast/FCCee/_results/_results_ccin2p3`
+## Sites
+
+One file per compute site in `sites/<site>.env`: ssh alias, scheduler (`slurm` or `condor`), clone path, Python env, run-state root (`XSH_RUN_STATE`), results root (`XSH_RESULTS`), scheduler options. Sites: `cc` (CC-IN2P3), `jeanzay` (IDRIS), `criann`, `lxplus` (HTCondor). Personal overrides (for example `MAIL=...`, another `SSH` alias) go in `sites/<site>.local.env`, not tracked. A new site is one more file.
 
 ## Branch structure
 
@@ -55,23 +55,23 @@ Input provenance tracked via `_inputs/upstream.yaml` manifest + `fetch_inputs.py
 
 ## Getting started
 
-### Prerequisites
+From the laptop clone, on a pushed branch (`SITE` is one of `sites/*.env`):
+
 ```bash
-conda env create -f conda_list_xsuite.yml
-conda activate xsuite_env
+make deploy SITE=cc     # clone or fast-forward the site copy of the current branch
+make setup  SITE=cc     # create the Python env from environment/fccee_sim.yml (new site only)
+make submit SITE=cc OPTS=--test JOB=code/submit_tmci.sh ARGS="INTENSITY=1e11 TURNS=200"
+make status SITE=cc
+make logs   SITE=cc ID=<jobid>
+make index  SITE=cc     # rebuild the site run index
 ```
 
-### Running a test job
-```bash
-cd code
-sbatch submit_test.sh
-```
+`submit` refuses uncommitted or unpushed laptop code and a site copy at another commit. On the site itself, `tools/xsh-submit [--test] [--time T] [--mem M] [--ntasks N] [--cpus C] code/<job>.sh KEY=VALUE ...` does the same submission. Job resources are in the `# XSH` header line of each job script; `--test` selects the short queue of the site. Every job script starts with `source _job_env.sh`, which loads the site file and the env.
 
-### Production intensity scan
+Production intensity scan:
 ```bash
-cd code
 for NP in 1e10 2e10 5e10 1e11 2e11; do
-    sbatch --export=ALL,INTENSITY=$NP,WAKE=1,IBS=1 submit_single.sh
+    make submit SITE=cc JOB=code/submit_tmci.sh ARGS="INTENSITY=$NP WAKE=1 IBS=1"
 done
 ```
 
@@ -88,19 +88,18 @@ done
 ## Experiment tracking
 
 Each run creates:
-- Lightweight metadata + checkpoint: `/pbs/throng/m4cast/projects/fcc-ee/experiments/<exp_id>/`
-- HDF5 statistics: `/sps/m4cast/FCCee/_results/_results_ccin2p3/<exp_id>/data/output_combined.h5`
-- Tracking file: `code/_experiments/exp_id_{SLURM_JOB_ID}` (runtime only, not tracked by git)
+- Lightweight metadata + checkpoint: `$XSH_RUN_STATE/<exp_id>/` (CC: `/pbs/throng/m4cast/projects/fcc-ee/experiments/`)
+- HDF5 statistics: `$XSH_RESULTS/<exp_id>/data/output_combined.h5` (CC: `/sps/m4cast/FCCee/_results/_results_ccin2p3/`)
+- Tracking file: `code/_experiments/exp_id_<job id>` (runtime only, not tracked by git)
 
 Experiment ID format: `w{wake}_i{ibs}_d{damper}_n{Np_e10}_{origin}_{mode}_{timestamp}`
 
-Auto-resubmit on timeout: set `AUTO_RESUBMIT=1` in the submit script.
+Auto-resubmit on timeout (`AUTO_RESUBMIT=1`, the default): `_resubmit_lib.sh`. On Slurm the resume job is queued 300 s before the wall and held until the current job ends; on HTCondor it is queued when the job exits.
 
-Run index: `/sps/m4cast/FCCee/_results/run_index.parquet`, one row per run (managed runs and legacy folders: status, code version, inputs, configuration, path, size). Rebuild on CC from `code/`:
+Run index: `/sps/m4cast/FCCee/_results/run_index.parquet`, one row per run (managed runs and legacy folders: status, code version, inputs, configuration, path, size). Each site has its own index at `<results root>/../run_index.parquet`. Rebuild from the laptop:
 
 ```bash
-source /pbs/software/redhat-9-x86_64/anaconda/3.11/etc/profile.d/conda.sh && conda activate base
-python build_run_index.py
+make index SITE=cc
 ```
 
 ```python

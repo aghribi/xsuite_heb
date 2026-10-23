@@ -44,7 +44,7 @@ import matplotlib.pyplot as plt
 import xplt
 xplt.apply_style()
 
-from _classes.experiment_manager import input_record
+from _classes.experiment_manager import input_record, site_roots
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -583,11 +583,6 @@ class _collective_():
             if self.bunch not in valid_bunch:
                 errors.append(f"bunch must be one of {valid_bunch}, got '{self.bunch}'")
 
-        # Validate comp (computation platform)
-        if hasattr(self, 'comp'):
-            valid_comp = ['bench', 'ccin2p3', 'lxplus', 'criann', 'feynman', 'local']
-            if self.comp not in valid_comp:
-                errors.append(f"comp must be one of {valid_comp}, got '{self.comp}'")
 
         # Validate file paths if provided
         if hasattr(self, 'optics_file'):
@@ -1029,17 +1024,8 @@ class _collective_():
         else:
             self.dir_ = f'part{int(self.Np / 1e10)}e10_freq{int(self.freq * 1e-6)}_sz{self.sigmaz}_mode_{self.mode}/'
         
-        # Determine base result directory based on machine
-        if self.comp == 'feynman':
-            self.res_directory = os.path.join(parent_dir, '_results/results_feynman/', self.dir_)
-        elif self.comp == 'ccin2p3':
-            self.res_directory = '/sps/m4cast/FCCee/_results/_results_ccin2p3/' + self.dir_
-        elif self.comp == 'lxplus':
-            self.res_directory = '/eos/project-f/fcc-ee-ce/Adnan/_dev_collective_effects/fccee_collective_effects/pyhdt_heb/heb_single_bunch/_results/results_lxplus/' + self.dir_
-        elif self.comp == 'bench':
-            self.res_directory = os.path.join(parent_dir, '_results/results_bench/', self.dir_)
-        elif self.comp == 'criann':
-            self.res_directory = os.path.join(parent_dir, '_results/results_criann/', self.dir_)
+        # Results root of the current site (sites/<site>.env)
+        self.res_directory = os.path.join(site_roots()[1], self.dir_)
 
         self.fig_directory = os.path.join(self.res_directory, 'figures/')
         self.data_directory = os.path.join(self.res_directory, 'data/')

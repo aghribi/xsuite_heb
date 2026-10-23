@@ -1,17 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=ramp_v21
-#SBATCH --output=logs/fccee_ramp_%j.out
-#SBATCH --error=logs/fccee_ramp_%j.err
-#SBATCH --mail-user=adnan.ghribi@ganil.fr
-#SBATCH --mail-type=end,fail
-#SBATCH --time=01-00:00:00
-#SBATCH --signal=B:USR1@300       # send SIGUSR1 to batch shell 300s before wall (resubmit hook)
-#SBATCH --qos=normal
-#SBATCH --partition=htc
-#SBATCH --nodes=1
-#SBATCH --ntasks=4
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+# XSH name=ramp_v21 time=01-00:00:00 ntasks=4 cpus=8 mem=64G signal=B:USR1@300
 
 # ============================================================================
 # FCCee Collective Effects — Energy ramp study (v21)
@@ -27,16 +15,18 @@
 #   SR+Wake+IBS+Both     : WAKE=1 IBS=1 JITTER_L=1 JITTER_T=1
 #
 # Launch matrix:
-#   sbatch --export=ALL,WAKE=0,IBS=0 submit_ramp.sh
-#   sbatch --export=ALL,WAKE=1,IBS=0 submit_ramp.sh
-#   sbatch --export=ALL,WAKE=1,IBS=1 submit_ramp.sh
-#   sbatch --export=ALL,WAKE=1,IBS=1,JITTER_L=1 submit_ramp.sh
-#   sbatch --export=ALL,WAKE=1,IBS=1,JITTER_T=1 submit_ramp.sh
-#   sbatch --export=ALL,WAKE=1,IBS=1,JITTER_L=1,JITTER_T=1 submit_ramp.sh
+#   tools/xsh-submit code/submit_ramp.sh WAKE=0 IBS=0
+#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=0
+#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1
+#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1 JITTER_L=1
+#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1 JITTER_T=1
+#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1 JITTER_L=1 JITTER_T=1
 #
 # Resume:
-#   sbatch --export=ALL,RESUME=<exp_id> submit_ramp.sh
+#   tools/xsh-submit code/submit_ramp.sh RESUME=<exp_id>
 # ============================================================================
+
+source _job_env.sh
 
 WAKE=${WAKE:-0}
 IBS=${IBS:-0}
@@ -53,7 +43,6 @@ MODE=${MODE:-z}
 CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; window [100,128]: >=100 for tune resolution, <=128 to fit monitor in 64G
 COMPUTE_TUNES=${COMPUTE_TUNES:-0}  # ramp: per-particle NAFF tunes off by default (expensive)
 KERNEL=${KERNEL:-omp}
-COMP=${COMP:-ccin2p3}
 RESUME=${RESUME:-}
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
@@ -61,36 +50,24 @@ WALL_TIME=86400
 export WALL_TIME
 
 echo "========================================================================"
-echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
+echo "Job ID: $XSH_JOB_ID  Node: $(hostname)  Start: $(date)"
 echo "Scenario: ramp  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T  Turns=$TURNS  Origin=${ORIGIN:-default(lattice)}  Chunk=$CHUNK_SIZE  Tunes=$COMPUTE_TUNES"
 echo "========================================================================"
-mkdir -p logs
 
 RSB_SCRIPT="submit_ramp.sh"
-source "${SLURM_SUBMIT_DIR:-.}/_resubmit_lib.sh"
+source _resubmit_lib.sh
 rsb_install_trap
 
-module purge
-CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
-ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
-source "${CONDA_BASE}/etc/profile.d/conda.sh"
-conda activate "$ENV_PATH"
-
-export CFLAGS="-w -Wno-maybe-uninitialized"
-export PYTHONUNBUFFERED=1
-export OMP_NUM_THREADS=8
-export HDF5_USE_FILE_LOCKING=FALSE
-
 if [ -n "$RESUME" ]; then
-    mpirun -n 4 python run_simulation.py \
-        --resume "$RESUME" --comp $COMP --wall-time $WALL_TIME &
+    mpirun -n $XSH_NTASKS python run_simulation.py \
+        --resume "$RESUME" --comp $XSH_SITE --wall-time $WALL_TIME &
 else
     ORIGIN_FLAG=""
     [ -n "$ORIGIN" ]    && ORIGIN_FLAG="--origin $ORIGIN"
     RAMP_FILE_FLAG=""
     [ -n "$RAMP_FILE" ] && RAMP_FILE_FLAG="--ramp_file $RAMP_FILE"
 
-    mpirun -n 4 python run_simulation.py \
+    mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario ramp \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
@@ -98,7 +75,7 @@ else
         $ORIGIN_FLAG $RAMP_FILE_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
-        --mode $MODE --kernel $KERNEL --comp $COMP \
+        --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
         --wall-time $WALL_TIME &
 fi
 

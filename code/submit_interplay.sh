@@ -1,17 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=inpl_v21
-#SBATCH --output=logs/fccee_inpl_%j.out
-#SBATCH --error=logs/fccee_inpl_%j.err
-#SBATCH --mail-user=adnan.ghribi@ganil.fr
-#SBATCH --mail-type=end,fail
-#SBATCH --time=01-00:00:00
-#SBATCH --signal=B:USR1@300       # send SIGUSR1 to batch shell 300s before wall (resubmit hook)
-#SBATCH --qos=normal
-#SBATCH --partition=htc
-#SBATCH --nodes=1
-#SBATCH --ntasks=4
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+# XSH name=inpl_v21 time=01-00:00:00 ntasks=4 cpus=8 mem=64G signal=B:USR1@300
 
 # ============================================================================
 # FCCee Collective Effects — Interplay study (v21)
@@ -31,12 +19,14 @@
 #
 # Launch full matrix:
 #   for W in 0 1; do for I in 0 1; do for JL in 0 1; do for JT in 0 1; do
-#     sbatch --export=ALL,WAKE=$W,IBS=$I,JITTER_L=$JL,JITTER_T=$JT submit_interplay.sh
+#     tools/xsh-submit code/submit_interplay.sh WAKE=$W IBS=$I JITTER_L=$JL JITTER_T=$JT
 #   done; done; done; done
 #
 # Resume:
-#   sbatch --export=ALL,RESUME=<exp_id> submit_interplay.sh
+#   tools/xsh-submit code/submit_interplay.sh RESUME=<exp_id>
 # ============================================================================
+
+source _job_env.sh
 
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}
@@ -53,7 +43,6 @@ COMPUTE_TUNES=${COMPUTE_TUNES:-1}  # per-particle NAFF tunes; =0 avoids the numb
                                    # segfault path AND the >2GB stats gathers
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
-COMP=${COMP:-ccin2p3}
 RESUME=${RESUME:-}
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
@@ -61,36 +50,24 @@ WALL_TIME=86400
 export WALL_TIME
 
 echo "========================================================================"
-echo "Job ID: $SLURM_JOB_ID  Node: $SLURM_NODELIST  Start: $(date)"
+echo "Job ID: $XSH_JOB_ID  Node: $(hostname)  Start: $(date)"
 echo "Scenario: interplay  Wake=$WAKE IBS=$IBS JL=$JITTER_L JT=$JITTER_T"
 echo "========================================================================"
-mkdir -p logs
 
 RSB_SCRIPT="submit_interplay.sh"
-source "${SLURM_SUBMIT_DIR:-.}/_resubmit_lib.sh"
+source _resubmit_lib.sh
 rsb_install_trap
 
-module purge
-CONDA_BASE="/pbs/software/redhat-9-x86_64/anaconda/3.11"
-ENV_PATH="/pbs/home/a/aghribi/throng_m4cast/environment/env_fccee/fccee_sim"
-source "${CONDA_BASE}/etc/profile.d/conda.sh"
-conda activate "$ENV_PATH"
-
-export CFLAGS="-w -Wno-maybe-uninitialized"
-export PYTHONUNBUFFERED=1
-export OMP_NUM_THREADS=8
-export HDF5_USE_FILE_LOCKING=FALSE
-
 if [ -n "$RESUME" ]; then
-    mpirun -n 4 python run_simulation.py \
-        --resume "$RESUME" --comp $COMP --wall-time $WALL_TIME &
+    mpirun -n $XSH_NTASKS python run_simulation.py \
+        --resume "$RESUME" --comp $XSH_SITE --wall-time $WALL_TIME &
 else
     ORIGIN_FLAG=""
     [ -n "$ORIGIN" ] && ORIGIN_FLAG="--origin $ORIGIN"
     SC_FLAG=""
     [ -n "$SPACE_CHARGE" ] && SC_FLAG="--space_charge $SPACE_CHARGE"
 
-    mpirun -n 4 python run_simulation.py \
+    mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario interplay \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
@@ -98,7 +75,7 @@ else
         $ORIGIN_FLAG $SC_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --compute_tunes $COMPUTE_TUNES \
-        --mode $MODE --kernel $KERNEL --comp $COMP \
+        --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
         --wall-time $WALL_TIME &
 fi
 
