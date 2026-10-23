@@ -17,6 +17,7 @@ Run on CC from code/ with the central anaconda python (pandas + pyarrow):
 import argparse
 import json
 import os
+import tempfile
 import zoneinfo
 from datetime import datetime, timezone
 
@@ -57,6 +58,19 @@ def dir_stats(path):
     return size, n, modified
 
 
+def atomic_write(path, write, mode=0o644):
+    """write(tmp_path) into a fresh O_EXCL temp file next to path, then rename it onto path."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix="." + os.path.basename(path) + ".")
+    try:
+        os.fchmod(fd, mode)
+        os.close(fd)
+        write(tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
 def local_time(s):
     return datetime.fromisoformat(s).replace(tzinfo=CC_TZ) if s else None
 
@@ -83,11 +97,12 @@ def managed_rows(problems):
         history = m.get("job_history", [])
         code = last_with(history, "code_commit")
         inputs = last_with(history, "input_files").get("input_files", {})
-        sps_dir = m.get("output_paths", {}).get("sps_dir", "")
-        size, n, modified = dir_stats(sps_dir) if os.path.isdir(sps_dir) else (None, None, None)
+        sps_dir = os.path.realpath(m.get("output_paths", {}).get("sps_dir") or os.devnull)
+        inside = os.path.commonpath([sps_dir, os.path.realpath(RESULTS_ROOT)]) == os.path.realpath(RESULTS_ROOT)
+        size, n, modified = dir_stats(sps_dir) if inside and os.path.isdir(sps_dir) else (None, None, None)
         row = {
             "exp_id": exp_id, "source": "experiments", "site": cfg.get("comp"),
-            "status": m.get("status"),
+            "status": m.get("status") if inside else "invalid_output_path",
             "code_branch": code.get("code_branch"), "code_version": code.get("code_version"),
             "code_commit": code.get("code_commit"),
             "slurm_job_id": m.get("slurm_job_id"), "n_jobs": len({h.get("job_id") for h in history}),
@@ -126,7 +141,7 @@ def nearest_provenance(path):
 
 def unmanaged_rows(known_paths):
     for d, dirs, _ in os.walk(RESULTS_ROOT):
-        if os.path.normpath(d) in known_paths:
+        if os.path.realpath(d) in known_paths:
             dirs[:] = []
             continue
         if is_run_dir(d):
@@ -146,7 +161,7 @@ def main():
 
     problems = []
     managed = list(managed_rows(problems))
-    known = {os.path.normpath(r["path"]) for r in managed if r.get("path")}
+    known = {r["path"] for r in managed if r.get("status") != "invalid_output_path" and r.get("path")}
     rows = managed + list(unmanaged_rows(known))
     df = pd.DataFrame(rows)
     for col in df.columns:
@@ -177,8 +192,7 @@ def main():
             "units": json.dumps(UNITS)}
     table = table.replace_schema_metadata({**(table.schema.metadata or {}), **{k: v.encode() for k, v in meta.items()}})
     out = os.path.join(RESULTS_ROOT, "run_index.parquet")
-    pq.write_table(table, out + ".tmp")
-    os.replace(out + ".tmp", out)
+    atomic_write(out, lambda tmp: pq.write_table(table, tmp))
     print(f"wrote {out}")
 
 
