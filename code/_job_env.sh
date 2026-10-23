@@ -29,6 +29,7 @@ export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-${XSH_CPUS:-1}}"
 export CFLAGS="-w -Wno-maybe-uninitialized"
 export PYTHONUNBUFFERED=1
 export HDF5_USE_FILE_LOCKING=FALSE
+export MPLCONFIGDIR="${TMPDIR:-/tmp}"   # home may be read-only inside the image
 export OMPI_MCA_btl=self,sm   # single-node jobs: shared memory only, no TCP interface probing
 export PRTE_MCA_plm=^slurm PRTE_MCA_ras=^slurm   # mpirun in the image must not launch through the host srun
 mkdir -p logs _experiments

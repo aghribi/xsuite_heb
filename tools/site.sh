@@ -128,7 +128,7 @@ view)
 $cd_copy
 ${CONTAINER_SETUP:-}
 cd code/_analysis
-XSH_RESULTS='$XSH_RESULTS' $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python views.py $args"
+XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python views.py $args"
   ;;
 pull-views)
   mkdir -p "$root/views/$site"
