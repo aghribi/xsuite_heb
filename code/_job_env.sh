@@ -14,9 +14,10 @@ _img_hash="$("$CONTAINER" exec "$XSH_IMAGE" cat /opt/lock/HASH)"
 [ "$_img_hash" = "$XSH_ENV_HASH" ] || { echo "image $XSH_IMAGE has lock $_img_hash, code expects $XSH_ENV_HASH" >&2; exit 3; }
 
 # python and mpirun run inside the image; MPI stays inside it (single-node jobs).
-_binds="$XSH_ROOT,$XSH_RUN_STATE,$XSH_RESULTS${TMPDIR:+,$TMPDIR}"   # TMPDIR: MPI session files (CC: node-local /scratch)
+_binds="$XSH_ROOT,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS${TMPDIR:+,$TMPDIR}"   # CLONE: git data of worktrees; TMPDIR: MPI session files
 python() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" python "$@"; }
-mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun "$@"; }
+# Each rank gets OMP_NUM_THREADS cores (OpenMPI otherwise binds a rank to one or two cores).
+mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun --map-by "slot:pe=$OMP_NUM_THREADS" --bind-to core "$@"; }
 
 export XSH_SITE XSH_RUN_STATE XSH_RESULTS
 # Scheduler-neutral job id: Slurm job id, or HTCondor cluster.proc (set by tools/xsh-submit).
