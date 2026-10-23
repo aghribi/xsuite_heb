@@ -73,7 +73,7 @@ mkdir -p \"\${XDG_CACHE_HOME:-\$HOME/.cache}\" \${CONDA_PKGS_DIRS:+\"\$CONDA_PKG
 conda activate '$ENV_PREFIX'
 export PATH='$ENV_PREFIX/bin':\$PATH
 PYTHONNOUSERSITE=1 python -m pip install -q -r environment/fccee_sim.pip.txt
-python -c 'import xtrack, xpart, xfields, mpi4py, h5py, pyarrow; print(\"created $ENV_PREFIX: xtrack\", xtrack.__version__)'"
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -c 'import xtrack, xpart, xfields, mpi4py, h5py, pyarrow; print(\"created $ENV_PREFIX: xtrack\", xtrack.__version__)'"
   ;;
 submit)
   clean_and_pushed
