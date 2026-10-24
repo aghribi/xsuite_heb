@@ -267,8 +267,9 @@ def main():
 
     def rows_html(df):
         head = "".join(f"<th>{html.escape(c)}</th>" for c in df.columns)
-        rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in r) + "</tr>"
-                       for r in df.round(6).itertuples(index=False))
+        cell = lambda v: f"{v:.6g}" if isinstance(v, float) else str(v)
+        rows = "".join("<tr>" + "".join(f"<td>{html.escape(cell(v))}</td>" for v in r) + "</tr>"
+                       for r in df.itertuples(index=False))
         return f"<table><tr>{head}</tr>{rows}</table>"
 
     health = sel.groupby(["status"], dropna=False).size().to_dict()
@@ -286,7 +287,7 @@ Drag to zoom, double-click to reset, click a legend entry to hide a curve. PDF: 
 <h2>figures</h2><div class="grid">{''.join(blocks)}</div>
 <h2>runs</h2>{rows_html(table.drop(columns=["path"]))}
 <script>const FIGS = {json.dumps(specs)};
-for (const [id, f] of Object.entries(FIGS)) Plotly.newPlot(id, f.data, f.layout, {{responsive: true, displaylogo: false}});</script>""")
+for (const [id, f] of Object.entries(FIGS)) Plotly.newPlot(id, f.data, f.layout, {{responsive: true, displaylogo: false, modeBarButtonsToRemove: ["sendChartToCloud", "select2d", "lasso2d"]}});</script>""")
     print(f"wrote {out}/index.html")
     print(th.to_string(index=False) if len(th) else "no thresholds")
 
