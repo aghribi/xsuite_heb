@@ -337,6 +337,7 @@ def main():
     else:
         # New experiment mode
         config = build_config(args)
+        config['seed'] = comm.bcast(config['seed'], root=0)   # every rank draws one: rank 0's is the run seed
         exp_manager = ExperimentManager(
             config=config,
             comp=args.comp,
