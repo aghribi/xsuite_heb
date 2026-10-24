@@ -7,6 +7,7 @@
 #   bash submit_rf_campaign.sh tmci      # pure TMCI calibration: 3 freq x 6 Np, 15k turns
 #   bash submit_rf_campaign.sh mw        # microwave: 3 freq x 6 Np, 10k turns, no moments
 #   DRY_RUN=1 bash submit_rf_campaign.sh tmci   # print the submit commands only
+#   REPEAT=3 bash submit_rf_campaign.sh tmci     # 3 jobs per point, each with its own recorded seed
 #
 # Runs on a compute site, in a clone deployed with tools/site.sh (the site is in sites/.site).
 #
@@ -17,6 +18,7 @@ cd "$(dirname "$0")"
 
 STUDY=${1:?usage: submit_rf_campaign.sh pilot|tmci|mw}
 VARIANT=${VARIANT:-same_gradient}
+REPEAT=${REPEAT:-1}   # jobs per point; run_simulation.py draws and records each job's seed
 sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
 wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
                       *)     echo _inputs/wake_scaled/heb_wake_rf${1%e6}_${VARIANT}.csv;; esac; }
@@ -43,8 +45,8 @@ case "$STUDY" in
     # pure TMCI: wake only, zero chromaticity, no damper, no IBS (same settings as the v21 baseline)
     for f in "${FREQS[@]}"; do
       for np in 5e10 1e11 1.4e11 1.8e11 2.5e11 3.5e11; do
-        submit "--name v22_tmci_${f%e6}" \
-               "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=0,TURNS=15000,PARTICLES=1000000,MOMENTS=1,COMPUTE_TUNES=1"
+        for _ in $(seq "$REPEAT"); do submit "--name v22_tmci_${f%e6}" \
+               "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=0,TURNS=15000,PARTICLES=1000000,MOMENTS=1,COMPUTE_TUNES=1"; done
       done
     done
     ;;
@@ -52,8 +54,8 @@ case "$STUDY" in
     # microwave: watch sigma_delta / sigma_z vs Np; transverse diagnostics off (cheap)
     for f in "${FREQS[@]}"; do
       for np in 2.5e9 5e9 1e10 1.5e10 2.5e10 4e10; do
-        submit "--name v22_mw_${f%e6}" \
-               "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=1,TURNS=10000,PARTICLES=1000000,MOMENTS=0,COMPUTE_TUNES=0"
+        for _ in $(seq "$REPEAT"); do submit "--name v22_mw_${f%e6}" \
+               "$(common $f),INTENSITY=$np,WAKE=1,IBS=0,DAMPER=0,CHROMA=1,TURNS=10000,PARTICLES=1000000,MOMENTS=0,COMPUTE_TUNES=0"; done
       done
     done
     ;;

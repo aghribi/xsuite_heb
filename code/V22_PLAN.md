@@ -125,6 +125,14 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
   - Microwave: 800/650/600 MHz × Np {0.25, 0.5, 1, 1.5, 2.5, 4}e10, wake, no IBS/damper, matched bunch, 10k turns
 - Analysis: `make view SITE=cc ARGS='--study v22_tmci_scan'` and `--study v22_microwave_scan` (metrics in `_analysis/metrics.py`).
 
+## Seed campaign (design 2026-10-24, before any run)
+- Question: are the v22 thresholds (R-0002 microwave, R-0005 TMCI) stable against the random initial bunch and quantum excitation, and what is their spread?
+- Why: the 2026-10-15 runs drew the matched bunch from an unseeded generator and recorded no seed, code version or image (one unrecorded realisation per point).
+- Configuration: the same grids and settings as above (`submit_rf_campaign.sh tmci` and `mw`), `REPEAT=3`: 54 TMCI + 54 microwave jobs at v22.17, each with its own recorded seed, on cc.
+- Metrics and levels: unchanged, from `studies/v22_tmci_scan.yaml` and `v22_microwave_scan.yaml` (mode 0 at −1 Q_s, growth rate 2e-4 /turn, emittance end/start 1.0, σδ ratio 1.05).
+- Result: per frequency and metric, the threshold of each seed, then mean ± standard deviation over 3 seeds (`xsh scan`, grouped by frequency and seed).
+- Success: R-0002 and R-0005 are confirmed when each lies within the 3-seed spread; otherwise the old value is superseded by the 3-seed mean. With 3 seeds the spread is a coarse estimate, stated as such.
+
 ## Coupled-bunch, Sacherer (2026-10-15) — `_analysis/analysis_cbi_v22.ipynb`
 Z injection, 14.8 mA, 1120 bunches, no feedback.
 - **TCBI (resistive wall):** impedance from the pywit total above 12.5 MHz, joined to legacy IW2D Cu 30 mm below (agree within 1–5%).
