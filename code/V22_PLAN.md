@@ -1,4 +1,4 @@
-# V22 — RF frequency, impedance model completeness, Booster beam-dynamics limits
+# V22: RF frequency, impedance model completeness, Booster beam-dynamics limits
 
 ## Questions to answer
 
@@ -35,13 +35,13 @@ Deliverable: a short note (one section per question) with supporting figures, pl
 
 ## Work packages
 
-### WP0 — Branch setup and housekeeping
+### WP0: Branch setup and housekeeping
 - [x] Create `v22` from `v21`
 - [ ] Update the branch table in the top-level `README.md`, and give `code/README.md` a v22 section
 - [x] Reconcile the harmonic number and the linac repetition rate (see WP0 findings)
 - [x] Inspect the upstream impedance model repository (see WP0 findings)
 
-### WP1 — RF-frequency analytical scaling (`_analysis/analysis_rf_frequency.ipynb`)
+### WP1: RF-frequency analytical scaling (`_analysis/analysis_rf_frequency.ipynb`)
 For f_RF ∈ {800, 650, 600} MHz, all four modes (Z/W/H/tt̄), at injection and extraction:
 - [x] h, Qs, matched σz, bucket height / energy acceptance, synchronous phase (with U₀ from the table) → `_analysis/analysis_rf_frequency.ipynb`
 - [x] Voltage policy: fixed V (decided). The voltage needed to match the 4 mm linac bunch is reported for reference.
@@ -49,7 +49,7 @@ For f_RF ∈ {800, 650, 600} MHz, all four modes (Z/W/H/tt̄), at injection and 
 - [x] Scaled RF-cavity impedance: geometric scaling of the 800 MHz cavity, same-gradient (n = 112/λ) and same-count (n = 112) variants → `_classes/rf_scaling.py`, wakes in `_inputs/wake_scaled/`
 - [x] IBS / SC scaling vs σz (Bane): ×0.90 (650) / ×0.87 (600). Check with xfields IBS in WP4.
 
-### WP2 — Code knobs for simulations
+### WP2: Code knobs for simulations
 - [x] `--rf_freq` / `--sigmaz` CLI overrides; Qs rescaled ∝ √f; lattice RF knobs (`f_rev`, `harmonic_number`, `rf_voltage`, `rf_lag`) set from the run parameters, which fixes the lattice/map mismatch (commit 9544bc0)
 - [x] Voltage policy: fixed V only (decided), so no policy flag is needed
 - [x] RF-cavity-only scaling: done through files (`python _classes/rf_scaling.py` → `_inputs/wake_scaled/heb_wake_rf{800,650,600}_*.csv`), passed with the existing `--wakefile`
@@ -57,13 +57,13 @@ For f_RF ∈ {800, 650, 600} MHz, all four modes (Z/W/H/tt̄), at injection and 
 - [x] `test_v22.py`: static (V01–V05), xtrack physics (X01–X03: lattice Qs = map Qs = analytic within 0.2%) and runtime (V10–V11) checks
 - [ ] Ramp: the cycle pickles hold voltage programs for 800 MHz; decide on rescaling (`_inputs/remap_voltage_ramp.py`) vs. a fixed-Qs policy
 
-### WP3 — Impedance model inventory (Q2)
+### WP3: Impedance model inventory (Q2)
 - [ ] Inspect the upstream `ImpedanCEI/fcc_ee_booster_pywit_model` repo: per-component wakes/impedances, element counts, geometries, and any **safety / scaling factors** or "budget margin" conventions (answer the "is any component inflated?" question from the source, not by assumption)
 - [x] Fetch the per-component files into `_inputs/wake_components/` (`upstream.yaml` source `wake_components`, commit 9f7fd2d)
 - [ ] Build the missing-items list and check each against the layout: flanges and RF fingers, tapers/transitions (in particular cavity-to-pipe tapers), injection/extraction kickers and septa, feedback kickers, pumping ports, sector valves, collimators/absorbers, wigglers (cf. `ramp_Z_overshoot_two_wigglers.pickle`), other diagnostics. Also missing types of term: quadrupolar/detuning wakes, narrowband HOM and long-range wakes, and the fundamental-mode impedance (beam loading)
 - [ ] Ask K.H. Kim / the impedance WG which items are planned and how they intend to cover them. Meanwhile, bound their effect with `--wake_scale` ∈ {1, 1.5, 2} in the TMCI scans
 
-### WP4 — Beam-dynamics limits (Q3a)
+### WP4: Beam-dynamics limits (Q3a)
 Put together one table with margins vs nominal (Np = 2.5e10, I = 14.8 mA for Z), per mode:
 - [ ] **TMCI**: extract thresholds from the existing v21 scans (calibrated analysis in `analysis_tmci.ipynb`), then rerun at 600/650 MHz × voltage policy × wake_scale
 - [ ] **Longitudinal single-bunch**: bunch lengthening / microwave threshold from tracking (wake on, longitudinal only). **Priority:** WP1 finds the Boussard criterion violated at 800 MHz nominal (allowed/effective |Z/n| = 0.23 at Z injection, 0.07 at Z extraction).
@@ -71,12 +71,12 @@ Put together one table with margins vs nominal (Np = 2.5e10, I = 14.8 mA for Z),
 - [ ] **IBS** at 20 GeV (damping times ≈ 9 s ≫ cycle → no equilibrium at injection), **space charge** (frozen, from the interplay scenario), e-cloud (filling-dependent, qualitative)
 - [ ] **Energy acceptance / quantum lifetime** along the ramp, for each frequency
 
-### WP5 — Bunch distribution in the ring (Q3b)
+### WP5: Bunch distribution in the ring (Q3b)
 - [ ] Summarise per mode: N_b (Z 1120, W 300, H 926, tt̄ 64), Np filling/top-up, injector 2 bunches/pulse, cycle timing, bunch spacing options; state clearly that the pattern is **not specified upstream**
 - [ ] Re-express the allowed spacings and gaps on the 600/650 MHz bucket grid and check them against the collider bucket grid
 - [ ] Longitudinal phase-space distribution: linac-injected Gaussian (σz 4 mm, σδ 1e-3) vs matched at each frequency; quantify filamentation and emittance growth at injection (map origin, short tracking)
 
-### WP6 — Write-up
+### WP6: Write-up
 - [ ] A 2–4 page note answering Q1–Q3, with explicit assumptions and a "what would change the answer" list (mostly the 600/650 MHz cavity impedance)
 
 ---
@@ -103,7 +103,7 @@ Put together one table with margins vs nominal (Np = 2.5e10, I = 14.8 mA for Z),
 - **Lattice vs map RF mismatch (affects v21):** without a ramp, the lattice origin keeps the lattice cavity (801.57 MHz, **50.1 MV**), while the map origin uses the table (800 MHz, **64.25 MV**). Qs differs by ≈ 12% between origins. Fix in WP2: always set the cavity from the table (or from `--rf_freq`).
 - **Linac repetition rate:** no inconsistency. The table gives 200 Hz for Z (100 Hz is the H mode).
 
-## WP1 results (2026-10-15) — `_analysis/analysis_rf_frequency.ipynb`
+## WP1 results (2026-10-15): `_analysis/analysis_rf_frequency.ipynb`
 Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Qs ×0.90 / ×0.87; σz and bucket height ×1.11 / ×1.15 (650 / 600 MHz)
 - RF-cavity |Zx|eff −26…−40% (650), −35…−51% (600); longitudinal |Z/n|eff about the same (same count) or −6…−8% (same gradient)
@@ -133,7 +133,7 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Result: per frequency and metric, the threshold of each seed, then mean ± standard deviation over 3 seeds (`xsh scan`, grouped by frequency and seed).
 - Success: R-0002 and R-0005 are confirmed when each lies within the 3-seed spread; otherwise the old value is superseded by the 3-seed mean. With 3 seeds the spread is a coarse estimate, stated as such.
 
-## Coupled-bunch, Sacherer (2026-10-15) — `_analysis/analysis_cbi_v22.ipynb`
+## Coupled-bunch, Sacherer (2026-10-15): `_analysis/analysis_cbi_v22.ipynb`
 Z injection, 14.8 mA, 1120 bunches, no feedback.
 - **TCBI (resistive wall):** impedance from the pywit total above 12.5 MHz, joined to legacy IW2D Cu 30 mm below (agree within 1–5%).
   - Smooth R/Q gives 274 turns (reproduces the old 276).
