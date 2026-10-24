@@ -3,9 +3,9 @@
 One file per study, `<name>.yaml`, read by `views.py --study <name>`.
 
 ```yaml
-name: v22_tmci_scan                  # view folder: <results root>/../views/<name>/
+name: v22_tmci_scan                  # view folder: <store>/views/<name>/ (store: parent of $XSH_RESULTS on a site, results_views/<site>/ on the laptop)
 select:                              # union of the entries
-  - "scenario=='tmci' and n_turns==15000 and status=='completed'"   # pandas query on run_index.parquet
+  - "scenario=='tmci' and n_turns==15000 and status=='completed'"   # pandas query on summaries/runs.parquet (run index columns)
   - study: other_study               # the selection of another study
 scan: np_override                    # x axis: any run index column
 by: [rf_freq_override_hz]            # one curve per combination

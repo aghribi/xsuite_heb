@@ -8,8 +8,9 @@
 #   tools/site.sh <site> status               your jobs in the site queue
 #   tools/site.sh <site> logs <jobid>         tail of the job's output and error logs
 #   tools/site.sh <site> index [--dry-run]    rebuild the site's run index
+#   tools/site.sh <site> summarise [--force]  per-run summaries of new or changed runs (code/_analysis/summarise.py); run index first
 #   tools/site.sh <site> view --study S [--name N] [--where Q] [--scan P] [--by P ...]   build a view on the site (code/_analysis/views.py, studies in code/_analysis/studies/)
-#   tools/site.sh <site> pull-views           copy the site's views to views/<site>/ in this clone
+#   tools/site.sh <site> pull                 copy the site's summaries and views to results_views/<site>/ in this clone
 #   tools/site.sh <site> check-analysis [TAG] analysis modules against the TAG analysis code (default v22.10) on stored runs
 #   tools/site.sh <site> shell                interactive shell in the site copy
 #
@@ -19,7 +20,7 @@ set -euo pipefail
 
 die() { echo "site.sh: $*" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
-[ $# -ge 2 ] || { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 site="$1" cmd="$2"; shift 2
 [ -f "$root/sites/$site.env" ] || die "unknown site '$site' (no sites/$site.env)"
 source "$root/sites/$site.env"
@@ -123,6 +124,14 @@ ${INDEX_SETUP:-${CONTAINER_SETUP:-}}
 cd code
 XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' $run_py build_run_index.py $args"
   ;;
+summarise)
+  args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
+  remote "set -e
+$cd_copy
+${CONTAINER_SETUP:-}
+cd code/_analysis
+XSH_RESULTS='$XSH_RESULTS' $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python summarise.py $args"
+  ;;
 view)
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
   remote "set -e
@@ -140,10 +149,10 @@ tmp=\$(mktemp -d); trap 'rm -rf \$tmp' EXIT
 git archive $ref code/_analysis | tar -x -C \$tmp
 XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD,\$tmp,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python tests/analysis/check_v22.py --ref-dir \$tmp/code/_analysis"
   ;;
-pull-views)
-  mkdir -p "$root/views/$site"
-  rsync -a "$SSH:$(dirname "$XSH_RESULTS")/views/" "$root/views/$site/"
-  echo "views in $root/views/$site/ (open <name>/index.html)"
+pull)
+  mkdir -p "$root/results_views/$site"
+  rsync -a "$SSH:$(dirname "$XSH_RESULTS")/summaries" "$SSH:$(dirname "$XSH_RESULTS")/views" "$root/results_views/$site/"
+  echo "summaries and views in $root/results_views/$site/ (open views/<name>/index.html)"
   ;;
 shell)
   ssh -t "$SSH" "cd \"\$(git -C '$CLONE' worktree list --porcelain | awk -v b='refs/heads/$branch' '/^worktree /{w=\$2} \$0==\"branch \"b{print w}')\" && exec \$SHELL -l"

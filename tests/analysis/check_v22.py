@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-Check that code/_analysis/metrics.py and runio.py reproduce the reference analysis code on stored v22 runs.
+Check that the run summaries (summarise.py) and the metrics computed from them (metrics.py) reproduce the
+reference analysis code on the stored v22 runs.
 
-    tools/site.sh cc check-analysis [--ref v22.10]
+    tools/site.sh cc summarise                   # summaries up to date first
+    tools/site.sh cc check-analysis [TAG]        # TAG: reference, default v22.10
 
 Reference: the functions of analysis_tmci.ipynb (load_experiment, compute_fft_abs, calibrated_tmci) and of
 v22_rf_campaign.py, taken from the tag given (code/_analysis extracted to --ref-dir). Runs: the selection of
 the studies v22_tmci_scan (transverse) and v22_microwave_scan (longitudinal) on run_index.parquet.
 
+The reference runs on the HDF5 files; the metrics under test read <results root>/summaries/runs/*.h5.
 Compared per frequency group:
   transverse    betatron line, mode-0 shift [Q_s], centroid amplitude, waterfall Z (calibrated_tmci);
-                growth rate on max(|<x>|, |<y>|) (v22_rf_campaign.growth_rate)
+                growth rate per plane on <u> (v22_rf_campaign.growth_rate)
   longitudinal  sigma_delta and sigma_z tail ratios, microwave threshold (v22_rf_campaign)
 Reported, not compared: ΔQx/Qs of views at v22.10 (global FFT maximum, R-0004) against the calibrated one.
 Exit code 1 on any mismatch.
@@ -35,6 +38,7 @@ ANALYSIS = Path(__file__).resolve().parents[2] / "code" / "_analysis"
 sys.path.insert(0, str(ANALYSIS))
 import metrics as mt  # noqa: E402
 from runio import load_run  # noqa: E402
+from summarise import read_summary  # noqa: E402
 from views import load_study  # noqa: E402
 
 RTOL = 1e-10
@@ -74,11 +78,20 @@ def selection(index: pd.DataFrame, study: str) -> pd.DataFrame:
     return sel[sel.source == "experiments"].sort_values(["rf_freq_override_hz", "np_override"])
 
 
+def summaries(runs: pd.DataFrame) -> list[dict]:
+    store = Path(os.environ["XSH_RESULTS"]).parent / "summaries" / "runs"
+    missing = [e for e in runs.exp_id if not (store / f"{e}.h5").exists()]
+    if missing:
+        sys.exit(f"no summary for {len(missing)} runs (run tools/site.sh <site> summarise): {missing[:3]}")
+    return [read_summary(store / f"{e}.h5") for e in runs.exp_id]
+
+
 def transverse(runs: pd.DataFrame, nb: dict, ref):
     print("transverse (v22_tmci_scan)")
     for f_hz, g in runs.groupby("rf_freq_override_hz"):
         exps = [nb["load_experiment"](Path(p) / "data" / "output_combined.h5") for p in g.path]
-        data = [load_run(p) for p in g.path]
+        raw = [load_run(p) for p in g.path]
+        data = summaries(g)
         for pl in "xy":
             res = nb["calibrated_tmci"](exps, plane=pl, title="")
             Z_ref = plt.gcf().axes[0].images[0].get_array().filled(np.nan)
@@ -87,29 +100,28 @@ def transverse(runs: pd.DataFrame, nb: dict, ref):
             tag = f"{f_hz / 1e6:.0f} MHz {pl}"
             check(f"{tag} betatron line", line, res["ref_line"])
             check(f"{tag} mode-0 shift", [mt.mode0_shift(d, pl, line) for d in data], res["shift_Qs"])
-            check(f"{tag} centroid amplitude", [mt.centroid_amp(d, pl) for d in data], res["amp"])
+            check(f"{tag} centroid amplitude", [d[f"amp_{pl}"] for d in data], res["amp"])
             check(f"{tag} waterfall", mt.waterfall(data, pl, line)[1], Z_ref)
             if pl == "x":
-                q0 = ref.centroid_tune(data[0]["bunch"]["mean_x"])
-                old = [(ref.centroid_tune(d["bunch"]["mean_x"]) - q0) / d["Qs"] for d in data]
+                q0 = ref.centroid_tune(raw[0]["bunch"]["mean_x"])
+                old = [(ref.centroid_tune(d["bunch"]["mean_x"]) - q0) / d["Qs"] for d in raw]
                 new = [mt.mode0_shift(d, "x", line) for d in data]
                 print(f"  info  {tag} ΔQx/Qs views v22.10 {np.round(old, 2)} -> calibrated {np.round(new, 2)}")
-        check(f"{f_hz / 1e6:.0f} MHz growth rate max(|x|,|y|)",
-              [mt.growth_rate(np.maximum(np.abs(d["bunch"]["mean_x"]), np.abs(d["bunch"]["mean_y"]))) for d in data],
-              [ref.growth_rate(d["bunch"]["mean_x"], d["bunch"]["mean_y"]) for d in data])
+            check(f"{tag} growth rate on <{pl}>", [d[f"growth_rate_mean_{pl}"] for d in data],
+                  [ref.growth_rate(d["bunch"][f"mean_{pl}"], d["bunch"][f"mean_{pl}"]) for d in raw])
 
 
 def longitudinal(runs: pd.DataFrame, ref):
     print("longitudinal (v22_microwave_scan)")
     level = load_study("v22_microwave_scan")["thresholds"]["sigma_e_ratio"]
     for f_hz, g in runs.groupby("rf_freq_override_hz"):
-        data = [load_run(p) for p in g.path]
+        data = summaries(g)
         old = [ref.load_run(Path(p)) for p in g.path]
         tag = f"{f_hz / 1e6:.0f} MHz"
         for k in ("sigma_e", "sigma_z"):
             n = [min(o["turns"], old[0]["turns"]) for o in old]
             ref_ratio = [float(np.mean((o[k][:m] / old[0][k][:m])[int(0.8 * m):])) for o, m in zip(old, n)]
-            new_ratio = [mt.tail_ratio(d["bunch"][k], data[0]["bunch"][k]) for d in data]
+            new_ratio = [mt.tail_ratio(d[k], data[0][k]) for d in data]
             check(f"{tag} {k} tail ratio", new_ratio, ref_ratio)
             if k == "sigma_e":
                 N = list(g.np_override)

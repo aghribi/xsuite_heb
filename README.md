@@ -29,7 +29,7 @@ xsuite_heb/                    (branch: v20)
 ├── code/
 │   ├── _classes/              # utilities61.py, experiment_manager.py
 │   ├── _inputs/               # Booster params JSON, lattice JSON, wake CSV
-│   ├── _analysis/             # metrics.py, runio.py (analysis modules), views.py, studies/, notebooks
+│   ├── _analysis/             # metrics.py, runio.py, summarise.py (analysis modules), views.py, studies/, notebooks
 │   ├── _experiments/          # exp_id_{SLURM_JOB_ID} tracking files (per run)
 │   ├── run_simulation.py      # Simulation entry point
 │   ├── submit_single.sh       # Production SLURM submit
@@ -120,16 +120,24 @@ runs = pd.read_parquet("/sps/m4cast/FCCee/_results/run_index.parquet")
 runs.query("scenario == 'tmci' and status == 'completed'")[["exp_id", "code_version", "np_override", "path"]]
 ```
 
-Views: an HTML page per study, built on the site from the index and the HDF5 files, then pulled to `views/<site>/` in the laptop clone. A study (`code/_analysis/studies/<name>.yaml`, format in its README) sets the selection, scan axis, grouping and thresholds.
+Summaries: one compact HDF5 file per managed run (series, centroid and head-tail spectra, per-run metrics) and `runs.parquet` (index rows + metrics), in `<results root>/../summaries/`. Built in the image from the index; only new or changed runs are summarised (format in `code/_analysis/summarise.py`). The laptop pulls summaries and views to `results_views/<site>/`.
 
 ```bash
-make view SITE=cc ARGS='--study v22_tmci_scan'
-make pull-views SITE=cc     # open views/cc/v22_tmci_scan/index.html
+make index SITE=cc
+make summarise SITE=cc      # ARGS=--force to summarise every run again
+make pull SITE=cc
+```
+
+Views: an HTML page per study, built from the summaries, on the site or on the laptop (uv project at the repo root, versions pinned to the image). A study (`code/_analysis/studies/<name>.yaml`, format in its README) sets the selection, scan axis, grouping and thresholds.
+
+```bash
+make view SITE=cc ARGS='--study v22_tmci_scan'         # on the site, then make pull SITE=cc
+make view-local SITE=cc ARGS='--study v22_tmci_scan'   # on the laptop: results_views/cc/views/v22_tmci_scan/index.html
 ```
 
 The page has interactive plots (zoom, pan, hover with the run id; plotly.js from cdnjs, so it needs network), the TMCI waterfall per group and plane, the thresholds per group, and the run table. Each figure links to a vector PDF for papers. Same folder: `runs.parquet`, `thresholds.parquet`, `view.json`.
 
-Metrics come from `code/_analysis/metrics.py` (definitions in its docstring) on runs read by `runio.py`; views and notebooks use the same functions. Check them against the analysis code of a tag on the stored v22 runs (bit-identical expected):
+Metrics come from `code/_analysis/metrics.py` (definitions in its docstring): per-run metrics on the HDF5 data read by `runio.py`, stored in the summaries; scan metrics on the summaries. Views and notebooks use the same functions. Check summaries and metrics against the analysis code of a tag on the stored v22 runs (bit-identical expected):
 
 ```bash
 tools/site.sh cc check-analysis v22.10

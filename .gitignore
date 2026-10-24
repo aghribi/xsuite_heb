@@ -94,5 +94,5 @@ code/logs/
 # Site copies: personal overrides and the site marker written by tools/site.sh deploy
 sites/*.local.env
 sites/.site
-# Views copied from the sites (tools/site.sh <site> pull-views)
-/views/
+# Summaries and views copied from the sites (tools/site.sh <site> pull)
+/results_views/

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-views.py: a self-contained HTML view of a set of runs, built on the site from the run index and the HDF5 files.
+views.py: a self-contained HTML view of a set of runs, built from the run summaries (summarise.py).
 
-    tools/site.sh cc view --study v22_tmci_scan
+    tools/site.sh cc view --study v22_tmci_scan                     # on the site
+    make view-local SITE=cc ARGS='--study v22_tmci_scan'            # on the laptop, from the pulled summaries
     tools/site.sh cc view --name rf_tmci --where "scenario=='tmci' and n_turns==15000" --by rf_freq_override_hz
 
 A study is a file studies/<name>.yaml (see studies/README.md): selection, scan variable, grouping and
 thresholds. Command-line options override the study values. Selection: pandas queries on
-run_index.parquet (any indexed column: scenario, np_override, rf_freq_override_hz, chromaticity, wake,
+summaries/runs.parquet (any column of the run index: scenario, np_override, rf_freq_override_hz, chromaticity, wake,
 ibs, damper, jitter_l, code_version, env_hash, ...); several queries are combined (union). Scan variable
 on the x axis; one curve per combination of the grouping columns.
 
@@ -19,7 +20,8 @@ Per run (definitions in metrics.py):
                 the group (microwave and potential-well metric)
 Thresholds are analysis only: per group, the scan value where a metric first reaches its level.
 
-Writes <results root>/../views/<name>/: runs.parquet (parameters + metrics), thresholds.parquet,
+Store: the folder holding summaries/ (--store; default the site results root, the parent of $XSH_RESULTS).
+Writes <store>/views/<name>/: runs.parquet (parameters + metrics), thresholds.parquet,
 view.json, one vector PDF per figure (paper export), index.html (interactive plots: zoom, pan, hover;
 plotly.js from cdnjs, so opening it needs network).
 """
@@ -43,12 +45,11 @@ matplotlib.rcParams["figure.max_open_warning"] = 0   # all figures are saved, th
 import matplotlib.pyplot as plt  # noqa: E402
 
 import metrics as mt  # noqa: E402
-from runio import load_run  # noqa: E402
+from summarise import read_summary  # noqa: E402
 
 STUDIES = Path(__file__).resolve().parent / "studies"
 PLOTLY = "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.2/plotly-cartesian.min.js"
 LEGEND = {"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "font": {"size": 9}}   # above the plot
-MAX_POINTS = 2000   # per series in the HTML; the PDFs keep every turn
 SERIES = {  # bunch/ dataset: axis label
     "sigma_e": "σδ", "sigma_z": "σz [m]", "emit_nx": "εnx [m]", "emit_ny": "εny [m]",
     "mean_x": "|⟨x⟩| [m]", "mean_y": "|⟨y⟩| [m]",
@@ -100,26 +101,26 @@ def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str]) -> tuple[p
             continue
         ref = data[g.exp_id.iloc[0]]
         for pl in "xy":
-            moments = all(data[e][f"mom_{pl}"] is not None and data[e]["Qs"] for e in g.exp_id)
+            moments = all(f"c0_{pl}" in data[e] and data[e]["Qs"] > 0 for e in g.exp_id)
             line = mt.betatron_line(ref, pl) if moments else None
             for i, r in g.iterrows():
-                d = data[r.exp_id]
+                s = data[r.exp_id]
                 if moments:
-                    out.loc[i, f"dQ{pl}_Qs"] = mt.mode0_shift(d, pl, line)
-                    out.loc[i, f"amp_{pl}"] = mt.centroid_amp(d, pl)
-                    out.loc[i, f"growth_rate_{pl}"] = mt.growth_rate(d[f"mom_{pl}"][0])
-                elif f"mean_{pl}" in d["bunch"]:
-                    out.loc[i, f"growth_rate_{pl}"] = mt.growth_rate(d["bunch"][f"mean_{pl}"])
+                    out.loc[i, f"dQ{pl}_Qs"] = mt.mode0_shift(s, pl, line)
+                    out.loc[i, f"amp_{pl}"] = s[f"amp_{pl}"]
+                    out.loc[i, f"growth_rate_{pl}"] = s[f"growth_rate_{pl}"]
+                else:
+                    out.loc[i, f"growth_rate_{pl}"] = s[f"growth_rate_mean_{pl}"]
             if moments:
                 grid, Z = mt.waterfall([data[e] for e in g.exp_id], pl, line)
                 falls[(gi, group_label(g.iloc[0], by), pl)] = (grid, Z, g)
         for i, r in g.iterrows():
-            b = data[r.exp_id]["bunch"]
-            for k, col in (("emit_nx", "emit_x_ratio"), ("emit_ny", "emit_y_ratio")):
-                if k in b:
-                    out.loc[i, col] = mt.end_start(b[k])
+            s = data[r.exp_id]
+            for pl in "xy":
+                out.loc[i, f"emit_{pl}_ratio"] = s[f"emit_{pl}_ratio"]
             for k in ("sigma_e", "sigma_z"):
-                out.loc[i, f"{k}_ratio"] = mt.tail_ratio(b[k], ref["bunch"][k])
+                if k in s and k in ref:
+                    out.loc[i, f"{k}_ratio"] = mt.tail_ratio(s[k], ref[k])
     return out, falls
 
 
@@ -131,17 +132,6 @@ def thresholds(m: pd.DataFrame, levels: dict, scan: str, by: list[str]) -> pd.Da
             rows.append({**{b: g2[b].iloc[0] if len(g2) else g[b].iloc[0] for b in by}, "metric": c,
                          "level": level, f"{scan}_threshold": mt.crossing(g2[scan], g2[c], level) if len(g2) else None})
     return pd.DataFrame(rows)
-
-
-def decimate(y, key):
-    """At most MAX_POINTS per series: block max of |y| for centroids (keeps the envelope), stride otherwise."""
-    y = np.abs(y) if key.startswith("mean") else y
-    if len(y) <= MAX_POINTS:
-        return np.arange(len(y)), y
-    b = int(np.ceil(len(y) / MAX_POINTS))
-    n = len(y) // b * b
-    t = np.arange(0, n, b)
-    return t, (y[:n].reshape(-1, b).max(axis=1) if key.startswith("mean") else y[:n:b])
 
 
 def js(a):
@@ -212,7 +202,7 @@ def waterfall_plots(m: pd.DataFrame, falls: dict, scan: str):
 
 
 def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str]):
-    """Per series, one interactive figure per group; one matplotlib figure with all groups for the PDF."""
+    """Per series (decimated in the summary), one interactive figure per group; one matplotlib figure with all groups for the PDF."""
     plots, pdfs = [], {}
     for key, label in SERIES.items():
         gs = groups(m, by)
@@ -222,14 +212,14 @@ def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str]):
             cmap = plt.get_cmap("viridis", max(len(g), 2))
             data = []
             for k, r in enumerate(g.itertuples()):
-                y = run_data[r.exp_id]["bunch"].get(key)
-                if y is None or not len(y):
+                if key not in run_data[r.exp_id]["series"]:
                     continue
-                t, yd = decimate(y, key)
-                data.append({"type": "scatter", "mode": "lines", "name": f"{getattr(r, scan):.3g}", "x": js(t), "y": js(yd),
+                stride, y = run_data[r.exp_id]["series"][key]
+                t = np.arange(len(y)) * stride
+                data.append({"type": "scatter", "mode": "lines", "name": f"{getattr(r, scan):.3g}", "x": js(t), "y": js(y),
                              "line": {"width": 1, "color": matplotlib.colors.to_hex(cmap(k))},
                              "hovertemplate": f"{r.exp_id}<br>turn %{{x}}, %{{y:.4g}}"})
-                ax.plot(np.abs(y) if key.startswith("mean") else y, color=cmap(k), lw=1, label=f"{getattr(r, scan):.3g}")
+                ax.plot(t, y, color=cmap(k), lw=1, label=f"{getattr(r, scan):.3g}")
             title = group_label(g.iloc[0], by)
             ax.set(title=title, xlabel="turn", ylabel=label, yscale="log" if key.startswith("mean") else "linear")
             ax.grid(alpha=0.3)
@@ -249,6 +239,7 @@ def main():
     ap.add_argument("--where", action="append", help="pandas query on the run index; repeat for a union")
     ap.add_argument("--scan", help="x-axis parameter (default np_override)")
     ap.add_argument("--by", nargs="*", help="one curve per combination of these parameters")
+    ap.add_argument("--store", help="folder holding summaries/ (default: the parent of $XSH_RESULTS on a site)")
     a = ap.parse_args()
     st = load_study(a.study) if a.study else {}
     name = a.name or st.get("name") or a.study
@@ -259,13 +250,16 @@ def main():
     by = a.by if a.by is not None else st.get("by", [])
     levels = st.get("thresholds", {})
 
-    root = Path(os.environ["XSH_RESULTS"]).parent
-    index = pd.read_parquet(root / "run_index.parquet")
+    if not a.store and "XSH_RESULTS" not in os.environ:
+        ap.error("give --store (the folder holding summaries/) or run on a site")
+    root = Path(a.store) if a.store else Path(os.environ["XSH_RESULTS"]).parent
+    runs_file = root / "summaries" / "runs.parquet"
+    index = pd.read_parquet(runs_file)
     sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
-    managed = sel[sel.source == "experiments"].copy()
-    print(f"{len(sel)} runs selected, {len(managed)} managed")
-    data = {r.exp_id: load_run(r.path) if isinstance(r.path, str) and r.path else None for r in managed.itertuples()}
-    m, falls = metrics(managed, data, scan, by)
+    files = {e: root / "summaries" / "runs" / f"{e}.h5" for e in sel.exp_id}
+    data = {e: read_summary(p) if p.exists() else None for e, p in files.items()}
+    print(f"{len(sel)} runs selected, {sum(d is not None for d in data.values())} with a summary")
+    m, falls = metrics(sel, data, scan, by)
     done = m[m.turns_done > 0]
     th = thresholds(done, levels, scan, by)
 
@@ -309,7 +303,7 @@ td,th{{border:1px solid #ccc;padding:2px 6px;text-align:right}}th{{background:#e
 figure{{margin:0;border:1px solid #ddd;padding:6px}}figcaption{{font-weight:600;font-size:13px}}.plot{{height:380px}}</style>
 <h1>{html.escape(name)}</h1>
 <p>Selection <code>{html.escape(' | '.join(where))}</code>, scan <code>{scan}</code>, curves by <code>{html.escape(', '.join(by) or '-')}</code>.
-Built {meta['built_at'][:19]} UTC from {root / 'run_index.parquet'}. Runs by status: {html.escape(json.dumps(health))}.
+Built {meta['built_at'][:19]} UTC from {runs_file}. Runs by status: {html.escape(json.dumps(health))}.
 Drag to zoom, double-click to reset, click a legend entry to hide a curve. PDF: vector figure for papers.</p>
 <h2>thresholds</h2>{rows_html(th) if len(th) else '<p>none set in the study</p>'}
 <h2>figures</h2><div class="grid">{''.join(blocks)}</div>
