@@ -117,7 +117,7 @@ index)
   # On the host when INDEX_SETUP is set (it can then see the scheduler); otherwise inside the image,
   # without the stale-run check (no scheduler commands in the image).
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
-  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$CONTAINER exec --bind \$PWD/..,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS") $IMAGE_DIR/$image python"; fi
+  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$CONTAINER exec --bind \$PWD/..,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS") $IMAGE_DIR/$image python"; fi
   remote "set -e
 $cd_copy
 ${INDEX_SETUP:-${CONTAINER_SETUP:-}}
@@ -130,7 +130,7 @@ summarise)
 $cd_copy
 ${CONTAINER_SETUP:-}
 cd code/_analysis
-XSH_RESULTS='$XSH_RESULTS' $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python summarise.py $args"
+XSH_RESULTS='$XSH_RESULTS' $CONTAINER exec --bind \$PWD/../..,$CLONE,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python summarise.py $args"
   ;;
 view)
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
