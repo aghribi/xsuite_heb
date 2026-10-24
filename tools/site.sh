@@ -154,7 +154,8 @@ XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD,\$tmp,
   ;;
 pull)
   mkdir -p "$root/results_views/$site"
-  rsync -a "$SSH:$(dirname "$XSH_RESULTS")/summaries" "$SSH:$(dirname "$XSH_RESULTS")/views" "$root/results_views/$site/"
+  # Filters on the parent: a site without views/ yet is not an error, and the run folders are never walked.
+  rsync -a --include='/summaries/***' --include='/views/***' --exclude='*' "$SSH:$(dirname "$XSH_RESULTS")/" "$root/results_views/$site/"
   echo "summaries and views in $root/results_views/$site/ (open views/<name>/index.html)"
   ;;
 shell)
