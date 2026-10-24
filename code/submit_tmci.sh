@@ -42,6 +42,7 @@ RF_FREQ=${RF_FREQ:-}           # v22: RF frequency [Hz]; empty = table (800 MHz)
 WAKEFILE=${WAKEFILE:-}         # v22: wake file; empty = _inputs/heb_wake_total.csv
 SIGMAZ=${SIGMAZ:-}             # v22: initial sigma_z [m]; empty = table
 BUNCH=${BUNCH:-unmatched}      # matched | unmatched
+SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 WALL_TIME=86400
@@ -67,6 +68,7 @@ else
     [ -n "$RF_FREQ" ]  && V22_FLAGS="$V22_FLAGS --rf_freq $RF_FREQ"
     [ -n "$WAKEFILE" ] && V22_FLAGS="$V22_FLAGS --wakefile $WAKEFILE"
     [ -n "$SIGMAZ" ]   && V22_FLAGS="$V22_FLAGS --sigmaz $SIGMAZ"
+    [ -n "$SEED" ]     && V22_FLAGS="$V22_FLAGS --seed $SEED"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario tmci \

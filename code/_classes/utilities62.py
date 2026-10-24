@@ -463,6 +463,11 @@ class _collective_():
                 setattr(self, key, value)
         else:
             raise ValueError('Input parameters are missing')
+        # One seed per run and rank, before any draw: the initial bunch (xpart, rank 0) and the
+        # per-particle RNG of xtrack (np.random.randint at first tracking) use numpy's global generator.
+        self.seed = getattr(self, 'seed', None)
+        if self.seed is not None:
+            np.random.seed(np.random.SeedSequence([self.seed, self.rank]).generate_state(1)[0])
 
         self._set_defaults()
         if self.rank == 0:
@@ -2165,7 +2170,7 @@ class _collective_():
         if self.rank == 0:
             try:
                 # 1.1 Generate random distributions locally
-                rng = np.random.RandomState(42)
+                rng = np.random   # seeded in _initialize from the run seed
                 x_norm = rng.randn(self.n_macroparticles)
                 px_norm = rng.randn(self.n_macroparticles)
                 y_norm = rng.randn(self.n_macroparticles)
@@ -2755,7 +2760,8 @@ class _collective_():
         # only meaningful when chunk_size spans enough turns to resolve the frequency.
         if getattr(self, 'compute_tunes', True):
             self.n_sample = min(1000, n_part)  # cap the tune sample
-            rng = np.random.default_rng(seed=42)  # fixed seed for reproducibility
+            # Same particles in every chunk: a run-fixed sample (42 for runs created before v22.17, unseeded)
+            rng = np.random.default_rng(seed=self.seed if self.seed is not None else 42)
             selected_indices = rng.choice(n_part, size=self.n_sample, replace=False)
             x_sample = np.array(mx[selected_indices, :])  # small: n_sample x chunk
             y_sample = np.array(my[selected_indices, :])
