@@ -49,6 +49,9 @@ cd "$dir"'
 # Container commands of index and summarise: through a blocking srun where login nodes cannot run containers.
 oncompute="${COMPUTE_ONLY_RUNTIME:+srun ${SLURM_OPTS_test:-} --ntasks=1 --time=00:30:00 }"
 
+# Remote snippet: bind of the Kerberos ticket cache, as in code/_job_env.sh (EOS refuses writes from the image without it).
+krb='krb=""; case "${KRB5CCNAME:-}" in FILE:*|/*) krb=",$(dirname "${KRB5CCNAME#FILE:}")" ;; esac'
+
 remote() {   # run a bash script on the site, in a login shell (site proxies and modules), with the site variables set
   ssh -o BatchMode=yes "$SSH" "CLONE='$CLONE' BRANCH='$branch' HEAD='$head' URL='$url' SITE='$site' bash -l -s" <<< "$1"
 }
@@ -120,10 +123,11 @@ index)
   # On the host when INDEX_SETUP is set (it can then see the scheduler); otherwise inside the image,
   # without the stale-run check (no scheduler commands in the image).
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
-  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$oncompute$CONTAINER exec --bind \$PWD/..,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS") $IMAGE_DIR/$image python"; fi
+  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$oncompute$CONTAINER exec --bind \$PWD/..,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS")\$krb $IMAGE_DIR/$image python"; fi
   remote "set -e
 $cd_copy
 ${INDEX_SETUP:-${CONTAINER_SETUP:-}}
+$krb
 cd code
 XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' $run_py build_run_index.py $args"
   ;;
@@ -132,25 +136,28 @@ summarise)
   remote "set -e
 $cd_copy
 ${CONTAINER_SETUP:-}
+$krb
 cd code/_analysis
-XSH_RESULTS='$XSH_RESULTS' $oncompute$CONTAINER exec --bind \$PWD/../..,$CLONE,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python summarise.py $args"
+XSH_RESULTS='$XSH_RESULTS' $oncompute$CONTAINER exec --bind \$PWD/../..,$CLONE,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE\$krb $IMAGE_DIR/$image python summarise.py $args"
   ;;
 view)
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
   remote "set -e
 $cd_copy
 ${CONTAINER_SETUP:-}
+$krb
 cd code/_analysis
-XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python views.py $args"
+XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE\$krb $IMAGE_DIR/$image python views.py $args"
   ;;
 check-analysis)
   ref="${1:-v22.10}"
   remote "set -e
 $cd_copy
 ${CONTAINER_SETUP:-}
+$krb
 tmp=\$(mktemp -d); trap 'rm -rf \$tmp' EXIT
 git archive $ref code/_analysis | tar -x -C \$tmp
-XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD,\$tmp,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python tests/analysis/check_v22.py --ref-dir \$tmp/code/_analysis"
+XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD,\$tmp,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE\$krb $IMAGE_DIR/$image python tests/analysis/check_v22.py --ref-dir \$tmp/code/_analysis"
   ;;
 pull)
   mkdir -p "$root/results_views/$site"
