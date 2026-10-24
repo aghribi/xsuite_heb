@@ -144,6 +144,15 @@ tools/xsh runs --where "scenario=='tmci' and status=='completed'"   # one row pe
 tools/xsh scan --study v22_tmci_scan                                 # metrics against N per group, thresholds
 tools/xsh compare <run> <run>                                        # parameters that differ, provenance, metrics
 tools/xsh sites                                                      # live queue, site code version, image; runs of the last 24 h
+tools/xsh app                                                        # workbench in the browser (Panel): explorer, 2D scans, runs, sites, export
+```
+
+The app (`code/_analysis/app.py`) reads every pulled site. Explorer: selection by study, site, scenario, status, effects, Q′ or a free query; any parameter as x axis and grouping; provenance of the selection; thresholds; metric and series plots. 2D scans: TMCI waterfalls and a metric map over two parameters. Runs: table, detail and overlay of up to four runs. Export: the HTML view, and paper figures (vector PDF) with a provenance block, in `results_views/figures/<name>/`.
+
+Each run has a seed (`SEED=` in `submit_tmci.sh`, else drawn and recorded): config.json, HDF5 `inputs/seed`, run index column `seed` (NaN for runs before v22.17). Several runs at the same group and scan value are replicas: one curve and threshold each, and the thresholds over replicas as mean and std.
+
+```bash
+REPEAT=3 bash code/submit_rf_campaign.sh tmci     # on the site: 3 seeds per point
 ```
 
 Metrics come from `code/_analysis/metrics.py` (definitions in its docstring): per-run metrics on the HDF5 data read by `runio.py`, stored in the summaries; scan metrics on the summaries. Views and notebooks use the same functions. Check summaries and metrics against the analysis code of a tag on the stored v22 runs (bit-identical expected):
