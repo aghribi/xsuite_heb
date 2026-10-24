@@ -46,6 +46,7 @@ from v22_rf_campaign import centroid_tune, crossing, growth_rate  # noqa: E402
 
 STUDIES = Path(__file__).resolve().parent / "studies"
 PLOTLY = "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.2/plotly-cartesian.min.js"
+LEGEND = {"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "font": {"size": 9}}   # above the plot
 MAX_POINTS = 2000   # per series in the HTML; the PDFs keep every turn
 SERIES = {  # key: (HDF5 dataset, axis label)
     "sigma_e": ("bunch/sigma_e", "σδ"), "sigma_z": ("bunch/sigma_z", "σz [m]"),
@@ -95,7 +96,7 @@ def groups(m: pd.DataFrame, by: list[str]):
 
 
 def group_label(row, by):
-    return ", ".join(f"{b}={row[b]}" for b in by) if by else "all"
+    return ", ".join(f"{b}={row[b]:g}" if isinstance(row[b], (int, float)) else f"{b}={row[b]}" for b in by) if by else "all"
 
 
 def metrics(runs: pd.DataFrame, series: dict, qs: dict, scan: str, by: list[str]) -> pd.DataFrame:
@@ -151,7 +152,8 @@ def js(a):
 
 
 def axis(title, log=False):
-    return {"title": {"text": title}, "type": "log" if log else "linear", "showgrid": True, "zeroline": False}
+    return {"title": {"text": title}, "type": "log" if log else "linear", "showgrid": True, "zeroline": False,
+            "exponentformat": "e"}
 
 
 def scan_plots(m: pd.DataFrame, scan: str, by: list[str], levels: dict):
@@ -168,7 +170,7 @@ def scan_plots(m: pd.DataFrame, scan: str, by: list[str], levels: dict):
                              "y": js(g[c]), "text": list(g.exp_id), "hovertemplate": "%{text}<br>%{x:.4g}, %{y:.4g}"})
                 ax.plot(g[scan], g[c], "o-", label=label)
         layout = {"xaxis": axis(f"{scan} [{UNITS.get(scan, '-')}]", logx), "yaxis": axis(METRICS[c]),
-                  "margin": {"t": 30}, "legend": {"font": {"size": 10}}}
+                  "margin": {"t": 60}, "legend": LEGEND}
         if c in levels:
             layout["shapes"] = [{"type": "line", "xref": "paper", "x0": 0, "x1": 1, "y0": levels[c], "y1": levels[c],
                                  "line": {"dash": "dash", "width": 1, "color": "black"}}]
@@ -207,7 +209,7 @@ def series_plots(m: pd.DataFrame, series: dict, scan: str, by: list[str]):
             ax.legend(fontsize=7, title=scan, title_fontsize=7)
             plots.append((f"{key}_{j}", f"{label} · {title}", {"data": data, "layout": {
                 "xaxis": axis("turn"), "yaxis": axis(label, key.startswith("mean")), "margin": {"t": 30},
-                "legend": {"title": {"text": scan}, "font": {"size": 9}}}}, key))
+                "legend": {**LEGEND, "title": {"text": scan}}}}, key))
         fig.tight_layout()
         pdfs[key] = fig
     return plots, pdfs
@@ -275,7 +277,7 @@ def main():
 <style>body{{font:14px system-ui;margin:16px;max-width:1500px}}table{{border-collapse:collapse;font-size:12px}}
 td,th{{border:1px solid #ccc;padding:2px 6px;text-align:right}}th{{background:#eee}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:12px}}
-figure{{margin:0;border:1px solid #ddd;padding:6px}}figcaption{{font-weight:600;font-size:13px}}.plot{{height:340px}}</style>
+figure{{margin:0;border:1px solid #ddd;padding:6px}}figcaption{{font-weight:600;font-size:13px}}.plot{{height:380px}}</style>
 <h1>{html.escape(name)}</h1>
 <p>Selection <code>{html.escape(' | '.join(where))}</code>, scan <code>{scan}</code>, curves by <code>{html.escape(', '.join(by) or '-')}</code>.
 Built {meta['built_at'][:19]} UTC from {root / 'run_index.parquet'}. Runs by status: {html.escape(json.dumps(health))}.
