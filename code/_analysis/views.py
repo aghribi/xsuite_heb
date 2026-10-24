@@ -271,6 +271,8 @@ def main():
 
     out = root / "views" / name
     out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.pdf"):  # the figure set changes with the metrics: no PDF left from a previous build
+        old.unlink()
     keep = ["exp_id", "status", scan, *by, "code_version", "env_hash", "site", "turns_done", "n_turns",
             "runtime_s", *METRICS, "path"]
     table = m[[c for c in dict.fromkeys(keep) if c in m.columns]].sort_values([*by, scan])
