@@ -1,0 +1,7 @@
+name: v22_tmci_scan
+select:
+  - "scenario=='tmci' and n_turns==15000 and status=='completed'"
+scan: np_override
+by: [rf_freq_override_hz]
+thresholds:
+  growth_rate: 2.0e-4   # 1/turn: e-folding in 5 000 turns; noise-driven runs below threshold sit at ~0

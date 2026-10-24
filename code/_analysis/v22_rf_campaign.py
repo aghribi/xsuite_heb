@@ -13,14 +13,14 @@ Microwave metric. At 20 GeV the linac sigma_delta (1e-3) is far above the SR equ
 tau_L ~ 15 000 turns, so sigma_delta decays even at zero intensity. Each run is therefore compared
 turn by turn with the lowest-intensity run at the same frequency (wake negligible):
     r_delta(N) = <sigma_delta(N) / sigma_delta(N_ref)> over the last 20 % of turns.
-The microwave threshold is the N at which r_delta crosses 1.05 (linear interpolation).
+The microwave threshold is the N at which r_delta crosses the level of studies/v22_microwave_scan.yaml (linear interpolation).
 sigma_z is reported the same way: it grows below threshold too (potential-well lengthening).
 
 TMCI metric. Exponential growth rate of the centroid envelope (max(|mean_x|, |mean_y|) per
 100-turn block, fit of log-amplitude over the second half of the run), and the coherent tune
 of the centroid (FFT peak, Hann window) relative to the lowest-intensity run, in units of Qs.
-The TMCI threshold is the N at which the growth rate crosses 2e-4 /turn (e-folding in 5 000
-turns; noise-driven runs below threshold sit at ~0).
+The TMCI threshold is the N at which the growth rate crosses the level of studies/v22_tmci_scan.yaml; noise-driven runs
+below threshold sit at ~0.
 """
 from __future__ import annotations
 
@@ -31,14 +31,16 @@ import re
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
 import h5py  # noqa: E402
 
 ID_RE = re.compile(r"^(?P<scen>\w{4})_w(?P<w>\d)_i(?P<i>\d)_d(?P<d>\d)_sc(?P<sc>\d)_c(?P<c>\d)_j\d\d"
                    r"_f(?P<f>\d+)_n(?P<n>[0-9p]+)_(?P<origin>map|lattice)_(?P<mode>\w)_(?P<ts>\d{8}_\d{6})$")
-MW_THRESHOLD = 1.05
-TMCI_RATE_THRESHOLD = 2e-4
+_STUDIES = Path(__file__).resolve().parent / "studies"
+MW_THRESHOLD = yaml.safe_load((_STUDIES / "v22_microwave_scan.yaml").read_text())["thresholds"]["sigma_e_ratio"]
+TMCI_RATE_THRESHOLD = yaml.safe_load((_STUDIES / "v22_tmci_scan.yaml").read_text())["thresholds"]["growth_rate"]
 
 
 def _get(group, *names):

@@ -2,25 +2,30 @@
 """
 views.py: a self-contained HTML view of a set of runs, built on the site from the run index and the HDF5 files.
 
+    tools/site.sh cc view --study v22_tmci_scan
     tools/site.sh cc view --name rf_tmci --where "scenario=='tmci' and n_turns==15000" --by rf_freq_override_hz
 
-Selection: a pandas query on run_index.parquet (any indexed column: scenario, np_override, rf_freq_override_hz,
-chromaticity, wake, ibs, damper, jitter_l, code_version, env_hash, ...). Scan variable (--scan, default
-np_override) on the x axis; one curve per combination of the --by columns.
+A study is a file studies/<name>.yaml (see studies/README.md): selection, scan variable, grouping and
+thresholds. Command-line options override the study values. Selection: pandas queries on
+run_index.parquet (any indexed column: scenario, np_override, rf_freq_override_hz, chromaticity, wake,
+ibs, damper, jitter_l, code_version, env_hash, ...); several queries are combined (union). Scan variable
+on the x axis; one curve per combination of the grouping columns.
 
 Per run, from the HDF5 bunch/ series:
   transverse    centroid growth rate [1/turn] (v22_rf_campaign.growth_rate), coherent tune shift of the
                 centroid relative to the lowest-scan run of the group [Q_s], emittance ratio end/start
   longitudinal  sigma_delta and sigma_z over the last 20 % of turns, relative to the lowest-scan run of
                 the group (microwave and potential-well metric of v22_rf_campaign)
-Writes <results root>/../views/<name>/: runs.parquet (parameters + metrics), PNG figures, index.html.
+Thresholds are analysis only: per group, the scan value where a metric first crosses its level upwards.
+
+Writes <results root>/../views/<name>/: runs.parquet (parameters + metrics), thresholds.parquet,
+view.json, one vector PDF per figure (paper export), index.html (interactive plots: zoom, pan, hover;
+plotly.js from cdnjs, so opening it needs network).
 """
 from __future__ import annotations
 
 import argparse
-import base64
 import html
-import io
 import json
 import os
 from datetime import datetime, timezone
@@ -28,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 
 os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
 import h5py  # noqa: E402
@@ -36,21 +42,36 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from v22_rf_campaign import centroid_tune, growth_rate  # noqa: E402
+from v22_rf_campaign import centroid_tune, crossing, growth_rate  # noqa: E402
 
-SERIES = {"sigma_e": "bunch/sigma_e", "sigma_z": "bunch/sigma_z", "emit_nx": "bunch/emit_nx",
-          "emit_ny": "bunch/emit_ny", "mean_x": "bunch/mean_x", "mean_y": "bunch/mean_y"}
-METRICS = {  # column: (axis label, log y)
-    "growth_rate": ("centroid growth rate [1/turn]", False),
-    "dQx_Qs": (r"$\Delta Q_x$ centroid [$Q_s$]", False),
-    "dQy_Qs": (r"$\Delta Q_y$ centroid [$Q_s$]", False),
-    "emit_x_ratio": (r"$\epsilon_x$ end / start", False),
-    "emit_y_ratio": (r"$\epsilon_y$ end / start", False),
-    "sigma_e_ratio": (r"$\sigma_\delta$ / $\sigma_\delta$(lowest scan value), last 20 %", False),
-    "sigma_z_ratio": (r"$\sigma_z$ / $\sigma_z$(lowest scan value), last 20 %", False),
+STUDIES = Path(__file__).resolve().parent / "studies"
+PLOTLY = "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.2/plotly-cartesian.min.js"
+MAX_POINTS = 2000   # per series in the HTML; the PDFs keep every turn
+SERIES = {  # key: (HDF5 dataset, axis label)
+    "sigma_e": ("bunch/sigma_e", "σδ"), "sigma_z": ("bunch/sigma_z", "σz [m]"),
+    "emit_nx": ("bunch/emit_nx", "εnx [m]"), "emit_ny": ("bunch/emit_ny", "εny [m]"),
+    "mean_x": ("bunch/mean_x", "|⟨x⟩| [m]"), "mean_y": ("bunch/mean_y", "|⟨y⟩| [m]"),
+}
+METRICS = {
+    "growth_rate": "centroid growth rate [1/turn]",
+    "dQx_Qs": "ΔQx centroid [Qs]",
+    "dQy_Qs": "ΔQy centroid [Qs]",
+    "emit_x_ratio": "εx end / start",
+    "emit_y_ratio": "εy end / start",
+    "sigma_e_ratio": "σδ / σδ(lowest scan value), last 20 %",
+    "sigma_z_ratio": "σz / σz(lowest scan value), last 20 %",
 }
 UNITS = {"growth_rate": "1/turn", "dQx_Qs": "Q_s", "dQy_Qs": "Q_s", "np_override": "particles per bunch",
          "rf_freq_override_hz": "Hz", "sigmaz_override_m": "m", "runtime_s": "s"}
+
+
+def load_study(name: str) -> dict:
+    """Study file; a selection entry {study: other} takes the selection of another study."""
+    s = yaml.safe_load((STUDIES / f"{name}.yaml").read_text())
+    sel = []
+    for q in s.get("select", []):
+        sel += load_study(q["study"])["select"] if isinstance(q, dict) else [q]
+    return {**s, "select": sel}
 
 
 def load_series(run_path: str) -> tuple[dict, float | None]:
@@ -59,7 +80,7 @@ def load_series(run_path: str) -> tuple[dict, float | None]:
     if h5 is None:
         return {}, None
     with h5py.File(h5, "r") as f:
-        s = {k: np.asarray(f[v][()], float) for k, v in SERIES.items() if v in f}
+        s = {k: np.asarray(f[d][()], float) for k, (d, _) in SERIES.items() if d in f}
         qs = float(f["moments/Q_s"][()]) if "moments/Q_s" in f else None
     n = int(np.count_nonzero(np.isfinite(s["sigma_z"]) & (s["sigma_z"] > 0))) if "sigma_z" in s else 0
     return {k: v[:n] for k, v in s.items()}, qs
@@ -69,12 +90,20 @@ def tail_mean(x):
     return float(np.mean(x[int(0.8 * len(x)):])) if len(x) else np.nan
 
 
+def groups(m: pd.DataFrame, by: list[str]):
+    return list(m.groupby(by, dropna=False)) if by else [((), m)]
+
+
+def group_label(row, by):
+    return ", ".join(f"{b}={row[b]}" for b in by) if by else "all"
+
+
 def metrics(runs: pd.DataFrame, series: dict, qs: dict, scan: str, by: list[str]) -> pd.DataFrame:
     out = runs.copy()
     for c in METRICS:
         out[c] = np.nan
     out["turns_done"] = [len(series[e].get("sigma_z", [])) for e in out.exp_id]
-    for _, g in out.groupby(by, dropna=False) if by else [((), out)]:
+    for _, g in groups(out, by):
         g = g[g.turns_done > 0].sort_values(scan)
         if g.empty:
             continue
@@ -96,106 +125,168 @@ def metrics(runs: pd.DataFrame, series: dict, qs: dict, scan: str, by: list[str]
     return out
 
 
-def png(fig) -> str:
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=110)
-    plt.close(fig)
-    return base64.b64encode(buf.getvalue()).decode()
+def thresholds(m: pd.DataFrame, levels: dict, scan: str, by: list[str]) -> pd.DataFrame:
+    rows = []
+    for _, g in groups(m, by):
+        for c, level in levels.items():
+            g2 = g.dropna(subset=[c]).sort_values(scan)
+            rows.append({**{b: g2[b].iloc[0] if len(g2) else g[b].iloc[0] for b in by}, "metric": c,
+                         "level": level, f"{scan}_threshold": crossing(g2[scan], g2[c], level) if len(g2) else None})
+    return pd.DataFrame(rows)
 
 
-def group_label(row, by):
-    return ", ".join(f"{b}={row[b]}" for b in by) if by else "all"
+def decimate(y, key):
+    """At most MAX_POINTS per series: block max of |y| for centroids (keeps the envelope), stride otherwise."""
+    y = np.abs(y) if key.startswith("mean") else y
+    if len(y) <= MAX_POINTS:
+        return np.arange(len(y)), y
+    b = int(np.ceil(len(y) / MAX_POINTS))
+    n = len(y) // b * b
+    t = np.arange(0, n, b)
+    return t, (y[:n].reshape(-1, b).max(axis=1) if key.startswith("mean") else y[:n:b])
 
 
-def scan_figure(m: pd.DataFrame, scan: str, by: list[str]):
-    cols = [c for c in METRICS if m[c].notna().any()]
-    fig, axes = plt.subplots(int(np.ceil(len(cols) / 3)) or 1, 3, figsize=(15, 3.8 * int(np.ceil(len(cols) / 3) or 1)), squeeze=False)
-    for ax, c in zip(axes.flat, cols):
-        for key, g in (m.groupby(by, dropna=False) if by else [((), m)]):
+def js(a):
+    return [None if not np.isfinite(v) else float(v) for v in np.asarray(a, float)]
+
+
+def axis(title, log=False):
+    return {"title": {"text": title}, "type": "log" if log else "linear", "showgrid": True, "zeroline": False}
+
+
+def scan_plots(m: pd.DataFrame, scan: str, by: list[str], levels: dict):
+    """One interactive figure per metric, and the same figure in matplotlib for the PDF."""
+    plots, pdfs, logx = [], {}, bool((m[scan] > 0).all())
+    for c in [c for c in METRICS if m[c].notna().any()]:
+        data = []
+        fig, ax = plt.subplots(figsize=(6, 4))
+        for _, g in groups(m, by):
             g = g.dropna(subset=[c]).sort_values(scan)
             if len(g):
-                ax.plot(g[scan], g[c], "o-", label=group_label(g.iloc[0], by))
-        ax.set(xlabel=f"{scan} [{UNITS.get(scan, '-')}]", ylabel=METRICS[c][0])
-        if (m[scan] > 0).all():
-            ax.set_xscale("log")
+                label = group_label(g.iloc[0], by)
+                data.append({"type": "scatter", "mode": "lines+markers", "name": label, "x": js(g[scan]),
+                             "y": js(g[c]), "text": list(g.exp_id), "hovertemplate": "%{text}<br>%{x:.4g}, %{y:.4g}"})
+                ax.plot(g[scan], g[c], "o-", label=label)
+        layout = {"xaxis": axis(f"{scan} [{UNITS.get(scan, '-')}]", logx), "yaxis": axis(METRICS[c]),
+                  "margin": {"t": 30}, "legend": {"font": {"size": 10}}}
+        if c in levels:
+            layout["shapes"] = [{"type": "line", "xref": "paper", "x0": 0, "x1": 1, "y0": levels[c], "y1": levels[c],
+                                 "line": {"dash": "dash", "width": 1, "color": "black"}}]
+            ax.axhline(levels[c], color="k", lw=0.8, ls="--")
+        ax.set(xlabel=f"{scan} [{UNITS.get(scan, '-')}]", ylabel=METRICS[c], xscale="log" if logx else "linear")
         ax.grid(alpha=0.3)
-    for ax in list(axes.flat)[len(cols):]:
-        ax.axis("off")
-    axes.flat[0].legend(fontsize=8)
-    fig.tight_layout()
-    return fig
+        ax.legend(fontsize=8)
+        fig.tight_layout()
+        plots.append((f"scan_{c}", METRICS[c], {"data": data, "layout": layout}, f"scan_{c}"))
+        pdfs[f"scan_{c}"] = fig
+    return plots, pdfs
 
 
-def series_figure(m: pd.DataFrame, series: dict, key: str, label: str, scan: str, by: list[str]):
-    groups = list(m.groupby(by, dropna=False)) if by else [((), m)]
-    fig, axes = plt.subplots(1, len(groups), figsize=(5 * len(groups), 3.6), squeeze=False)
-    for ax, (_, g) in zip(axes.flat, groups):
-        g = g.sort_values(scan)
-        cmap = plt.get_cmap("viridis", max(len(g), 2))
-        for j, r in enumerate(g.itertuples()):
-            y = series[r.exp_id].get(key)
-            if y is not None and len(y):
-                ax.plot(np.abs(y) if key.startswith("mean") else y, color=cmap(j), lw=1, label=f"{getattr(r, scan):.3g}")
-        ax.set(title=group_label(g.iloc[0], by), xlabel="turn", ylabel=label)
-        if key.startswith("mean"):
-            ax.set_yscale("log")
-        ax.grid(alpha=0.3)
-        ax.legend(fontsize=7, title=scan, title_fontsize=7)
-    fig.tight_layout()
-    return fig
+def series_plots(m: pd.DataFrame, series: dict, scan: str, by: list[str]):
+    """Per series, one interactive figure per group; one matplotlib figure with all groups for the PDF."""
+    plots, pdfs = [], {}
+    for key, (_, label) in SERIES.items():
+        gs = groups(m, by)
+        fig, axes = plt.subplots(1, len(gs), figsize=(5 * len(gs), 3.6), squeeze=False)
+        for j, ((_, g), ax) in enumerate(zip(gs, axes.flat)):
+            g = g.sort_values(scan)
+            cmap = plt.get_cmap("viridis", max(len(g), 2))
+            data = []
+            for k, r in enumerate(g.itertuples()):
+                y = series[r.exp_id].get(key)
+                if y is None or not len(y):
+                    continue
+                t, yd = decimate(y, key)
+                data.append({"type": "scatter", "mode": "lines", "name": f"{getattr(r, scan):.3g}", "x": js(t), "y": js(yd),
+                             "line": {"width": 1, "color": matplotlib.colors.to_hex(cmap(k))},
+                             "hovertemplate": f"{r.exp_id}<br>turn %{{x}}, %{{y:.4g}}"})
+                ax.plot(np.abs(y) if key.startswith("mean") else y, color=cmap(k), lw=1, label=f"{getattr(r, scan):.3g}")
+            title = group_label(g.iloc[0], by)
+            ax.set(title=title, xlabel="turn", ylabel=label, yscale="log" if key.startswith("mean") else "linear")
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=7, title=scan, title_fontsize=7)
+            plots.append((f"{key}_{j}", f"{label} · {title}", {"data": data, "layout": {
+                "xaxis": axis("turn"), "yaxis": axis(label, key.startswith("mean")), "margin": {"t": 30},
+                "legend": {"title": {"text": scan}, "font": {"size": 9}}}}, key))
+        fig.tight_layout()
+        pdfs[key] = fig
+    return plots, pdfs
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--name", required=True, help="view name (output folder)")
-    ap.add_argument("--where", default="source=='experiments'", help="pandas query on the run index")
-    ap.add_argument("--scan", default="np_override", help="x-axis parameter")
-    ap.add_argument("--by", nargs="*", default=[], help="one curve per combination of these parameters")
+    ap.add_argument("--study", help="studies/<name>.yaml; the other options override its values")
+    ap.add_argument("--name", help="view name (output folder); default the study name")
+    ap.add_argument("--where", action="append", help="pandas query on the run index; repeat for a union")
+    ap.add_argument("--scan", help="x-axis parameter (default np_override)")
+    ap.add_argument("--by", nargs="*", help="one curve per combination of these parameters")
     a = ap.parse_args()
+    st = load_study(a.study) if a.study else {}
+    name = a.name or st.get("name") or a.study
+    if not name:
+        ap.error("give --study or --name")
+    where = a.where or st.get("select") or ["source=='experiments'"]
+    scan = a.scan or st.get("scan", "np_override")
+    by = a.by if a.by is not None else st.get("by", [])
+    levels = st.get("thresholds", {})
 
     root = Path(os.environ["XSH_RESULTS"]).parent
     index = pd.read_parquet(root / "run_index.parquet")
-    sel = index.query(a.where)
+    sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
     managed = sel[sel.source == "experiments"].copy()
     print(f"{len(sel)} runs selected, {len(managed)} managed")
     series, qs = {}, {}
     for r in managed.itertuples():
         series[r.exp_id], qs[r.exp_id] = load_series(r.path) if r.path and isinstance(r.path, str) else ({}, None)
-    m = metrics(managed, series, qs, a.scan, a.by)
+    m = metrics(managed, series, qs, scan, by)
+    done = m[m.turns_done > 0]
+    th = thresholds(done, levels, scan, by)
 
-    out = root / "views" / a.name
+    out = root / "views" / name
     out.mkdir(parents=True, exist_ok=True)
-    keep = ["exp_id", "status", a.scan, *a.by, "code_version", "env_hash", "site", "turns_done", "n_turns",
+    keep = ["exp_id", "status", scan, *by, "code_version", "env_hash", "site", "turns_done", "n_turns",
             "runtime_s", *METRICS, "path"]
-    table = m[[c for c in dict.fromkeys(keep) if c in m.columns]].sort_values([*a.by, a.scan])
-    meta = {"view": a.name, "where": a.where, "scan": a.scan, "by": json.dumps(a.by),
-            "built_at": datetime.now(timezone.utc).isoformat(), "units": json.dumps(UNITS)}
+    table = m[[c for c in dict.fromkeys(keep) if c in m.columns]].sort_values([*by, scan])
+    meta = {"view": name, "study": a.study, "where": json.dumps(where), "scan": scan, "by": json.dumps(by),
+            "thresholds": json.dumps(levels), "built_at": datetime.now(timezone.utc).isoformat(),
+            "units": json.dumps(UNITS)}
     table.to_parquet(out / "runs.parquet")
+    th.to_parquet(out / "thresholds.parquet")
     pd.Series(meta).to_json(out / "view.json")
 
-    figs = {"scan": scan_figure(m[m.turns_done > 0], a.scan, a.by)}
-    for key, label in (("sigma_e", r"$\sigma_\delta$"), ("sigma_z", r"$\sigma_z$ [m]"), ("emit_nx", r"$\epsilon_{nx}$ [m]"),
-                       ("emit_ny", r"$\epsilon_{ny}$ [m]"), ("mean_x", r"$|\langle x \rangle|$ [m]"), ("mean_y", r"$|\langle y \rangle|$ [m]")):
-        figs[key] = series_figure(m[m.turns_done > 0], series, key, label, a.scan, a.by)
-    imgs = {}
-    for k, fig in figs.items():
+    sp, spdf = scan_plots(done, scan, by, levels)
+    rp, rpdf = series_plots(done, series, scan, by)
+    for k, fig in {**spdf, **rpdf}.items():
         fig.savefig(out / f"{k}.pdf")
-        imgs[k] = png(fig)
+        plt.close(fig)
+    blocks = [f'<figure><figcaption>{html.escape(title)} <a href="{pdf}.pdf">PDF</a></figcaption>'
+              f'<div id="{k}" class="plot"></div></figure>' for k, title, _, pdf in sp + rp]
+    specs = {k: spec for k, _, spec, _ in sp + rp}
+
+    def rows_html(df):
+        head = "".join(f"<th>{html.escape(c)}</th>" for c in df.columns)
+        rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in r) + "</tr>"
+                       for r in df.round(6).itertuples(index=False))
+        return f"<table><tr>{head}</tr>{rows}</table>"
 
     health = sel.groupby(["status"], dropna=False).size().to_dict()
-    rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in r) + "</tr>"
-                   for r in table.drop(columns=["path"]).round(6).itertuples(index=False))
-    head = "".join(f"<th>{html.escape(c)}</th>" for c in table.columns if c != "path")
-    sections = "".join(f'<h2>{k}</h2><img src="data:image/png;base64,{v}">' for k, v in imgs.items())
-    (out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>{html.escape(a.name)}</title>
-<style>body{{font:14px system-ui;margin:16px;max-width:1500px}}img{{max-width:100%}}table{{border-collapse:collapse;font-size:12px}}
-td,th{{border:1px solid #ccc;padding:2px 6px;text-align:right}}th{{background:#eee}}</style>
-<h1>{html.escape(a.name)}</h1>
-<p>Selection <code>{html.escape(a.where)}</code>, scan <code>{a.scan}</code>, curves by <code>{html.escape(', '.join(a.by) or '-')}</code>.
-Built {meta['built_at'][:19]} UTC from {root / 'run_index.parquet'}. Runs by status: {html.escape(json.dumps(health))}.</p>
-{sections}<h2>runs</h2><table><tr>{head}</tr>{rows}</table>""")
+    (out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>{html.escape(name)}</title>
+<script src="{PLOTLY}"></script>
+<style>body{{font:14px system-ui;margin:16px;max-width:1500px}}table{{border-collapse:collapse;font-size:12px}}
+td,th{{border:1px solid #ccc;padding:2px 6px;text-align:right}}th{{background:#eee}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:12px}}
+figure{{margin:0;border:1px solid #ddd;padding:6px}}figcaption{{font-weight:600;font-size:13px}}.plot{{height:340px}}</style>
+<h1>{html.escape(name)}</h1>
+<p>Selection <code>{html.escape(' | '.join(where))}</code>, scan <code>{scan}</code>, curves by <code>{html.escape(', '.join(by) or '-')}</code>.
+Built {meta['built_at'][:19]} UTC from {root / 'run_index.parquet'}. Runs by status: {html.escape(json.dumps(health))}.
+Drag to zoom, double-click to reset, click a legend entry to hide a curve. PDF: vector figure for papers.</p>
+<h2>thresholds</h2>{rows_html(th) if len(th) else '<p>none set in the study</p>'}
+<h2>figures</h2><div class="grid">{''.join(blocks)}</div>
+<h2>runs</h2>{rows_html(table.drop(columns=["path"]))}
+<script>const FIGS = {json.dumps(specs)};
+for (const [id, f] of Object.entries(FIGS)) Plotly.newPlot(id, f.data, f.layout, {{responsive: true, displaylogo: false}});</script>""")
     print(f"wrote {out}/index.html")
-    print(table.drop(columns=["path"]).to_string(index=False, max_colwidth=40))
+    print(th.to_string(index=False) if len(th) else "no thresholds")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 #   make deploy SITE=jeanzay
 #   make submit SITE=cc JOB=code/submit_tmci.sh ARGS="INTENSITY=5e10 WAKE=1" OPTS=--test
 #   make status | logs ID=<jobid> | index | setup | envcheck | shell
-#   make view SITE=cc ARGS='--name rf_tmci --where "scenario==\'tmci\'" --by rf_freq_override_hz'; make pull-views SITE=cc
+#   make view SITE=cc ARGS='--study v22_tmci_scan'; make pull-views SITE=cc
 SITE ?= cc
 
 deploy setup envcheck status index shell pull-views:

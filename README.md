@@ -120,6 +120,15 @@ runs = pd.read_parquet("/sps/m4cast/FCCee/_results/run_index.parquet")
 runs.query("scenario == 'tmci' and status == 'completed'")[["exp_id", "code_version", "np_override", "path"]]
 ```
 
+Views: an HTML page per study, built on the site from the index and the HDF5 files, then pulled to `views/<site>/` in the laptop clone. A study (`code/_analysis/studies/<name>.yaml`, format in its README) sets the selection, scan axis, grouping and thresholds.
+
+```bash
+make view SITE=cc ARGS='--study v22_tmci_scan'
+make pull-views SITE=cc     # open views/cc/v22_tmci_scan/index.html
+```
+
+The page has interactive plots (zoom, pan, hover with the run id; plotly.js from cdnjs, so it needs network), the thresholds per group, and the run table. Each figure links to a vector PDF for papers. Same folder: `runs.parquet`, `thresholds.parquet`, `view.json`.
+
 ## HDF5 output structure
 
 | Group | Key | Shape |

@@ -8,7 +8,7 @@
 #   tools/site.sh <site> status               your jobs in the site queue
 #   tools/site.sh <site> logs <jobid>         tail of the job's output and error logs
 #   tools/site.sh <site> index [--dry-run]    rebuild the site's run index
-#   tools/site.sh <site> view --name N [--where Q] [--scan P] [--by P ...]   build a view on the site (code/_analysis/views.py)
+#   tools/site.sh <site> view --study S [--name N] [--where Q] [--scan P] [--by P ...]   build a view on the site (code/_analysis/views.py, studies in code/_analysis/studies/)
 #   tools/site.sh <site> pull-views           copy the site's views to views/<site>/ in this clone
 #   tools/site.sh <site> shell                interactive shell in the site copy
 #
