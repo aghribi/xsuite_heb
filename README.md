@@ -132,10 +132,19 @@ Views: an HTML page per study, built from the summaries, on the site or on the l
 
 ```bash
 make view SITE=cc ARGS='--study v22_tmci_scan'         # on the site, then make pull SITE=cc
-make view-local SITE=cc ARGS='--study v22_tmci_scan'   # on the laptop: results_views/cc/views/v22_tmci_scan/index.html
+tools/xsh view --study v22_tmci_scan                   # on the laptop: results_views/cc/views/v22_tmci_scan/index.html
 ```
 
 The page has interactive plots (zoom, pan, hover with the run id; plotly.js from cdnjs, so it needs network), the TMCI waterfall per group and plane, the thresholds per group, and the run table. Each figure links to a vector PDF for papers. Same folder: `runs.parquet`, `thresholds.parquet`, `view.json`.
+
+Terminal (laptop, pulled summaries of every site; `tools/xsh <command> --help`):
+
+```bash
+tools/xsh runs --where "scenario=='tmci' and status=='completed'"   # one row per run, newest first
+tools/xsh scan --study v22_tmci_scan                                 # metrics against N per group, thresholds
+tools/xsh compare <run> <run>                                        # parameters that differ, provenance, metrics
+tools/xsh sites                                                      # live queue, site code version, image; runs of the last 24 h
+```
 
 Metrics come from `code/_analysis/metrics.py` (definitions in its docstring): per-run metrics on the HDF5 data read by `runio.py`, stored in the summaries; scan metrics on the summaries. Views and notebooks use the same functions. Check summaries and metrics against the analysis code of a tag on the stored v22 runs (bit-identical expected):
 

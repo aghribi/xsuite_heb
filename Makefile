@@ -4,7 +4,7 @@
 #   make status | logs ID=<jobid> | index | setup | envcheck | shell
 #   make index SITE=cc; make summarise SITE=cc; make pull SITE=cc
 #   make view SITE=cc ARGS='--study v22_tmci_scan'         (on the site)
-#   make view-local SITE=cc ARGS='--study v22_tmci_scan'   (on the laptop, from results_views/cc/)
+#   tools/xsh runs | scan | compare | sites | view           (on the laptop, from results_views/<site>/)
 SITE ?= cc
 
 deploy setup envcheck status index shell pull:
@@ -22,7 +22,4 @@ view:
 summarise:
 	tools/site.sh $(SITE) summarise $(ARGS)
 
-view-local:
-	cd code/_analysis && uv run --project ../.. python views.py --store ../../results_views/$(SITE) $(ARGS)
-
-.PHONY: deploy setup envcheck status index shell pull submit logs view summarise view-local
+.PHONY: deploy setup envcheck status index shell pull submit logs view summarise

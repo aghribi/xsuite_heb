@@ -3,7 +3,7 @@
 views.py: a self-contained HTML view of a set of runs, built from the run summaries (summarise.py).
 
     tools/site.sh cc view --study v22_tmci_scan                     # on the site
-    make view-local SITE=cc ARGS='--study v22_tmci_scan'            # on the laptop, from the pulled summaries
+    tools/xsh view --study v22_tmci_scan                            # on the laptop, from the pulled summaries
     tools/site.sh cc view --name rf_tmci --where "scenario=='tmci' and n_turns==15000" --by rf_freq_override_hz
 
 A study is a file studies/<name>.yaml (see studies/README.md): selection, scan variable, grouping and
@@ -232,7 +232,25 @@ def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str]):
     return plots, pdfs
 
 
-def main():
+def analyse(root: Path, where: list[str], scan: str, by: list[str], levels: dict):
+    """Selection, summaries, metrics and thresholds of a view: (sel, data, metrics table, waterfalls, thresholds)."""
+    index = pd.read_parquet(root / "summaries" / "runs.parquet")
+    sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
+    files = {e: root / "summaries" / "runs" / f"{e}.h5" for e in sel.exp_id}
+    data = {e: read_summary(p) if p.exists() else None for e, p in files.items()}
+    m, falls = metrics(sel, data, scan, by)
+    th = thresholds(m[m.turns_done > 0], levels, scan, by)
+    return sel, data, m, falls, th
+
+
+def options(study: str | None, where, scan, by) -> tuple[list[str], str, list[str], dict]:
+    """(where, scan, by, thresholds) of a study, overridden by the values given."""
+    st = load_study(study) if study else {}
+    return (where or st.get("select") or ["source=='experiments'"], scan or st.get("scan", "np_override"),
+            by if by is not None else st.get("by", []), st.get("thresholds", {}))
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--study", help="studies/<name>.yaml; the other options override its values")
     ap.add_argument("--name", help="view name (output folder); default the study name")
@@ -240,28 +258,19 @@ def main():
     ap.add_argument("--scan", help="x-axis parameter (default np_override)")
     ap.add_argument("--by", nargs="*", help="one curve per combination of these parameters")
     ap.add_argument("--store", help="folder holding summaries/ (default: the parent of $XSH_RESULTS on a site)")
-    a = ap.parse_args()
-    st = load_study(a.study) if a.study else {}
-    name = a.name or st.get("name") or a.study
+    a = ap.parse_args(argv)
+    name = a.name or (load_study(a.study).get("name") if a.study else None)
     if not name:
         ap.error("give --study or --name")
-    where = a.where or st.get("select") or ["source=='experiments'"]
-    scan = a.scan or st.get("scan", "np_override")
-    by = a.by if a.by is not None else st.get("by", [])
-    levels = st.get("thresholds", {})
+    where, scan, by, levels = options(a.study, a.where, a.scan, a.by)
 
     if not a.store and "XSH_RESULTS" not in os.environ:
         ap.error("give --store (the folder holding summaries/) or run on a site")
     root = Path(a.store) if a.store else Path(os.environ["XSH_RESULTS"]).parent
     runs_file = root / "summaries" / "runs.parquet"
-    index = pd.read_parquet(runs_file)
-    sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
-    files = {e: root / "summaries" / "runs" / f"{e}.h5" for e in sel.exp_id}
-    data = {e: read_summary(p) if p.exists() else None for e, p in files.items()}
-    print(f"{len(sel)} runs selected, {sum(d is not None for d in data.values())} with a summary")
-    m, falls = metrics(sel, data, scan, by)
+    sel, data, m, falls, th = analyse(root, where, scan, by, levels)
     done = m[m.turns_done > 0]
-    th = thresholds(done, levels, scan, by)
+    print(f"{len(sel)} runs selected, {sum(d is not None for d in data.values())} with a summary")
 
     out = root / "views" / name
     out.mkdir(parents=True, exist_ok=True)

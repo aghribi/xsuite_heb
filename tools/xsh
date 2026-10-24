@@ -1,0 +1,4 @@
+#!/bin/bash
+# xsh: terminal view of the runs, from the summaries pulled to results_views/<site>/ (code/_analysis/xsh.py).
+root="$(cd "$(dirname "$0")/.." && pwd)"
+exec uv run --quiet --project "$root" python "$root/code/_analysis/xsh.py" "$@"
