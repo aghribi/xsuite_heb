@@ -46,6 +46,9 @@ cd_copy='dir=$(git -C "$CLONE" worktree list --porcelain 2>/dev/null | awk -v b=
 [ -n "$dir" ] || { echo "no site copy of $BRANCH: run tools/site.sh '"$site"' deploy" >&2; exit 3; }
 cd "$dir"'
 
+# Container commands of index and summarise: through a blocking srun where login nodes cannot run containers.
+oncompute="${COMPUTE_ONLY_RUNTIME:+srun ${SLURM_OPTS_test:-} --ntasks=1 --time=00:30:00 }"
+
 remote() {   # run a bash script on the site, in a login shell (site proxies and modules), with the site variables set
   ssh -o BatchMode=yes "$SSH" "CLONE='$CLONE' BRANCH='$branch' HEAD='$head' URL='$url' SITE='$site' bash -l -s" <<< "$1"
 }
@@ -117,7 +120,7 @@ index)
   # On the host when INDEX_SETUP is set (it can then see the scheduler); otherwise inside the image,
   # without the stale-run check (no scheduler commands in the image).
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
-  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$CONTAINER exec --bind \$PWD/..,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS") $IMAGE_DIR/$image python"; fi
+  if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$oncompute$CONTAINER exec --bind \$PWD/..,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS") $IMAGE_DIR/$image python"; fi
   remote "set -e
 $cd_copy
 ${INDEX_SETUP:-${CONTAINER_SETUP:-}}
@@ -130,7 +133,7 @@ summarise)
 $cd_copy
 ${CONTAINER_SETUP:-}
 cd code/_analysis
-XSH_RESULTS='$XSH_RESULTS' $CONTAINER exec --bind \$PWD/../..,$CLONE,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python summarise.py $args"
+XSH_RESULTS='$XSH_RESULTS' $oncompute$CONTAINER exec --bind \$PWD/../..,$CLONE,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python summarise.py $args"
   ;;
 view)
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
