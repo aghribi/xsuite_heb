@@ -147,7 +147,7 @@ def decimate(y, key):
 
 
 def js(a):
-    return [None if not np.isfinite(v) else float(v) for v in np.asarray(a, float)]
+    return [None if not np.isfinite(v) else float(f"{v:.6g}") for v in np.asarray(a, float)]   # 6 digits: page size
 
 
 def axis(title, log=False):
