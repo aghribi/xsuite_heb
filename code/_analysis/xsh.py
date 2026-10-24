@@ -7,6 +7,7 @@ xsh: terminal view of the xsuite_heb runs, on the laptop, from the summaries pul
     tools/xsh compare RUN RUN ...                                   parameters that differ, provenance, metrics
     tools/xsh sites                                                 live state of every site (ssh), runs of the last 24 h
     tools/xsh view --study S [views.py options]                     HTML view in results_views/<site>/views/
+    tools/xsh app [--port P]                                        workbench app in the browser (app.py)
 
 Refresh the store first: make index SITE=x; make summarise SITE=x; make pull SITE=x.
 Queries are pandas queries on summaries/runs.parquet (run index columns + per-run metrics, summarise.py).
@@ -126,7 +127,7 @@ def cmd_scan(a):
     root = one_store(a.site)
     where, scan, by, levels = views.options(a.study, a.where, a.x, a.by)
     con.print(f"[dim]{root.name}: summaries built {age(built_at(root))} ago[/dim]")
-    sel, data, m, _, th = views.analyse(root, where, scan, by, levels)
+    sel, data, m, _, th, by = views.analyse(root, where, scan, by, levels)
     done = m[m.turns_done > 0]
     cols = [c for c in (a.metric or views.METRICS) if c in done and done[c].notna().any()]
     con.print(f"{len(sel)} runs selected, {len(done)} with a summary; scan {scan}, groups by {', '.join(by) or '-'}")
@@ -134,6 +135,8 @@ def cmd_scan(a):
         con.print(table(g.sort_values(scan)[[scan, *cols, "turns_done", "exp_id"]], views.group_label(g.iloc[0], by)))
     if len(th):
         con.print(table(th, "thresholds"))
+    if len(th) and "replica" in by:
+        con.print(table(views.threshold_stats(th, scan, [b for b in by if b != "replica"]), "thresholds over replicas"))
     for c in cols:
         con.print(f"[dim]{c}: {views.METRICS[c]}[/dim]")
 
@@ -194,7 +197,8 @@ echo "image=$( [ -f '{env["IMAGE_DIR"]}/{image}' ] && echo yes || echo no)"
     return {"site": site, "reach": "ok", **kv}
 
 
-def cmd_sites(a):
+def sites_table() -> tuple[pd.DataFrame, str, str]:
+    """Live state of every site (ssh in parallel) and runs of the last 24 h from the pulled summaries: (table, branch, image)."""
     branch = subprocess.run(["git", "-C", str(REPO), "symbolic-ref", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     image = f"fccee_sim-{subprocess.run([str(REPO / 'tools' / 'env-hash')], capture_output=True, text=True).stdout.strip()}.sif"
     envs = {p.stem: site_env(p) for p in sorted((REPO / "sites").glob("*.env")) if not p.stem.endswith(".local")}
@@ -215,8 +219,18 @@ def cmd_sites(a):
         else:
             row.update({"done 24h": "", "failed 24h": "", "summaries": "not pulled"})
         rows.append(row)
-    con.print(table(pd.DataFrame(rows), f"sites · branch {branch} · image {image}"))
+    return pd.DataFrame(rows), branch, image
+
+
+def cmd_sites(a):
+    df, branch, image = sites_table()
+    con.print(table(df, f"sites · branch {branch} · image {image}"))
     con.print("[dim]running/pending/held: live from the scheduler; done/failed 24 h: from the pulled summaries[/dim]")
+
+
+def cmd_app(a):
+    import app   # Panel only loads for the app
+    app.serve(a.port)
 
 
 def cmd_view(a, rest):
@@ -243,13 +257,15 @@ def main():
     sub.add_parser("sites", help="live state of every site")
     p = sub.add_parser("view", help="HTML view on the laptop (views.py options after the site)")
     p.add_argument("--site", help="pulled site (needed when several are pulled)")
+    p = sub.add_parser("app", help="workbench app in the browser (Panel)")
+    p.add_argument("--port", type=int, default=0, help="local port (default: any free port)")
     a, rest = ap.parse_known_args()
     if a.cmd == "view":
         cmd_view(a, rest)
     elif rest:
         ap.error(f"unrecognized arguments: {' '.join(rest)}")
     else:
-        {"runs": cmd_runs, "scan": cmd_scan, "compare": cmd_compare, "sites": cmd_sites}[a.cmd](a)
+        {"runs": cmd_runs, "scan": cmd_scan, "compare": cmd_compare, "sites": cmd_sites, "app": cmd_app}[a.cmd](a)
 
 
 if __name__ == "__main__":

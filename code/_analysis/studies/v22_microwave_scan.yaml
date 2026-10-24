@@ -1,6 +1,6 @@
 name: v22_microwave_scan
 select:
-  - "scenario=='tmci' and n_turns==10000 and status=='completed'"
+  - "scenario=='tmci' and n_turns==10000 and status=='completed' and seed != seed"   # the unseeded 2026-10-15 runs (R-0002, R-0005); seeded runs: *_seeds
 scan: np_override
 by: [rf_freq_override_hz]
 thresholds:

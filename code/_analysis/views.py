@@ -19,6 +19,8 @@ Per run (definitions in metrics.py):
   longitudinal  sigma_delta and sigma_z over the last 20 % of turns, relative to the lowest-scan run of
                 the group (microwave and potential-well metric)
 Thresholds are analysis only: per group, the scan value where a metric first reaches its level.
+Several runs at the same group and scan value (seeds) are replicas 0, 1, ... (ordered by seed): each
+replica is its own curve and threshold, and the thresholds are summarised as mean and std over replicas.
 
 Store: the folder holding summaries/ (--store; default the site results root, the parent of $XSH_RESULTS).
 Writes <store>/views/<name>/: runs.parquet (parameters + metrics), thresholds.parquet,
@@ -88,6 +90,19 @@ def group_label(row, by):
     return ", ".join(f"{b}={row[b]:g}" if isinstance(row[b], (int, float)) else f"{b}={row[b]}" for b in by) if by else "all"
 
 
+def replicas(sel: pd.DataFrame, scan: str, by: list[str]) -> pd.DataFrame:
+    """Number the runs sharing a group and a scan value: replica 0, 1, ... ordered by seed, then creation time."""
+    order = sel.sort_values([c for c in ("seed", "created_at") if c in sel])
+    return sel.assign(replica=order.groupby([*by, scan], dropna=False).cumcount().reindex(sel.index))
+
+
+def threshold_stats(th: pd.DataFrame, scan: str, by: list[str]) -> pd.DataFrame:
+    """Thresholds over replicas, per group and metric: replicas, crossings, mean, std."""
+    col = f"{scan}_threshold"
+    return (th.groupby([*by, "metric", "level"], dropna=False)[col]
+            .agg(replicas="size", crossed="count", mean="mean", std="std").reset_index())
+
+
 def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str]) -> tuple[pd.DataFrame, dict]:
     """Metric columns per run, and the TMCI waterfall per group and plane: {(group no, label, plane): (grid, Z, runs)}."""
     out = runs.copy()
@@ -143,35 +158,35 @@ def axis(title, log=False):
             "exponentformat": "e"}
 
 
-def scan_plots(m: pd.DataFrame, scan: str, by: list[str], levels: dict):
-    """One interactive figure per metric, and the same figure in matplotlib for the PDF."""
+def scan_plots(m: pd.DataFrame, scan: str, by: list[str], levels: dict, pdf: bool = True):
+    """One interactive figure per metric; with pdf, the same figure in matplotlib for the PDF."""
     plots, pdfs, logx = [], {}, bool((m[scan] > 0).all())
     for c in [c for c in METRICS if m[c].notna().any()]:
-        data = []
-        fig, ax = plt.subplots(figsize=(6, 4))
-        for _, g in groups(m, by):
-            g = g.dropna(subset=[c]).sort_values(scan)
-            if len(g):
-                label = group_label(g.iloc[0], by)
-                data.append({"type": "scatter", "mode": "lines+markers", "name": label, "x": js(g[scan]),
-                             "y": js(g[c]), "text": list(g.exp_id), "hovertemplate": "%{text}<br>%{x:.4g}, %{y:.4g}"})
-                ax.plot(g[scan], g[c], "o-", label=label)
+        curves = [(group_label(g.iloc[0], by), g) for _, g in groups(m, by)
+                  for g in [g.dropna(subset=[c]).sort_values(scan)] if len(g)]
+        data = [{"type": "scatter", "mode": "lines+markers", "name": label, "x": js(g[scan]), "y": js(g[c]),
+                 "text": list(g.exp_id), "hovertemplate": "%{text}<br>%{x:.4g}, %{y:.4g}"} for label, g in curves]
         layout = {"xaxis": axis(f"{scan} [{UNITS.get(scan, '-')}]", logx), "yaxis": axis(METRICS[c]),
                   "margin": {"t": 60}, "legend": LEGEND}
         if c in levels:
             layout["shapes"] = [{"type": "line", "xref": "paper", "x0": 0, "x1": 1, "y0": levels[c], "y1": levels[c],
                                  "line": {"dash": "dash", "width": 1, "color": "black"}}]
-            ax.axhline(levels[c], color="k", lw=0.8, ls="--")
-        ax.set(xlabel=f"{scan} [{UNITS.get(scan, '-')}]", ylabel=METRICS[c], xscale="log" if logx else "linear")
-        ax.grid(alpha=0.3)
-        ax.legend(fontsize=8)
-        fig.tight_layout()
         plots.append((f"scan_{c}", METRICS[c], {"data": data, "layout": layout}, f"scan_{c}"))
-        pdfs[f"scan_{c}"] = fig
+        if pdf:
+            fig, ax = plt.subplots(figsize=(6, 4))
+            for label, g in curves:
+                ax.plot(g[scan], g[c], "o-", label=label)
+            if c in levels:
+                ax.axhline(levels[c], color="k", lw=0.8, ls="--")
+            ax.set(xlabel=f"{scan} [{UNITS.get(scan, '-')}]", ylabel=METRICS[c], xscale="log" if logx else "linear")
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=8)
+            fig.tight_layout()
+            pdfs[f"scan_{c}"] = fig
     return plots, pdfs
 
 
-def waterfall_plots(m: pd.DataFrame, falls: dict, scan: str):
+def waterfall_plots(m: pd.DataFrame, falls: dict, scan: str, pdf: bool = True):
     """Per (group, plane): log10 |head-tail spectrum| on the calibrated axis vs scan value, mode-0 track on top."""
     plots, pdfs = [], {}
     for (j, label, pl), (grid, Z, g) in falls.items():
@@ -187,29 +202,33 @@ def waterfall_plots(m: pd.DataFrame, falls: dict, scan: str):
         plots.append((f"waterfall_{pl}_{j}", title, {"data": data, "layout": {
             "xaxis": {"title": {"text": scan}, "type": "category"}, "yaxis": axis(f"(f - f_β,{pl}) / Qs"),
             "margin": {"t": 30}, "showlegend": False}}, f"waterfall_{pl}_{j}"))
-        fig, ax = plt.subplots(figsize=(6, 4))
-        im = ax.imshow(Z, origin="lower", aspect="auto", cmap="jet", vmin=lo, vmax=hi,
-                       extent=[0, len(cols), grid[0], grid[-1]])
-        ax.plot(np.arange(len(cols)) + 0.5, track, "w-o", ms=4)
-        for k in (0, -1, -2):
-            ax.axhline(k, color="w", lw=0.6, ls=":")
-        ax.set(xticks=np.arange(len(cols)) + 0.5, xlabel=scan, ylabel=f"$(f - f_{{\\beta,{pl}}})/Q_s$", title=title)
-        ax.set_xticklabels(cols, rotation=45, fontsize=8)
-        fig.colorbar(im, ax=ax, label="log10 |FFT|")
-        fig.tight_layout()
-        pdfs[f"waterfall_{pl}_{j}"] = fig
+        if pdf:
+            fig, ax = plt.subplots(figsize=(6, 4))
+            im = ax.imshow(Z, origin="lower", aspect="auto", cmap="jet", vmin=lo, vmax=hi,
+                           extent=[0, len(cols), grid[0], grid[-1]])
+            ax.plot(np.arange(len(cols)) + 0.5, track, "w-o", ms=4)
+            for k in (0, -1, -2):
+                ax.axhline(k, color="w", lw=0.6, ls=":")
+            ax.set(xticks=np.arange(len(cols)) + 0.5, xlabel=scan, ylabel=f"$(f - f_{{\\beta,{pl}}})/Q_s$", title=title)
+            ax.set_xticklabels(cols, rotation=45, fontsize=8)
+            fig.colorbar(im, ax=ax, label="log10 |FFT|")
+            fig.tight_layout()
+            pdfs[f"waterfall_{pl}_{j}"] = fig
     return plots, pdfs
 
 
-def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str]):
-    """Per series (decimated in the summary), one interactive figure per group; one matplotlib figure with all groups for the PDF."""
+def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str], pdf: bool = True):
+    """Per series (decimated in the summary), one interactive figure per group; with pdf, one matplotlib figure with all groups."""
     plots, pdfs = [], {}
     for key, label in SERIES.items():
         gs = groups(m, by)
-        fig, axes = plt.subplots(1, len(gs), figsize=(5 * len(gs), 3.6), squeeze=False)
-        for j, ((_, g), ax) in enumerate(zip(gs, axes.flat)):
+        log = key.startswith("mean")
+        if pdf:
+            fig, axes = plt.subplots(1, len(gs), figsize=(5 * len(gs), 3.6), squeeze=False)
+        for j, (_, g) in enumerate(gs):
             g = g.sort_values(scan)
             cmap = plt.get_cmap("viridis", max(len(g), 2))
+            title = group_label(g.iloc[0], by)
             data = []
             for k, r in enumerate(g.itertuples()):
                 if key not in run_data[r.exp_id]["series"]:
@@ -219,28 +238,40 @@ def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str]):
                 data.append({"type": "scatter", "mode": "lines", "name": f"{getattr(r, scan):.3g}", "x": js(t), "y": js(y),
                              "line": {"width": 1, "color": matplotlib.colors.to_hex(cmap(k))},
                              "hovertemplate": f"{r.exp_id}<br>turn %{{x}}, %{{y:.4g}}"})
-                ax.plot(t, y, color=cmap(k), lw=1, label=f"{getattr(r, scan):.3g}")
-            title = group_label(g.iloc[0], by)
-            ax.set(title=title, xlabel="turn", ylabel=label, yscale="log" if key.startswith("mean") else "linear")
-            ax.grid(alpha=0.3)
-            ax.legend(fontsize=7, title=scan, title_fontsize=7)
+                if pdf:
+                    axes.flat[j].plot(t, y, color=cmap(k), lw=1, label=f"{getattr(r, scan):.3g}")
             plots.append((f"{key}_{j}", f"{label} · {title}", {"data": data, "layout": {
-                "xaxis": axis("turn"), "yaxis": axis(label, key.startswith("mean")), "margin": {"t": 30},
+                "xaxis": axis("turn"), "yaxis": axis(label, log), "margin": {"t": 30},
                 "legend": {**LEGEND, "title": {"text": scan}}}}, key))
-        fig.tight_layout()
-        pdfs[key] = fig
+            if pdf:
+                ax = axes.flat[j]
+                ax.set(title=title, xlabel="turn", ylabel=label, yscale="log" if log else "linear")
+                ax.grid(alpha=0.3)
+                ax.legend(fontsize=7, title=scan, title_fontsize=7)
+        if pdf:
+            fig.tight_layout()
+            pdfs[key] = fig
     return plots, pdfs
 
 
-def analyse(root: Path, where: list[str], scan: str, by: list[str], levels: dict):
-    """Selection, summaries, metrics and thresholds of a view: (sel, data, metrics table, waterfalls, thresholds)."""
-    index = pd.read_parquet(root / "summaries" / "runs.parquet")
+def analyse(roots: Path | list[Path], where: list[str], scan: str, by: list[str], levels: dict):
+    """Selection, summaries, metrics and thresholds of a view, over one or several stores.
+
+    Returns (sel, data, metrics table, waterfalls, thresholds, grouping); the grouping gains "replica"
+    when several runs share a group and a scan value.
+    """
+    roots = [roots] if isinstance(roots, Path) else roots
+    index = pd.concat([pd.read_parquet(r / "summaries" / "runs.parquet").assign(store=r.name) for r in roots],
+                      ignore_index=True)
     sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
-    files = {e: root / "summaries" / "runs" / f"{e}.h5" for e in sel.exp_id}
+    if sel.duplicated([*by, scan]).any():
+        sel, by = replicas(sel, scan, by), [*by, "replica"]
+    store = dict(zip(index.exp_id, index.store))
+    files = {e: next(r for r in roots if r.name == store[e]) / "summaries" / "runs" / f"{e}.h5" for e in sel.exp_id}
     data = {e: read_summary(p) if p.exists() else None for e, p in files.items()}
     m, falls = metrics(sel, data, scan, by)
     th = thresholds(m[m.turns_done > 0], levels, scan, by)
-    return sel, data, m, falls, th
+    return sel, data, m, falls, th, by
 
 
 def options(study: str | None, where, scan, by) -> tuple[list[str], str, list[str], dict]:
@@ -268,7 +299,7 @@ def main(argv=None):
         ap.error("give --store (the folder holding summaries/) or run on a site")
     root = Path(a.store) if a.store else Path(os.environ["XSH_RESULTS"]).parent
     runs_file = root / "summaries" / "runs.parquet"
-    sel, data, m, falls, th = analyse(root, where, scan, by, levels)
+    sel, data, m, falls, th, by = analyse(root, where, scan, by, levels)
     done = m[m.turns_done > 0]
     print(f"{len(sel)} runs selected, {sum(d is not None for d in data.values())} with a summary")
 
@@ -284,6 +315,9 @@ def main(argv=None):
             "units": json.dumps(UNITS)}
     table.to_parquet(out / "runs.parquet")
     th.to_parquet(out / "thresholds.parquet")
+    stats = threshold_stats(th, scan, [b for b in by if b != "replica"]) if "replica" in by and len(th) else None
+    if stats is not None:
+        stats.to_parquet(out / "threshold_stats.parquet")
     pd.Series(meta).to_json(out / "view.json")
 
     sp, spdf = scan_plots(done, scan, by, levels)
@@ -314,13 +348,15 @@ figure{{margin:0;border:1px solid #ddd;padding:6px}}figcaption{{font-weight:600;
 <p>Selection <code>{html.escape(' | '.join(where))}</code>, scan <code>{scan}</code>, curves by <code>{html.escape(', '.join(by) or '-')}</code>.
 Built {meta['built_at'][:19]} UTC from {runs_file}. Runs by status: {html.escape(json.dumps(health))}.
 Drag to zoom, double-click to reset, click a legend entry to hide a curve. PDF: vector figure for papers.</p>
-<h2>thresholds</h2>{rows_html(th) if len(th) else '<p>none set in the study</p>'}
+<h2>thresholds</h2>{rows_html(stats) + '<p>per replica:</p>' if stats is not None else ''}{rows_html(th) if len(th) else '<p>none set in the study</p>'}
 <h2>figures</h2><div class="grid">{''.join(blocks)}</div>
 <h2>runs</h2>{rows_html(table.drop(columns=["path"]))}
 <script>const FIGS = {json.dumps(specs)};
 for (const [id, f] of Object.entries(FIGS)) Plotly.newPlot(id, f.data, f.layout, {{responsive: true, displaylogo: false, modeBarButtonsToRemove: ["sendChartToCloud", "select2d", "lasso2d"]}});</script>""")
     print(f"wrote {out}/index.html")
     print(th.to_string(index=False) if len(th) else "no thresholds")
+    if stats is not None:
+        print(stats.to_string(index=False))
 
 
 if __name__ == "__main__":

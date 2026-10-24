@@ -13,6 +13,8 @@ thresholds:                          # analysis only, tracking never stops on th
   growth_rate_y: 2.0e-4              # metric column: level; N_th = first scan value where the metric reaches it, per group
 ```
 
+Runs at the same group and scan value (several seeds) become replicas 0, 1, ... (ordered by seed): each replica has its curve and threshold, and `threshold_stats` gives mean and std over replicas. `seed == seed` selects seeded runs (v22.17+), `seed != seed` the unseeded ones.
+
 Metric columns: `dQx_Qs`, `dQy_Qs`, `growth_rate_x`, `growth_rate_y`, `amp_x`, `amp_y`, `emit_x_ratio`, `emit_y_ratio`, `sigma_e_ratio`, `sigma_z_ratio` (definitions in `metrics.py`).
 
 A parametric study over several separate studies: a new file whose `select` lists them with `study:`, and the parameter that tells them apart as `scan` or in `by`.

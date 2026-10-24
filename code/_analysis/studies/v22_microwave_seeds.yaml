@@ -1,0 +1,7 @@
+name: v22_microwave_seeds
+select:
+  - "scenario=='tmci' and n_turns==10000 and status=='completed' and seed == seed"   # seeded runs (v22.17+): seed campaign, V22_PLAN.md
+scan: np_override
+by: [rf_freq_override_hz]
+thresholds:
+  sigma_e_ratio: 1.05   # sigma_delta / sigma_delta(lowest N of the group), last 20 % of turns
