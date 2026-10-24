@@ -132,6 +132,7 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Metrics and levels: unchanged, from `studies/v22_tmci_scan.yaml` and `v22_microwave_scan.yaml` (mode 0 at −1 Q_s, growth rate 2e-4 /turn, emittance end/start 1.0, σδ ratio 1.05).
 - Result: per frequency and metric, the threshold of each seed, then mean ± standard deviation over 3 seeds (`xsh scan`, grouped by frequency and seed).
 - Success: R-0002 and R-0005 are confirmed when each lies within the 3-seed spread; otherwise the old value is superseded by the 3-seed mean. With 3 seeds the spread is a coarse estimate, stated as such.
+- Submitted 2026-10-24 at v22.17: jobs 62377384 to 62377492 on cc.
 
 ## Coupled-bunch, Sacherer (2026-10-15): `_analysis/analysis_cbi_v22.ipynb`
 Z injection, 14.8 mA, 1120 bunches, no feedback.
