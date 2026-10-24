@@ -8,5 +8,5 @@ thresholds:
   growth_rate_y: 2.0e-4
   dQx_Qs: -1.0            # mode 0 reaches mode -1 (mode coupling)
   dQy_Qs: -1.0
-  emit_x_ratio: 1.0       # provisional, set 2026-10-24 after R-0004: emittance ends above its injected value
-  emit_y_ratio: 1.0       #   despite radiation damping (stable runs end at 0.4 to 0.6); pending user decision
+  emit_x_ratio: 1.0       # emittance ends above its injected value despite radiation damping (stable runs end
+  emit_y_ratio: 1.0       #   at 0.4 to 0.6); set 2026-10-24 after R-0004, revisit with the active-learning scans
