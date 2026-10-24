@@ -33,6 +33,7 @@ import argparse
 import html
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -71,6 +72,13 @@ METRICS = {
 UNITS = {"growth_rate_x": "1/turn", "growth_rate_y": "1/turn", "dQx_Qs": "Q_s", "dQy_Qs": "Q_s",
          "amp_x": "m", "amp_y": "m", "np_override": "particles per bunch",
          "rf_freq_override_hz": "Hz", "sigmaz_override_m": "m", "runtime_s": "s"}
+
+
+def safe_name(name: str) -> str:
+    """A view or figure folder name: letters, digits, '_', '.', '-'; no leading dot (stays inside its store)."""
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}", name or ""):
+        raise ValueError(f"invalid name {name!r}: letters, digits, '_', '.', '-', at most 64, no leading dot")
+    return name
 
 
 def load_study(name: str) -> dict:
@@ -293,6 +301,10 @@ def main(argv=None):
     name = a.name or (load_study(a.study).get("name") if a.study else None)
     if not name:
         ap.error("give --study or --name")
+    try:
+        safe_name(name)
+    except ValueError as e:
+        ap.error(str(e))
     where, scan, by, levels = options(a.study, a.where, a.scan, a.by)
 
     if not a.store and "XSH_RESULTS" not in os.environ:

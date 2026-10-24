@@ -260,8 +260,13 @@ class Workbench:
     # --- export ------------------------------------------------------------------------------------------------
     def export_html(self):
         s, name = self.state, self.w_name.value.strip()
-        if not name or len(s["roots"]) != 1:
-            self.export_msg.object = "Give an export name and select one site (an HTML view lives in one store)."
+        if len(s["roots"]) != 1:
+            self.export_msg.object = "Select one site: an HTML view lives in one store."
+            return
+        try:
+            views.safe_name(name)
+        except ValueError as e:
+            self.export_msg.object = str(e)
             return
         args = ["--store", str(s["roots"][0]), "--name", name, "--scan", self.w_x.value, "--by", *self.w_by.value]
         for q in s["where"]:
@@ -273,10 +278,14 @@ class Workbench:
 
     def export_pdf(self):
         s, name = self.state, self.w_name.value.strip()
-        if not name or not len(s["done"]):
-            self.export_msg.object = "Give an export name and a selection with summarised runs."
+        if not len(s["done"]):
+            self.export_msg.object = "The selection has no summarised run."
             return
-        out = xsh.STORE / "figures" / name
+        try:
+            out = xsh.STORE / "figures" / views.safe_name(name)
+        except ValueError as e:
+            self.export_msg.object = str(e)
+            return
         out.mkdir(parents=True, exist_ok=True)
         block = provenance_block(s)
         _, pdfs = views.scan_plots(s["done"], self.w_x.value, s["by"], s["levels"])
@@ -321,4 +330,11 @@ def provenance_block(s: dict) -> str:
 
 
 def serve(port: int = 0):
-    pn.serve(lambda: Workbench().view(), port=port, show=True, title="HEB results workbench")
+    """Local only: the app runs ssh (Sites) and writes files (Export) as the user."""
+    import socket
+    if not port:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+    pn.serve(lambda: Workbench().view(), address="127.0.0.1", port=port,
+             websocket_origin=[f"localhost:{port}", f"127.0.0.1:{port}"], show=True, title="HEB results workbench")
