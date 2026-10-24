@@ -42,7 +42,7 @@ CONFIG_COLUMNS = {   # config.json key -> column; every other config key becomes
     "n_macroparticles": "n_macroparticles", "n_turns": "n_turns", "wake": "wake", "ibs": "ibs",
     "transverse_damper": "damper", "space_charge": "space_charge", "ramp": "ramp",
     "Np_override": "np_override", "rf_freq_override": "rf_freq_override_hz",
-    "sigmaz_override": "sigmaz_override_m", "wakefile": "wakefile",
+    "sigmaz_override": "sigmaz_override_m", "wakefile": "wakefile", "seed": "seed",
 }
 UNITS = {"rf_freq_override_hz": "Hz", "sigmaz_override_m": "m", "np_override": "particles per bunch",
          "size_bytes": "byte", "runtime_s": "s"}
@@ -238,7 +238,7 @@ def main():
             df[col] = df[col].astype("Int64")
         elif col in ("wake", "ibs", "damper", "space_charge", "ramp"):
             df[col] = df[col].astype("boolean")
-        elif col in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "runtime_s"):
+        elif col in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "runtime_s", "seed"):   # seed: NaN = unseeded run
             df[col] = df[col].astype("float64")
         else:
             num = pd.to_numeric(df[col], errors="coerce")   # numeric config values stay numeric

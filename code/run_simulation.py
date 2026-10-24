@@ -224,7 +224,7 @@ Examples:
     parser.add_argument('--gaussian_noise', type=int, choices=[0, 1], default=1)
     parser.add_argument('--bunch', type=str, default='unmatched', choices=['matched', 'unmatched'])
     parser.add_argument('--seed', type=int, default=None,
-                        help='random seed of the run (initial bunch, per-particle RNG); default: drawn and recorded')
+                        help='random seed of the run (initial bunch, per-particle RNG), 0 to 2**53; default: drawn and recorded')
     parser.add_argument('--dir_name', type=str, default=None)
 
     # Checkpointing
@@ -308,7 +308,7 @@ def build_config(args) -> dict:
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': args.chromaticity,  # 1=natural, 0=zero
-        'seed': args.seed if args.seed is not None else secrets.randbits(63),
+        'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
     }
 
 
