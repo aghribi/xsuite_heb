@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""
+Check that code/_analysis/metrics.py and runio.py reproduce the reference analysis code on stored v22 runs.
+
+    tools/site.sh cc check-analysis [--ref v22.10]
+
+Reference: the functions of analysis_tmci.ipynb (load_experiment, compute_fft_abs, calibrated_tmci) and of
+v22_rf_campaign.py, taken from the tag given (code/_analysis extracted to --ref-dir). Runs: the selection of
+the studies v22_tmci_scan (transverse) and v22_microwave_scan (longitudinal) on run_index.parquet.
+
+Compared per frequency group:
+  transverse    betatron line, mode-0 shift [Q_s], centroid amplitude, waterfall Z (calibrated_tmci);
+                growth rate on max(|<x>|, |<y>|) (v22_rf_campaign.growth_rate)
+  longitudinal  sigma_delta and sigma_z tail ratios, microwave threshold (v22_rf_campaign)
+Reported, not compared: ΔQx/Qs of views at v22.10 (global FFT maximum, R-0004) against the calibrated one.
+Exit code 1 on any mismatch.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+ANALYSIS = Path(__file__).resolve().parents[2] / "code" / "_analysis"
+sys.path.insert(0, str(ANALYSIS))
+import metrics as mt  # noqa: E402
+from runio import load_run  # noqa: E402
+from views import load_study  # noqa: E402
+
+RTOL = 1e-10
+failures = []
+
+
+def check(name, a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ok = a.shape == b.shape and np.allclose(a, b, rtol=RTOL, atol=0, equal_nan=True)
+    err = float(np.nanmax(np.abs(a - b) / np.maximum(np.abs(b), 1e-300))) if a.shape == b.shape and a.size else np.inf
+    print(f"  {'PASS' if ok else 'FAIL'}  {name:42s} max rel diff {err:.1e}")
+    if not ok:
+        failures.append(name)
+
+
+def notebook_functions(nb_path: Path) -> dict:
+    """Function definitions of the notebook cells, executed in the notebook's import context."""
+    import h5py
+    import re
+    import subprocess
+    nb = json.loads(nb_path.read_text())
+    ns = dict(np=np, h5py=h5py, re=re, subprocess=subprocess, Path=Path, plt=plt,
+              COMPLETE_TURNS=60000, MIN_TURNS=1000)
+    for c in nb["cells"]:
+        if c["cell_type"] != "code":
+            continue
+        tree = ast.parse("".join(c["source"]))
+        defs = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+        if defs:
+            exec(compile(ast.Module(body=defs, type_ignores=[]), str(nb_path), "exec"), ns)
+    return ns
+
+
+def selection(index: pd.DataFrame, study: str) -> pd.DataFrame:
+    st = load_study(study)
+    sel = pd.concat([index.query(q) for q in st["select"]]).drop_duplicates("exp_id")
+    return sel[sel.source == "experiments"].sort_values(["rf_freq_override_hz", "np_override"])
+
+
+def transverse(runs: pd.DataFrame, nb: dict, ref):
+    print("transverse (v22_tmci_scan)")
+    for f_hz, g in runs.groupby("rf_freq_override_hz"):
+        exps = [nb["load_experiment"](Path(p) / "data" / "output_combined.h5") for p in g.path]
+        data = [load_run(p) for p in g.path]
+        for pl in "xy":
+            res = nb["calibrated_tmci"](exps, plane=pl, title="")
+            Z_ref = plt.gcf().axes[0].images[0].get_array().filled(np.nan)
+            plt.close("all")
+            line = mt.betatron_line(data[0], pl)
+            tag = f"{f_hz / 1e6:.0f} MHz {pl}"
+            check(f"{tag} betatron line", line, res["ref_line"])
+            check(f"{tag} mode-0 shift", [mt.mode0_shift(d, pl, line) for d in data], res["shift_Qs"])
+            check(f"{tag} centroid amplitude", [mt.centroid_amp(d, pl) for d in data], res["amp"])
+            check(f"{tag} waterfall", mt.waterfall(data, pl, line)[1], Z_ref)
+            if pl == "x":
+                q0 = ref.centroid_tune(data[0]["bunch"]["mean_x"])
+                old = [(ref.centroid_tune(d["bunch"]["mean_x"]) - q0) / d["Qs"] for d in data]
+                new = [mt.mode0_shift(d, "x", line) for d in data]
+                print(f"  info  {tag} ΔQx/Qs views v22.10 {np.round(old, 2)} -> calibrated {np.round(new, 2)}")
+        check(f"{f_hz / 1e6:.0f} MHz growth rate max(|x|,|y|)",
+              [mt.growth_rate(np.maximum(np.abs(d["bunch"]["mean_x"]), np.abs(d["bunch"]["mean_y"]))) for d in data],
+              [ref.growth_rate(d["bunch"]["mean_x"], d["bunch"]["mean_y"]) for d in data])
+
+
+def longitudinal(runs: pd.DataFrame, ref):
+    print("longitudinal (v22_microwave_scan)")
+    level = load_study("v22_microwave_scan")["thresholds"]["sigma_e_ratio"]
+    for f_hz, g in runs.groupby("rf_freq_override_hz"):
+        data = [load_run(p) for p in g.path]
+        old = [ref.load_run(Path(p)) for p in g.path]
+        tag = f"{f_hz / 1e6:.0f} MHz"
+        for k in ("sigma_e", "sigma_z"):
+            n = [min(o["turns"], old[0]["turns"]) for o in old]
+            ref_ratio = [float(np.mean((o[k][:m] / old[0][k][:m])[int(0.8 * m):])) for o, m in zip(old, n)]
+            new_ratio = [mt.tail_ratio(d["bunch"][k], data[0]["bunch"][k]) for d in data]
+            check(f"{tag} {k} tail ratio", new_ratio, ref_ratio)
+            if k == "sigma_e":
+                N = list(g.np_override)
+                check(f"{tag} microwave threshold", mt.crossing(N, new_ratio, level) or np.nan,
+                      ref.crossing(N, ref_ratio, level) or np.nan)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--ref-dir", required=True, help="code/_analysis of the reference tag")
+    a = ap.parse_args()
+    sys.path.insert(0, a.ref_dir)
+    import v22_rf_campaign as ref
+    sys.path.remove(a.ref_dir)
+    nb = notebook_functions(Path(a.ref_dir) / "analysis_tmci.ipynb")
+    index = pd.read_parquet(Path(os.environ["XSH_RESULTS"]).parent / "run_index.parquet")
+    transverse(selection(index, "v22_tmci_scan"), nb, ref)
+    longitudinal(selection(index, "v22_microwave_scan"), ref)
+    print(f"{len(failures)} failure(s)" + (": " + ", ".join(failures) if failures else ""))
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -29,7 +29,7 @@ xsuite_heb/                    (branch: v20)
 ├── code/
 │   ├── _classes/              # utilities61.py, experiment_manager.py
 │   ├── _inputs/               # Booster params JSON, lattice JSON, wake CSV
-│   ├── _analysis/             # analysis_tmci.ipynb
+│   ├── _analysis/             # metrics.py, runio.py (analysis modules), views.py, studies/, notebooks
 │   ├── _experiments/          # exp_id_{SLURM_JOB_ID} tracking files (per run)
 │   ├── run_simulation.py      # Simulation entry point
 │   ├── submit_single.sh       # Production SLURM submit
@@ -127,7 +127,13 @@ make view SITE=cc ARGS='--study v22_tmci_scan'
 make pull-views SITE=cc     # open views/cc/v22_tmci_scan/index.html
 ```
 
-The page has interactive plots (zoom, pan, hover with the run id; plotly.js from cdnjs, so it needs network), the thresholds per group, and the run table. Each figure links to a vector PDF for papers. Same folder: `runs.parquet`, `thresholds.parquet`, `view.json`.
+The page has interactive plots (zoom, pan, hover with the run id; plotly.js from cdnjs, so it needs network), the TMCI waterfall per group and plane, the thresholds per group, and the run table. Each figure links to a vector PDF for papers. Same folder: `runs.parquet`, `thresholds.parquet`, `view.json`.
+
+Metrics come from `code/_analysis/metrics.py` (definitions in its docstring) on runs read by `runio.py`; views and notebooks use the same functions. Check them against the analysis code of a tag on the stored v22 runs (bit-identical expected):
+
+```bash
+tools/site.sh cc check-analysis v22.10
+```
 
 ## HDF5 output structure
 

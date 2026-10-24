@@ -123,7 +123,7 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Campaign submitted (`submit_rf_campaign.sh`), jobs 61527954–61527989:
   - TMCI: 800/650/600 MHz × Np {5, 10, 14, 18, 25, 35}e10, wake only, Q′ = 0, no damper/IBS, matched bunch, 15k turns
   - Microwave: 800/650/600 MHz × Np {0.25, 0.5, 1, 1.5, 2.5, 4}e10, wake, no IBS/damper, matched bunch, 10k turns
-- Analysis: `python _analysis/v22_rf_campaign.py` on the cluster → `_analysis/v22_campaign/summary.json` + figures.
+- Analysis: `make view SITE=cc ARGS='--study v22_tmci_scan'` and `--study v22_microwave_scan` (metrics in `_analysis/metrics.py`).
 
 ## Coupled-bunch, Sacherer (2026-10-15) — `_analysis/analysis_cbi_v22.ipynb`
 Z injection, 14.8 mA, 1120 bunches, no feedback.

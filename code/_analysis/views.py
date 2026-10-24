@@ -11,12 +11,13 @@ run_index.parquet (any indexed column: scenario, np_override, rf_freq_override_h
 ibs, damper, jitter_l, code_version, env_hash, ...); several queries are combined (union). Scan variable
 on the x axis; one curve per combination of the grouping columns.
 
-Per run, from the HDF5 bunch/ series:
-  transverse    centroid growth rate [1/turn] (v22_rf_campaign.growth_rate), coherent tune shift of the
-                centroid relative to the lowest-scan run of the group [Q_s], emittance ratio end/start
+Per run (definitions in metrics.py):
+  transverse    per plane: mode-0 shift from the betatron line of the lowest-scan run of the group [Q_s],
+                centroid growth rate [1/turn] and amplitude [m] (from the head-tail moments when the run
+                has them, else bunch/mean_*), emittance end/start; TMCI waterfall per group and plane
   longitudinal  sigma_delta and sigma_z over the last 20 % of turns, relative to the lowest-scan run of
-                the group (microwave and potential-well metric of v22_rf_campaign)
-Thresholds are analysis only: per group, the scan value where a metric first crosses its level upwards.
+                the group (microwave and potential-well metric)
+Thresholds are analysis only: per group, the scan value where a metric first reaches its level.
 
 Writes <results root>/../views/<name>/: runs.parquet (parameters + metrics), thresholds.parquet,
 view.json, one vector PDF per figure (paper export), index.html (interactive plots: zoom, pan, hover;
@@ -35,34 +36,37 @@ import numpy as np
 import pandas as pd
 import yaml
 
-os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
-import h5py  # noqa: E402
 import matplotlib  # noqa: E402
 
 matplotlib.use("Agg")
+matplotlib.rcParams["figure.max_open_warning"] = 0   # all figures are saved, then closed, at the end
 import matplotlib.pyplot as plt  # noqa: E402
 
-from v22_rf_campaign import centroid_tune, crossing, growth_rate  # noqa: E402
+import metrics as mt  # noqa: E402
+from runio import load_run  # noqa: E402
 
 STUDIES = Path(__file__).resolve().parent / "studies"
 PLOTLY = "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.2/plotly-cartesian.min.js"
 LEGEND = {"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "font": {"size": 9}}   # above the plot
 MAX_POINTS = 2000   # per series in the HTML; the PDFs keep every turn
-SERIES = {  # key: (HDF5 dataset, axis label)
-    "sigma_e": ("bunch/sigma_e", "σδ"), "sigma_z": ("bunch/sigma_z", "σz [m]"),
-    "emit_nx": ("bunch/emit_nx", "εnx [m]"), "emit_ny": ("bunch/emit_ny", "εny [m]"),
-    "mean_x": ("bunch/mean_x", "|⟨x⟩| [m]"), "mean_y": ("bunch/mean_y", "|⟨y⟩| [m]"),
+SERIES = {  # bunch/ dataset: axis label
+    "sigma_e": "σδ", "sigma_z": "σz [m]", "emit_nx": "εnx [m]", "emit_ny": "εny [m]",
+    "mean_x": "|⟨x⟩| [m]", "mean_y": "|⟨y⟩| [m]",
 }
 METRICS = {
-    "growth_rate": "centroid growth rate [1/turn]",
-    "dQx_Qs": "ΔQx centroid [Qs]",
-    "dQy_Qs": "ΔQy centroid [Qs]",
+    "dQx_Qs": "ΔQx mode 0 [Qs]",
+    "dQy_Qs": "ΔQy mode 0 [Qs]",
+    "growth_rate_x": "x centroid growth rate [1/turn]",
+    "growth_rate_y": "y centroid growth rate [1/turn]",
+    "amp_x": "x centroid 2σ, last 5000 turns [m]",
+    "amp_y": "y centroid 2σ, last 5000 turns [m]",
     "emit_x_ratio": "εx end / start",
     "emit_y_ratio": "εy end / start",
     "sigma_e_ratio": "σδ / σδ(lowest scan value), last 20 %",
     "sigma_z_ratio": "σz / σz(lowest scan value), last 20 %",
 }
-UNITS = {"growth_rate": "1/turn", "dQx_Qs": "Q_s", "dQy_Qs": "Q_s", "np_override": "particles per bunch",
+UNITS = {"growth_rate_x": "1/turn", "growth_rate_y": "1/turn", "dQx_Qs": "Q_s", "dQy_Qs": "Q_s",
+         "amp_x": "m", "amp_y": "m", "np_override": "particles per bunch",
          "rf_freq_override_hz": "Hz", "sigmaz_override_m": "m", "runtime_s": "s"}
 
 
@@ -75,22 +79,6 @@ def load_study(name: str) -> dict:
     return {**s, "select": sel}
 
 
-def load_series(run_path: str) -> tuple[dict, float | None]:
-    data = Path(run_path) / "data"
-    h5 = next((p for p in (data / "output_combined.h5", data / "output_live.h5") if p.exists()), None)
-    if h5 is None:
-        return {}, None
-    with h5py.File(h5, "r") as f:
-        s = {k: np.asarray(f[d][()], float) for k, (d, _) in SERIES.items() if d in f}
-        qs = float(f["moments/Q_s"][()]) if "moments/Q_s" in f else None
-    n = int(np.count_nonzero(np.isfinite(s["sigma_z"]) & (s["sigma_z"] > 0))) if "sigma_z" in s else 0
-    return {k: v[:n] for k, v in s.items()}, qs
-
-
-def tail_mean(x):
-    return float(np.mean(x[int(0.8 * len(x)):])) if len(x) else np.nan
-
-
 def groups(m: pd.DataFrame, by: list[str]):
     return list(m.groupby(by, dropna=False)) if by else [((), m)]
 
@@ -99,31 +87,40 @@ def group_label(row, by):
     return ", ".join(f"{b}={row[b]:g}" if isinstance(row[b], (int, float)) else f"{b}={row[b]}" for b in by) if by else "all"
 
 
-def metrics(runs: pd.DataFrame, series: dict, qs: dict, scan: str, by: list[str]) -> pd.DataFrame:
+def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str]) -> tuple[pd.DataFrame, dict]:
+    """Metric columns per run, and the TMCI waterfall per group and plane: {(group no, label, plane): (grid, Z, runs)}."""
     out = runs.copy()
     for c in METRICS:
         out[c] = np.nan
-    out["turns_done"] = [len(series[e].get("sigma_z", [])) for e in out.exp_id]
-    for _, g in groups(out, by):
+    out["turns_done"] = [data[e]["turns"] if data[e] else 0 for e in out.exp_id]
+    falls = {}
+    for gi, (_, g) in enumerate(groups(out, by)):
         g = g[g.turns_done > 0].sort_values(scan)
         if g.empty:
             continue
-        ref = series[g.exp_id.iloc[0]]
-        q0x, q0y = centroid_tune(ref["mean_x"]), centroid_tune(ref["mean_y"])
+        ref = data[g.exp_id.iloc[0]]
+        for pl in "xy":
+            moments = all(data[e][f"mom_{pl}"] is not None and data[e]["Qs"] for e in g.exp_id)
+            line = mt.betatron_line(ref, pl) if moments else None
+            for i, r in g.iterrows():
+                d = data[r.exp_id]
+                if moments:
+                    out.loc[i, f"dQ{pl}_Qs"] = mt.mode0_shift(d, pl, line)
+                    out.loc[i, f"amp_{pl}"] = mt.centroid_amp(d, pl)
+                    out.loc[i, f"growth_rate_{pl}"] = mt.growth_rate(d[f"mom_{pl}"][0])
+                elif f"mean_{pl}" in d["bunch"]:
+                    out.loc[i, f"growth_rate_{pl}"] = mt.growth_rate(d["bunch"][f"mean_{pl}"])
+            if moments:
+                grid, Z = mt.waterfall([data[e] for e in g.exp_id], pl, line)
+                falls[(gi, group_label(g.iloc[0], by), pl)] = (grid, Z, g)
         for i, r in g.iterrows():
-            s = series[r.exp_id]
-            n = min(len(s["sigma_z"]), len(ref["sigma_z"]))
-            out.loc[i, "growth_rate"] = growth_rate(s["mean_x"], s["mean_y"])
-            if qs.get(r.exp_id):
-                out.loc[i, "dQx_Qs"] = (centroid_tune(s["mean_x"]) - q0x) / qs[r.exp_id]
-                out.loc[i, "dQy_Qs"] = (centroid_tune(s["mean_y"]) - q0y) / qs[r.exp_id]
+            b = data[r.exp_id]["bunch"]
             for k, col in (("emit_nx", "emit_x_ratio"), ("emit_ny", "emit_y_ratio")):
-                if k in s and len(s[k]):
-                    out.loc[i, col] = tail_mean(s[k]) / s[k][0]
-            if n:
-                out.loc[i, "sigma_e_ratio"] = tail_mean(s["sigma_e"][:n] / ref["sigma_e"][:n])
-                out.loc[i, "sigma_z_ratio"] = tail_mean(s["sigma_z"][:n] / ref["sigma_z"][:n])
-    return out
+                if k in b:
+                    out.loc[i, col] = mt.end_start(b[k])
+            for k in ("sigma_e", "sigma_z"):
+                out.loc[i, f"{k}_ratio"] = mt.tail_ratio(b[k], ref["bunch"][k])
+    return out, falls
 
 
 def thresholds(m: pd.DataFrame, levels: dict, scan: str, by: list[str]) -> pd.DataFrame:
@@ -132,7 +129,7 @@ def thresholds(m: pd.DataFrame, levels: dict, scan: str, by: list[str]) -> pd.Da
         for c, level in levels.items():
             g2 = g.dropna(subset=[c]).sort_values(scan)
             rows.append({**{b: g2[b].iloc[0] if len(g2) else g[b].iloc[0] for b in by}, "metric": c,
-                         "level": level, f"{scan}_threshold": crossing(g2[scan], g2[c], level) if len(g2) else None})
+                         "level": level, f"{scan}_threshold": mt.crossing(g2[scan], g2[c], level) if len(g2) else None})
     return pd.DataFrame(rows)
 
 
@@ -184,10 +181,40 @@ def scan_plots(m: pd.DataFrame, scan: str, by: list[str], levels: dict):
     return plots, pdfs
 
 
-def series_plots(m: pd.DataFrame, series: dict, scan: str, by: list[str]):
+def waterfall_plots(m: pd.DataFrame, falls: dict, scan: str):
+    """Per (group, plane): log10 |head-tail spectrum| on the calibrated axis vs scan value, mode-0 track on top."""
+    plots, pdfs = [], {}
+    for (j, label, pl), (grid, Z, g) in falls.items():
+        cols = [f"{v:.3g}" for v in g[scan]]
+        track = m.loc[g.index, f"dQ{pl}_Qs"]
+        lo, hi = np.nanpercentile(Z, [40, 99.5])
+        data = [{"type": "heatmap", "x": cols, "y": js(grid), "z": [js(row) for row in Z], "zmin": lo, "zmax": hi,
+                 "colorscale": "Jet", "colorbar": {"title": {"text": "log10 |FFT|"}},
+                 "hovertemplate": f"{scan} %{{x}}<br>ΔQ/Qs %{{y:.3f}}<br>%{{z:.2f}}<extra></extra>"},
+                {"type": "scatter", "mode": "lines+markers", "x": cols, "y": js(track), "name": "mode 0",
+                 "line": {"color": "white"}}]
+        title = f"TMCI waterfall {pl} · {label}"
+        plots.append((f"waterfall_{pl}_{j}", title, {"data": data, "layout": {
+            "xaxis": {"title": {"text": scan}, "type": "category"}, "yaxis": axis(f"(f - f_β,{pl}) / Qs"),
+            "margin": {"t": 30}, "showlegend": False}}, f"waterfall_{pl}_{j}"))
+        fig, ax = plt.subplots(figsize=(6, 4))
+        im = ax.imshow(Z, origin="lower", aspect="auto", cmap="jet", vmin=lo, vmax=hi,
+                       extent=[0, len(cols), grid[0], grid[-1]])
+        ax.plot(np.arange(len(cols)) + 0.5, track, "w-o", ms=4)
+        for k in (0, -1, -2):
+            ax.axhline(k, color="w", lw=0.6, ls=":")
+        ax.set(xticks=np.arange(len(cols)) + 0.5, xlabel=scan, ylabel=f"$(f - f_{{\\beta,{pl}}})/Q_s$", title=title)
+        ax.set_xticklabels(cols, rotation=45, fontsize=8)
+        fig.colorbar(im, ax=ax, label="log10 |FFT|")
+        fig.tight_layout()
+        pdfs[f"waterfall_{pl}_{j}"] = fig
+    return plots, pdfs
+
+
+def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str]):
     """Per series, one interactive figure per group; one matplotlib figure with all groups for the PDF."""
     plots, pdfs = [], {}
-    for key, (_, label) in SERIES.items():
+    for key, label in SERIES.items():
         gs = groups(m, by)
         fig, axes = plt.subplots(1, len(gs), figsize=(5 * len(gs), 3.6), squeeze=False)
         for j, ((_, g), ax) in enumerate(zip(gs, axes.flat)):
@@ -195,7 +222,7 @@ def series_plots(m: pd.DataFrame, series: dict, scan: str, by: list[str]):
             cmap = plt.get_cmap("viridis", max(len(g), 2))
             data = []
             for k, r in enumerate(g.itertuples()):
-                y = series[r.exp_id].get(key)
+                y = run_data[r.exp_id]["bunch"].get(key)
                 if y is None or not len(y):
                     continue
                 t, yd = decimate(y, key)
@@ -237,10 +264,8 @@ def main():
     sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
     managed = sel[sel.source == "experiments"].copy()
     print(f"{len(sel)} runs selected, {len(managed)} managed")
-    series, qs = {}, {}
-    for r in managed.itertuples():
-        series[r.exp_id], qs[r.exp_id] = load_series(r.path) if r.path and isinstance(r.path, str) else ({}, None)
-    m = metrics(managed, series, qs, scan, by)
+    data = {r.exp_id: load_run(r.path) if isinstance(r.path, str) and r.path else None for r in managed.itertuples()}
+    m, falls = metrics(managed, data, scan, by)
     done = m[m.turns_done > 0]
     th = thresholds(done, levels, scan, by)
 
@@ -257,13 +282,14 @@ def main():
     pd.Series(meta).to_json(out / "view.json")
 
     sp, spdf = scan_plots(done, scan, by, levels)
-    rp, rpdf = series_plots(done, series, scan, by)
-    for k, fig in {**spdf, **rpdf}.items():
+    wp, wpdf = waterfall_plots(m, falls, scan)
+    rp, rpdf = series_plots(done, data, scan, by)
+    for k, fig in {**spdf, **wpdf, **rpdf}.items():
         fig.savefig(out / f"{k}.pdf")
         plt.close(fig)
     blocks = [f'<figure><figcaption>{html.escape(title)} <a href="{pdf}.pdf">PDF</a></figcaption>'
-              f'<div id="{k}" class="plot"></div></figure>' for k, title, _, pdf in sp + rp]
-    specs = {k: spec for k, _, spec, _ in sp + rp}
+              f'<div id="{k}" class="plot"></div></figure>' for k, title, _, pdf in sp + wp + rp]
+    specs = {k: spec for k, _, spec, _ in sp + wp + rp}
 
     def rows_html(df):
         head = "".join(f"<th>{html.escape(c)}</th>" for c in df.columns)

@@ -1,6 +1,6 @@
 # Studies
 
-One file per study, `<name>.yaml`, read by `views.py --study <name>` and by `v22_rf_campaign.py` (thresholds).
+One file per study, `<name>.yaml`, read by `views.py --study <name>`.
 
 ```yaml
 name: v22_tmci_scan                  # view folder: <results root>/../views/<name>/
@@ -10,9 +10,9 @@ select:                              # union of the entries
 scan: np_override                    # x axis: any run index column
 by: [rf_freq_override_hz]            # one curve per combination
 thresholds:                          # analysis only, tracking never stops on them
-  growth_rate: 2.0e-4                # metric column: level; N_th = first upward crossing per group
+  growth_rate_y: 2.0e-4              # metric column: level; N_th = first scan value where the metric reaches it, per group
 ```
 
-Metric columns: `growth_rate`, `dQx_Qs`, `dQy_Qs`, `emit_x_ratio`, `emit_y_ratio`, `sigma_e_ratio`, `sigma_z_ratio` (definitions in `views.py`).
+Metric columns: `dQx_Qs`, `dQy_Qs`, `growth_rate_x`, `growth_rate_y`, `amp_x`, `amp_y`, `emit_x_ratio`, `emit_y_ratio`, `sigma_e_ratio`, `sigma_z_ratio` (definitions in `metrics.py`).
 
 A parametric study over several separate studies: a new file whose `select` lists them with `study:`, and the parameter that tells them apart as `scan` or in `by`.

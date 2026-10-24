@@ -10,6 +10,7 @@
 #   tools/site.sh <site> index [--dry-run]    rebuild the site's run index
 #   tools/site.sh <site> view --study S [--name N] [--where Q] [--scan P] [--by P ...]   build a view on the site (code/_analysis/views.py, studies in code/_analysis/studies/)
 #   tools/site.sh <site> pull-views           copy the site's views to views/<site>/ in this clone
+#   tools/site.sh <site> check-analysis [TAG] analysis modules against the TAG analysis code (default v22.10) on stored runs
 #   tools/site.sh <site> shell                interactive shell in the site copy
 #
 # deploy and submit refuse a dirty or unpushed laptop branch; submit also refuses
@@ -18,7 +19,7 @@ set -euo pipefail
 
 die() { echo "site.sh: $*" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
-[ $# -ge 2 ] || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 site="$1" cmd="$2"; shift 2
 [ -f "$root/sites/$site.env" ] || die "unknown site '$site' (no sites/$site.env)"
 source "$root/sites/$site.env"
@@ -129,6 +130,15 @@ $cd_copy
 ${CONTAINER_SETUP:-}
 cd code/_analysis
 XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD/../..,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python views.py $args"
+  ;;
+check-analysis)
+  ref="${1:-v22.10}"
+  remote "set -e
+$cd_copy
+${CONTAINER_SETUP:-}
+tmp=\$(mktemp -d); trap 'rm -rf \$tmp' EXIT
+git archive $ref code/_analysis | tar -x -C \$tmp
+XSH_RESULTS='$XSH_RESULTS' MPLCONFIGDIR=/tmp $CONTAINER exec --bind \$PWD,\$tmp,$(dirname "$XSH_RESULTS"),$XSH_RUN_STATE $IMAGE_DIR/$image python tests/analysis/check_v22.py --ref-dir \$tmp/code/_analysis"
   ;;
 pull-views)
   mkdir -p "$root/views/$site"
