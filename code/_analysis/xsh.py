@@ -120,7 +120,7 @@ def footprint(df: pd.DataFrame) -> str:
         v = df[col].dropna() if col in df else pd.Series(dtype=float)
         miss = len(df) - len(v)
         if v.empty:
-            return f"{unit} {label}: none".replace("  ", " ")
+            return f"{unit} {label}".strip() + ": none"
         return f"{v.sum():.4g} {unit} {label}".rstrip() + (f" ({miss} runs without)" if miss else "")
     return (f"resources of {len(df)} runs: " + ", ".join([part("cpu_h_alloc", "allocated", "CPU h"),
             part("cpu_h_used", "used", "CPU h"), part("energy_kwh", "", "kWh"),
