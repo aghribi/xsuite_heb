@@ -23,6 +23,7 @@ import pandas as pd
 import panel as pn
 from bokeh.models.widgets.tables import ScientificFormatter
 
+import cycle
 import views
 import xsh
 
@@ -114,6 +115,14 @@ class Workbench:
         self.w_p2.param.watch(lambda e: self.draw_map(), "value")
         self.w_metric.param.watch(lambda e: self.draw_map(), "value")
         self.map = pn.Column()
+        self.w_t_key = pn.widgets.Select(name="Series", options={v: k for k, v in views.TURN_SERIES.items()}, value="emit_nx")
+        self.w_t_vary = pn.widgets.Select(name="Vary (colour, heatmap rows, panels)", options=["(none)"])
+        self.w_t_mode = pn.widgets.RadioButtonGroup(name="Display", options=list(views.TURN_MODES), value="lines")
+        self.w_t_cycle = pn.widgets.Select(name="Cycle panel", options=["none", *cycle.QUANTITIES], value="energy")
+        self.w_t_x = pn.widgets.RadioButtonGroup(name="x", options=["turn", "time"], value="turn")
+        for w in (self.w_t_key, self.w_t_vary, self.w_t_mode, self.w_t_cycle, self.w_t_x):
+            w.param.watch(lambda e: self.draw_turns(), "value")
+        self.turns = pn.Column()
         self.runs = pn.widgets.Tabulator(pd.DataFrame(), selectable="checkbox", pagination="local", page_size=25, show_index=False,
                                          disabled=True, height=500)
         self.runs.param.watch(lambda e: self.detail(), "selection")
@@ -201,6 +210,9 @@ class Workbench:
             self.scan_grid.objects, self.series.objects, self.falls.objects = [], [], []
         self.w_p2.options = [p for p in params if p != self.w_x.value]
         self.draw_map()
+        self.w_t_vary.options = ["(none)", *params]
+        self.w_t_vary.value = self.w_x.value if self.w_x.value in params else "(none)"
+        self.draw_turns()
         cols = [c for c in ["store", "exp_id", "status", "turns_done", self.w_x.value, *by, "seed", "code_version",
                             *views.METRICS] if c in m]
         runs = m[list(dict.fromkeys(cols))].sort_values([*by, self.w_x.value]).reset_index(drop=True)
@@ -226,6 +238,19 @@ class Workbench:
                            "margin": {"t": 30}}}
         self.map.objects = [pn.pane.Markdown(f"**{views.METRICS[c]}** over {x} and {p2}, mean over runs per cell"), plotly(spec, 420)]
 
+    # --- turns -----------------------------------------------------------------------------------------------
+    def draw_turns(self):
+        s = self.state
+        if not s:
+            self.turns.objects = []
+            return
+        vary = None if self.w_t_vary.value == "(none)" else self.w_t_vary.value
+        spec, notes = views.turn_plot(s["sel"], s["data"], self.w_t_key.value, vary, self.w_t_mode.value,
+                                      self.w_t_cycle.value, self.w_t_x.value)
+        n = len(s["sel"]) if self.w_t_mode.value != "stack" else min(len(s["sel"]), views.MAX_STACK)
+        height = 520 if self.w_t_mode.value != "stack" else 140 * n + 160
+        self.turns.objects = ([pn.pane.Markdown(" · ".join(notes))] if notes else []) + ([plotly(spec, height)] if spec else [])
+
     # --- runs --------------------------------------------------------------------------------------------------
     def detail(self):
         s, rows = self.state, self.runs.selection[:4]
@@ -248,8 +273,8 @@ class Workbench:
             for e in ids:
                 d = s["data"].get(e)
                 if d and key in d["series"]:
-                    stride, y = d["series"][key]
-                    data.append({"type": "scatter", "mode": "lines", "name": e[-22:], "x": views.js(np.arange(len(y)) * stride),
+                    t, y = d["series"][key]
+                    data.append({"type": "scatter", "mode": "lines", "name": e[-22:], "x": views.js(t),
                                  "y": views.js(y), "line": {"width": 1}})
             if data:
                 figs.append(pn.Column(f"**{label}**", plotly({"data": data, "layout": {
@@ -319,6 +344,8 @@ class Workbench:
         tabs = pn.Tabs(
             ("Explorer", pn.Column(self.msg, pn.Card(self.prov, title="Provenance of the selection"), self.th,
                                    self.scan_grid, self.series)),
+            ("Turns", pn.Column(pn.Row(self.w_t_key, self.w_t_vary, self.w_t_cycle), pn.Row(self.w_t_mode, self.w_t_x),
+                                self.turns)),
             ("2D scans", pn.Column(pn.pane.Markdown("### TMCI waterfalls"), self.falls,
                                    pn.pane.Markdown("### Parameter map"), pn.Row(self.w_p2, self.w_metric), self.map)),
             ("Runs", pn.Column(pn.pane.Markdown("Tick up to four runs for the detail and overlay."), self.footprint, self.runs, self.run_detail)),

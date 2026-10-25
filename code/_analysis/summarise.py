@@ -12,8 +12,11 @@ Writes <results root>/summaries/:
                      c0_x/y   |FFT| of the centroid (order-0 moment), frequencies np.fft.rfftfreq(nfft)  [m]
                      ht_x/y   head-tail spectrum, same axis                                             [a.u.]
                      sigma_e, sigma_z   every turn, file dtype (scan ratios are taken turn by turn)
-                     series/<name>      at most MAX_POINTS points, one every attrs['stride'] turns; centroids
-                                        as |<u>| block maxima (envelope)
+                     series/turn        sampled turns: every turn up to HEAD_TURNS, then at most MAX_POINTS
+                     series/<name>      values at series/turn; centroids as |<u>| maxima over the turns up to
+                                        the next sample (envelope); emit_nx, emit_ny = emit_x, emit_y x beta gamma
+                                        of the turn (cycle.py) for ramp runs, as stored for fixed-energy runs
+                                        (attrs emit_n_method; ramp runs also keep emit_nx_stored, emit_ny_stored)
   runs.parquet       managed rows of run_index.parquet + summary_status + the per-run scalars
 Spectra are stored in the dtype they are computed in, so that scan metrics from summaries equal those
 from the HDF5 files (tests/analysis/check_v22.py). Scan metrics (mode-0 shift, sigma ratios, thresholds) depend on the scan
@@ -36,15 +39,19 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+import cycle
 import metrics as mt
 from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKING before importing h5py
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 1          # bump when the summary content changes: every run is summarised again
-MAX_POINTS = 2000    # per decimated series
-SERIES = {"sigma_e": "1", "sigma_z": "m", "emit_nx": "m", "emit_ny": "m", "mean_x": "m", "mean_y": "m"}
+VERSION = 2          # bump when the summary content changes: every run is summarised again
+HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
+MAX_POINTS = 2000    # samples after HEAD_TURNS
+SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
+          "emit_nx": "m", "emit_ny": "m", "emit_nx_stored": "m", "emit_ny_stored": "m",
+          "mean_x": "m", "mean_y": "m", "mean_z": "m"}
 SCALARS = {  # name: unit
     "amp_x": "m", "amp_y": "m",                                   # from the moments
     "growth_rate_x": "1/turn", "growth_rate_y": "1/turn",         # from the moments (order 0)
@@ -56,22 +63,43 @@ UNITS = {"Qs": "1/turn", "Qx": "1", "Qy": "1", "turns": "turn", **SCALARS,
          "c0_x": "m", "c0_y": "m", "ht_x": "a.u.", "ht_y": "a.u.", **SERIES}
 
 
-def decimate(y: np.ndarray, key: str):
-    """(stride, values): block max of |y| for centroids (keeps the envelope), every stride-th turn otherwise."""
-    y = np.abs(y) if key.startswith("mean") else y
-    b = max(1, int(np.ceil(len(y) / MAX_POINTS)))
-    if b == 1:
-        return 1, y
-    n = len(y) // b * b
-    return b, (y[:n].reshape(-1, b).max(axis=1) if key.startswith("mean") else y[:n:b])
+def sample_turns(n: int) -> np.ndarray:
+    """Every turn up to HEAD_TURNS, then at most MAX_POINTS evenly spaced turns, and the last turn."""
+    head = np.arange(min(n, HEAD_TURNS))
+    stride = max(1, int(np.ceil((n - HEAD_TURNS) / MAX_POINTS)))
+    return np.unique(np.concatenate([head, np.arange(HEAD_TURNS, n, stride), [n - 1]])).astype(np.int64) if n else head
 
 
-def summary(run: dict) -> dict:
-    """Summary of a run from runio.load_run (or a dict with mom_x, mom_y, Qs, Qx, Qy and optional bunch)."""
-    b = run.get("bunch", {})
+def decimate(y: np.ndarray, key: str, turns: np.ndarray) -> np.ndarray:
+    """Values at the sampled turns; centroids as the max of |y| from each sample to the next (envelope)."""
+    return np.maximum.reduceat(np.abs(y), turns) if key.startswith("mean") else y[turns]
+
+
+def normalised_emittance(b: dict, bg) -> tuple[dict, str]:
+    """emit_nx, emit_ny of the run. The simulation stores emit_x x gamma at injection (utilities62.py); during a
+    ramp that is not the normalised emittance, so ramp runs get emit_x x beta gamma of each turn (bg)."""
+    if bg is None:
+        return {}, "stored (fixed energy)"
+    if isinstance(bg, str):
+        return {}, f"stored, not corrected: {bg}"
+    out = {}
+    for pl in "xy":
+        if f"emit_{pl}" in b:
+            out[f"emit_n{pl}"] = b[f"emit_{pl}"] * bg[:len(b[f"emit_{pl}"])]
+            if f"emit_n{pl}" in b:
+                out[f"emit_n{pl}_stored"] = b[f"emit_n{pl}"]
+    return out, "emit_x, emit_y x beta gamma from the cycle"
+
+
+def summary(run: dict, bg=None) -> dict:
+    """Summary of a run from runio.load_run (or a dict with mom_x, mom_y, Qs, Qx, Qy and optional bunch).
+    bg: beta gamma per turn for ramp runs (cycle.beta_gamma), a reason string when the cycle is missing, else None."""
+    b = dict(run.get("bunch", {}))
+    corrected, method = normalised_emittance(b, bg)
+    b.update(corrected)
     nan = lambda v: np.nan if v is None else float(v)
     s = {"turns": run.get("turns", 0), "Qs": nan(run["Qs"]), "Qx": nan(run["Qx"]), "Qy": nan(run["Qy"]),
-         **{k: np.nan for k in SCALARS}, "series": {}}
+         **{k: np.nan for k in SCALARS}, "series": {}, "emit_n_method": method}
     for pl in "xy":
         mom = run.get(f"mom_{pl}")
         if mom is not None and mom.shape[1]:
@@ -88,7 +116,10 @@ def summary(run: dict) -> dict:
         if k in b:
             s[k] = b[k]
             s[f"{k}_tail"] = mt.tail_mean(b[k])
-    s["series"] = {k: decimate(b[k], k) for k in SERIES if k in b and len(b[k])}
+    keys = [k for k in SERIES if k in b and len(b[k])]
+    n = min((len(b[k]) for k in keys), default=0)
+    s["sample"] = sample_turns(n)
+    s["series"] = {k: decimate(b[k][:n], k, s["sample"]) for k in keys}
     return s
 
 
@@ -99,11 +130,14 @@ def write_summary(path: Path, s: dict, attrs: dict):
         f.attrs.update({k: s[k] for k in ("turns", "Qs", "Qx", "Qy", *SCALARS)})
         if "nfft" in s:
             f.attrs["nfft"] = s["nfft"]
+        f.attrs["emit_n_method"] = s["emit_n_method"]
         for k in ("c0_x", "c0_y", "ht_x", "ht_y", "sigma_e", "sigma_z"):
             if k in s:
                 f.create_dataset(k, data=s[k], compression="gzip", shuffle=True)
-        for k, (stride, y) in s["series"].items():
-            f.create_dataset(f"series/{k}", data=y, compression="gzip", shuffle=True).attrs["stride"] = stride
+        if s["series"]:
+            f.create_dataset("series/turn", data=s["sample"], compression="gzip", shuffle=True)
+        for k, y in s["series"].items():
+            f.create_dataset(f"series/{k}", data=y, compression="gzip", shuffle=True)
     os.replace(tmp, path)
 
 
@@ -113,8 +147,22 @@ def read_summary(path: str | Path) -> dict:
         for k in ("c0_x", "c0_y", "ht_x", "ht_y", "sigma_e", "sigma_z"):
             if k in f:
                 s[k] = f[k][()]
-        s["series"] = {k: (int(d.attrs["stride"]), d[()]) for k, d in f["series"].items()} if "series" in f else {}
+        g = f["series"] if "series" in f else {}
+        if "turn" in g:
+            t = g["turn"][()]
+            s["series"] = {k: (t, d[()]) for k, d in g.items() if k != "turn"}
+        else:   # VERSION 1: one sample every attrs['stride'] turns
+            s["series"] = {k: (np.arange(len(d)) * int(d.attrs["stride"]), d[()]) for k, d in g.items()}
     return s
+
+
+def cycle_beta_gamma(row, n: int):
+    """beta gamma per turn of a ramp run from its cycle file, a reason string when it cannot be read, None otherwise."""
+    ramp = getattr(row, "ramp", None)
+    if ramp is None or ramp is pd.NA or not bool(ramp):
+        return None
+    cyc = cycle.for_run(row)
+    return cycle.beta_gamma(cyc, np.arange(n)) if cyc else f"cycle file {getattr(row, 'input_ramp_path', None)} not found with the recorded sha256"
 
 
 def summarise_run(row, runs_dir: Path, force: bool, code: str) -> dict:
@@ -128,15 +176,15 @@ def summarise_run(row, runs_dir: Path, force: bool, code: str) -> dict:
         with h5py.File(dst, "r") as f:
             a = dict(f.attrs)
         if all(a.get(k) == v for k, v in src.items()) and a.get("version") == VERSION:
-            return {"summary_status": "kept", **{k: a[k] for k in ("turns", "Qs", *SCALARS)}}
+            return {"summary_status": "kept", **{k: a[k] for k in ("turns", "Qs", "emit_n_method", *SCALARS)}}
     run = load_run(h5)
     if run is None:
         return {"summary_status": "unreadable"}
     if not run["turns"]:
         return {"summary_status": "no_turns"}
-    s = summary(run)
+    s = summary(run, cycle_beta_gamma(row, run["turns"]))
     write_summary(dst, s, {**src, "summariser": code})
-    return {"summary_status": "written", **{k: s[k] for k in ("turns", "Qs", *SCALARS)}}
+    return {"summary_status": "written", **{k: s[k] for k in ("turns", "Qs", "emit_n_method", *SCALARS)}}
 
 
 def main():

@@ -47,6 +47,7 @@ matplotlib.use("Agg")
 matplotlib.rcParams["figure.max_open_warning"] = 0   # all figures are saved, then closed, at the end
 import matplotlib.pyplot as plt  # noqa: E402
 
+import cycle  # noqa: E402
 import metrics as mt  # noqa: E402
 from summarise import read_summary  # noqa: E402
 
@@ -57,6 +58,11 @@ SERIES = {  # bunch/ dataset: axis label
     "sigma_e": "σδ", "sigma_z": "σz [m]", "emit_nx": "εnx [m]", "emit_ny": "εny [m]",
     "mean_x": "|⟨x⟩| [m]", "mean_y": "|⟨y⟩| [m]",
 }
+TURN_SERIES = {**SERIES, "mean_z": "|⟨z⟩| [m]", "sigma_x": "σx [m]", "sigma_y": "σy [m]",
+               "emit_x": "εx geometric [m]", "emit_y": "εy geometric [m]",
+               "emit_nx_stored": "εnx as stored (γ of injection) [m]", "emit_ny_stored": "εny as stored (γ of injection) [m]"}
+TURN_MODES = ("lines", "heatmap", "stack")
+MAX_STACK = 12   # panels of a stack
 METRICS = {
     "dQx_Qs": "ΔQx mode 0 [Qs]",
     "dQy_Qs": "ΔQy mode 0 [Qs]",
@@ -241,8 +247,7 @@ def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str], pdf:
             for k, r in enumerate(g.itertuples()):
                 if key not in run_data[r.exp_id]["series"]:
                     continue
-                stride, y = run_data[r.exp_id]["series"][key]
-                t = np.arange(len(y)) * stride
+                t, y = run_data[r.exp_id]["series"][key]
                 data.append({"type": "scatter", "mode": "lines", "name": f"{getattr(r, scan):.3g}", "x": js(t), "y": js(y),
                              "line": {"width": 1, "color": matplotlib.colors.to_hex(cmap(k))},
                              "hovertemplate": f"{r.exp_id}<br>turn %{{x}}, %{{y:.4g}}"})
@@ -260,6 +265,113 @@ def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str], pdf:
             fig.tight_layout()
             pdfs[key] = fig
     return plots, pdfs
+
+
+def turn_plot(sel: pd.DataFrame, data: dict, key: str, vary: str | None, mode: str = "lines",
+              cycle_q: str | None = "energy", xunit: str = "turn") -> tuple[dict | None, list[str]]:
+    """One series against turn (or time) for the runs of sel: lines coloured by `vary`, a heatmap (x turn,
+    y vary, colour the series) or a stack of panels; the cycle of ramp runs (cycle.QUANTITIES) in a bottom panel,
+    its regions shaded on every panel. Returns (plotly spec, notes)."""
+    notes = []
+    rows = [r for _, r in sel.iterrows() if data.get(r.exp_id) and key in data[r.exp_id]["series"]]
+    if not rows:
+        return None, [f"no run of the selection has {key} in its summary"]
+    if vary and vary in sel:
+        rows.sort(key=lambda r: (str(type(r[vary])), r[vary]) if pd.notna(r[vary]) else ("~", 0))
+    cycles = {r.exp_id: cycle.for_run(r) for r in rows}
+    shas = {c["sha256"] for c in cycles.values() if c}
+    cyc = next((c for c in cycles.values() if c), None)
+    if len(shas) > 1:
+        notes.append(f"{len(shas)} different cycle files in the selection: the panel shows the first")
+    time = xunit == "time" and all(cycles.values())
+    if xunit == "time" and not time:
+        notes.append("time axis needs the cycle of every run (ramp runs): showing turns")
+    log = key.startswith("mean")
+    label = TURN_SERIES.get(key, key)
+
+    def xy(r):
+        t, y = data[r.exp_id]["series"][key]
+        return (cycle.at(cycles[r.exp_id], "time_ramp_s", t) if time else t), y
+
+    def name(r):
+        if not vary:
+            return r.exp_id[-28:]
+        v = r[vary]
+        return f"{v:.4g}" if isinstance(v, (float, np.floating)) else str(v)
+
+    if mode == "stack" and len(rows) > MAX_STACK:
+        notes.append(f"stack limited to {MAX_STACK} of {len(rows)} runs")
+        rows = rows[:MAX_STACK]
+    colors = [matplotlib.colors.to_hex(plt.get_cmap("viridis")(k / max(len(rows) - 1, 1))) for k in range(len(rows))]
+    panels = []   # (traces, y title, log)
+    if mode == "heatmap":
+        grid = max((xy(r)[0] for r in rows), key=len)
+        z = []
+        for r in rows:
+            x, y = xy(r)
+            v = np.interp(grid, x, np.log10(np.where(y > 0, y, np.nan)) if log else y, left=np.nan, right=np.nan)
+            z.append(js(v))
+        names = [name(r) for r in rows]
+        if len(set(names)) < len(names):   # replicas: same value of vary
+            names = [f"{n} #{names[:k].count(n)}" for k, n in enumerate(names)]
+        panels.append(([{"type": "heatmap", "x": js(grid), "y": names, "z": z, "colorscale": "Viridis",
+                         "colorbar": {"title": {"text": f"log10 {label}" if log else label}},
+                         "hovertemplate": f"{vary or 'run'} %{{y}}<br>%{{x}}<br>%{{z:.4g}}<extra></extra>"}],
+                       vary or "run", False))
+    elif mode == "stack":
+        for r, c in zip(rows, colors):
+            x, y = xy(r)
+            panels.append(([{"type": "scatter", "mode": "lines", "x": js(x), "y": js(y), "name": name(r),
+                             "line": {"width": 1, "color": c}, "hovertemplate": f"{r.exp_id}<br>%{{x}}, %{{y:.4g}}"}],
+                           name(r), log))
+    else:
+        traces = []
+        for r, c in zip(rows, colors):
+            x, y = xy(r)
+            traces.append({"type": "scatter", "mode": "lines", "x": js(x), "y": js(y), "name": name(r),
+                           "line": {"width": 1, "color": c}, "hovertemplate": f"{r.exp_id}<br>%{{x}}, %{{y:.4g}}"})
+        panels.append((traces, label, log))
+    if cycle_q and cycle_q != "none" and cyc:
+        k, clabel, scale = cycle.QUANTITIES[cycle_q]
+        n = len(cyc[k])
+        cx = cyc["time_ramp_s"] if time else np.arange(n)
+        step = max(1, n // 4000)
+        panels.append(([{"type": "scatter", "mode": "lines", "x": js(cx[::step]), "y": js(cyc[k][::step] * scale),
+                         "name": f"cycle {cyc['sha256'][:8]}", "line": {"width": 1.5, "color": "#555"}}], clabel, False))
+    elif cycle_q and cycle_q != "none":
+        notes.append("no ramp run in the selection: no cycle panel")
+
+    # stacked panels sharing one x axis; the cycle panel gets a quarter of the height of a data panel
+    weights = [1.0] * len(panels)
+    if cyc and cycle_q and cycle_q != "none":
+        weights[-1] = 0.35 if len(panels) > 1 else 1.0
+    gap, total = 0.03, sum(weights)
+    top, layout, data_out = 1.0, {"margin": {"t": 40}, "legend": {**LEGEND, "title": {"text": vary or ""}},
+                                  "showlegend": mode == "lines"}, []
+    for i, (traces, ytitle, lg) in enumerate(panels, 1):
+        h = (1 - gap * (len(panels) - 1)) * weights[i - 1] / total
+        ax = "" if i == 1 else str(i)
+        layout[f"yaxis{ax}"] = {**axis(ytitle, lg), "domain": [max(0.0, top - h), top]}
+        for t in traces:
+            data_out.append({**t, "xaxis": "x", "yaxis": f"y{ax}"})
+            if t["type"] == "heatmap":
+                t_cb = data_out[-1]["colorbar"]
+                t_cb.update({"len": h, "y": top - h / 2, "yanchor": "middle"})
+        top -= h + gap
+    layout["xaxis"] = {**axis("time [s]" if time else "turn"), "anchor": f"y{len(panels) if len(panels) > 1 else ''}"}
+    if cyc:
+        shade = ["rgba(0,0,0,0)", "rgba(31,95,139,0.07)"]
+        bounds = cycle.regions(cyc)
+        tx = (lambda i: float(cyc["time_ramp_s"][min(i, len(cyc["time_ramp_s"]) - 1)])) if time else float
+        layout["shapes"] = [{"type": "rect", "xref": "x", "yref": "paper", "x0": tx(a), "x1": tx(b), "y0": 0, "y1": 1,
+                             "fillcolor": shade[k % 2], "line": {"width": 0}, "layer": "below"}
+                            for k, (_, a, b) in enumerate(bounds)]
+        layout["annotations"] = [{"x": (tx(a) + tx(b)) / 2, "y": 1.0, "xref": "x", "yref": "paper", "yanchor": "bottom",
+                                  "text": nm, "showarrow": False, "font": {"size": 10, "color": "#555"}}
+                                 for nm, a, b in bounds]
+    if key.startswith("emit_n") and any(data[r.exp_id].get("emit_n_method", "").startswith("stored, not corrected") for r in rows):
+        notes.append("some ramp runs have no cycle: their εn is as stored (γ of injection)")
+    return {"data": data_out, "layout": layout}, notes
 
 
 def analyse(roots: Path | list[Path], where: list[str], scan: str, by: list[str], levels: dict):
