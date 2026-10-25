@@ -137,6 +137,8 @@ tools/xsh view --study v22_tmci_scan                   # on the laptop: results_
 
 The page has interactive plots (zoom, pan, hover with the run id; plotly.js from cdnjs, so it needs network), the TMCI waterfall per group and plane, the thresholds per group, and the run table. Each figure links to a vector PDF for papers. Same folder: `runs.parquet`, `thresholds.parquet`, `view.json`.
 
+Laptop setup, once: `uv` installed (`brew install uv`); the ssh aliases of `sites/*.env` (`SSH=`) in `~/.ssh/config` with keys loaded; for lxplus, an open master socket (`ssh -fN lxplus`, Kerberos and OTP). Commands run from the clone root (`tools/xsh ...`) or by absolute path; the first call builds `.venv` from `pyproject.toml` (needs network). Order of a refresh: `make index SITE=x`, `make summarise SITE=x`, `make pull SITE=x`, then `tools/xsh`.
+
 Terminal (laptop, pulled summaries of every site; `tools/xsh <command> --help`):
 
 ```bash
