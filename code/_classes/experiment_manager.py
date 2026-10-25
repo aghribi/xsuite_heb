@@ -183,7 +183,11 @@ class ExperimentManager:
             if config is None:
                 raise ValueError("config is required for new experiments")
             self.config = config
-            self.exp_id = self._generate_exp_id()
+            # One id for all ranks: each rank's clock can cross a second during start-up.
+            self.exp_id = self._generate_exp_id() if rank == 0 else None
+            if size > 1:
+                from mpi4py import MPI
+                self.exp_id = MPI.COMM_WORLD.bcast(self.exp_id, root=0)
             self._setup_paths()
             self.metadata = self._init_metadata()
             self.is_resumed = False
@@ -238,7 +242,9 @@ class ExperimentManager:
 
     def _generate_exp_id(self) -> str:
         """Generate unique experiment ID from config.
-        v22 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}_{jitter_tag}[_r1][_f{MHz}]_{np_tag}_{origin}_{mode}_{ts}
+        v22 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}_{jitter_tag}[_r1][_f{MHz}]_{np_tag}_{origin}_{mode}_{ts}[_{seed6}]
+        seed6: last 6 hex digits of the run seed, so that runs with the same settings started in the same second
+        (several seeds per point) get distinct ids.
         """
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -266,8 +272,10 @@ class ExperimentManager:
         rf_freq    = self.config.get('rf_freq_override', None)
         rf_tag     = f"_f{int(round(rf_freq / 1e6))}" if rf_freq is not None else ""
 
+        seed = self.config.get('seed')
+        seed_tag = f"_{seed & 0xffffff:06x}" if seed is not None else ""
         return (f"{scenario}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}"
-                f"_{jitter_tag}{ramp_tag}{rf_tag}_{np_tag}_{origin}_{mode}_{timestamp}")
+                f"_{jitter_tag}{ramp_tag}{rf_tag}_{np_tag}_{origin}_{mode}_{timestamp}{seed_tag}")
 
     def _setup_paths(self):
         """Setup all experiment paths."""

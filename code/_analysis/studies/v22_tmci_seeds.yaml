@@ -1,6 +1,6 @@
 name: v22_tmci_seeds
 select:
-  - "scenario=='tmci' and n_turns==15000 and status=='completed' and seed == seed"   # seeded runs (v22.17+): seed campaign, V22_PLAN.md
+  - "scenario=='tmci' and n_turns==15000 and status=='completed' and seed == seed and code_version != 'v22.17'"   # seed campaign at v22.18 (the v22.17 attempt had colliding run ids), V22_PLAN.md
 scan: np_override
 by: [rf_freq_override_hz]
 thresholds:
