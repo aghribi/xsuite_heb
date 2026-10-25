@@ -44,6 +44,8 @@ LABELS = {"np_override": "N", "f_rf_mhz": "f_RF MHz", "rf_freq_override_hz": "f_
 RESOURCES = ["acct_jobs", "wall_h", "cpus", "cpu_h_alloc", "cpu_h_used", "cpu_usage", "mem_gb_alloc", "max_rss_gb",
              "gpu_h", "host_cpu_model", "energy_kwh", "energy_method", "co2e_grid_kg", "co2e_lca_kg",
              "footprint_unverified"]   # from the run index (build_run_index.py, sites/footprint.yaml)
+INPUTS = ["params", "lattice", "wake", "ramp"]   # input roles (input_<role>_*, build_run_index.py)
+INPUT_COLS = [f"input_{r}_{k}" for r in INPUTS for k in ("version", "sha256")]
 LIMIT = 40   # rows of `xsh runs` without --all
 con = Console()
 
@@ -177,7 +179,7 @@ def cmd_compare(a):
     differ = [k for k in keys if len({json.dumps(c.get(k), sort_keys=True) for c in cfg}) > 1]
     head = [r.exp_id for r in runs]
     prov = ["store", "site", "status", "turns", "n_turns", "runtime_s", "created_at", "code_version", "code_commit",
-            "env_hash", "env_xtrack", "input_lattice_sha256", "input_params_sha256", "input_wake_sha256", *RESOURCES]
+            "env_hash", "env_xtrack", "input_method", *INPUT_COLS, *RESOURCES]
     rows = [[f, *[r.get(f) for r in runs]] for f in prov if f in df]
     con.print(table(pd.DataFrame(rows, columns=["run", *head]), "provenance and health"))
     rows = [[k, *[c.get(k) for c in cfg]] for k in differ]

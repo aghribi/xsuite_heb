@@ -23,7 +23,9 @@ From the laptop:
     tools/site.sh cc index --dry-run     # print the summary, write nothing
 """
 import argparse
+import functools
 import getpass
+import hashlib
 import json
 import os
 import subprocess
@@ -43,6 +45,8 @@ PBS_BASE, _results = site_roots()
 RESULTS_ROOT = os.path.dirname(_results)
 SCHED = os.environ.get("SCHED", "slurm")
 SITE = os.environ.get("XSH_SITE")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ERAS = yaml.safe_load(open(os.path.join(HERE, "input_eras.yaml")))
 FOOTPRINT = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites", "footprint.yaml")))
 CC_TZ = zoneinfo.ZoneInfo("Europe/Paris")   # metadata.json timestamps are naive CC local time
 
@@ -292,6 +296,61 @@ def resources(history, records):
     return out
 
 
+@functools.cache
+def git_out(*args):
+    """stdout bytes of a git command in this clone; None when it fails (unknown commit or path)."""
+    try:
+        return subprocess.run(["git", "-C", HERE, *args], capture_output=True, timeout=60, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+@functools.cache
+def commit_time(commit):
+    return datetime.fromisoformat(git_out("show", "-s", "--format=%cI", commit).decode().strip())
+
+
+def version_label(role, path, data):
+    """Readable version of an input file: the parameter table's own version field, else the file name."""
+    if role == "params":
+        try:
+            d = json.loads(data)
+            return (d.get("metadata") or {}).get("version") or d.get("version")
+        except (TypeError, ValueError):
+            return None
+    return os.path.splitext(os.path.basename(path))[0] if path else None
+
+
+def input_columns(inputs, cfg, created, commit):
+    """input_<role>_{path,sha256,upstream,version} and input_method. Recorded inputs as recorded; runs older than
+    the recording get the files of their era (input_eras.yaml)."""
+    if inputs:
+        out = {"input_method": "recorded"}
+        for role, rec in inputs.items():
+            out.update({f"input_{role}_{k}": v for k, v in rec.items()})
+            # the file content at the run's commit, else at an era commit, whichever has the recorded sha256
+            found = (git_out("show", f"{c}:code/{rec.get('path')}") for c in [commit, *(e["commit"] for e in ERAS["eras"])] if c)
+            data = next((d for d in found if d is not None and hashlib.sha256(d).hexdigest() == rec.get("sha256")), None)
+            out[f"input_{role}_version"] = version_label(role, rec.get("path"), data)
+        return out
+    if created is None:
+        return {"input_method": "missing: no creation time"}
+    if created >= commit_time(ERAS["recorded_from"]):
+        return {"input_method": "missing: not recorded (run created after recording started)"}
+    era = next((e for e in ERAS["eras"] if created < commit_time(e["before"])), None)
+    if era is None:
+        return {"input_method": "missing: no era in input_eras.yaml"}
+    roles = ["params", "lattice"] + [r for r in ("wake", "ramp") if cfg.get(r)]
+    out = {"input_method": f"reconstructed:era {era['commit']}"}
+    for role in roles:
+        path = (cfg.get("wakefile") if role == "wake" else None) or era["files"][role]
+        data = git_out("show", f"{era['commit']}:code/{path}")
+        out.update({f"input_{role}_path": path, f"input_{role}_upstream": None,
+                    f"input_{role}_sha256": hashlib.sha256(data).hexdigest() if data is not None else None,
+                    f"input_{role}_version": version_label(role, path, data) if data is not None else None})
+    return out
+
+
 def managed_rows(problems, live, write, stale, records):
     for exp_id in sorted(os.listdir(PBS_BASE)):
         mfile = os.path.join(PBS_BASE, exp_id, "metadata.json")
@@ -335,8 +394,7 @@ def managed_rows(problems, live, write, stale, records):
         row.update({k: json.dumps(v) if isinstance(v, (list, dict)) else v
                     for k, v in cfg.items() if k not in CONFIG_COLUMNS and k not in ("comp", "dir_name") and k not in row})
         row.update({k: v for k, v in env.items() if k.startswith("env_")})
-        for role, rec in inputs.items():
-            row.update({f"input_{role}_{k}": v for k, v in rec.items()})
+        row.update(input_columns(inputs, cfg, row["created_at"], code.get("code_commit")))
         yield row
 
 
@@ -405,6 +463,8 @@ def main():
     print(df.groupby("source", dropna=False).agg(runs=("exp_id", "size"), GB=("size_bytes", lambda s: round(s.sum() / 1e9, 2))).to_string())
     print(f"managed runs without code version (pre v22.1): {int((df['source'].eq('experiments') & df['code_commit'].isna()).sum())}")
     m = df[df["source"].eq("experiments")]
+    print("inputs per run:")
+    print(m["input_method"].fillna("unset").str.replace(r"era \w+", "era", regex=True).value_counts().to_string())
     print(f"scheduler records: {len(records)} jobs; energy per run ({SITE}):")
     print(m["energy_method"].fillna("unset").str.replace(r"\(\d+ job\(s\)", "(n job(s)", regex=True).value_counts().to_string())
     if live is None:

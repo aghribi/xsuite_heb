@@ -29,7 +29,9 @@ import xsh
 pn.extension("plotly", "tabulator", sizing_mode="stretch_width")
 
 EFFECTS = list(xsh.EFFECTS)   # boolean run options shown as switches
-PROVENANCE = ["store", "code_version", "env_hash", "input_lattice_sha256", "input_params_sha256", "input_wake_sha256"]
+INPUTS = xsh.INPUTS   # version selectors: input_<role>_version
+PROVENANCE = ["store", "code_version", "env_hash", "input_method", *(f"input_{r}_version" for r in INPUTS),
+              *(f"input_{r}_sha256" for r in INPUTS)]
 NOT_PARAMS = {"exp_id", "path", "pbs_path", "config_json", "created_at", "completed_at", "modified_at", "slurm_job_id",
               "summary_status", "size_bytes", "n_files", "provenance_file", "seed", "turns", "total_turns",
               "completed_turns", "runtime_s", "n_jobs", "code_commit", "code_branch", *views.METRICS, *xsh.RESOURCES}
@@ -44,8 +46,10 @@ def load_index() -> pd.DataFrame:
 def parameters(df: pd.DataFrame) -> list[str]:
     """Run parameters (config.json keys and index columns) that vary in df."""
     keys = set().union(*(json.loads(c) for c in df.config_json.dropna())) if "config_json" in df else set()
+    versions = [f"input_{r}_version" for r in INPUTS]
     cols = [c for c in df.columns if c not in NOT_PARAMS and not c.startswith(("env_", "input_"))
-            and (c in keys or c in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "store", "site"))]
+            and (c in keys or c in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "store", "site"))
+            or c in versions]
     return [c for c in cols if df[c].astype(str).nunique(dropna=False) > 1]
 
 
@@ -89,6 +93,8 @@ class Workbench:
                       for e in EFFECTS if e in idx}
         chroma = sorted(idx.chromaticity.dropna().unique()) if "chromaticity" in idx else []
         self.w_chroma = pn.widgets.MultiChoice(name="Q' (chromaticity flag)", options=[str(c) for c in chroma])
+        self.w_inputs = {r: pn.widgets.MultiChoice(name=f"{r} version", options=sorted(idx[f"input_{r}_version"].dropna().unique()))
+                         for r in INPUTS if f"input_{r}_version" in idx}
         self.w_query = pn.widgets.TextInput(name="Query (pandas, on summaries/runs.parquet)",
                                             placeholder="n_turns==15000 and rf_freq_override_hz==8e8")
         self.w_x = pn.widgets.Select(name="x axis", options=["np_override"], value="np_override")
@@ -138,6 +144,9 @@ class Workbench:
                 parts.append(f"{e} == {w.value == 'on'}")
         if self.w_chroma.value:
             parts.append(f"chromaticity in {[float(c) for c in self.w_chroma.value]!r}")
+        for r, w in self.w_inputs.items():
+            if w.value:
+                parts.append(f"input_{r}_version in {w.value!r}")
         if self.w_query.value.strip():
             parts.append(f"({self.w_query.value.strip()})")
         base = " and ".join(parts)
@@ -148,6 +157,8 @@ class Workbench:
             return
         st = views.load_study(name)
         self.w_scen.value, self.w_status.value, self.w_query.value = [], [], ""
+        for w in self.w_inputs.values():
+            w.value = []
         for w in self.w_eff.values():
             w.value = "any"
         self.w_x.value = st.get("scan", "np_override")
@@ -224,8 +235,8 @@ class Workbench:
         ids = list(self.runs.value.exp_id.iloc[rows])
         sel = s["sel"].set_index("exp_id").loc[ids]
         fields = [c for c in ["store", "site", "status", "turns", "n_turns", "runtime_s", "created_at", "seed",
-                              "code_version", "code_commit", "env_hash", "env_xtrack", "input_lattice_sha256",
-                              "input_params_sha256", "input_wake_sha256", *xsh.RESOURCES] if c in sel]
+                              "code_version", "code_commit", "env_hash", "env_xtrack", "input_method", *xsh.INPUT_COLS,
+                              *xsh.RESOURCES] if c in sel]
         card = sel[fields].T.astype(str)
         cfg = [json.loads(c) if isinstance(c, str) else {} for c in sel.config_json]
         keys = sorted(set().union(*cfg))
@@ -304,7 +315,7 @@ class Workbench:
     def view(self):
         side = pn.Column(self.w_study, self.w_sites, self.w_scen, self.w_status,
                          pn.pane.Markdown("**Effects**"), *[pn.Row(pn.pane.Markdown(e, width=90), w) for e, w in self.w_eff.items()],
-                         self.w_chroma, self.w_query, self.w_x, self.w_by, self.w_apply)
+                         self.w_chroma, pn.pane.Markdown("**Inputs**"), *self.w_inputs.values(), self.w_query, self.w_x, self.w_by, self.w_apply)
         tabs = pn.Tabs(
             ("Explorer", pn.Column(self.msg, pn.Card(self.prov, title="Provenance of the selection"), self.th,
                                    self.scan_grid, self.series)),
