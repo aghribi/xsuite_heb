@@ -12,7 +12,12 @@ A managed run still marked 'running' whose last scheduler job has left the queue
 is set to 'interrupted' (metadata.json + data/ marker), with the job's final
 state in errors. Resume stays explicit: --resume <exp_id>.
 
-Paths and scheduler come from sites/<site>.env (XSH_RUN_STATE, XSH_RESULTS, SCHED).
+Resources of a managed run come from the scheduler records of all its jobs (resubmits included), dumped by
+tools/site.sh into XSH_RUN_STATE/.accounting/<sched>.tsv: wall time, allocated CPUs, CPU time used, memory, GPUs,
+measured energy. Energy and carbon follow sites/footprint.yaml (method and sources there), with the CPU model the
+job recorded (job_history host_*). Columns stay empty when an input is missing; energy_method says which.
+
+Paths and scheduler come from sites/<site>.env (XSH_RUN_STATE, XSH_RESULTS, SCHED, XSH_SITE).
 From the laptop:
     tools/site.sh cc index               # writes <results root>/run_index.parquet
     tools/site.sh cc index --dry-run     # print the summary, write nothing
@@ -22,6 +27,7 @@ import getpass
 import json
 import os
 import subprocess
+import re
 import tempfile
 import zoneinfo
 from datetime import datetime, timezone
@@ -29,12 +35,15 @@ from datetime import datetime, timezone
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+import yaml
 
 from _classes.experiment_manager import code_version, site_roots
 
 PBS_BASE, _results = site_roots()
 RESULTS_ROOT = os.path.dirname(_results)
 SCHED = os.environ.get("SCHED", "slurm")
+SITE = os.environ.get("XSH_SITE")
+FOOTPRINT = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites", "footprint.yaml")))
 CC_TZ = zoneinfo.ZoneInfo("Europe/Paris")   # metadata.json timestamps are naive CC local time
 
 CONFIG_COLUMNS = {   # config.json key -> column; every other config key becomes a column of the same name
@@ -45,7 +54,12 @@ CONFIG_COLUMNS = {   # config.json key -> column; every other config key becomes
     "sigmaz_override": "sigmaz_override_m", "wakefile": "wakefile", "seed": "seed",
 }
 UNITS = {"rf_freq_override_hz": "Hz", "sigmaz_override_m": "m", "np_override": "particles per bunch",
-         "size_bytes": "byte", "runtime_s": "s"}
+         "size_bytes": "byte", "runtime_s": "s",
+         "wall_h": "h", "cpus": "logical CPU", "cpu_h_alloc": "CPU h (allocated)", "cpu_h_used": "CPU h (used)",
+         "cpu_usage": "1", "mem_gb_alloc": "GB", "max_rss_gb": "GB", "gpu_h": "GPU h", "energy_kwh": "kWh (incl. PUE)",
+         "co2e_grid_kg": "kg CO2e (electricity)", "co2e_lca_kg": "kg CO2e (life cycle, centre factor)"}
+ACCT_FLOAT = ("wall_h", "cpu_h_alloc", "cpu_h_used", "cpu_usage", "mem_gb_alloc", "max_rss_gb", "gpu_h",
+              "energy_kwh", "co2e_grid_kg", "co2e_lca_kg")
 
 
 def dir_stats(path):
@@ -138,7 +152,145 @@ def reconcile_stale(exp_id, mfile, m, sps_dir, live, write, stale):
         open(os.path.join(data, ".interrupted"), "a").close()
 
 
-def managed_rows(problems, live, write, stale):
+UNIT = {"K": 2**10, "M": 2**20, "G": 2**30, "T": 2**40}
+
+
+def nbytes(v):
+    """Slurm size (38873420K, 96G) in bytes."""
+    m = re.fullmatch(r"([\d.]+)([KMGT]?)", v or "")
+    return float(m[1]) * UNIT.get(m[2], 1) if m else None
+
+
+def seconds(v):
+    """Slurm duration [D-]HH:MM:SS[.mmm] or MM:SS.mmm in seconds."""
+    if not v:
+        return None
+    d, _, t = v.rpartition("-")
+    parts = [float(x) for x in t.split(":")]
+    return (int(d) if d else 0) * 86400 + sum(x * 60 ** i for i, x in enumerate(reversed(parts)))
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def scheduler_records():
+    """Job id -> {wall_s, cpus, cpu_s, mem_b, rss_b, gpus, energy_j, billing}, the last record of each job."""
+    path = os.path.join(PBS_BASE, ".accounting", f"{SCHED}.tsv")
+    jobs = {}
+    if not os.path.isfile(path):
+        return jobs
+    with open(path) as f:
+        for line in f:
+            if SCHED == "condor":
+                c = line.rstrip("\n").split("\t")
+                if len(c) < 11:
+                    continue
+                user, sys_ = num(c[3]), num(c[4])
+                jobs[f"{c[0]}.{c[1]}"] = {
+                    "wall_s": num(c[2]), "cpus": num(c[5]) or num(c[6]),
+                    "cpu_s": user + sys_ if user is not None and sys_ is not None else None,
+                    "mem_b": (num(c[8]) or 0) * 2**20 or None, "rss_b": (num(c[7]) or 0) * 2**20 or None,
+                    "gpus": num(c[9]) or 0, "energy_j": None, "billing": None}
+                continue
+            c = line.rstrip("\n").split("|")
+            if len(c) < 8:
+                continue
+            job, _, step = c[0].partition(".")
+            if step:   # steps carry the peak memory
+                if job in jobs:
+                    rss = nbytes(c[4])
+                    jobs[job]["rss_b"] = max(filter(None, (jobs[job]["rss_b"], rss)), default=None)
+                continue
+            tres = dict(kv.split("=", 1) for kv in c[2].split(",") if "=" in kv)
+            jobs[job] = {"wall_s": num(c[1]), "cpus": num(tres.get("cpu")), "cpu_s": seconds(c[3]),
+                         "mem_b": nbytes(tres.get("mem")), "rss_b": None, "gpus": num(tres.get("gres/gpu")) or 0,
+                         "energy_j": num(c[5]) or None, "billing": num(tres.get("billing"))}
+    return jobs
+
+
+def param(site, key):
+    """(value, unverified flag) of a site parameter in footprint.yaml; (None, False) when absent."""
+    p = (FOOTPRINT["sites"].get(site) or {}).get(key) or {}
+    return p.get("value"), bool(p.get("unverified"))
+
+
+def resources(history, records):
+    """Resource, energy and carbon columns of a run, summed over the jobs of its job_history."""
+    ids = list(dict.fromkeys(str(h.get("job_id")) for h in history if h.get("job_id") not in (None, "local")))
+    hw = {str(h["job_id"]): h for h in history if "host_cpu_model" in h}
+    jobs = [(j, records[j]) for j in ids if j in records]
+    out = {"acct_jobs": len(jobs), "host_cpu_model": next((hw[j]["host_cpu_model"] for j in reversed(ids) if j in hw), None)}
+    if not jobs:
+        out["energy_method"] = "missing: no scheduler record" if ids else "missing: no scheduler job"
+        return out
+    h = [r["wall_s"] / 3600 if r["wall_s"] is not None else None for _, r in jobs]
+    if None in h or any(r["cpus"] is None for _, r in jobs):
+        out["energy_method"] = "missing: incomplete scheduler record"
+        return out
+    used = [r["cpu_s"] for _, r in jobs]
+    out.update({
+        "wall_h": sum(h), "cpus": int(jobs[-1][1]["cpus"]),
+        "cpu_h_alloc": sum(t * r["cpus"] for t, (_, r) in zip(h, jobs)),
+        "cpu_h_used": sum(used) / 3600 if None not in used else None,
+        "mem_gb_alloc": jobs[-1][1]["mem_b"] / 1e9 if jobs[-1][1]["mem_b"] else None,
+        "max_rss_gb": max((r["rss_b"] for _, r in jobs if r["rss_b"]), default=None),
+        "gpu_h": sum(t * r["gpus"] for t, (_, r) in zip(h, jobs)),
+    })
+    if out["max_rss_gb"]:
+        out["max_rss_gb"] /= 1e9
+    if out["cpu_h_used"] is not None and out["cpu_h_alloc"]:
+        out["cpu_usage"] = out["cpu_h_used"] / out["cpu_h_alloc"]
+
+    pue, pue_unv = param(SITE, "pue")
+    unverified = {"pue"} if pue_unv else set()
+    kwh, methods, missing = 0.0, set(), None
+    for t, (j, r) in zip(h, jobs):
+        if r["energy_j"]:   # measured by the scheduler (RAPL: CPU and DRAM)
+            kwh += r["energy_j"] / 3.6e6
+            methods.add("measured")
+            continue
+        host = hw.get(j, {})
+        cpu = FOOTPRINT["cpus"].get(host.get("host_cpu_model"))
+        if r["gpus"]:
+            missing = "GPU power not in footprint.yaml"
+        elif not host:
+            missing = "no hardware record (job before v22.19)"
+        elif not cpu:
+            missing = f"CPU model not in footprint.yaml: {host.get('host_cpu_model')}"
+        elif not host.get("host_threads_per_core"):
+            missing = "threads per core not recorded"
+        if missing:
+            break
+        usage = min(1.0, r["cpu_s"] / (r["cpus"] * r["wall_s"])) if r["cpu_s"] is not None and r["wall_s"] else 1.0
+        watts = r["cpus"] * cpu["tdp_w"] / (cpu["cores"] * host["host_threads_per_core"]) * usage \
+            + (r["mem_b"] or 0) / 1e9 * FOOTPRINT["memory_w_per_gb"]["value"]
+        kwh += t * watts / 1000
+        methods.add("estimated" if r["cpu_s"] is not None else "estimated, usage 1")
+    if missing:
+        out["energy_method"] = f"missing: {missing}"
+    elif pue is None:
+        out["energy_method"] = f"missing: no PUE for site {SITE} in footprint.yaml"
+    else:
+        out["energy_kwh"] = kwh * pue
+        out["energy_method"] = " + ".join(sorted(methods)) + (f" ({len(ids) - len(jobs)} job(s) without record)" if len(jobs) < len(ids) else "")
+        grid, unv = param(SITE, "grid_gco2e_per_kwh")
+        if grid is not None:
+            out["co2e_grid_kg"] = out["energy_kwh"] * grid / 1000
+            unverified |= {"grid"} if unv else set()
+    lca, unv = param(SITE, "lca_gco2e_per_core_h")
+    billing = [r["billing"] for _, r in jobs]
+    if lca is not None and None not in billing:   # centre factors are per accounted core-hour (Slurm billing)
+        out["co2e_lca_kg"] = sum(t * b for t, b in zip(h, billing)) * lca / 1000
+        unverified |= {"lca"} if unv else set()
+    out["footprint_unverified"] = ",".join(sorted(unverified)) or None
+    return out
+
+
+def managed_rows(problems, live, write, stale, records):
     for exp_id in sorted(os.listdir(PBS_BASE)):
         mfile = os.path.join(PBS_BASE, exp_id, "metadata.json")
         if not os.path.isfile(mfile):
@@ -175,6 +327,7 @@ def managed_rows(problems, live, write, stale):
             "path": sps_dir, "pbs_path": os.path.join(PBS_BASE, exp_id),
             "size_bytes": size, "n_files": n, "provenance_file": None,
             "config_json": json.dumps(cfg, sort_keys=True) if cfg else None,
+            **resources(history, records),
         }
         row.update({col: cfg.get(key) for key, col in CONFIG_COLUMNS.items()})
         row.update({k: json.dumps(v) if isinstance(v, (list, dict)) else v
@@ -226,7 +379,8 @@ def main():
 
     problems, stale = [], []
     live = live_jobs()
-    managed = list(managed_rows(problems, live, not args.dry_run, stale))
+    records = scheduler_records()
+    managed = list(managed_rows(problems, live, not args.dry_run, stale, records))
     known = {r["path"] for r in managed if r.get("status") != "invalid_output_path" and r.get("path")}
     rows = managed + list(unmanaged_rows(known))
     df = pd.DataFrame(rows)
@@ -234,11 +388,11 @@ def main():
         if col.endswith("_at"):
             df[col] = pd.to_datetime(df[col], utc=True)
         elif col in ("total_turns", "completed_turns", "n_macroparticles", "n_turns", "n_jobs",
-                     "size_bytes", "n_files"):
+                     "size_bytes", "n_files", "acct_jobs", "cpus"):
             df[col] = df[col].astype("Int64")
         elif col in ("wake", "ibs", "damper", "space_charge", "ramp"):
             df[col] = df[col].astype("boolean")
-        elif col in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "runtime_s", "seed"):   # seed: NaN = unseeded run
+        elif col in ("np_override", "rf_freq_override_hz", "sigmaz_override_m", "runtime_s", "seed", *ACCT_FLOAT):   # seed: NaN = unseeded run
             df[col] = df[col].astype("float64")
         else:
             num = pd.to_numeric(df[col], errors="coerce")   # numeric config values stay numeric
@@ -248,6 +402,9 @@ def main():
     print(f"{len(df)} runs under {RESULTS_ROOT} ({df['size_bytes'].sum() / 1e9:.1f} GB)")
     print(df.groupby("source", dropna=False).agg(runs=("exp_id", "size"), GB=("size_bytes", lambda s: round(s.sum() / 1e9, 2))).to_string())
     print(f"managed runs without code version (pre v22.1): {int((df['source'].eq('experiments') & df['code_commit'].isna()).sum())}")
+    m = df[df["source"].eq("experiments")]
+    print(f"scheduler records: {len(records)} jobs; energy per run ({SITE}):")
+    print(m["energy_method"].fillna("unset").str.replace(r"\(\d+ job\(s\)", "(n job(s)", regex=True).value_counts().to_string())
     if live is None:
         print(f"{SCHED} not reachable: stale 'running' runs not checked")
     for exp_id, job, state in stale:

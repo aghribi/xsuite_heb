@@ -145,6 +145,7 @@ def main():
     a = ap.parse_args()
     root = Path(os.environ["XSH_RESULTS"]).parent
     index = pd.read_parquet(root / "run_index.parquet")
+    index_meta = pq.read_schema(root / "run_index.parquet").metadata or {}
     managed = index[index.source == "experiments"]
     out = root / "summaries"
     (out / "runs").mkdir(parents=True, exist_ok=True)
@@ -156,8 +157,8 @@ def main():
     table["turns"] = table["turns"].astype("Int64")
     meta = {"description": "FCCee run summaries: managed rows of run_index.parquet + per-run summary scalars",
             "built_at": datetime.now(timezone.utc).isoformat(), "summary_version": str(VERSION), "summariser": code,
-            "units": json.dumps(UNITS), "index_built_at": (pq.read_schema(root / "run_index.parquet").metadata
-                                                          or {}).get(b"built_at", b"").decode()}
+            "units": json.dumps({**json.loads(index_meta.get(b"units", b"{}")), **UNITS}),
+            "index_built_at": index_meta.get(b"built_at", b"").decode()}
     t = pa.Table.from_pandas(table, preserve_index=False)
     t = t.replace_schema_metadata({**(t.schema.metadata or {}), **{k: v.encode() for k, v in meta.items()}})
     tmp = out / "runs.parquet.tmp"

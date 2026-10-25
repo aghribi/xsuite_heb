@@ -1,0 +1,38 @@
+# Energy and carbon parameters of the run index (code/build_run_index.py). Every value carries its source.
+# Estimate (Green Algorithms, Lannelongue et al., Adv. Sci. 8, 2100707, 2021, doi:10.1002/advs.202100707), per job:
+#   energy = hours x (cpus x power per cpu x usage + memory GB x memory power) x PUE
+#   power per cpu = TDP / (cores x threads per core): the schedulers allocate logical CPUs
+#   usage = used CPU time / (cpus x hours), 1 when the scheduler does not record CPU time
+# Measured energy (Slurm ConsumedEnergy, RAPL: CPU and DRAM only) replaces the estimate where a site records it.
+# carbon (grid) = energy x grid intensity; carbon (life cycle) = allocated core-hours x the centre's factor.
+# Not included: storage, network, the laptop; the grid figure leaves out hardware manufacturing.
+# unverified: true = value not read from its primary source; the index flags runs that use it.
+
+memory_w_per_gb:
+  value: 0.3725
+  source: Green Algorithms fixed parameter power_memory_perGB, GreenAlgorithms4HPC data/fixed_parameters.yaml
+
+cpus:   # key: /proc/cpuinfo "model name" as recorded by the job (job_history host_cpu_model)
+  "AMD EPYC 9654 96-Core Processor":
+    tdp_w: 360
+    cores: 96
+    source: WikiChip via Green-Algorithms-data v3.1 chips/wikichips/CPUs-wikichips.csv (CC BY-NC-SA 4.0)
+  "Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz":
+    tdp_w: 150
+    cores: 20
+    source: Intel product page 192446, via Green-Algorithms-data v3.1 chips/manual/CPUs-manual.csv
+
+sites:
+  cc:
+    pue: {value: 1.4, source: "CC-IN2P3 site report, HEPiX spring 2024 (Gadrat, Puel), indico.cern.ch/event/1377701 contribution 5850513"}
+    grid_gco2e_per_kwh: {value: 33.44, source: "France 2024, life cycle, Electricity Maps yearly data via Green-Algorithms-data v3.1 (ODbL)"}
+  criann:
+    pue: {value: 1.3, unverified: true, source: "CRIANN 2019 presentation (www.criann.fr/docs/0/pres/2019-CRIANN-En.pdf), seen in a search snippet only; the PDF refuses automated download"}
+    grid_gco2e_per_kwh: {value: 33.44, source: "France 2024, life cycle, Electricity Maps yearly data via Green-Algorithms-data v3.1 (ODbL)"}
+  jeanzay:
+    pue: {value: 1.21, source: "IDRIS, Jean Zay, exemple d'un supercalculateur ecoresponsable (R. Medeiros, Aristote, April 2023): PUE without heat recovery"}
+    grid_gco2e_per_kwh: {value: 33.44, source: "France 2024, life cycle, Electricity Maps yearly data via Green-Algorithms-data v3.1 (ODbL)"}
+    lca_gco2e_per_core_h: {value: 1.2, unverified: true, source: "GENCI CPU factor (1.2e-6 tCO2e per core-hour, Labos 1point5 method), read on climactions.ipsl.fr pdf_projets_mesure_1_vf.pdf; GENCI/eDARI not checked"}
+  lxplus:
+    pue: {value: 1.5, source: "CERN Meyrin data centre, home.cern 2022-04-22 (Prevessin target 1.1); the job's data centre is not recorded"}
+    grid_gco2e_per_kwh: {value: 33.44, unverified: true, source: "France 2024 life cycle (Electricity Maps via Green-Algorithms-data v3.1), assuming CERN draws from the French grid (not checked); Switzerland 2024: 40.76"}

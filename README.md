@@ -120,6 +120,8 @@ runs = pd.read_parquet("/sps/m4cast/FCCee/_results/run_index.parquet")
 runs.query("scenario == 'tmci' and status == 'completed'")[["exp_id", "code_version", "np_override", "path"]]
 ```
 
+Resources per run (index columns, summed over all jobs of the run, resubmits included): `wall_h`, `cpus`, `cpu_h_alloc`, `cpu_h_used`, `cpu_usage`, `mem_gb_alloc`, `max_rss_gb`, `gpu_h`, `host_cpu_model`, `energy_kwh`, `energy_method`, `co2e_grid_kg`, `co2e_lca_kg`, `footprint_unverified`. `make index` first appends the site's scheduler records (sacct, condor_history) to `<run state>/.accounting/<sched>.tsv`; jobs record their node (CPU model, threads per core, memory) in `job_history`. Energy is measured where Slurm records it (Jean-Zay, RAPL) and estimated otherwise; method, parameters and sources in `sites/footprint.yaml`. A missing input leaves the energy empty and `energy_method` names it. Totals: `xsh scan` (last line), the app (Runs tab, figure provenance).
+
 Summaries: one compact HDF5 file per managed run (series, centroid and head-tail spectra, per-run metrics) and `runs.parquet` (index rows + metrics), in `<results root>/../summaries/`. Built in the image from the index; only new or changed runs are summarised (format in `code/_analysis/summarise.py`). The laptop pulls summaries and views to `results_views/<site>/`.
 
 ```bash

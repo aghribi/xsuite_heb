@@ -52,6 +52,24 @@ oncompute="${COMPUTE_ONLY_RUNTIME:+srun ${SLURM_OPTS_test:-} --ntasks=1 --time=0
 # Remote snippet: bind of the Kerberos ticket cache, as in code/_job_env.sh (EOS refuses writes from the image without it).
 krb='krb=""; case "${KRB5CCNAME:-}" in FILE:*|/*) krb=",$(dirname "${KRB5CCNAME#FILE:}")" ;; esac'
 
+# Remote snippet, run on the login host: append this user's scheduler records to $XSH_RUN_STATE/.accounting/<sched>.tsv
+# for the run index (time, allocations, CPU used, memory, energy where measured). Incremental: from one day before the
+# last dump, or from the oldest run. The index keeps the last record of each job.
+acct='a="$XSH_RUN_STATE/.accounting"; f="$a/$SCHED.tsv"; mkdir -p "$a"
+if [ -s "$f" ]; then since=$(( $(stat -c %Y "$f") - 86400 ))
+else since=$(find "$XSH_RUN_STATE" -mindepth 2 -maxdepth 2 -name config.json -printf "%T@\n" | sort -n | head -1 | cut -d. -f1); fi
+if [ -n "$since" ]; then
+  if [ "$SCHED" = condor ]; then
+    condor_history -constraint "Owner == \"$USER\"" -completedsince "$since" -af:t ClusterId ProcId RemoteWallClockTime \
+      RemoteUserCpu RemoteSysCpu CpusProvisioned RequestCpus MemoryUsage RequestMemory RequestGpus LastRemoteHost >> "$f.new" || echo "condor_history failed: scheduler records not updated" >&2
+  else
+    sacct -u "$USER" -S "$(date -d "@$since" +%Y-%m-%dT%H:%M:%S)" -E now -n -P \
+      -o JobID,ElapsedRaw,AllocTRES,TotalCPU,MaxRSS,ConsumedEnergyRaw,NodeList,State >> "$f.new" || echo "sacct failed: scheduler records not updated" >&2
+  fi
+  cat "$f.new" >> "$f"; rm -f "$f.new"
+  echo "scheduler records: $(wc -l < "$f") lines in $f"
+fi'
+
 remote() {   # run a bash script on the site, in a login shell (site proxies and modules), with the site variables set
   ssh -o BatchMode=yes "$SSH" "CLONE='$CLONE' BRANCH='$branch' HEAD='$head' URL='$url' SITE='$site' bash -l -s" <<< "$1"
 }
@@ -120,16 +138,18 @@ logs)
 for f in code/logs/*_$1.out code/logs/*_$1.err code/logs/*_$1.0.out code/logs/*_$1.0.err; do [ -f \"\$f\" ] && { echo \"== \$f\"; tail -n 40 \"\$f\"; }; done; true"
   ;;
 index)
-  # On the host when INDEX_SETUP is set (it can then see the scheduler); otherwise inside the image,
-  # without the stale-run check (no scheduler commands in the image).
+  # Scheduler records are dumped on the login host first ($acct). The index runs on the host when INDEX_SETUP is set
+  # (it can then see the scheduler); otherwise inside the image, without the stale-run check.
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"
   if [ -n "${INDEX_SETUP:-}" ]; then run_py="python"; else run_py="$oncompute$CONTAINER exec --bind \$PWD/..,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS,$(dirname "$XSH_RESULTS")\$krb $IMAGE_DIR/$image python"; fi
   remote "set -e
 $cd_copy
+XSH_RUN_STATE='$XSH_RUN_STATE' SCHED='$SCHED'
+$acct
 ${INDEX_SETUP:-${CONTAINER_SETUP:-}}
 $krb
 cd code
-XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' $run_py build_run_index.py $args"
+XSH_RUN_STATE='$XSH_RUN_STATE' XSH_RESULTS='$XSH_RESULTS' SCHED='$SCHED' XSH_SITE='$site' $run_py build_run_index.py $args"
   ;;
 summarise)
   args=""; [ $# -gt 0 ] && args="$(printf '%q ' "$@")"

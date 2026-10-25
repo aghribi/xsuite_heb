@@ -41,6 +41,9 @@ EFFECTS = {"wake": "W", "ibs": "IBS", "damper": "D", "space_charge": "SC", "ramp
 LABELS = {"np_override": "N", "f_rf_mhz": "f_RF MHz", "rf_freq_override_hz": "f_RF Hz", "chromaticity": "Q'",
           "code_version": "code", "env_hash": "image", "emit_x_ratio": "εx end/start", "emit_y_ratio": "εy end/start",
           "sigma_e_tail": "σδ tail", "sigma_z_tail": "σz tail [m]", "turns_done": "turns"}   # column headers
+RESOURCES = ["acct_jobs", "wall_h", "cpus", "cpu_h_alloc", "cpu_h_used", "cpu_usage", "mem_gb_alloc", "max_rss_gb",
+             "gpu_h", "host_cpu_model", "energy_kwh", "energy_method", "co2e_grid_kg", "co2e_lca_kg",
+             "footprint_unverified"]   # from the run index (build_run_index.py, sites/footprint.yaml)
 LIMIT = 40   # rows of `xsh runs` without --all
 con = Console()
 
@@ -109,6 +112,19 @@ def table(df: pd.DataFrame, title: str | None = None) -> Table:
     return t
 
 
+def footprint(df: pd.DataFrame) -> str:
+    """One line: resources, energy and carbon summed over the runs of df, with the runs each sum misses."""
+    if "cpu_h_alloc" not in df:
+        return "resources: not in these summaries (run index before v22.19)"
+    def part(col, label, unit):
+        v = df[col].dropna() if col in df else pd.Series(dtype=float)
+        miss = len(df) - len(v)
+        return f"{v.sum():.4g} {unit} {label}" + (f" ({miss} runs without)" if miss else "")
+    return (f"resources of {len(df)} runs: " + ", ".join([part("cpu_h_alloc", "allocated", "CPU h"),
+            part("cpu_h_used", "used", "CPU h"), part("energy_kwh", "", "kWh"),
+            part("co2e_grid_kg", "electricity", "kg CO2e"), part("co2e_lca_kg", "life cycle", "kg CO2e")]))
+
+
 def cmd_runs(a):
     df = select(load(a.site), a.where)
     df["f_rf_mhz"] = df.rf_freq_override_hz / 1e6
@@ -139,6 +155,7 @@ def cmd_scan(a):
         con.print(table(views.threshold_stats(th, scan, [b for b in by if b != "replica"]), "thresholds over replicas"))
     for c in cols:
         con.print(f"[dim]{c}: {views.METRICS[c]}[/dim]")
+    con.print(f"[dim]{footprint(sel)}; method: sites/footprint.yaml[/dim]")
 
 
 def find(df: pd.DataFrame, key: str) -> pd.Series:
@@ -158,7 +175,7 @@ def cmd_compare(a):
     differ = [k for k in keys if len({json.dumps(c.get(k), sort_keys=True) for c in cfg}) > 1]
     head = [r.exp_id for r in runs]
     prov = ["store", "site", "status", "turns", "n_turns", "runtime_s", "created_at", "code_version", "code_commit",
-            "env_hash", "env_xtrack", "input_lattice_sha256", "input_params_sha256", "input_wake_sha256"]
+            "env_hash", "env_xtrack", "input_lattice_sha256", "input_params_sha256", "input_wake_sha256", *RESOURCES]
     rows = [[f, *[r.get(f) for r in runs]] for f in prov if f in df]
     con.print(table(pd.DataFrame(rows, columns=["run", *head]), "provenance and health"))
     rows = [[k, *[c.get(k) for c in cfg]] for k in differ]

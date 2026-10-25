@@ -67,6 +67,31 @@ def env_version() -> Dict[str, str]:
     }
 
 
+def host_record() -> Dict[str, Any]:
+    """Node of this job (rank 0): name, CPU model, logical CPUs, threads per core and memory. The energy estimate
+    needs the CPU model and the threads per core (power per allocated CPU); the scheduler records allocations,
+    not the hardware."""
+    info = {}
+    try:
+        with open("/proc/cpuinfo") as f:
+            for l in f:
+                k, _, v = l.partition(":")
+                info.setdefault(k.strip(), v.strip())
+    except OSError:
+        pass
+    model = info.get("model name", "unknown")
+    try:
+        tpc = int(info["siblings"]) // int(info["cpu cores"])
+    except (KeyError, ValueError, ZeroDivisionError):
+        tpc = None
+    try:
+        mem = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    except (ValueError, OSError):
+        mem = None
+    return {"host_node": os.uname().nodename, "host_cpu_model": model,
+            "host_cpus": os.cpu_count(), "host_threads_per_core": tpc, "host_mem_gib": round(mem, 1) if mem else None}
+
+
 def site_roots() -> Tuple[str, str]:
     """Run-state and results roots of the current site: XSH_RUN_STATE and XSH_RESULTS from sites/<site>.env."""
     missing = [v for v in ("XSH_RUN_STATE", "XSH_RESULTS") if not os.environ.get(v)]
@@ -603,9 +628,10 @@ class ExperimentManager:
             "job_id": job_id(),
             "started_at": datetime.datetime.now().isoformat(),
             "action": "resumed" if self.is_resumed else "started",
-            # per job: a resume may run different code than the start
+            # per job: a resume may run different code, or on different hardware, than the start
             **code_version(),
             **env_version(),
+            **host_record(),
         })
         self._save_metadata()
         self._write_status_file("running")

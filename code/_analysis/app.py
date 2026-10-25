@@ -32,7 +32,7 @@ EFFECTS = list(xsh.EFFECTS)   # boolean run options shown as switches
 PROVENANCE = ["store", "code_version", "env_hash", "input_lattice_sha256", "input_params_sha256", "input_wake_sha256"]
 NOT_PARAMS = {"exp_id", "path", "pbs_path", "config_json", "created_at", "completed_at", "modified_at", "slurm_job_id",
               "summary_status", "size_bytes", "n_files", "provenance_file", "seed", "turns", "total_turns",
-              "completed_turns", "runtime_s", "n_jobs", "code_commit", "code_branch", *views.METRICS}
+              "completed_turns", "runtime_s", "n_jobs", "code_commit", "code_branch", *views.METRICS, *xsh.RESOURCES}
 
 
 def load_index() -> pd.DataFrame:
@@ -112,6 +112,7 @@ class Workbench:
                                          disabled=True, height=500)
         self.runs.param.watch(lambda e: self.detail(), "selection")
         self.run_detail = pn.Column()
+        self.footprint = pn.pane.Markdown()
         self.w_sites_btn = pn.widgets.Button(name="Refresh sites (ssh, about 20 s)")
         self.w_sites_btn.on_click(lambda _: self.refresh_sites())
         self.sites = pn.Column(pn.pane.Markdown("Press refresh: one ssh per site."))
@@ -194,6 +195,7 @@ class Workbench:
         runs = m[list(dict.fromkeys(cols))].sort_values([*by, self.w_x.value]).reset_index(drop=True)
         self.runs.formatters = tabulator(runs).formatters
         self.runs.value = runs
+        self.footprint.object = xsh.footprint(sel)
         self.run_detail.objects = []
 
     # --- 2D map ------------------------------------------------------------------------------------------------
@@ -223,7 +225,7 @@ class Workbench:
         sel = s["sel"].set_index("exp_id").loc[ids]
         fields = [c for c in ["store", "site", "status", "turns", "n_turns", "runtime_s", "created_at", "seed",
                               "code_version", "code_commit", "env_hash", "env_xtrack", "input_lattice_sha256",
-                              "input_params_sha256", "input_wake_sha256"] if c in sel]
+                              "input_params_sha256", "input_wake_sha256", *xsh.RESOURCES] if c in sel]
         card = sel[fields].T.astype(str)
         cfg = [json.loads(c) if isinstance(c, str) else {} for c in sel.config_json]
         keys = sorted(set().union(*cfg))
@@ -308,7 +310,7 @@ class Workbench:
                                    self.scan_grid, self.series)),
             ("2D scans", pn.Column(pn.pane.Markdown("### TMCI waterfalls"), self.falls,
                                    pn.pane.Markdown("### Parameter map"), pn.Row(self.w_p2, self.w_metric), self.map)),
-            ("Runs", pn.Column(pn.pane.Markdown("Tick up to four runs for the detail and overlay."), self.runs, self.run_detail)),
+            ("Runs", pn.Column(pn.pane.Markdown("Tick up to four runs for the detail and overlay."), self.footprint, self.runs, self.run_detail)),
             ("Sites", pn.Column(self.w_sites_btn, self.sites)),
             ("Export", pn.Column(self.w_name, pn.Row(self.w_html, self.w_pdf), self.export_msg)),
             dynamic=True)
@@ -324,6 +326,7 @@ def provenance_block(s: dict) -> str:
         if c in sel:
             v = sorted(sel[c].dropna().astype(str).map(lambda x: x[:12] if len(x) >= 40 else x).unique())
             lines.append(f"{c}: {', '.join(v) or '-'}" + (f" (not recorded: {int(sel[c].isna().sum())})" if sel[c].isna().any() else ""))
+    lines.append(xsh.footprint(sel))
     lines.append(f"summaries: " + ", ".join(f"{r.name} built {xsh.built_at(r):%Y-%m-%d %H:%M} UTC" for r in s["roots"]))
     lines.append(f"figure written {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC by code/_analysis/app.py")
     return "\n".join(lines)
