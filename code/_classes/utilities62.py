@@ -2744,13 +2744,20 @@ class _collective_():
         clip = lambda a: np.sqrt(np.clip(a, 0.0, None))
         emit_x = clip(cov_xx * cov_pp - cov_xp**2)
         emit_y = clip(cov_yy * cov_qq - cov_yq**2)
+        # beta gamma of each turn, from a particle alive at the end of the chunk: the reference energy changes
+        # during a ramp (EnergyProgram), so the normalised emittance needs it turn by turn. NaN when none is alive.
+        alive = np.flatnonzero(np.asarray(monitor.state[:, chunk_size - 1]) > 0) if n_part else []
+        bg = (np.asarray(monitor.beta0[alive[0], :chunk_size]) * np.asarray(monitor.gamma0[alive[0], :chunk_size])
+              if len(alive) else np.full(chunk_size, np.nan))
         stats = {
             "mean_x": mean_x, "mean_px": mean_px,
             "mean_y": mean_y, "mean_py": mean_py, "mean_z": mean_z,
             "sigma_x": clip(cov_xx), "sigma_y": clip(cov_yy),
             "sigma_z": clip(cov_zz), "sigma_e": clip(cov_dd),
             "emit_x": emit_x, "emit_y": emit_y,
-            "emit_nx": emit_x * self.gamma, "emit_ny": emit_y * self.gamma,
+            "emit_nx": emit_x * np.where(np.isnan(bg), self.gamma, bg),
+            "emit_ny": emit_y * np.where(np.isnan(bg), self.gamma, bg),
+            "_bg": bg,
             "emit_s": 0.5 * (S2z / n / self.beta_s + self.beta_s * S2d / n),
         }
 
@@ -4302,6 +4309,9 @@ class _collective_():
             clip = lambda a: np.sqrt(np.clip(a, 0.0, None))
             emit_x = clip(cov_xx * cov_pp - cov_xp * cov_xp)
             emit_y = clip(cov_yy * cov_qq - cov_yq * cov_yq)
+            bgs = [s['_bg'] for s in all_stats if '_bg' in s]   # same on every rank with live particles
+            bg = np.fmax.reduce(bgs) if bgs else np.full_like(emit_x, np.nan)
+            bg = np.where(np.isnan(bg), self.gamma, bg)
 
             combined.update({
                 'mean_x':  mean_x,  'mean_px': mean_px,
@@ -4310,14 +4320,14 @@ class _collective_():
                 'sigma_x': clip(cov_xx), 'sigma_y': clip(cov_yy),
                 'sigma_z': clip(cov_zz), 'sigma_e': clip(cov_dd),
                 'emit_x':  emit_x,            'emit_y':  emit_y,
-                'emit_nx': emit_x * self.gamma, 'emit_ny': emit_y * self.gamma,
+                'emit_nx': emit_x * bg, 'emit_ny': emit_y * bg,
                 'emit_s':  0.5 * (m2_z / self.beta_s + self.beta_s * m2_d),
             })
         else:
             # Fallback for legacy stats without accumulators: average per-rank values.
             num_ranks = len(all_stats)
             for stat_name in all_stats[0]:
-                if stat_name in ('qx', 'qy', 'mom_x', 'mom_y') or stat_name.startswith('_acc_'):
+                if stat_name in ('qx', 'qy', 'mom_x', 'mom_y') or stat_name.startswith('_'):
                     continue
                 if stat_name.startswith(('mean_', 'sigma_', 'emit_')):
                     combined[stat_name] = np.mean([s[stat_name] for s in all_stats], axis=0)
