@@ -206,7 +206,8 @@ def scheduler_records():
                     jobs[job]["rss_b"] = max(filter(None, (jobs[job]["rss_b"], rss)), default=None)
                 continue
             tres = dict(kv.split("=", 1) for kv in c[2].split(",") if "=" in kv)
-            jobs[job] = {"wall_s": num(c[1]), "cpus": num(tres.get("cpu")), "cpu_s": seconds(c[3]),
+            jobs[job] = {"wall_s": num(c[1]), "cpus": num(tres.get("cpu")),
+                         "cpu_s": seconds(c[3]) or None,   # 0 when the site gathers no CPU time (CRIANN)
                          "mem_b": nbytes(tres.get("mem")), "rss_b": None, "gpus": num(tres.get("gres/gpu")) or 0,
                          "energy_j": num(c[5]) or None, "billing": num(tres.get("billing"))}
     return jobs
@@ -246,7 +247,7 @@ def resources(history, records):
         out["cpu_usage"] = out["cpu_h_used"] / out["cpu_h_alloc"]
 
     pue, pue_unv = param(SITE, "pue")
-    unverified = {"pue"} if pue_unv else set()
+    unverified = set()
     kwh, methods, missing = 0.0, set(), None
     for t, (j, r) in zip(h, jobs):
         if r["energy_j"]:   # measured by the scheduler (RAPL: CPU and DRAM)
@@ -276,6 +277,7 @@ def resources(history, records):
         out["energy_method"] = f"missing: no PUE for site {SITE} in footprint.yaml"
     else:
         out["energy_kwh"] = kwh * pue
+        unverified |= {"pue"} if pue_unv else set()
         out["energy_method"] = " + ".join(sorted(methods)) + (f" ({len(ids) - len(jobs)} job(s) without record)" if len(jobs) < len(ids) else "")
         grid, unv = param(SITE, "grid_gco2e_per_kwh")
         if grid is not None:

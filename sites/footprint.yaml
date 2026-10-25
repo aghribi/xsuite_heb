@@ -4,6 +4,7 @@
 #   power per cpu = TDP / (cores x threads per core): the schedulers allocate logical CPUs
 #   usage = used CPU time / (cpus x hours), 1 when the scheduler does not record CPU time
 # Measured energy (Slurm ConsumedEnergy, RAPL: CPU and DRAM only) replaces the estimate where a site records it.
+#   RAPL counts the whole node: on a node shared with other jobs it includes theirs.
 # carbon (grid) = energy x grid intensity; carbon (life cycle) = allocated core-hours x the centre's factor.
 # Not included: storage, network, the laptop; the grid figure leaves out hardware manufacturing.
 # unverified: true = value not read from its primary source; the index flags runs that use it.
