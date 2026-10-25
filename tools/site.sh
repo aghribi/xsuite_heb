@@ -52,23 +52,33 @@ oncompute="${COMPUTE_ONLY_RUNTIME:+srun ${SLURM_OPTS_test:-} --ntasks=1 --time=0
 # Remote snippet: bind of the Kerberos ticket cache, as in code/_job_env.sh (EOS refuses writes from the image without it).
 krb='krb=""; case "${KRB5CCNAME:-}" in FILE:*|/*) krb=",$(dirname "${KRB5CCNAME#FILE:}")" ;; esac'
 
-# Remote snippet, run on the login host: append this user's scheduler records to $XSH_RUN_STATE/.accounting/<sched>.tsv
-# for the run index (time, allocations, CPU used, memory, energy where measured). Incremental: from one day before the
-# last dump, or from the oldest run. The index keeps the last record of each job.
+# Remote snippet, run on the login host in the site copy: scheduler records of this user's jobs for the run index,
+# in $XSH_RUN_STATE/.accounting/<sched>.tsv (time, allocations, CPU used, memory, energy where measured).
+# Slurm: sacct, appended from one day before the last dump (or from the oldest run); sites purge old records, so
+# the file keeps them. The index keeps the last record of each job. HTCondor: rebuilt from the job user logs
+# (code/logs/*.log, terminate event), as condor_history scans the whole schedd history (minutes per query).
 acct='a="$XSH_RUN_STATE/.accounting"; f="$a/$SCHED.tsv"; mkdir -p "$a"
-if [ -s "$f" ]; then since=$(( $(stat -c %Y "$f") - 86400 ))
-else since=$(find "$XSH_RUN_STATE" -mindepth 2 -maxdepth 2 -name config.json -printf "%T@\n" | sort -n | head -1 | cut -d. -f1); fi
-if [ -n "$since" ]; then
-  if [ "$SCHED" = condor ]; then
-    condor_history -constraint "Owner == \"$USER\"" -completedsince "$since" -af:t ClusterId ProcId RemoteWallClockTime \
-      RemoteUserCpu RemoteSysCpu CpusProvisioned RequestCpus MemoryUsage RequestMemory RequestGpus LastRemoteHost >> "$f.new" || echo "condor_history failed: scheduler records not updated" >&2
-  else
-    sacct -u "$USER" -S "$(date -d "@$since" +%Y-%m-%dT%H:%M:%S)" -E now -n -P \
-      -o JobID,ElapsedRaw,AllocTRES,TotalCPU,MaxRSS,ConsumedEnergyRaw,NodeList,State >> "$f.new" || echo "sacct failed: scheduler records not updated" >&2
-  fi
-  cat "$f.new" >> "$f"; rm -f "$f.new"
-  echo "scheduler records: $(wc -l < "$f") lines in $f"
-fi'
+if [ "$SCHED" = condor ]; then
+  cat code/logs/*.log 2>/dev/null | awk -v OFS="\t" "
+    function id(s,  a) { gsub(/[()]/, \"\", s); split(s, a, \".\"); return (a[1] + 0) \".\" (a[2] + 0) }
+    function sec(d, t,  x) { sub(/,/, \"\", t); split(t, x, \":\"); return d * 86400 + x[1] * 3600 + x[2] * 60 + x[3] }
+    /^001 / { if (match(\$0, /alias=[^&>]*/)) host[id(\$2)] = substr(\$0, RSTART + 6, RLENGTH - 6) }
+    /^005 / { j = id(\$2); u = s = c = m = mr = g = w = \"\" }
+    j != \"\" && /Total Remote Usage/ { u = sec(\$2, \$3); s = sec(\$5, \$6) }
+    j != \"\" && \$1 == \"Cpus\" { c = \$NF }
+    j != \"\" && \$1 == \"GPUs\" { g = \$NF }
+    j != \"\" && \$1 == \"Memory\" { m = \$4; mr = \$NF }
+    j != \"\" && \$1 == \"TimeExecute\" { w = \$NF }
+    j != \"\" && /^\.\.\./ { split(j, k, \".\"); print k[1], k[2], w, u, s, c, c, m, mr, g, host[j]; j = \"\" }
+  " > "$f.new" && mv "$f.new" "$f"
+else
+  if [ -s "$f" ]; then since=$(( $(stat -c %Y "$f") - 86400 ))
+  else since=$(find "$XSH_RUN_STATE" -mindepth 2 -maxdepth 2 -name config.json -printf "%T@\n" | sort -n | head -1 | cut -d. -f1); fi
+  [ -z "$since" ] || sacct -u "$USER" -S "$(date -d "@$since" +%Y-%m-%dT%H:%M:%S)" -E now -n -P \
+    -o JobID,ElapsedRaw,AllocTRES,TotalCPU,MaxRSS,ConsumedEnergyRaw,NodeList,State >> "$f" \
+    || echo "sacct failed: scheduler records not updated" >&2
+fi
+echo "scheduler records: $(wc -l < "$f" 2>/dev/null || echo 0) lines in $f"'
 
 remote() {   # run a bash script on the site, in a login shell (site proxies and modules), with the site variables set
   ssh -o BatchMode=yes "$SSH" "CLONE='$CLONE' BRANCH='$branch' HEAD='$head' URL='$url' SITE='$site' bash -l -s" <<< "$1"
