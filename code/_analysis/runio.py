@@ -64,7 +64,7 @@ def load_run(path: str | Path) -> dict | None:
         return None
     try:
         with f:
-            bunch = {k: np.asarray(v[()]) for k, v in f["bunch"].items()} if "bunch" in f else {}
+            bunch = {k: np.asarray(v[()]) for k, v in f["bunch"].items() if isinstance(v, h5py.Dataset)} if "bunch" in f else {}
             inputs = {k: v[()] for k, v in f["inputs"].items() if isinstance(v, h5py.Dataset) and v.shape == ()} \
                 if "inputs" in f else {}
             m = f["moments"] if "moments" in f else {}
