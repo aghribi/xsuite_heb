@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.constants import physical_constants
+from scipy.constants import c, physical_constants
 
 CODE = Path(__file__).resolve().parents[1]
 ELECTRON_MASS_EV = physical_constants["electron mass energy equivalent in MeV"][0] * 1e6
@@ -74,8 +74,26 @@ def at(cyc: dict, key: str, turns) -> np.ndarray:
     return a[np.clip(np.asarray(turns, int), 0, len(a) - 1)]
 
 
-def beta_gamma(cyc: dict, turns) -> np.ndarray:
-    gamma = 1 + at(cyc, "energy_ramp_eV", turns) / ELECTRON_MASS_EV
+def monitor_index(cyc: dict, turns, circumference: float) -> np.ndarray:
+    """Cycle index (fractional) of the reference energy the bunch monitor records at each turn. xtrack's
+    EnergyProgram maps turns to time with the tracked line length (turn = integral of beta c dt / circumference),
+    the cycle file with its own revolution period; the monitor records the reference energy of the previous turn.
+    Reproduces the monitor beta0 gamma0 of job 62492044 (xtrack 0.98.12) within 2.6e-5."""
+    g = 1 + cyc["energy_ramp_eV"] / ELECTRON_MASS_EV
+    beta = np.sqrt(1 - 1 / g ** 2)
+    turn_at_sample = np.concatenate([[0.0], np.cumsum(0.5 * (beta[1:] + beta[:-1]) * c * np.diff(cyc["time_ramp_s"])
+                                                      / circumference)])
+    return np.interp(np.asarray(turns, float), turn_at_sample, np.arange(len(g))) - 1
+
+
+def beta_gamma(cyc: dict, turns, circumference: float | None = None) -> np.ndarray:
+    """beta gamma at the given turns: at the monitor's cycle index when the line circumference is known, else at
+    cycle index = turn (up to 2.9e-3 off during the ramp of cycle_Z_overshoot_no_wigglers)."""
+    if circumference:
+        e = np.interp(monitor_index(cyc, turns, circumference), np.arange(len(cyc["energy_ramp_eV"])), cyc["energy_ramp_eV"])
+    else:
+        e = at(cyc, "energy_ramp_eV", turns)
+    gamma = 1 + e / ELECTRON_MASS_EV
     return np.sqrt(gamma ** 2 - 1)
 
 

@@ -18,6 +18,10 @@ cpus:   # key: /proc/cpuinfo "model name" as recorded by the job (job_history ho
     tdp_w: 360
     cores: 96
     source: WikiChip via Green-Algorithms-data v3.1 chips/wikichips/CPUs-wikichips.csv (CC BY-NC-SA 4.0)
+  "AMD EPYC 7302 16-Core Processor":   # CC compute nodes (first recorded by job 62492044)
+    tdp_w: 155
+    cores: 16
+    source: WikiChip via Green-Algorithms-data v3.1 chips/wikichips/CPUs-wikichips.csv (CC BY-NC-SA 4.0)
   "Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz":
     tdp_w: 150
     cores: 20

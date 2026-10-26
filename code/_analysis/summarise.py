@@ -14,9 +14,10 @@ Writes <results root>/summaries/:
                      sigma_e, sigma_z   every turn, file dtype (scan ratios are taken turn by turn)
                      series/turn        sampled turns: every turn up to HEAD_TURNS, then at most MAX_POINTS
                      series/<name>      values at series/turn; centroids as |<u>| maxima over the turns up to
-                                        the next sample (envelope); emit_nx, emit_ny = emit_x, emit_y x beta gamma
-                                        of the turn (cycle.py) for ramp runs, as stored for fixed-energy runs
-                                        (attrs emit_n_method; ramp runs also keep emit_nx_stored, emit_ny_stored)
+                                        the next sample (envelope); emit_nx, emit_ny as stored for fixed-energy
+                                        runs and ramp runs from MONITOR_BG on, else emit_x, emit_y x beta gamma of
+                                        the turn (cycle.py; those also keep emit_nx_stored, emit_ny_stored);
+                                        attrs emit_n_method
   runs.parquet       rows of run_index.parquet with known settings (managed runs, and legacy runs whose HDF5
                      /inputs is readable) + summary_status + the per-run scalars
 Spectra are stored in the dtype they are computed in, so that scan metrics from summaries equal those
@@ -31,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,7 +49,8 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 2          # bump when the summary content changes: every run is summarised again
+VERSION = 3          # bump when the summary content changes: every run is summarised again
+MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -77,10 +80,12 @@ def decimate(y: np.ndarray, key: str, turns: np.ndarray) -> np.ndarray:
 
 
 def normalised_emittance(b: dict, bg) -> tuple[dict, str]:
-    """emit_nx, emit_ny of the run. The simulation stores emit_x x gamma at injection (utilities62.py); during a
-    ramp that is not the normalised emittance, so ramp runs get emit_x x beta gamma of each turn (bg)."""
+    """emit_nx, emit_ny of the run. Before MONITOR_BG the simulation stored emit_x x gamma at injection; during a
+    ramp that is not the normalised emittance, so those ramp runs get emit_x x beta gamma of each turn (bg)."""
     if bg is None:
         return {}, "stored (fixed energy)"
+    if isinstance(bg, str) and bg == MONITOR_BG:
+        return {}, "stored (monitor beta0 gamma0 of each turn)"
     if isinstance(bg, str):
         return {}, f"stored, not corrected: {bg}"
     out = {}
@@ -89,7 +94,7 @@ def normalised_emittance(b: dict, bg) -> tuple[dict, str]:
             out[f"emit_n{pl}"] = b[f"emit_{pl}"] * bg[:len(b[f"emit_{pl}"])]
             if f"emit_n{pl}" in b:
                 out[f"emit_n{pl}_stored"] = b[f"emit_n{pl}"]
-    return out, "emit_x, emit_y x beta gamma from the cycle"
+    return out, "emit_x, emit_y x beta gamma from the cycle (turn to time with the run circumference)"
 
 
 def summary(run: dict, bg=None) -> dict:
@@ -157,13 +162,29 @@ def read_summary(path: str | Path) -> dict:
     return s
 
 
-def cycle_beta_gamma(row, n: int):
-    """beta gamma per turn of a ramp run from its cycle file, a reason string when it cannot be read, None otherwise."""
+def has_monitor_bg(commit) -> bool:
+    """True when the run's code stores emit_nx with the monitor beta0 gamma0 (descends from MONITOR_BG)."""
+    if not isinstance(commit, str) or not commit:
+        return False
+    return subprocess.run(["git", "-C", str(cycle.CODE), "merge-base", "--is-ancestor", MONITOR_BG, commit],
+                          capture_output=True, timeout=60).returncode == 0
+
+
+def cycle_beta_gamma(row, run: dict):
+    """beta gamma per turn of a ramp run from its cycle file and circumference (HDF5 inputs/C); MONITOR_BG when the
+    run stored it itself; a reason string when the cycle cannot be read; None for fixed-energy runs."""
     ramp = getattr(row, "ramp", None)
     if ramp is None or ramp is pd.NA or not bool(ramp):
         return None
+    if has_monitor_bg(getattr(row, "code_commit", None)):
+        return MONITOR_BG
     cyc = cycle.for_run(row)
-    return cycle.beta_gamma(cyc, np.arange(n)) if cyc else f"cycle file {getattr(row, 'input_ramp_path', None)} not found with the recorded sha256"
+    if not cyc:
+        return f"cycle file {getattr(row, 'input_ramp_path', None)} not found with the recorded sha256"
+    circumference = run["inputs"].get("C")
+    if not circumference:
+        return "no circumference (HDF5 inputs/C) to map turns to the cycle time"
+    return cycle.beta_gamma(cyc, np.arange(run["turns"]), float(circumference))
 
 
 def summarise_run(row, runs_dir: Path, force: bool, code: str) -> dict:
@@ -183,7 +204,7 @@ def summarise_run(row, runs_dir: Path, force: bool, code: str) -> dict:
         return {"summary_status": "unreadable"}
     if not run["turns"]:
         return {"summary_status": "no_turns"}
-    s = summary(run, cycle_beta_gamma(row, run["turns"]))
+    s = summary(run, cycle_beta_gamma(row, run))
     write_summary(dst, s, {**src, "summariser": code})
     return {"summary_status": "written", **{k: s[k] for k in ("turns", "Qs", "emit_n_method", *SCALARS)}}
 
