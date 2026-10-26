@@ -5,7 +5,7 @@ This repository contains xsuite-based tracking and analysis tools for studying s
 
 ## Sites
 
-One file per compute site in `sites/<site>.env`: ssh alias, scheduler (`slurm` or `condor`), clone path, container runtime and image directory, run-state root (`XSH_RUN_STATE`), results root (`XSH_RESULTS`), scheduler options. Sites: `cc` (CC-IN2P3), `jeanzay` (IDRIS), `criann`, `lxplus` (HTCondor). Personal overrides (for example `MAIL=...`, another `SSH` alias) go in `sites/<site>.local.env`, not tracked. A new site is one more file.
+One file per compute site in `sites/<site>.env`: ssh alias, scheduler (`slurm` or `condor`), clone path, container runtime and image directory, run-state root (`XSH_RUN_STATE`), results root (`XSH_RESULTS`), scheduler options. Sites: `cc` (CC-IN2P3), `jeanzay` (IDRIS), `criann`, `lxplus` (HTCondor). Personal overrides (for example `XSH_MAIL=...`, another `SSH` alias) go in `sites/<site>.local.env`, not tracked. A new site is one more file.
 
 ## Branch structure
 

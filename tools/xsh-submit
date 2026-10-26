@@ -85,7 +85,7 @@ slurm)
   [ -n "$mem" ] && [ -z "${SLURM_NO_MEM:-}" ] && opts+=(--mem="$mem")
   [ -n "$h_signal" ] && opts+=(--signal="$h_signal")
   [ -n "$after" ] && opts+=(--dependency="afterany:$after")
-  [ -n "${MAIL:-}" ] && opts+=(--mail-user="$MAIL" --mail-type=end,fail)
+  [ -n "${XSH_MAIL:-}" ] && opts+=(--mail-user="$XSH_MAIL" --mail-type=end,fail)
   opts+=(--export="ALL,$(IFS=,; echo "${exports[*]}")")
   if [ "$dry" = 1 ]; then echo sbatch "${opts[@]}" "$script"; exit 0; fi
   mkdir -p "$codedir/logs"

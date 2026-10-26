@@ -44,6 +44,7 @@ COMPUTE_TUNES=${COMPUTE_TUNES:-1}  # per-particle NAFF tunes; =0 avoids the numb
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
 RESUME=${RESUME:-}
+SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 WALL_TIME=86400
@@ -75,7 +76,7 @@ else
         $ORIGIN_FLAG $SC_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --compute_tunes $COMPUTE_TUNES \
-        --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
+        --mode $MODE --kernel $KERNEL --comp $XSH_SITE ${SEED:+--seed $SEED} \
         --wall-time $WALL_TIME &
 fi
 

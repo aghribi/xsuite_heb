@@ -35,6 +35,7 @@ TURNS=${TURNS:-60000}
 MODE=${MODE:-z}
 KERNEL=${KERNEL:-omp}
 RESUME=${RESUME:-}
+SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 WALL_TIME=86400
@@ -58,7 +59,7 @@ else
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --space_charge $SC \
         --particles $PARTICLES --turns $TURNS \
-        --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
+        --mode $MODE --kernel $KERNEL --comp $XSH_SITE ${SEED:+--seed $SEED} \
         --wall-time $WALL_TIME &
 fi
 
