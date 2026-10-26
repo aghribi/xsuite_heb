@@ -17,7 +17,7 @@ Writes <results root>/summaries/:
                                         the next sample (envelope); emit_nx, emit_ny as stored for fixed-energy
                                         runs and ramp runs from MONITOR_BG on, else emit_x, emit_y x beta gamma of
                                         the turn (cycle.py; those also keep emit_nx_stored, emit_ny_stored);
-                                        attrs emit_n_method
+                                        attrs emit_n_method, known_issues (KNOWN_ISSUES.md entries found in the run data)
   runs.parquet       rows of run_index.parquet with known settings (managed runs, and legacy runs whose HDF5
                      /inputs is readable) + summary_status + the per-run scalars
 Spectra are stored in the dtype they are computed in, so that scan metrics from summaries equal those
@@ -41,6 +41,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+from scipy.constants import c
 
 import cycle
 import metrics as mt
@@ -49,8 +50,9 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 3          # bump when the summary content changes: every run is summarised again
+VERSION = 4          # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
+MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's monitor records its particles
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -137,6 +139,7 @@ def write_summary(path: Path, s: dict, attrs: dict):
         if "nfft" in s:
             f.attrs["nfft"] = s["nfft"]
         f.attrs["emit_n_method"] = s["emit_n_method"]
+        f.attrs["known_issues"] = s.get("known_issues", "")
         for k in ("c0_x", "c0_y", "ht_x", "ht_y", "sigma_e", "sigma_z"):
             if k in s:
                 f.create_dataset(k, data=s[k], compression="gzip", shuffle=True)
@@ -162,12 +165,35 @@ def read_summary(path: str | Path) -> dict:
     return s
 
 
-def has_monitor_bg(commit) -> bool:
-    """True when the run's code stores emit_nx with the monitor beta0 gamma0 (descends from MONITOR_BG)."""
-    if not isinstance(commit, str) or not commit:
-        return False
-    return subprocess.run(["git", "-C", str(cycle.CODE), "merge-base", "--is-ancestor", MONITOR_BG, commit],
-                          capture_output=True, timeout=60).returncode == 0
+def has_code(row, commit: str) -> bool:
+    """True when the run's code includes commit: by ancestry when the run recorded its code commit, else when the
+    run was created after the commit."""
+    own = getattr(row, "code_commit", None)
+    git = lambda *a: subprocess.run(["git", "-C", str(cycle.CODE), *a], capture_output=True, text=True, timeout=60)
+    if isinstance(own, str) and own:
+        return git("merge-base", "--is-ancestor", commit, own).returncode == 0
+    created = getattr(row, "created_at", None)
+    return created is not None and created is not pd.NaT and created >= pd.Timestamp(git("show", "-s", "--format=%cI", commit).stdout.strip())
+
+
+def known_issues(row, run: dict) -> str:
+    """Entries of KNOWN_ISSUES.md that apply to the run, from its own data ("" when none)."""
+    out, inp = [], run["inputs"]
+    sz, sz_in = run["bunch"].get("sigma_z"), inp.get("sigmaz")
+    ratio = float(sz[0]) / float(sz_in) if sz is not None and len(sz) and sz_in else None
+    # one rank reads ~1; n ranks read 1/n <= 1/2
+    if ratio is not None and ratio < 0.75 and not has_code(row, MPI_STATS_FIX):
+        out.append(f"1: sigma, emittance, centroids divided by the MPI ranks (sigma_z[0] = {ratio:.3f} x matched)")
+    ramp = getattr(row, "ramp", None)
+    cyc = cycle.for_run(row) if ramp is not None and ramp is not pd.NA and bool(ramp) else None
+    c_run = inp.get("C") or cycle.params_circumference(row)
+    if cyc and c_run:
+        c_cyc = c * float(np.mean(np.diff(cyc["time_ramp_s"])))
+        if abs(c_cyc - c_run) > 1.0:   # cycle files and tables otherwise agree to the mm
+            out.append(f"3: cycle circumference {c_cyc:.3f} m, run {c_run:.3f} m")
+    if "C" in inp and not inp["C"]:
+        out.append("4: inputs/C = 0")
+    return "; ".join(out)
 
 
 def cycle_beta_gamma(row, run: dict):
@@ -176,7 +202,7 @@ def cycle_beta_gamma(row, run: dict):
     ramp = getattr(row, "ramp", None)
     if ramp is None or ramp is pd.NA or not bool(ramp):
         return None
-    if has_monitor_bg(getattr(row, "code_commit", None)):
+    if has_code(row, MONITOR_BG):
         return MONITOR_BG
     cyc = cycle.for_run(row)
     if not cyc:
@@ -198,15 +224,16 @@ def summarise_run(row, runs_dir: Path, force: bool, code: str) -> dict:
         with h5py.File(dst, "r") as f:
             a = dict(f.attrs)
         if all(a.get(k) == v for k, v in src.items()) and a.get("version") == VERSION:
-            return {"summary_status": "kept", **{k: a[k] for k in ("turns", "Qs", "emit_n_method", *SCALARS)}}
+            return {"summary_status": "kept", **{k: a[k] for k in ("turns", "Qs", "emit_n_method", "known_issues", *SCALARS)}}
     run = load_run(h5)
     if run is None:
         return {"summary_status": "unreadable"}
     if not run["turns"]:
         return {"summary_status": "no_turns"}
     s = summary(run, cycle_beta_gamma(row, run))
+    s["known_issues"] = known_issues(row, run)
     write_summary(dst, s, {**src, "summariser": code})
-    return {"summary_status": "written", **{k: s[k] for k in ("turns", "Qs", "emit_n_method", *SCALARS)}}
+    return {"summary_status": "written", **{k: s[k] for k in ("turns", "Qs", "emit_n_method", "known_issues", *SCALARS)}}
 
 
 def main():

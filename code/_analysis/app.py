@@ -54,6 +54,17 @@ def parameters(df: pd.DataFrame) -> list[str]:
     return [c for c in cols if df[c].astype(str).nunique(dropna=False) > 1]
 
 
+def issues_warning(sel: pd.DataFrame) -> str:
+    """Warning line: runs of the selection with KNOWN_ISSUES.md entries (column known_issues), counted per entry."""
+    if "known_issues" not in sel:
+        return ""
+    tags = sel.known_issues.dropna().loc[lambda v: v != ""].str.split("; ").explode().str.split(":").str[0]
+    if not len(tags):
+        return ""
+    counts = ", ".join(f"issue {k}: {n} runs" for k, n in tags.value_counts().sort_index().items())
+    return f"\n\n**⚠ Known issues** (KNOWN_ISSUES.md, column `known_issues` in Runs): {counts}"
+
+
 def provenance(sel: pd.DataFrame) -> str:
     """Markdown chips: values of the provenance columns in the selection, and how many runs lack them."""
     out = []
@@ -197,7 +208,7 @@ class Workbench:
         self.state = dict(sel=sel, data=data, m=m, done=done, falls=falls, th=th, by=by, levels=levels, where=where,
                           roots=roots)
         self.msg.object = (f"**{len(sel)} runs** selected, {len(done)} with a summary · x `{self.w_x.value}` · "
-                           f"curves by `{', '.join(by) or '-'}` · selection `{' | '.join(where)}`")
+                           f"curves by `{', '.join(by) or '-'}` · selection `{' | '.join(where)}`" + issues_warning(sel))
         self.prov.object = provenance(sel)
         stats = (views.threshold_stats(th, self.w_x.value, [b for b in by if b != "replica"])
                  if "replica" in by and len(th) else None)
@@ -220,8 +231,8 @@ class Workbench:
         self.w_t_vary.options = ["(none)", *params]
         self.w_t_vary.value = self.w_x.value if self.w_x.value in params else "(none)"
         self.draw_turns()
-        cols = [c for c in ["store", "exp_id", "status", "turns_done", self.w_x.value, *by, "seed", "code_version",
-                            *views.METRICS] if c in m]
+        cols = [c for c in ["store", "exp_id", "known_issues", "status", "turns_done", self.w_x.value, *by, "seed",
+                            "code_version", *views.METRICS] if c in m]
         runs = m[list(dict.fromkeys(cols))].sort_values([*by, self.w_x.value]).reset_index(drop=True)
         self.runs.formatters = tabulator(runs).formatters
         self.runs.value = runs
@@ -266,7 +277,7 @@ class Workbench:
             return
         ids = list(self.runs.value.exp_id.iloc[rows])
         sel = s["sel"].set_index("exp_id").loc[ids]
-        fields = [c for c in ["store", "site", "status", "turns", "n_turns", "runtime_s", "created_at", "seed",
+        fields = [c for c in ["store", "site", "status", "known_issues", "turns", "n_turns", "runtime_s", "created_at", "seed",
                               "code_version", "code_commit", "env_hash", "env_xtrack", "input_method", *xsh.INPUT_COLS,
                               *xsh.RESOURCES] if c in sel]
         card = sel[fields].T.astype(str)

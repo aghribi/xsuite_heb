@@ -160,6 +160,11 @@ def cmd_scan(a):
     for c in cols:
         con.print(f"[dim]{c}: {views.METRICS[c]}[/dim]")
     con.print(f"[dim]{footprint(sel)}; method: sites/footprint.yaml[/dim]")
+    if "known_issues" in sel and sel.known_issues.fillna("").ne("").any():
+        bad = sel[sel.known_issues.fillna("").ne("")]
+        con.print(f"[bold yellow]Known issues (KNOWN_ISSUES.md) in {len(bad)} of {len(sel)} runs:[/bold yellow]")
+        for text, n in bad.known_issues.value_counts().items():
+            con.print(f"  {n} runs: {text}")
 
 
 def find(df: pd.DataFrame, key: str) -> pd.Series:
