@@ -58,11 +58,15 @@ def run_commits(row) -> list:
 
 
 def params_circumference(row) -> float | None:
-    """Ring circumference [m] in the run's parameter table (h/CIRCUMFERENCE), None when the table is not found."""
+    """Ring circumference [m] in the run's parameter table (V26.1: h/CIRCUMFERENCE, PA31-3.0: C/value), None when
+    the table is not found."""
     get = (lambda k: row.get(k)) if hasattr(row, "get") else (lambda k: getattr(row, k, None))
     path = get("input_params_path")
     data = input_bytes(path, get("input_params_sha256"), run_commits(row)) if isinstance(path, str) else None
-    return float(json.loads(data)["h"]["CIRCUMFERENCE"]) if data else None
+    if not data:
+        return None
+    t = json.loads(data)
+    return float(t["h"]["CIRCUMFERENCE"] if "h" in t else t["C"]["value"])
 
 
 def load(path: str, sha256: str | None = None, commits=()) -> dict | None:
