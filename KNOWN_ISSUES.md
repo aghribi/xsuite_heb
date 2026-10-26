@@ -2,13 +2,15 @@
 
 Errors found 2026-10-26 in the code and inputs of branches v17 to v22. The same file is on each of these branches.
 Ramp (cycle) simulations made with the affected code are to be run again (journal STATUS.md, Next).
+From v22.27 the summaries tag each run with the entries found in its own data (column `known_issues` of
+`summaries/runs.parquet`, numbered as below); the app and `xsh scan` show a warning for tagged runs.
 
 | Issue | Branches | Fixed in |
 | --- | --- | --- |
 | 1. MPI statistics divided by the number of ranks | v17, v18, v19, v20, v21 before f3a37f62 | f3a37f62 (v21, 2026-06-12) |
 | 2. Normalised emittance with the injection gamma during a ramp | v17 to v21, v22 before cb9bf60 | cb9bf60 (v22.23) |
 | 3. V26.1 ramp runs use the PA31 cycle file | v21, v22 | not fixed |
-| 4. inputs/C = 0 in some HDF5 outputs | v21 (two runs of 2026-06-12) | cause not found |
+| 4. inputs/C = 0 in some HDF5 outputs | v21 (three runs, 2026-06-12 and 2026-07-03) | cause not found |
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -47,6 +49,6 @@ programme, made the default for V26.1 inputs.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 
-Runs `ramp_w1_i1_d1_sc0_c1_j01_r1_nD_map_z_20260612_162036` and `ramp_w1_i1_d1_sc0_c1_j11_r1_nD_map_z_20260612_172110`
-wrote `inputs/C = 0`; a run of the same day wrote 90 644.8. The summaries take the circumference from the run's
-parameter table instead.
+Runs `ramp_w1_i1_d1_sc0_c1_j01_r1_nD_map_z_20260612_162036`, `ramp_w1_i1_d1_sc0_c1_j11_r1_nD_map_z_20260612_172110`
+and `inte_w1_i1_d0_sc0_c1_j00_nD_map_z_20260703_140857` wrote `inputs/C = 0`; a run of 2026-06-12 wrote 90 644.8.
+The summaries take the circumference from the run's parameter table instead.
