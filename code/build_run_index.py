@@ -515,6 +515,10 @@ def main():
     m = df[df["source"].eq("experiments")]
     print("inputs per run:")
     print(m["input_method"].fillna("unset").str.replace(r"era \w+", "era", regex=True).value_counts().to_string())
+    legacy = df[df["source"].ne("experiments") & df.get("config_json", pd.Series(dtype=str)).notna()]
+    print(f"legacy runs with settings from HDF5 /inputs: {len(legacy)} of {int(df['source'].ne('experiments').sum())}")
+    if len(legacy):
+        print(legacy.groupby(["ramp", "input_method"], dropna=False).size().to_string())
     print(f"scheduler records: {len(records)} jobs; energy per run ({SITE}):")
     print(m["energy_method"].fillna("unset").str.replace(r"\(\d+ job\(s\)", "(n job(s)", regex=True).value_counts().to_string())
     if live is None:
