@@ -1,11 +1,22 @@
-# Input files of managed runs that do not record them (created before commit recorded_from), by creation time.
+# Input files of runs that do not record them (managed, and unmanaged runs whose HDF5 /inputs is readable) (created before commit recorded_from), by creation time.
 # build_run_index.py takes the files of the era's commit, computes their sha256 from git and sets
 # input_method = reconstructed:era. Evidence (2026-10-25): the creation time separates the PA31 and V26.1 inputs with
 # no contradiction on the 287 runs whose record or HDF5 /inputs values could be checked (last PA31 run 2026-05-19,
 # first V26.1 run 2026-06-03). Managed runs exist from v18; the v18 to v20 trees hold one parameter table and one
 # lattice. An unrecorded run created after recorded_from is flagged, not reconstructed.
 recorded_from: d4bbe16   # Record the input files each run reads (path, sha256, upstream)
-eras:   # a run belongs to the first era whose 'before' commit is newer than the run
+eras:   # a run belongs to the first era whose end ('before': a commit, or a UTC time stamp) is after the run
+  # v17/v18 ramp runs read the 2443-turn ramp_Z file (utilities58/59 up to afde8fc4); the 12 032-turn cycle file was
+  # used before it was committed. Last run with <= 2443 turns 2026-01-28 09:01 UTC, first with 12 032 at 10:25 UTC.
+  # Parameter table, lattice and wake of v17/v18 are the same git blobs as in ec4dffb. An era cycle shorter than the
+  # run is reported as missing.
+  - before: 2026-01-28T10:25:00Z
+    commit: ec4dffb
+    files:
+      params: _inputs/Booster_parameter_table.json
+      lattice: _inputs/heb_ring_z_v24.1_fodo.json
+      wake: _inputs/heb_wake_round_cu_30.0mm.csv
+      ramp: _inputs/ramp_Z_overshoot_no_wigglers.pickle
   - before: cd4eafb   # utilities62.py added: parameter table v26.1, lattice v26.1, full wake
     commit: ec4dffb   # v20 tip, code with utilities61.py
     files:

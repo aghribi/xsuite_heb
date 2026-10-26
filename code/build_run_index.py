@@ -28,6 +28,7 @@ import getpass
 import hashlib
 import json
 import os
+import pickle
 import subprocess
 import re
 import tempfile
@@ -310,6 +311,17 @@ def commit_time(commit):
     return datetime.fromisoformat(git_out("show", "-s", "--format=%cI", commit).decode().strip())
 
 
+def era_end(era):
+    """End of an era: a commit (its commit time) or a time stamp (YAML reads it as a datetime)."""
+    b = era["before"]
+    return b if isinstance(b, datetime) else commit_time(b)
+
+
+def cycle_turns(data):
+    """Number of turns of a cycle file (trusted repo input, same pickle the simulation reads)."""
+    return len(pickle.loads(data)["turn"]["turn_ramp"])
+
+
 def version_label(role, path, data):
     """Readable version of an input file: the parameter table's own version field, else the file name."""
     if role == "params":
@@ -337,10 +349,14 @@ def input_columns(inputs, cfg, created, commit):
         return {"input_method": "missing: no creation time"}
     if created >= commit_time(ERAS["recorded_from"]):
         return {"input_method": "missing: not recorded (run created after recording started)"}
-    era = next((e for e in ERAS["eras"] if created < commit_time(e["before"])), None)
+    era = next((e for e in ERAS["eras"] if created < era_end(e)), None)
     if era is None:
         return {"input_method": "missing: no era in input_eras.yaml"}
     roles = ["params", "lattice"] + [r for r in ("wake", "ramp") if cfg.get(r)]
+    if cfg.get("ramp"):
+        data = git_out("show", f"{era['commit']}:code/{era['files']['ramp']}")
+        if data is not None and cfg.get("n_turns") and cycle_turns(data) < cfg["n_turns"]:
+            return {"input_method": f"missing: era {era['commit']} cycle has {cycle_turns(data)} turns, run has {cfg['n_turns']}"}
     out = {"input_method": f"reconstructed:era {era['commit']}"}
     for role in roles:
         path = (cfg.get("wakefile") if role == "wake" else None) or era["files"][role]
@@ -417,7 +433,31 @@ def nearest_provenance(path):
     return None
 
 
-def unmanaged_rows(known_paths):
+def hdf5_inputs(run_dir):
+    """Scalars of /inputs in the run's output_combined.h5, else output_live.h5; {} when neither is readable."""
+    os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
+    import h5py   # in the image; only unmanaged runs need it
+    for name in ("output_combined.h5", "output_live.h5"):
+        try:
+            with h5py.File(os.path.join(run_dir, "data", name), "r") as f:
+                return {k: (v[()].decode() if isinstance(v[()], bytes) else v[()].item())
+                        for k, v in f["inputs"].items() if isinstance(v, h5py.Dataset) and v.shape == ()}
+        except (OSError, KeyError):
+            continue
+    return {}
+
+
+def name_time(exp_id):
+    """Creation time of an unmanaged run from its folder name: YYYYMMDD_HHMMSS (CC local time), else the day YYYYMMDD."""
+    m = re.search(r"(\d{8}_\d{6})$", exp_id)
+    if m:
+        return datetime.strptime(m.group(1), "%Y%m%d_%H%M%S").replace(tzinfo=CC_TZ)
+    m = re.search(r"_(\d{8})_", exp_id)
+    return datetime.strptime(m.group(1), "%Y%m%d").replace(tzinfo=CC_TZ) if m else None
+
+
+def unmanaged_rows(known_paths, columns):
+    """Legacy run folders; settings from the HDF5 /inputs keys that are config keys or columns of managed runs."""
     for d, dirs, _ in os.walk(RESULTS_ROOT):
         if os.path.realpath(d) in known_paths:
             dirs[:] = []
@@ -426,10 +466,20 @@ def unmanaged_rows(known_paths):
             dirs[:] = []   # a run does not contain runs
             size, n, modified = dir_stats(d)
             rel = os.path.relpath(d, RESULTS_ROOT)
-            yield {"exp_id": os.path.basename(d), "source": os.path.dirname(rel) or ".",
+            row = {"exp_id": os.path.basename(d), "source": os.path.dirname(rel) or ".",
                    "site": "criann" if "criann" in rel else None, "status": "unmanaged",
                    "modified_at": modified, "path": d, "size_bytes": size, "n_files": n,
                    "provenance_file": nearest_provenance(d)}
+            cfg = hdf5_inputs(d)
+            if cfg:
+                markers = os.listdir(os.path.join(d, "data"))
+                row["status"] = "completed" if ".completed" in markers else "failed" if ".failed" in markers else "unmanaged"
+                row["created_at"] = name_time(row["exp_id"])
+                row["config_json"] = json.dumps(cfg, sort_keys=True)
+                row.update({col: cfg[key] for key, col in CONFIG_COLUMNS.items() if key in cfg})
+                row.update({k: v for k, v in cfg.items() if k in columns and k not in row})
+                row.update(input_columns({}, cfg, row["created_at"], None))
+            yield row
 
 
 def main():
@@ -442,7 +492,7 @@ def main():
     records = scheduler_records()
     managed = list(managed_rows(problems, live, not args.dry_run, stale, records))
     known = {r["path"] for r in managed if r.get("status") != "invalid_output_path" and r.get("path")}
-    rows = managed + list(unmanaged_rows(known))
+    rows = managed + list(unmanaged_rows(known, set().union(*managed)))
     df = pd.DataFrame(rows)
     for col in df.columns:
         if col.endswith("_at"):

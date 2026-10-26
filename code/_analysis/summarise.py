@@ -17,13 +17,14 @@ Writes <results root>/summaries/:
                                         the next sample (envelope); emit_nx, emit_ny = emit_x, emit_y x beta gamma
                                         of the turn (cycle.py) for ramp runs, as stored for fixed-energy runs
                                         (attrs emit_n_method; ramp runs also keep emit_nx_stored, emit_ny_stored)
-  runs.parquet       managed rows of run_index.parquet + summary_status + the per-run scalars
+  runs.parquet       rows of run_index.parquet with known settings (managed runs, and legacy runs whose HDF5
+                     /inputs is readable) + summary_status + the per-run scalars
 Spectra are stored in the dtype they are computed in, so that scan metrics from summaries equal those
 from the HDF5 files (tests/analysis/check_v22.py). Scan metrics (mode-0 shift, sigma ratios, thresholds) depend on the scan
 and are computed from the summaries by views.py (metrics.py).
 
-A run is summarised again when its output file size or mtime, or VERSION, changes. Unmanaged legacy
-folders (other output formats) are not summarised; their count is reported.
+A run is summarised again when its output file size or mtime, or VERSION, changes. Legacy folders without
+readable settings (other output formats, unreadable files) are not summarised; their count is reported.
 """
 from __future__ import annotations
 
@@ -194,7 +195,12 @@ def main():
     root = Path(os.environ["XSH_RESULTS"]).parent
     index = pd.read_parquet(root / "run_index.parquet")
     index_meta = pq.read_schema(root / "run_index.parquet").metadata or {}
-    managed = index[index.source == "experiments"]
+    managed = index[index.source.eq("experiments") | index.config_json.notna()]
+    managed = managed.sort_values("source", key=lambda c: c.ne("experiments"), kind="stable")
+    dup = managed.exp_id.duplicated()   # summaries are keyed by exp_id: a legacy copy of a managed run is skipped
+    if dup.any():
+        print(f"{int(dup.sum())} legacy runs share an exp_id with an earlier row, not summarised: {sorted(managed.exp_id[dup])}")
+    managed = managed[~dup]
     out = root / "summaries"
     (out / "runs").mkdir(parents=True, exist_ok=True)
 
@@ -203,7 +209,7 @@ def main():
     summ = pd.DataFrame(rows)
     table = managed.merge(summ, on="exp_id", how="left")
     table["turns"] = table["turns"].astype("Int64")
-    meta = {"description": "FCCee run summaries: managed rows of run_index.parquet + per-run summary scalars",
+    meta = {"description": "FCCee run summaries: run_index.parquet rows with known settings + per-run summary scalars",
             "built_at": datetime.now(timezone.utc).isoformat(), "summary_version": str(VERSION), "summariser": code,
             "units": json.dumps({**json.loads(index_meta.get(b"units", b"{}")), **UNITS}),
             "index_built_at": index_meta.get(b"built_at", b"").decode()}
@@ -217,7 +223,8 @@ def main():
     orphans = [p.name for p in (out / "runs").glob("*.h5") if p.stem not in known]
     size = sum(p.stat().st_size for p in (out / "runs").glob("*.h5"))
     print(summ.summary_status.value_counts().to_string())
-    print(f"{len(managed)} managed runs, {len(index) - len(managed)} unmanaged (legacy formats, not summarised)")
+    print(f"{len(managed)} runs with known settings ({int(managed.source.ne('experiments').sum())} legacy), "
+          f"{len(index) - len(managed)} without (not summarised)")
     print(f"{size / 1e6:.1f} MB in {out / 'runs'}" + (f"; {len(orphans)} summaries of runs no longer indexed" if orphans else ""))
     print(f"wrote {out / 'runs.parquet'}")
 

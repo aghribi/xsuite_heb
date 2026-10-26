@@ -27,13 +27,21 @@ import h5py  # noqa: E402
 
 
 def output_file(path: str | Path) -> Path | None:
-    """output_combined.h5, or output_live.h5 when it is larger (a run resumed after the combine)."""
+    """output_combined.h5, or output_live.h5 when it is larger (a run resumed after the combine) or when
+    output_combined.h5 cannot be opened (a run interrupted during the combine)."""
     path = Path(path)
     if path.suffix == ".h5":
         return path if path.exists() else None
     data = path / "data"
-    files = [p for p in (data / "output_combined.h5", data / "output_live.h5") if p.exists()]
-    return max(files, key=lambda p: p.stat().st_size) if files else None
+    files = sorted((p for p in (data / "output_combined.h5", data / "output_live.h5") if p.exists()),
+                   key=lambda p: p.stat().st_size, reverse=True)
+    for p in files:
+        try:
+            h5py.File(p, "r").close()
+            return p
+        except (OSError, RuntimeError):
+            continue
+    return files[0] if files else None
 
 
 def _open(h5: Path):
