@@ -1,0 +1,52 @@
+# Known issues
+
+Errors found 2026-10-26 in the code and inputs of branches v17 to v22. The same file is on each of these branches.
+Ramp (cycle) simulations made with the affected code are to be run again (journal STATUS.md, Next).
+
+| Issue | Branches | Fixed in |
+| --- | --- | --- |
+| 1. MPI statistics divided by the number of ranks | v17, v18, v19, v20, v21 before f3a37f62 | f3a37f62 (v21, 2026-06-12) |
+| 2. Normalised emittance with the injection gamma during a ramp | v17 to v21, v22 before cb9bf60 | cb9bf60 (v22.23) |
+| 3. V26.1 ramp runs use the PA31 cycle file | v21, v22 | not fixed |
+| 4. inputs/C = 0 in some HDF5 outputs | v21 (two runs of 2026-06-12) | cause not found |
+
+## 1. MPI statistics divided by the number of ranks
+
+`xt.ParticlesMonitor(num_particles=N)` records particle ids in [0, N) only. On ranks other than 0 the tracked ids
+lie outside that range, so their monitors hold zeros, and the combined `sigma_*`, `emit_*`, `mean_*` equal the true
+value divided by the number of ranks. Ratios (end/start), growth rates and spectra shapes do not depend on the
+scale; absolute sizes, emittances and centroid amplitudes do.
+
+Evidence: on CC, 29 of 53 runs created before 2026-06-13 start with `sigma_z[0]` at 1/2, 1/4 or 1/8 of the matched
+`inputs/sigmaz` (January 2026 ramp runs, 2026-05-19 intensity scan); 12 start at 1 (one rank). The rank count was
+not recorded. The run index and summaries do not correct these values.
+
+## 2. Normalised emittance with the injection gamma during a ramp
+
+`bunch/emit_nx`, `emit_ny` are stored as the geometric emittance times `self.gamma`, the injection value. During a
+ramp this is not the normalised emittance: at the flat top it is low by beta gamma(45.6 GeV) / beta gamma(20 GeV) =
+2.28. Fixed-energy runs are not affected. From cb9bf60 on, the simulation uses the monitor beta0 gamma0 of each turn.
+The summaries (`code/_analysis/summarise.py`, v22.25+) recompute emit_n of older ramp runs from emit_x, emit_y and the
+cycle, with xtrack's turn-to-time mapping (agreement 2.6e-5 with the in-job value of job 62492044).
+
+## 3. V26.1 ramp runs use the PA31 cycle file
+
+With no `--ramp_file`, `utilities62.py` loads `_inputs/cycle_Z_overshoot_no_wigglers.pickle`: the PA31-3.0 cycle.
+Every V26.1 ramp run on record (17 on CC, 2026-06-12 to 2026-10-26) used it. Two consequences:
+- RF voltage and synchronous phase are the PA31 programme. `_inputs/cycle_Z_overshoot_no_wigglers_v261.pickle`
+  differs from it in `voltage_ramp_V` (up to 29 %) and `phi_s` (up to 20 %); energy and time are identical.
+- Circumference: every cycle file in `_inputs/` has a turn period of 302.405 us, C = 90 658.745 m (PA31-3.0 value).
+  The V26.1 parameter table and line use C = 90 644.836 m. xtrack maps turns to time with the line length, so the
+  energy programme runs 1.5e-4 per turn behind the file: 1.8 turns, about 50 MeV, by the flat top. The `_v261` file
+  has the same PA31 period.
+
+PA31-3.0 runs (v17 to v20) are consistent: table and cycle share C = 90 658.745 m.
+
+Needed before the ramp runs are repeated: a V26.1 cycle file generated with C = 90 644.836 m and the V26.1 RF
+programme, made the default for V26.1 inputs.
+
+## 4. inputs/C = 0 in some HDF5 outputs
+
+Runs `ramp_w1_i1_d1_sc0_c1_j01_r1_nD_map_z_20260612_162036` and `ramp_w1_i1_d1_sc0_c1_j11_r1_nD_map_z_20260612_172110`
+wrote `inputs/C = 0`; a run of the same day wrote 90 644.8. The summaries take the circumference from the run's
+parameter table instead.
