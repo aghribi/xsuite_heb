@@ -126,7 +126,9 @@ Resources per run (index columns, summed over all jobs of the run, resubmits inc
 
 Summaries: one compact HDF5 file per managed run (series, centroid and head-tail spectra, per-run metrics) and `runs.parquet` (index rows + metrics), in `<results root>/../summaries/`. Built in the image from the index; only new or changed runs are summarised (format in `code/_analysis/summarise.py`). The laptop pulls summaries and views to `results_views/<site>/`. Series are sampled at every turn up to turn 1000, then at most 2000 points. For ramp runs, εn is recomputed as geometric ε × βγ of each turn from the run's cycle file (the simulation stored ε × γ of injection before v22.23); the stored values are kept as `emit_nx_stored`, `emit_ny_stored`.
 
-Turns (app tab): one series against turn or time; with a parameter to vary, lines coloured by it, a heatmap (rows = values) or a stack of panels; the cycle of ramp runs (energy, RF voltage, φs or field, `code/_analysis/cycle.py`) in a bottom panel, with the plateau, ramp, overshoot and flat top shaded.
+Turns (app tab): one series against turn, with the time of the turns on a top axis for ramp runs; with a parameter to vary, lines coloured by it, a heatmap (rows = values) or a stack of panels; the cycle of ramp runs (energy and RF voltage, φs or field, `code/_analysis/cycle.py`) in a bottom panel, with the plateau, ramp, overshoot and flat top shaded.
+
+V26.1 cycle files: `code/_inputs/make_cycle_v261.py` writes `cycle_Z_v261.pickle` (upstream FCC Week 2026 design, no overshoot, `_inputs/cycles_upstream/`, provenance.json) and `cycle_Z_overshoot_no_wigglers_v261c.pickle` (overshoot design), both sampled on the V26.1 turn period (`--plot DIR` for figures). Select one with `RAMP_FILE=_inputs/<file>`; the default is still the PA31 cycle (KNOWN_ISSUES.md, issue 3).
 
 ```bash
 make index SITE=cc

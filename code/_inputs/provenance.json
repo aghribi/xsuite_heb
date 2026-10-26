@@ -258,5 +258,17 @@
     "sha256": "39b9bd7b11ff6508fe1d81ade3fd818a45a20d538ba94ded30bc70f989198715",
     "extracted_files": [],
     "fetched_at": "2026-10-15T09:53:17.990926Z"
+  },
+  "cycle/results_Zmode_V26_1_inner_side.pickle": {
+    "source_name": "cycle",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git",
+    "branch": "Energy_ramps",
+    "commit": "d1a3309f840d8b26506903bb2a6e78c6414917ac",
+    "remote_path": "energy_ramps/results_Zmode_V26_1_inner_side.pickle",
+    "local_path": "_inputs/cycles_upstream/results_Zmode_V26_1_inner_side.pickle",
+    "sha256": "11f25a97efe55ce706bd95b64b8457575b16009a0f810d73d08b6caa28fe2f0f",
+    "extracted_files": [],
+    "fetched_at": "2026-10-26T22:33:24.150993Z",
+    "note": "git clone --depth 20 --branch Energy_ramps (anonymous HTTPS), copied unchanged"
   }
 }

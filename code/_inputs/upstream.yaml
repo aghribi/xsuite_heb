@@ -111,6 +111,19 @@ sources:
       - remote: "fcc_ee_booster_pywit_model/data/total/Z_total_long.txt"
         local: _inputs/wake_components/Z_total_long.txt
 
+  cycle:
+    description: "HEB booster cycle, Z mode, V26.1 inner side (FCC Week 2026 release), source of the V26.1 cycle files"
+    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-ee-heb.git
+    branch: Energy_ramps
+    auth_env: CERN_GITLAB_TOKEN
+    files:
+      - remote: energy_ramps/results_Zmode_V26_1_inner_side.pickle
+        local: _inputs/cycles_upstream/results_Zmode_V26_1_inner_side.pickle
+        notes: >
+          Not read by the simulation: make_cycle_v261.py converts it to the cycle format (_inputs/cycle_*.pickle).
+          Arrays over 13 029 turns, filling and top_up: time_ramp, energy_ramp, total_RF_voltage, phi_s (from the RF
+          crest), sr_losses, RPO phases and powers. The time step takes three values (302.376, 302.405, 302.469 us).
+
 provenance_file: _inputs/provenance.json
 
 validation:

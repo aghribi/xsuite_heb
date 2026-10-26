@@ -267,11 +267,15 @@ def series_plots(m: pd.DataFrame, run_data: dict, scan: str, by: list[str], pdf:
     return plots, pdfs
 
 
+CYCLE_PANELS = {"energy + voltage": ("energy", "voltage"), "phi_s": ("phi_s",), "field": ("field",)}
+
+
 def turn_plot(sel: pd.DataFrame, data: dict, key: str, vary: str | None, mode: str = "lines",
-              cycle_q: str | None = "energy", xunit: str = "turn") -> tuple[dict | None, list[str]]:
-    """One series against turn (or time) for the runs of sel: lines coloured by `vary`, a heatmap (x turn,
-    y vary, colour the series) or a stack of panels; the cycle of ramp runs (cycle.QUANTITIES) in a bottom panel,
-    its regions shaded on every panel. Returns (plotly spec, notes)."""
+              cycle_panel: str | None = "energy + voltage") -> tuple[dict | None, list[str]]:
+    """One series against turn for the runs of sel: lines coloured by `vary`, a heatmap (x turn, y vary, colour
+    the series) or a stack of panels. Ramp runs add the time of the turns on a top axis, their cycle
+    (CYCLE_PANELS: a second quantity on a right axis) in a bottom panel and its regions shaded on every panel.
+    Returns (plotly spec, notes)."""
     notes = []
     rows = [r for _, r in sel.iterrows() if data.get(r.exp_id) and key in data[r.exp_id]["series"]]
     if not rows:
@@ -283,15 +287,11 @@ def turn_plot(sel: pd.DataFrame, data: dict, key: str, vary: str | None, mode: s
     cyc = next((c for c in cycles.values() if c), None)
     if len(shas) > 1:
         notes.append(f"{len(shas)} different cycle files in the selection: the panel shows the first")
-    time = xunit == "time" and all(cycles.values())
-    if xunit == "time" and not time:
-        notes.append("time axis needs the cycle of every run (ramp runs): showing turns")
     log = key.startswith("mean")
     label = TURN_SERIES.get(key, key)
 
     def xy(r):
-        t, y = data[r.exp_id]["series"][key]
-        return (cycle.at(cycles[r.exp_id], "time_ramp_s", t) if time else t), y
+        return data[r.exp_id]["series"][key]
 
     def name(r):
         if not vary:
@@ -331,42 +331,65 @@ def turn_plot(sel: pd.DataFrame, data: dict, key: str, vary: str | None, mode: s
             traces.append({"type": "scatter", "mode": "lines", "x": js(x), "y": js(y), "name": name(r),
                            "line": {"width": 1, "color": c}, "hovertemplate": f"{r.exp_id}<br>%{{x}}, %{{y:.4g}}"})
         panels.append((traces, label, log))
-    if cycle_q and cycle_q != "none" and cyc:
-        k, clabel, scale = cycle.QUANTITIES[cycle_q]
+    quantities = [q for q in CYCLE_PANELS.get(cycle_panel, ()) if cyc and cycle.QUANTITIES[q][0] in cyc]
+    if cyc and cycle_panel in CYCLE_PANELS and len(quantities) < len(CYCLE_PANELS[cycle_panel]):
+        notes.append(f"cycle file {cyc['sha256'][:8]} has no {', '.join(set(CYCLE_PANELS[cycle_panel]) - set(quantities))}")
+    cycle_traces = []
+    for q, color in zip(quantities, ("#555", "#c0392b")):
+        k, clabel, scale = cycle.QUANTITIES[q]
         n = len(cyc[k])
-        cx = cyc["time_ramp_s"] if time else np.arange(n)
         step = max(1, n // 4000)
-        panels.append(([{"type": "scatter", "mode": "lines", "x": js(cx[::step]), "y": js(cyc[k][::step] * scale),
-                         "name": f"cycle {cyc['sha256'][:8]}", "line": {"width": 1.5, "color": "#555"}}], clabel, False))
-    elif cycle_q and cycle_q != "none":
+        cycle_traces.append({"type": "scatter", "mode": "lines", "x": js(np.arange(n)[::step]),
+                             "y": js(cyc[k][::step] * scale), "name": f"{clabel} (cycle {cyc['sha256'][:8]})",
+                             "line": {"width": 1.5, "color": color}, "_label": clabel})
+    if cycle_traces:
+        panels.append((cycle_traces, cycle_traces[0]["_label"], False))
+    elif cycle_panel in CYCLE_PANELS and not cyc:
         notes.append("no ramp run in the selection: no cycle panel")
 
     # stacked panels sharing one x axis; the cycle panel gets a quarter of the height of a data panel
     weights = [1.0] * len(panels)
-    if cyc and cycle_q and cycle_q != "none":
+    if cycle_traces:
         weights[-1] = 0.35 if len(panels) > 1 else 1.0
     gap, total = 0.03, sum(weights)
-    top, layout, data_out = 1.0, {"margin": {"t": 40}, "legend": {**LEGEND, "title": {"text": vary or ""}},
+    # legend under the plot: the top edge carries the time axis and the region labels
+    top, layout, data_out = 1.0, {"margin": {"t": 60, "b": 60},
+                                  "legend": {"orientation": "h", "x": 0, "y": -0.12, "yanchor": "top",
+                                             "title": {"text": vary or ""}},
                                   "showlegend": mode == "lines"}, []
     for i, (traces, ytitle, lg) in enumerate(panels, 1):
         h = (1 - gap * (len(panels) - 1)) * weights[i - 1] / total
         ax = "" if i == 1 else str(i)
         layout[f"yaxis{ax}"] = {**axis(ytitle, lg), "domain": [max(0.0, top - h), top]}
-        for t in traces:
-            data_out.append({**t, "xaxis": "x", "yaxis": f"y{ax}"})
+        for j, t in enumerate(traces):
+            t = {k: v for k, v in t.items() if k != "_label"}
+            right = traces is cycle_traces and j == 1   # second cycle quantity on a right axis of the same panel
+            yname = f"y{len(panels) + 1}" if right else f"y{ax}"
+            if right:
+                layout[f"yaxis{len(panels) + 1}"] = {**axis(traces[1]["_label"]), "overlaying": f"y{ax}", "side": "right",
+                                                     "title": {"text": traces[1]["_label"], "font": {"color": "#c0392b"}}}
+            data_out.append({**t, "xaxis": "x", "yaxis": yname})
             if t["type"] == "heatmap":
                 t_cb = data_out[-1]["colorbar"]
                 t_cb.update({"len": h, "y": top - h / 2, "yanchor": "middle"})
         top -= h + gap
-    layout["xaxis"] = {**axis("time [s]" if time else "turn"), "anchor": f"y{len(panels) if len(panels) > 1 else ''}"}
+    layout["xaxis"] = {**axis("turn"), "anchor": f"y{len(panels) if len(panels) > 1 else ''}"}
     if cyc:
+        # time of the turns on a top axis, from the cycle file (turn n at time_ramp_s[n])
+        t_s = cyc["time_ramp_s"]
+        ticks = [v for v in matplotlib.ticker.MaxNLocator(8).tick_values(0, t_s[-1]) if 0 <= v <= t_s[-1]]
+        layout["xaxis2"] = {"overlaying": "x", "matches": "x", "side": "top", "anchor": "y", "title": {"text": "time [s]"},
+                            "tickmode": "array", "tickvals": js(np.interp(ticks, t_s, np.arange(len(t_s)))),
+                            "ticktext": [f"{v:.4g}" for v in ticks], "showgrid": False}
+        data_out.append({"type": "scatter", "x": [0, len(t_s) - 1], "y": [None, None], "xaxis": "x2", "yaxis": "y",
+                         "showlegend": False, "hoverinfo": "skip"})
         shade = ["rgba(0,0,0,0)", "rgba(31,95,139,0.07)"]
         bounds = cycle.regions(cyc)
-        tx = (lambda i: float(cyc["time_ramp_s"][min(i, len(cyc["time_ramp_s"]) - 1)])) if time else float
+        tx = float
         layout["shapes"] = [{"type": "rect", "xref": "x", "yref": "paper", "x0": tx(a), "x1": tx(b), "y0": 0, "y1": 1,
                              "fillcolor": shade[k % 2], "line": {"width": 0}, "layer": "below"}
                             for k, (_, a, b) in enumerate(bounds)]
-        layout["annotations"] = [{"x": (tx(a) + tx(b)) / 2, "y": 1.0, "xref": "x", "yref": "paper", "yanchor": "bottom",
+        layout["annotations"] = [{"x": (tx(a) + tx(b)) / 2, "y": 1.0, "xref": "x", "yref": "paper", "yanchor": "top",
                                   "text": nm, "showarrow": False, "font": {"size": 10, "color": "#555"}}
                                  for nm, a, b in bounds]
     if key.startswith("emit_n") and any(data[r.exp_id].get("emit_n_method", "").startswith("stored, not corrected") for r in rows):
