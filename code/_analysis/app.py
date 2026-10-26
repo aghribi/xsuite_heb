@@ -81,6 +81,9 @@ def plotly(spec: dict, height: int = 360) -> pn.pane.Plotly:
                           config={"displaylogo": False}, height=height)
 
 
+UNSET = "(unset)"   # runs before v21 have no scenario key
+
+
 class Workbench:
     def __init__(self):
         self.index = load_index()
@@ -88,7 +91,7 @@ class Workbench:
         studies = ["(none)"] + sorted(p.stem for p in views.STUDIES.glob("*.yaml"))
         self.w_study = pn.widgets.Select(name="Study", options=studies)
         self.w_sites = pn.widgets.MultiChoice(name="Sites", options=sorted(idx.store.unique()), value=sorted(idx.store.unique()))
-        self.w_scen = pn.widgets.MultiChoice(name="Scenario", options=sorted(idx.scenario.dropna().unique()), value=["tmci"])
+        self.w_scen = pn.widgets.MultiChoice(name="Scenario (empty: all)", options=[*sorted(idx.scenario.dropna().unique()), UNSET])
         self.w_status = pn.widgets.MultiChoice(name="Status", options=sorted(idx.status.dropna().unique()), value=["completed"])
         self.w_eff = {e: pn.widgets.RadioButtonGroup(name=e, options=["any", "on", "off"], value="any", button_type="light")
                       for e in EFFECTS if e in idx}
@@ -145,7 +148,11 @@ class Workbench:
         st = views.load_study(self.w_study.value) if self.w_study.value != "(none)" else {}
         parts = [f"store in {self.w_sites.value!r}"]
         if self.w_scen.value:
-            parts.append(f"scenario in {self.w_scen.value!r}")
+            named = [v for v in self.w_scen.value if v != UNSET]
+            terms = [f"scenario in {named!r}"] if named else []
+            if UNSET in self.w_scen.value:
+                terms.append("scenario.isna()")
+            parts.append("(" + " or ".join(terms) + ")")
         if self.w_status.value:
             parts.append(f"status in {self.w_status.value!r}")
         for e, w in self.w_eff.items():
