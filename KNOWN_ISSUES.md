@@ -44,8 +44,11 @@ Every V26.1 ramp run on record (17 on CC, 2026-06-12 to 2026-10-26) used it. Two
 
 PA31-3.0 runs (v17 to v20) are consistent: table and cycle share C = 90 658.745 m.
 
-Needed before the ramp runs are repeated: a V26.1 cycle file generated with C = 90 644.836 m and the V26.1 RF
-programme, made the default for V26.1 inputs.
+V26.1 cycle files on the V26.1 turn period (v22.30, `code/_inputs/make_cycle_v261.py`): `cycle_Z_v261.pickle`
+(upstream FCC Week 2026 design, acc-models/fcc/fcc-ee-heb Energy_ramps d1a3309, no overshoot) and
+`cycle_Z_overshoot_no_wigglers_v261c.pickle` (overshoot design). xtrack's turn for entry n is n within 4e-10 turns
+(1.85 turns for `cycle_Z_overshoot_no_wigglers_v261.pickle`). The upstream file itself has three time steps
+(circumferences 90 649.99, 90 658.745, 90 677.99 m); the conversion resamples it. Not yet the default.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 
