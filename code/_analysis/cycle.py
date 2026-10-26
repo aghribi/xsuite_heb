@@ -44,15 +44,17 @@ def input_bytes(path: str, sha256: str | None = None, commits=()) -> bytes | Non
         if f.is_file():
             yield f.read_bytes()
         for c in commits:
-            if c and c != "unknown":
+            if isinstance(c, str) and c and c != "unknown":
                 yield _git_show(c, path)
+    sha256 = sha256 if isinstance(sha256, str) else None
     return next((d for d in candidates() if d is not None and (sha256 is None or hashlib.sha256(d).hexdigest() == sha256)), None)
 
 
 def run_commits(row) -> list:
     get = (lambda k: row.get(k)) if hasattr(row, "get") else (lambda k: getattr(row, k, None))
-    method = get("input_method") or ""
-    return [get("code_commit"), method.split()[-1] if method.startswith("reconstructed:era") else None]
+    method = get("input_method")
+    era = method.split()[-1] if isinstance(method, str) and method.startswith("reconstructed:era") else None
+    return [get("code_commit"), era]
 
 
 def params_circumference(row) -> float | None:
