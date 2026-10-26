@@ -171,7 +171,7 @@ def has_monitor_bg(commit) -> bool:
 
 
 def cycle_beta_gamma(row, run: dict):
-    """beta gamma per turn of a ramp run from its cycle file and circumference (HDF5 inputs/C); MONITOR_BG when the
+    """beta gamma per turn of a ramp run from its cycle file and circumference (HDF5 inputs/C, else the parameter table); MONITOR_BG when the
     run stored it itself; a reason string when the cycle cannot be read; None for fixed-energy runs."""
     ramp = getattr(row, "ramp", None)
     if ramp is None or ramp is pd.NA or not bool(ramp):
@@ -181,9 +181,9 @@ def cycle_beta_gamma(row, run: dict):
     cyc = cycle.for_run(row)
     if not cyc:
         return f"cycle file {getattr(row, 'input_ramp_path', None)} not found with the recorded sha256"
-    circumference = run["inputs"].get("C")
+    circumference = run["inputs"].get("C") or cycle.params_circumference(row)   # some 2026-06-12 runs wrote C = 0
     if not circumference:
-        return "no circumference (HDF5 inputs/C) to map turns to the cycle time"
+        return "no circumference (HDF5 inputs/C, parameter table) to map turns to the cycle time"
     return cycle.beta_gamma(cyc, np.arange(run["turns"]), float(circumference))
 
 

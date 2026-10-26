@@ -1,0 +1,5 @@
+name: ramp_cycle_2443
+select:   # v17/v18 ramp runs, 2026-01-16 to 01-28, ramp_Z_overshoot_no_wigglers (2443 turns: ramp, overshoot, flat top); legacy folders and pre-v21 managed runs
+  - "ramp == True and input_ramp_path.str.contains('ramp_Z_overshoot_no_wigglers', na=False)"
+scan: n_turns
+by: [wake, ibs, jitter, origin]

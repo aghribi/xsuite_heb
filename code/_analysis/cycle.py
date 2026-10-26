@@ -8,6 +8,7 @@ recorded sha256. The simulation feeds energy_ramp_eV to xtrack as kinetic energy
 from __future__ import annotations
 
 import hashlib
+import json
 import pickle
 import subprocess
 from pathlib import Path
@@ -35,8 +36,9 @@ def _git_show(commit: str, path: str) -> bytes | None:
         return None
 
 
-def load(path: str, sha256: str | None = None, commits=()) -> dict | None:
-    """Per-turn arrays of the cycle file at path (relative to code/), or None when no copy matches sha256."""
+def input_bytes(path: str, sha256: str | None = None, commits=()) -> bytes | None:
+    """Content of an input file (path relative to code/) from this clone or the given commits, the first copy that
+    matches sha256; None when none does."""
     def candidates():
         f = CODE / path
         if f.is_file():
@@ -44,7 +46,26 @@ def load(path: str, sha256: str | None = None, commits=()) -> dict | None:
         for c in commits:
             if c and c != "unknown":
                 yield _git_show(c, path)
-    data = next((d for d in candidates() if d is not None and (sha256 is None or hashlib.sha256(d).hexdigest() == sha256)), None)
+    return next((d for d in candidates() if d is not None and (sha256 is None or hashlib.sha256(d).hexdigest() == sha256)), None)
+
+
+def run_commits(row) -> list:
+    get = (lambda k: row.get(k)) if hasattr(row, "get") else (lambda k: getattr(row, k, None))
+    method = get("input_method") or ""
+    return [get("code_commit"), method.split()[-1] if method.startswith("reconstructed:era") else None]
+
+
+def params_circumference(row) -> float | None:
+    """Ring circumference [m] in the run's parameter table (h/CIRCUMFERENCE), None when the table is not found."""
+    get = (lambda k: row.get(k)) if hasattr(row, "get") else (lambda k: getattr(row, k, None))
+    path = get("input_params_path")
+    data = input_bytes(path, get("input_params_sha256"), run_commits(row)) if isinstance(path, str) else None
+    return float(json.loads(data)["h"]["CIRCUMFERENCE"]) if data else None
+
+
+def load(path: str, sha256: str | None = None, commits=()) -> dict | None:
+    """Per-turn arrays of the cycle file at path (relative to code/), or None when no copy matches sha256."""
+    data = input_bytes(path, sha256, commits)
     if data is None:
         return None
     # pickle: the repo's own tracked input (the simulation reads it the same way), accepted only with the sha256
@@ -63,9 +84,7 @@ def for_run(row) -> dict | None:
     ramp, path = get("ramp"), get("input_ramp_path")
     if ramp is None or ramp is pd.NA or not bool(ramp) or not isinstance(path, str):
         return None
-    method = get("input_method") or ""
-    era = method.split()[-1] if method.startswith("reconstructed:era") else None
-    return load(path, get("input_ramp_sha256"), [get("code_commit"), era])
+    return load(path, get("input_ramp_sha256"), run_commits(row))
 
 
 def at(cyc: dict, key: str, turns) -> np.ndarray:
