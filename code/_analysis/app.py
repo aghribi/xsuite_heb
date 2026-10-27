@@ -122,6 +122,9 @@ class Workbench:
         self.th = pn.Column()
         self.scan_grid = pn.GridBox(ncols=2)
         self.series = pn.Card(pn.GridBox(ncols=2), title="Series (decimated)", collapsed=True)
+        self.series.param.watch(lambda e: self.draw_series(), "collapsed")
+        self.drawn = {}   # figure -> state and options it was drawn for; series and turns are drawn when shown
+        self.tabs = None
         self.falls = pn.GridBox(ncols=2)
         self.w_p2 = pn.widgets.Select(name="Second parameter", options=[])
         self.w_metric = pn.widgets.Select(name="Metric", options=list(views.METRICS))
@@ -217,8 +220,6 @@ class Workbench:
         if len(done):
             sp, _ = views.scan_plots(done, self.w_x.value, by, levels, pdf=False)
             self.scan_grid.objects = [pn.Column(f"**{t}**", plotly(s)) for _, t, s, _ in sp]
-            rp, _ = views.series_plots(done, data, self.w_x.value, by, pdf=False)
-            self.series.objects = [pn.GridBox(*[pn.Column(f"**{t}**", plotly(s, 300)) for _, t, s, _ in rp], ncols=2)]
             wp, _ = views.waterfall_plots(m, falls, self.w_x.value, pdf=False)
             self.falls.objects = [pn.Column(f"**{t}**", plotly(s, 420)) for _, t, s, _ in wp] or [
                 pn.pane.Markdown("No waterfall: the runs of a group need head-tail moments.")]
@@ -228,6 +229,7 @@ class Workbench:
         self.draw_map()
         self.w_t_vary.options = ["(none)", *params]
         self.w_t_vary.value = self.w_x.value if self.w_x.value in params else "(none)"
+        self.draw_series()
         self.draw_turns()
         cols = [c for c in ["store", "exp_id", "known_issues", "status", "turns_done", self.w_x.value, *by, "seed",
                             "code_version", *views.METRICS] if c in m]
@@ -254,12 +256,24 @@ class Workbench:
                            "margin": {"t": 30}}}
         self.map.objects = [pn.pane.Markdown(f"**{views.METRICS[c]}** over {x} and {p2}, mean over runs per cell"), plotly(spec, 420)]
 
+    def draw_series(self):
+        s = self.state
+        if self.series.collapsed or not s or self.drawn.get("series") == id(s):
+            return
+        self.drawn["series"] = id(s)
+        rp, _ = views.series_plots(s["done"], s["data"], self.w_x.value, s["by"], pdf=False) if len(s["done"]) else ([], {})
+        self.series.objects = [pn.GridBox(*[pn.Column(f"**{t}**", plotly(f, 300)) for _, t, f, _ in rp], ncols=2)]
+
     # --- turns -----------------------------------------------------------------------------------------------
     def draw_turns(self):
         s = self.state
         if not s:
             self.turns.objects = []
             return
+        key = (id(s), self.w_t_key.value, self.w_t_vary.value, self.w_t_mode.value, self.w_t_cycle.value)
+        if self.tabs is None or self.tabs.active != self.turns_tab or self.drawn.get("turns") == key:
+            return
+        self.drawn["turns"] = key
         vary = None if self.w_t_vary.value == "(none)" else self.w_t_vary.value
         spec, notes = views.turn_plot(s["sel"], s["data"], self.w_t_key.value, vary, self.w_t_mode.value,
                                       self.w_t_cycle.value)
@@ -368,6 +382,8 @@ class Workbench:
             ("Sites", pn.Column(self.w_sites_btn, self.sites)),
             ("Export", pn.Column(self.w_name, pn.Row(self.w_html, self.w_pdf), self.export_msg)),
             dynamic=True)
+        self.tabs, self.turns_tab = tabs, next(i for i, o in enumerate(tabs.objects) if self.turns in o.objects)
+        tabs.param.watch(lambda e: self.draw_turns(), "active")
         built = ", ".join(f"{s} {xsh.age(xsh.built_at(r))}" for s, r in xsh.stores().items())
         return pn.template.FastListTemplate(title="HEB results workbench", sidebar=[side], main=[tabs],
                                             header=[pn.pane.Markdown(f"summaries age: {built}", styles={"color": "white"})])

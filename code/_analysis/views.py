@@ -164,7 +164,17 @@ def thresholds(m: pd.DataFrame, levels: dict, scan: str, by: list[str]) -> pd.Da
 
 
 def js(a):
-    return [None if not np.isfinite(v) else float(f"{v:.6g}") for v in np.asarray(a, float)]   # 6 digits: page size
+    """Values rounded to 6 significant digits (page size), non-finite as None."""
+    a = np.asarray(a, float)
+    ok = np.isfinite(a) & (a != 0)
+    with np.errstate(all="ignore"):
+        e = 5 - np.floor(np.log10(np.abs(np.where(ok, a, 1))))
+        # divide or multiply by an exact power of ten, so the result is the double nearest the 6-digit decimal
+        r = np.where(e >= 0, np.round(a * 10.0 ** np.maximum(e, 0)) / 10.0 ** np.maximum(e, 0),
+                     np.round(a / 10.0 ** np.maximum(-e, 0)) * 10.0 ** np.maximum(-e, 0))
+    out = np.where(ok, r, a).astype(object)
+    out[~np.isfinite(a)] = None
+    return out.tolist()
 
 
 def axis(title, log=False):
