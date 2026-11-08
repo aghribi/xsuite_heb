@@ -13,7 +13,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 4. inputs/C = 0 in some HDF5 outputs | v21 (three runs, 2026-06-12 and 2026-07-03) | cause not found |
 | 5. IBS rates at the injection energy during a ramp | ramp runs with IBS, origin lattice, before 7a9679d2 | 7a9679d2 (v22.32) |
 | 6. IBS rates computed with N / (MPI ranks) | runs with IBS, origin lattice, on more than one rank, before 7a9679d2 | 7a9679d2 (v22.32) |
-| 7. IBS has no effect with origin map | all runs with IBS = 1, origin map | not fixed |
+| 7. IBS has no effect with origin map | runs with IBS = 1, origin map, from v17 `utilities57` on (v16 not determined) | not fixed |
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -67,9 +67,12 @@ each rank computes the rates with N / (ranks): the kick coefficients scale with 
 
 ## 7. IBS has no effect with origin map
 
-`_set_ibs` appends the kick to the map line and does not configure it (`configure_intrabeam_scattering` is called on
-the lattice line only). An unconfigured kick has `_scale_strength = 0` and returns at once. Found by reading the
-source of xfields 0.25.8 and of `utilities62.py`.
+`_set_ibs` configures one kick on the lattice line and appends a second, unconfigured kick to the map line. An
+unconfigured kick has `_scale_strength = 0` and returns at once. v10, v11, v14 and v15 place the configured kick in the
+map (`components=['ring_map', 'ibskick']`); in v10 and v15 it is a kinetic kick whatever the formalism setting.
+
+Evidence (v22.32, xsuite pins of the project, local, 5000 macroparticles, 200 turns, N = 2.5e10, seed 11, quantum noise
+off, `run_simulation.py --origin map`): IBS = 1 and IBS = 0 are bit-identical in all 14 `bunch/` datasets.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 

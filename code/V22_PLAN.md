@@ -134,6 +134,18 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Success: R-0002 and R-0005 are confirmed when each lies within the 3-seed spread; otherwise the old value is superseded by the 3-seed mean. With 3 seeds the spread is a coarse estimate, stated as such.
 - Submitted 2026-10-24 at v22.17: jobs 62377384 to 62377492 on cc.
 
+## IBS benchmark at fixed parameters: map against lattice (design 2026-11-08, before any run)
+- Question: at fixed energy and intensity, does IBS on the map give the same beam as IBS on the lattice, without and with the map kick fix? This comes before the IBS intensity sweeps.
+- Cases: map uncorrected (second, unconfigured kick, KNOWN_ISSUES 7), map corrected (the kick configured on the lattice is placed in the map), lattice (IBS kick class of 7a9679d2). SR-only reference for each origin.
+- Physics: SR (quantum) and IBS (Nagaitsev, kick at the minimum-dispersion point). Wake, damper, space charge, jitter off.
+- Configuration: `submit_ibs_bench.sh`, Z mode V26.1, 20 GeV, no ramp, 800 MHz, matched bunch, natural chromaticity, 20000 turns (6.05 s), N = 2.5e10 and 1e11, seeds 1, 2, 3 in every case. 24 jobs. The macroparticle count is the same in every case and is set from the pilot, which measures the lattice cost.
+- Order: pilot and map uncorrected on the code before the map fix, then deploy the fix, then the 18 other jobs. A site copy follows the last deploy, so the uncorrected jobs must have ended first.
+- Metric: emit_x, sigma_delta, sigma_z divided by the SR-only run of the same origin and seed, against turn; the value at the end, mean and spread over seeds. Reference: the same ratio from a moment model with the xsuite rates at this point (third instrument, not tracking). emit_y is reported, not used: on the flat lattice the rate is about 3e4 times lower than in x.
+- Expected, from the xsuite rates at the initial beam: 10 % emit_x growth in about 16 000 turns at 2.5e10 and 4 000 turns at 1e11, before damping (SR damps emit_x at 0.22 /s at 20 GeV, Kx is 0.020 and 0.078 /s).
+- Success: no pass or fail level is set. Reported: for each N and observable, map corrected minus lattice with the seed spread, map uncorrected against the map SR-only run, and each against the moment model. A difference larger than the seed spread is a finding to explain before the sweeps start.
+- Limits: one energy, one RF setting, one formalism. The v8 to v10 benchmark used the kinetic kick. Map ramps keep damping, quantum noise and energy loss at 20 GeV, and this benchmark does not test that.
+- Next (user decision 2026-11-08): once this benchmark is read, the ramp at fixed N, with and without IBS, then the N sweep, with and without IBS. The designs below are revised then, with the origin this benchmark supports.
+
 ## IBS emittance growth through the Z cycle (design 2026-11-08, before any run)
 - Question: from which intensity, and when in the cycle, does IBS raise the emittances above the SR-only beam, with the V26.1 cycle and with the overshoot cycle?
 - Physics: SR (quantum) and IBS only. Wake, damper, space charge, jitter off: no coherent force, so the observable is incoherent growth.
