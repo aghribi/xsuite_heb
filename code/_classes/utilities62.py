@@ -1321,6 +1321,8 @@ class _collective_():
             self.gauss_noise_ampl_px = 2 * np.sqrt(eq[0] * self.damping_rate_emit_h / self.betax)
             self.gauss_noise_ampl_py = 2 * np.sqrt(eq[1] * self.damping_rate_emit_h / self.betay)
             self.gauss_noise_ampl_delta = 2 * np.sqrt(eq[2] * self.damping_rate_emit_zeta / self.beta_s)
+        else:
+            self.gauss_noise_ampl_px = self.gauss_noise_ampl_py = self.gauss_noise_ampl_delta = 0
 
         if self.rank == 0:
             print('='*70)
