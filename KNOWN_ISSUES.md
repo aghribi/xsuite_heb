@@ -11,6 +11,9 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 2. Normalised emittance with the injection gamma during a ramp | v17 to v21, v22 before cb9bf60 | cb9bf60 (v22.23) |
 | 3. V26.1 ramp runs use the PA31 cycle file | v21, v22 | not fixed |
 | 4. inputs/C = 0 in some HDF5 outputs | v21 (three runs, 2026-06-12 and 2026-07-03) | cause not found |
+| 5. IBS rates at the injection energy during a ramp | ramp runs with IBS, origin lattice, before 7a9679d2 | 7a9679d2 (v22.32) |
+| 6. IBS rates computed with N / (MPI ranks) | runs with IBS, origin lattice, on more than one rank, before 7a9679d2 | 7a9679d2 (v22.32) |
+| 7. IBS has no effect with origin map | all runs with IBS = 1, origin map | not fixed |
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -49,6 +52,24 @@ V26.1 cycle files on the V26.1 turn period (v22.30, `code/_inputs/make_cycle_v26
 `cycle_Z_overshoot_no_wigglers_v261c.pickle` (overshoot design). xtrack's turn for entry n is n within 4e-10 turns
 (1.85 turns for `cycle_Z_overshoot_no_wigglers_v261.pickle`). The upstream file itself has three time steps
 (circumferences 90 649.99, 90 658.745, 90 677.99 m); the conversion resamples it. Not yet the default.
+
+## 5. IBS rates at the injection energy during a ramp
+
+xfields computes one Twiss table when the IBS kick is configured and reads gamma0, beta0 and T_rev0 from it at each
+turn. On a ramp they stay at 20 GeV. `code/_classes/ibs_kicks.py` updates them from the particles;
+`tests/test_ibs_kicks.py` compares with a Twiss computed at the target energy.
+
+## 6. IBS rates computed with N / (MPI ranks)
+
+xfields sums the weights of the local particles. The bunch is split over the MPI ranks with the weights unchanged, so
+each rank computes the rates with N / (ranks): the kick coefficients scale with sqrt(1 / ranks), 0.50 on 4 ranks
+(`tests/test_ibs_kicks.py`). The rank count of older runs was not recorded.
+
+## 7. IBS has no effect with origin map
+
+`_set_ibs` appends the kick to the map line and does not configure it (`configure_intrabeam_scattering` is called on
+the lattice line only). An unconfigured kick has `_scale_strength = 0` and returns at once. Found by reading the
+source of xfields 0.25.8 and of `utilities62.py`.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 

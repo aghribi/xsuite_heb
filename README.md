@@ -1,5 +1,7 @@
 # XSuite HEB: single-bunch instability studies for FCC-ee HEB using xsuite
 
+**Open the experiment interface:** `xsh app` (from anywhere on the laptop; `tools/xsh app` from the clone, `--port N` for a fixed port). Refresh the data first: `make index SITE=cc; make summarise SITE=cc; make pull SITE=cc`.
+
 ## Overview
 This repository contains xsuite-based tracking and analysis tools for studying single-bunch instabilities in the FCC-ee High Energy Booster (HEB). It complements the PyHEADTAIL studies in the parallel `pyhdt_heb` repository.
 

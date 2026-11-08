@@ -52,6 +52,7 @@ from _classes.experiment_manager import code_version  # noqa: E402
 
 VERSION = 4          # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
+IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's monitor records its particles
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
@@ -193,6 +194,15 @@ def known_issues(row, run: dict) -> str:
             out.append(f"3: cycle circumference {c_cyc:.3f} m, run {c_run:.3f} m")
     if "C" in inp and not inp["C"]:
         out.append("4: inputs/C = 0")
+    ibs = getattr(row, "ibs", None)
+    if ibs is not None and ibs is not pd.NA and bool(ibs):
+        origin = getattr(row, "origin", None)
+        if origin == "map":
+            out.append("7: IBS has no effect (origin map)")
+        elif origin == "lattice" and not has_code(row, IBS_KICK_FIX):
+            if cyc:
+                out.append("5: IBS rates at the injection energy")
+            out.append("6: IBS rates with N / (MPI ranks)")
     return "; ".join(out)
 
 
