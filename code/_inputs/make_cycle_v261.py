@@ -16,6 +16,9 @@ Outputs (_inputs/):
       Overshoot design: cycle_Z_overshoot_no_wigglers_v261.pickle (PA31 energy programme, voltage from
       remap_voltage_ramp.py), resampled. Its source turn period corresponds to the PA31 circumference.
 Both keep the source energy unchanged (the simulation reads it as kinetic energy; both sources start at 20.000 GeV).
+  cycle_Z_v261_hold4s.pickle, cycle_Z_overshoot_no_wigglers_v261c_hold4s.pickle
+      The two cycles above with the flat top held for HOLD_S at the last energy and voltage. phi_s is not read by the
+      simulation and is kept at its last value.
 
 Usage (from code/):
     uv run python _inputs/make_cycle_v261.py                 # write both files
@@ -34,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 ELECTRON_MASS_EV = physical_constants["electron mass energy equivalent in MeV"][0] * 1e6
 UPSTREAM = "_inputs/cycles_upstream/results_Zmode_V26_1_inner_side.pickle"
 OVERSHOOT = "_inputs/cycle_Z_overshoot_no_wigglers_v261.pickle"
+HOLD_S = 4.0   # about 5 horizontal damping times at 45.6 GeV (Booster_parameter_table.json)
 
 
 def turn_times(t_src, e_src, circumference, t_end):
@@ -53,6 +57,20 @@ def resample(t_src, arrays, circumference, t_end, meta):
     turn.update({k: np.interp(t, t_src, v) for k, v in arrays.items()})
     return {"turn": turn, "meta": {**meta, "circumference_m": circumference, "n_turns": len(t),
                                    "made_by": "_inputs/make_cycle_v261.py"}}
+
+
+def hold(cyc, seconds, circumference):
+    """Copy of a cycle with its last energy and voltage held for seconds."""
+    t = cyc["turn"]
+    g = 1 + t["energy_ramp_eV"][-1] / ELECTRON_MASS_EV
+    dt = circumference / (np.sqrt(1 - 1 / g ** 2) * c)
+    n = int(round(seconds / dt))
+    turn = {k: np.r_[v, np.full(n, v[-1])] for k, v in t.items()}
+    turn["turn_ramp"] = np.arange(len(t["turn_ramp"]) + n)
+    turn["time_ramp_s"] = np.r_[t["time_ramp_s"], t["time_ramp_s"][-1] + dt * np.arange(1, n + 1)]
+    meta = cyc["meta"]
+    return {"turn": turn, "meta": {**meta, "design": f"{meta['design']}, flat top held {seconds:g} s", "hold_s": seconds,
+                                   "n_turns": len(turn["turn_ramp"])}}
 
 
 def sha256(path):
@@ -84,7 +102,9 @@ def build():
     over = resample(t_ov, {k: np.asarray(ov[k], float) for k in keys}, circumference, t_ov[-1],
                     {"design": "overshoot, PA31 energy programme, V26.1 voltage (remap_voltage_ramp.py)",
                      "source_file": OVERSHOOT, "source_sha256": sha256(OVERSHOOT)})
-    return {"_inputs/cycle_Z_v261.pickle": new, "_inputs/cycle_Z_overshoot_no_wigglers_v261c.pickle": over}
+    return {"_inputs/cycle_Z_v261.pickle": new, "_inputs/cycle_Z_overshoot_no_wigglers_v261c.pickle": over,
+            "_inputs/cycle_Z_v261_hold4s.pickle": hold(new, HOLD_S, circumference),
+            "_inputs/cycle_Z_overshoot_no_wigglers_v261c_hold4s.pickle": hold(over, HOLD_S, circumference)}
 
 
 def plot(path, cyc, out_dir):

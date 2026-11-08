@@ -134,6 +134,22 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Success: R-0002 and R-0005 are confirmed when each lies within the 3-seed spread; otherwise the old value is superseded by the 3-seed mean. With 3 seeds the spread is a coarse estimate, stated as such.
 - Submitted 2026-10-24 at v22.17: jobs 62377384 to 62377492 on cc.
 
+## IBS emittance growth through the Z cycle (design 2026-11-08, before any run)
+- Question: from which intensity, and when in the cycle, does IBS raise the emittances above the SR-only beam, with the V26.1 cycle and with the overshoot cycle?
+- Physics: SR (quantum) and IBS only. Wake, damper, space charge, jitter off: no coherent force, so the observable is incoherent growth.
+- Configuration: `submit_ibs_ramp.sh scan`, origin lattice, 800 MHz, table bunch (unmatched, sigma_z 4 mm, sigma_delta 1e-3), 1e6 macroparticles, 3 seeds. N = 0.5, 1, 2.5, 5, 10, 20 e10; SR-only reference for each cycle. 42 jobs. Cycles held 4 s at the flat top (`*_hold4s.pickle`), about 5 horizontal damping times.
+- Metric: emit_x, emit_y, sigma_delta, sigma_z against the SR-only runs of the same cycle, turn by turn (3 seeds each): at the end of the unheld cycle, then along the hold. First time the ratio passes the level, per N.
+- Level: 1.10 on emit_x, an analysis convention (labelled, not physics); the full curves are reported. If no N reaches it, or the lowest N already does, the grid extends.
+- Success: the N and time of the crossing, with spread over seeds, for both cycles.
+- Limits: flat lattice, no coupling or errors, so emit_y falls towards the quantum limit during the hold and raises the IBS rates. The late hold and emit_y are not machine predictions. The table equilibrium emit_y (2.4e-13 m, coupling 0.002) is not in this model.
+- Design estimate (moment model with xsuite Nagaitsev rates, not tracking): emit_x / SR at the end of the cycle 1.04 to 1.73 (V26.1), 1.02 to 1.45 (overshoot) for N = 0.5 to 20 e10.
+
+## Ramp re-run, both V26.1 designs (design 2026-11-08, before any run)
+- Question: what the ramp results become with the V26.1 cycles and the IBS and normalised emittance fixes.
+- Configuration: the physics matrix of `submit_ramp.sh` (SR, +wake, +IBS, +longitudinal jitter, +transverse jitter, +both), table intensity, origin lattice, 1e6 macroparticles, 3 seeds, for `cycle_Z_v261.pickle` and `cycle_Z_overshoot_no_wigglers_v261c.pickle`. 36 jobs. Set `RAMP_FILE`: the default is still the PA31 cycle.
+- Metric: emit_nx, emit_ny, sigma_delta, sigma_z through the cycle, and at extraction against the SR-only row.
+- Success: each configuration reported with spread over seeds, and the two designs compared. Earlier ramp runs carry known issues 1 to 3, 5, 6 or 7 and are not comparison baselines.
+
 ## Coupled-bunch, Sacherer (2026-10-15): `_analysis/analysis_cbi_v22.ipynb`
 Z injection, 14.8 mA, 1120 bunches, no feedback.
 - **TCBI (resistive wall):** impedance from the pywit total above 12.5 MHz, joined to legacy IW2D Cu 30 mm below (agree within 1–5%).

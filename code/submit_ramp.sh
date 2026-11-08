@@ -38,6 +38,7 @@ JITTER_T_AMP=${JITTER_T_AMP:-1.0}
 ORIGIN=${ORIGIN:-}           # empty = use scenario default (lattice); set to 'map' to override
 RAMP_FILE=${RAMP_FILE:-}     # empty = use default pickle; set to override (e.g. _inputs/cycle_Z_overshoot_no_wigglers_v261.pickle)
 PARTICLES=${PARTICLES:-1000000}
+INTENSITY=${INTENSITY:-}     # particles per bunch; empty = table value
 TURNS=${TURNS:-12032}        # full cycle: plateau + ramp + flat-top
 MODE=${MODE:-z}
 CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; window [100,128]: >=100 for tune resolution, <=128 to fit monitor in 64G
@@ -67,13 +68,15 @@ else
     [ -n "$ORIGIN" ]    && ORIGIN_FLAG="--origin $ORIGIN"
     RAMP_FILE_FLAG=""
     [ -n "$RAMP_FILE" ] && RAMP_FILE_FLAG="--ramp_file $RAMP_FILE"
+    INTENSITY_FLAG=""
+    [ -n "$INTENSITY" ] && INTENSITY_FLAG="--intensity $INTENSITY"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario ramp \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
-        $ORIGIN_FLAG $RAMP_FILE_FLAG \
+        $ORIGIN_FLAG $RAMP_FILE_FLAG $INTENSITY_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --mode $MODE --kernel $KERNEL --comp $XSH_SITE ${SEED:+--seed $SEED} \

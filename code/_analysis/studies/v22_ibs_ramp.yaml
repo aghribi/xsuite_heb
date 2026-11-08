@@ -1,0 +1,5 @@
+name: v22_ibs_ramp
+select:   # SR and IBS only, Z cycles held 4 s at the flat top (V22_PLAN.md)
+  - "ramp == True and wake == False and input_ramp_path.str.contains('hold4s', na=False)"
+scan: np_override
+by: [input_ramp_path, ibs]
