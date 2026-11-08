@@ -45,6 +45,7 @@ import xplt
 xplt.apply_style()
 
 from _classes.experiment_manager import input_record, site_roots
+from _classes.ibs_kicks import make_kick
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -1856,13 +1857,7 @@ class _collective_():
             self.line.build_tracker(_context=tracking_context)
             
             # Initialize the kick WITHOUT 'communicator' in the constructor
-            if self.ibs_formalism == 'kinetic':
-                ibs_kick = xf.IBSKineticKick(num_slices=self.n_slices_ibs)
-            else:
-                ibs_kick = xf.IBSAnalyticalKick(
-                    formalism=self.ibs_formalism,
-                    num_slices=self.n_slices_ibs
-                )
+            ibs_kick = make_kick(self.ibs_formalism, self.n_slices_ibs)
 
             # FAITHFUL MPI ATTACHMENT: Set property after initialization
             if self.size > 1:
@@ -1883,13 +1878,7 @@ class _collective_():
 
             # --- Step 2: Map Mode IBS ---
             if self.origin == 'map':
-                if self.ibs_formalism == 'kinetic':
-                    ibs_kick_map = xf.IBSKineticKick(num_slices=self.n_slices_ibs)
-                else:
-                    ibs_kick_map = xf.IBSAnalyticalKick(
-                        formalism=self.ibs_formalism,
-                        num_slices=self.n_slices_ibs
-                    )
+                ibs_kick_map = make_kick(self.ibs_formalism, self.n_slices_ibs)
 
                 # FAITHFUL MPI ATTACHMENT: Set property after initialization
                 if self.size > 1:
