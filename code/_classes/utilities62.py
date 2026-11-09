@@ -1880,15 +1880,10 @@ class _collective_():
 
             # --- Step 2: Map Mode IBS ---
             if self.origin == 'map':
-                ibs_kick_map = make_kick(self.ibs_formalism, self.n_slices_ibs)
-
-                # FAITHFUL MPI ATTACHMENT: Set property after initialization
-                if self.size > 1:
-                    ibs_kick_map.communicator = comm
-
+                # The map holds the kick configured above: only that one has the lattice Twiss.
                 self.line_map.discard_tracker()
-                self.line_map.append_element(ibs_kick_map, 'ibskick_map')
-                
+                self.line_map.append('ibskick')
+
                 self.line_map.particle_ref = self.line.particle_ref.copy()
                 
                 # Build map tracker
