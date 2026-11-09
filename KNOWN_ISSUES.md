@@ -14,6 +14,8 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 5. IBS rates at the injection energy during a ramp | ramp runs with IBS, origin lattice, before 7a9679d2 | 7a9679d2 (v22.32) |
 | 6. IBS rates computed with N / (MPI ranks) | runs with IBS, origin lattice, on more than one rank, before 7a9679d2 | 7a9679d2 (v22.32) |
 | 7. IBS has no effect with origin map | runs with IBS = 1, origin map, from v17 `utilities57` on (v16 not determined), before f920136b | f920136b (v22.34) |
+| 8. SR at the injection energy on map ramps | runs with ramp, origin map, before d904eac0 | d904eac0 (v22.36) |
+| 9. Wake with N / (MPI ranks) | runs with wake on more than one rank | not fixed |
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -75,6 +77,21 @@ Evidence (v22.32, xsuite pins of the project, local, 5000 macroparticles, 200 tu
 off, `run_simulation.py --origin map`): IBS = 1 and IBS = 0 are bit-identical in all 14 `bunch/` datasets.
 
 From f920136b the kick configured on the lattice is the element placed in the map.
+
+## 8. SR at the injection energy on map ramps
+
+`_set_ramp` made only the RF voltage and lag follow the cycle. Energy loss, damping and quantum noise of the map
+kept their 20 GeV values: at the flat top damping was about 12 times too slow. From d904eac0 they follow the cycle, with the
+scalings checked against Twiss with radiation of the V26.1 lattice (20, 30, 45.6 GeV, within 1e-3): energy loss E^4,
+damping per turn E^3, noise amplitudes E^2.5.
+
+## 9. Wake with N / (MPI ranks)
+
+Each rank builds the wake from its own particles (weight N / total macroparticles), so the wake charge is N / ranks.
+`wf_xw.communicator = comm` has no effect: in xfields 0.25.8 and xwakes 0.2.6 only the multi-bunch pipeline reads a
+communicator. Evidence (v22.35, CC, jobs 63092520 and 63092521, map, wake on, N = 1e11, 200000 macroparticles, 2000 turns,
+seed 1): mean_z over the last 500 turns is -7.22 mm on 1 rank and -2.18 mm on 4 ranks, and sigma_z 4.86 mm and 3.55 mm.
+The damper's `communicator=` argument is ignored in the same way. Summaries do not tag this: the rank count of older runs was not recorded.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 

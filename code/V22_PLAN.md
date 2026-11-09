@@ -156,7 +156,7 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Success: the N and time of the crossing, with spread over seeds, for both cycles.
 - Limits: flat lattice, no coupling or errors, so emit_y falls towards the quantum limit during the hold and raises the IBS rates. The late hold and emit_y are not machine predictions. The table equilibrium emit_y (2.4e-13 m, coupling 0.002) is not in this model.
 - Revision 2026-11-09 (user decision, before any run): origin map with the kick fix f920136b instead of the lattice, which costs too much at this length. IBS on and off at every N, seeds 1, 2, 3: 72 jobs. 200000 macroparticles, 4 ranks x 8 cores: the pilot (`submit_ibs_ramp.sh pilot`) took 1.5 to 1.7 h with IBS at 20000 and 200000, set by the serial kick. IBS off at different N is the same physics with wake off: same seed, same beam, a consistency check.
-- Limit of the map (reading `_set_ramp`): RF voltage and lag follow the cycle; damping, quantum noise and energy loss stay at their 20 GeV values. Above 20 GeV the SR balance is wrong: at the flat top, damping is about 12 times too slow. The 20 GeV plateau is valid; ramp and flat top are not machine predictions until SR follows the energy.
+- SR on the map follows the cycle from d904eac0 (KNOWN_ISSUES 8). The sweep at v22.35 (jobs 63087709 to 63087788, cancelled or superseded) is not used. Check before the sweep: SR-only map emit_x against the moment equation with the same E scalings, and the flat-top equilibrium against Twiss.
 - Design estimate (moment model with xsuite Nagaitsev rates, not tracking): emit_x / SR at the end of the cycle 1.04 to 1.73 (V26.1), 1.02 to 1.45 (overshoot) for N = 0.5 to 20 e10.
 
 ## Ramp re-run, both V26.1 designs (design 2026-11-08, before any run)
