@@ -267,9 +267,9 @@ class ExperimentManager:
 
     def _generate_exp_id(self) -> str:
         """Generate unique experiment ID from config.
-        v22 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}_{jitter_tag}[_r1][_f{MHz}]_{np_tag}_{origin}_{mode}_{ts}[_{seed6}]
-        seed6: last 6 hex digits of the run seed, so that runs with the same settings started in the same second
-        (several seeds per point) get distinct ids.
+        v22 format: {scen}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}_{jitter_tag}[_r1][_f{MHz}]_{np_tag}_{origin}_{mode}_{ts}[_{seed6}]_{job}
+        seed6: last 6 hex digits of the run seed. job: scheduler job id, so that jobs started in the same second get
+        distinct ids also with the same seed (the id does not hold every setting: particles, cycle file).
         """
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -300,7 +300,7 @@ class ExperimentManager:
         seed = self.config.get('seed')
         seed_tag = f"_{seed & 0xffffff:06x}" if seed is not None else ""
         return (f"{scenario}_w{wake}_i{ibs}_d{damper}_sc{sc}_c{chroma}"
-                f"_{jitter_tag}{ramp_tag}{rf_tag}_{np_tag}_{origin}_{mode}_{timestamp}{seed_tag}")
+                f"_{jitter_tag}{ramp_tag}{rf_tag}_{np_tag}_{origin}_{mode}_{timestamp}{seed_tag}_{job_id().replace('.', 'p')}")
 
     def _setup_paths(self):
         """Setup all experiment paths."""
