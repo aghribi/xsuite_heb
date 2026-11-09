@@ -1319,7 +1319,7 @@ class _collective_():
         if self.gaussian_noise:
             # Re-calculate noise amplitudes locally using broadcasted twiss values
             self.gauss_noise_ampl_px = 2 * np.sqrt(eq[0] * self.damping_rate_emit_h / self.betax)
-            self.gauss_noise_ampl_py = 2 * np.sqrt(eq[1] * self.damping_rate_emit_h / self.betay)
+            self.gauss_noise_ampl_py = 2 * np.sqrt(eq[1] * self.damping_rate_emit_v / self.betay)
             self.gauss_noise_ampl_delta = 2 * np.sqrt(eq[2] * self.damping_rate_emit_zeta / self.beta_s)
         else:
             self.gauss_noise_ampl_px = self.gauss_noise_ampl_py = self.gauss_noise_ampl_delta = 0
@@ -1577,31 +1577,40 @@ class _collective_():
                     print(f'✓ RF ramp applied to {n_cavities} cavities')
 
             elif self.origin == 'map':
-                # Apply voltage ramp to the single map cavity.
-                # IMPORTANT: also update lag_rf to maintain correct energy balance.
-                # lag_rf on the map was computed from the parameter table Vtot (64.25 MV).
-                # The cycle file uses a different voltage (e.g. 51.33 MV at injection).
-                # With wrong lag_rf the beam loses net energy every turn → NaN at ~150 turns.
-                # Fix: compute lag_rf at each turn from SR energy loss and cycle voltage.
-                eneloss_arr = np.array([
-                    self.Cgamma * (e * 1e-9)**4 / (2 * np.pi) * self.I2 * 1e9
-                    for e in energy_ramp_eV
-                ])
-                # lag_rf = 180 - arcsin(eneloss / V) in degrees (xtrack convention:
-                # energy_gain = V * sin(lag_rf * pi/180))
-                ratio = np.clip(eneloss_arr / np.array(V_ramp), -1.0, 1.0)
-                lag_rf_arr = list(180.0 - np.rad2deg(np.arcsin(ratio)))
+                # The values of _set_line_param are those of the injection energy.
+                # Twiss with radiation of the V26.1 lattice, 20 to 45.6 GeV, gives to 1e-3:
+                # energy loss E^4, damping per turn E^3, noise amplitudes E^2.5.
+                ref = self.line.particle_ref
+                energy = np.array(energy_ramp_eV) + ref.mass0
+                scale = energy / float(ref.energy0[0])
+                eneloss_arr = self.eneloss_turn * scale**4
 
-                active_line.functions['fun_lag_rf'] = xt.FunctionPieceWiseLinear(
-                    x=t_s, y=lag_rf_arr)
-                lag_expr = active_line.functions['fun_lag_rf'](active_line.ref['t_turn_s'])
+                def follow(name, values):
+                    active_line.functions[name] = xt.FunctionPieceWiseLinear(
+                        x=t_s, y=list(values))
+                    return active_line.functions[name](active_line.ref['t_turn_s'])
 
-                self.env.elements['ring_map'].voltage_rf[0] = voltage_expr
-                self.env.elements['ring_map'].lag_rf[0]     = lag_expr
+                # xtrack convention: energy_gain = V * sin(lag_rf * pi/180). The RF supplies
+                # the energy loss and the energy gain of the turn.
+                ratio = np.clip((eneloss_arr + np.gradient(energy)) / np.array(V_ramp), -1.0, 1.0)
+                lag_rf_arr = 180.0 - np.rad2deg(np.arcsin(ratio))
+
+                ring_map = self.env.elements['ring_map']
+                ring_map.voltage_rf[0] = voltage_expr
+                ring_map.lag_rf[0] = follow('fun_lag_rf', lag_rf_arr)
+                ring_map.energy_increment = follow('fun_energy_increment', -eneloss_arr)
+                for i, rate in ((0, self.damping_rate_emit_h),
+                                (2, self.damping_rate_emit_v),
+                                (5, self.damping_rate_emit_zeta)):
+                    ring_map.damping_factors[i, i] = follow(f'fun_damping_{i}', 1 - rate * scale**3)
+                for i, ampl in ((1, self.gauss_noise_ampl_px),
+                                (3, self.gauss_noise_ampl_py),
+                                (5, self.gauss_noise_ampl_delta)):
+                    ring_map.gauss_noise_matrix[i, i] = follow(f'fun_noise_{i}', ampl * scale**2.5)
                 active_line['t_turn_s'] = 0
 
                 if self.rank == 0:
-                    print(f'✓ RF voltage + lag_rf ramp applied to map '
+                    print(f'✓ RF, energy loss, damping and quantum noise follow the cycle on the map '
                           f'(V0={V_ramp[0]/1e6:.2f} MV, lag0={lag_rf_arr[0]:.4f}°)')
 
         except Exception as e:
