@@ -53,6 +53,7 @@ from _classes.experiment_manager import code_version  # noqa: E402
 VERSION = 4          # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
+MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
 MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's monitor records its particles
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
@@ -197,7 +198,7 @@ def known_issues(row, run: dict) -> str:
     ibs = getattr(row, "ibs", None)
     if ibs is not None and ibs is not pd.NA and bool(ibs):
         origin = getattr(row, "origin", None)
-        if origin == "map":
+        if origin == "map" and not has_code(row, MAP_IBS_FIX):
             out.append("7: IBS has no effect (origin map)")
         elif origin == "lattice" and not has_code(row, IBS_KICK_FIX):
             if cyc:

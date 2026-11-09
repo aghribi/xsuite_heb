@@ -144,6 +144,7 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Expected, from the xsuite rates at the initial beam: 10 % emit_x growth in about 16 000 turns at 2.5e10 and 4 000 turns at 1e11, before damping (SR damps emit_x at 0.22 /s at 20 GeV, Kx is 0.020 and 0.078 /s).
 - Success: no pass or fail level is set. Reported: for each N and observable, map corrected minus lattice with the seed spread, map uncorrected against the map SR-only run, and each against the moment model. A difference larger than the seed spread is a finding to explain before the sweeps start.
 - Limits: one energy, one RF setting, one formalism. The v8 to v10 benchmark used the kinetic kick. Map ramps keep damping, quantum noise and energy loss at 20 GeV, and this benchmark does not test that.
+- Revision 2026-11-09, before any lattice or corrected-map run, on measured cost (user decision): the lattice runs 8000 turns (2.4 s) instead of 20000, at 20000 macroparticles; the map stays at 20000 turns, and the comparison uses the first 8000. Pilot on CC: 300 turns, 4 ranks x 8 cores, 11 to 14 s per turn on the lattice. One-thread split, laptop: IBS kick 0.034 s per call whatever the bunch size, lattice tracking 99 ns per particle and element with quantum radiation. Lattice layout set from `submit_ibs_bench.sh scaling`. Map jobs use 4 ranks x 2 cores: the kick is serial.
 - Next (user decision 2026-11-08): once this benchmark is read, the ramp at fixed N, with and without IBS, then the N sweep, with and without IBS. The designs below are revised then, with the origin this benchmark supports.
 
 ## IBS emittance growth through the Z cycle (design 2026-11-08, before any run)
@@ -154,6 +155,8 @@ Fixed V, scaled 800 MHz cavities, ratios to 800 MHz (Z):
 - Level: 1.10 on emit_x, an analysis convention (labelled, not physics); the full curves are reported. If no N reaches it, or the lowest N already does, the grid extends.
 - Success: the N and time of the crossing, with spread over seeds, for both cycles.
 - Limits: flat lattice, no coupling or errors, so emit_y falls towards the quantum limit during the hold and raises the IBS rates. The late hold and emit_y are not machine predictions. The table equilibrium emit_y (2.4e-13 m, coupling 0.002) is not in this model.
+- Revision 2026-11-09 (user decision, before any run): origin map with the kick fix f920136b instead of the lattice, which costs too much at this length. IBS on and off at every N, seeds 1, 2, 3: 72 jobs. Macroparticles set from the pilot (`submit_ibs_ramp.sh pilot`). IBS off at different N is the same physics with wake off: same seed, same beam, a consistency check.
+- Limit of the map (reading `_set_ramp`): RF voltage and lag follow the cycle; damping, quantum noise and energy loss stay at their 20 GeV values. Above 20 GeV the SR balance is wrong: at the flat top, damping is about 12 times too slow. The 20 GeV plateau is valid; ramp and flat top are not machine predictions until SR follows the energy.
 - Design estimate (moment model with xsuite Nagaitsev rates, not tracking): emit_x / SR at the end of the cycle 1.04 to 1.73 (V26.1), 1.02 to 1.45 (overshoot) for N = 0.5 to 20 e10.
 
 ## Ramp re-run, both V26.1 designs (design 2026-11-08, before any run)

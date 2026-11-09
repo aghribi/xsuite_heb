@@ -13,7 +13,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 4. inputs/C = 0 in some HDF5 outputs | v21 (three runs, 2026-06-12 and 2026-07-03) | cause not found |
 | 5. IBS rates at the injection energy during a ramp | ramp runs with IBS, origin lattice, before 7a9679d2 | 7a9679d2 (v22.32) |
 | 6. IBS rates computed with N / (MPI ranks) | runs with IBS, origin lattice, on more than one rank, before 7a9679d2 | 7a9679d2 (v22.32) |
-| 7. IBS has no effect with origin map | runs with IBS = 1, origin map, from v17 `utilities57` on (v16 not determined) | not fixed |
+| 7. IBS has no effect with origin map | runs with IBS = 1, origin map, from v17 `utilities57` on (v16 not determined), before f920136b | f920136b (v22.34) |
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -73,6 +73,8 @@ map (`components=['ring_map', 'ibskick']`); in v10 and v15 it is a kinetic kick 
 
 Evidence (v22.32, xsuite pins of the project, local, 5000 macroparticles, 200 turns, N = 2.5e10, seed 11, quantum noise
 off, `run_simulation.py --origin map`): IBS = 1 and IBS = 0 are bit-identical in all 14 `bunch/` datasets.
+
+From f920136b the kick configured on the lattice is the element placed in the map.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 
