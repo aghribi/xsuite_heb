@@ -16,6 +16,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 7. IBS has no effect with origin map | runs with IBS = 1, origin map, from v17 `utilities57` on (v16 not determined), before f920136b | f920136b (v22.34) |
 | 8. SR at the injection energy on map ramps | runs with ramp, origin map, before d904eac0 | d904eac0 (v22.36) |
 | 9. Wake with N / (MPI ranks) | runs with wake on more than one rank | not fixed |
+| 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -92,6 +93,14 @@ Each rank builds the wake from its own particles (weight N / total macroparticle
 communicator. Evidence (v22.35, CC, jobs 63092520 and 63092521, map, wake on, N = 1e11, 200000 macroparticles, 2000 turns,
 seed 1): mean_z over the last 500 turns is -7.22 mm on 1 rank and -2.18 mm on 4 ranks, and sigma_z 4.86 mm and 3.55 mm.
 The damper's `communicator=` argument is ignored in the same way. Summaries do not tag this: the rank count of older runs was not recorded.
+
+## 10. Map quantum noise too strong by sqrt(2)
+
+The noise amplitudes were `2 sqrt(eps r / beta)` with `r` the emittance damping rate. The noise acts on one coordinate
+per plane and damping on one coordinate at rate `r`, so equilibrium needs `sqrt(2 eps r / beta)`, as in the xtrack test
+`test_elements.py` for the longitudinal plane. The map equilibrium emittance and energy-spread variance were twice the
+Twiss values. Evidence (v22.36, CC, job 63093180, SR only, map, full Z cycle): at the flat top emit_x = 2.40e-10 m against
+1.19e-10 m from Twiss, sigma_delta = 5.33e-4 against 3.76e-4.
 
 ## 4. inputs/C = 0 in some HDF5 outputs
 

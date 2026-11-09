@@ -55,6 +55,7 @@ MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
 MAP_SR_FIX = "d904eac0"      # simulation commit from which SR follows the cycle on map ramps
+MAP_NOISE_FIX = "67643e21"   # simulation commit from which the map equilibrium matches Twiss
 MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's monitor records its particles
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
@@ -198,6 +199,8 @@ def known_issues(row, run: dict) -> str:
         out.append("4: inputs/C = 0")
     if cyc and getattr(row, "origin", None) == "map" and not has_code(row, MAP_SR_FIX):
         out.append("8: SR at the injection energy (origin map)")
+    if getattr(row, "origin", None) == "map" and not has_code(row, MAP_NOISE_FIX):
+        out.append("10: map quantum noise too strong by sqrt(2)")
     ibs = getattr(row, "ibs", None)
     if ibs is not None and ibs is not pd.NA and bool(ibs):
         origin = getattr(row, "origin", None)
