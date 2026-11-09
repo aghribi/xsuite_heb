@@ -1318,9 +1318,9 @@ class _collective_():
 
         if self.gaussian_noise:
             # Re-calculate noise amplitudes locally using broadcasted twiss values
-            self.gauss_noise_ampl_px = 2 * np.sqrt(eq[0] * self.damping_rate_emit_h / self.betax)
-            self.gauss_noise_ampl_py = 2 * np.sqrt(eq[1] * self.damping_rate_emit_v / self.betay)
-            self.gauss_noise_ampl_delta = 2 * np.sqrt(eq[2] * self.damping_rate_emit_zeta / self.beta_s)
+            self.gauss_noise_ampl_px = np.sqrt(2 * eq[0] * self.damping_rate_emit_h / self.betax)
+            self.gauss_noise_ampl_py = np.sqrt(2 * eq[1] * self.damping_rate_emit_v / self.betay)
+            self.gauss_noise_ampl_delta = np.sqrt(2 * eq[2] * self.damping_rate_emit_zeta / self.beta_s)
         else:
             self.gauss_noise_ampl_px = self.gauss_noise_ampl_py = self.gauss_noise_ampl_delta = 0
 
