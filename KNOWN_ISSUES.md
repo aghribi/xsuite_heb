@@ -17,6 +17,19 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 8. SR at the injection energy on map ramps | runs with ramp, origin map, before d904eac0 | d904eac0 (v22.36) |
 | 9. Wake with N / (MPI ranks) | runs with wake on more than one rank | not fixed |
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
+| 11. Longitudinal wake sign inverted | runs with wake | not fixed (v23 step 5) |
+| 12. Wake normalised to <beta>, applied at the local beta | runs with wake | not fixed (v23 step 6) |
+| 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
+| 14. Resume drops or repeats turns | resumed runs (more than one job) | not fixed (v23 step 1) |
+| 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | not fixed (v23 step 1) |
+| 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | not fixed (v23 step 3) |
+| 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | not fixed (v23 step 2) |
+| 18. One failing MPI rank desynchronises the others | runs on more than one rank | not fixed (v23 step 1) |
+| 19. Analysis metrics and levels | views and results R-0002 to R-0009 | not fixed (v23 step 8) |
+| 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
+| 21. Minor items | see entry | not fixed (v23 steps 1 to 9) |
+
+Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -66,7 +79,7 @@ turn. On a ramp they stay at 20 GeV. `code/_classes/ibs_kicks.py` updates them f
 
 xfields sums the weights of the local particles. The bunch is split over the MPI ranks with the weights unchanged, so
 each rank computes the rates with N / (ranks): the kick coefficients scale with sqrt(1 / ranks), 0.50 on 4 ranks
-(`tests/test_ibs_kicks.py`). The rank count of older runs was not recorded.
+(`tests/test_ibs_kicks.py`). Managed runs record the rank count (`metadata.json`, `mpi_size`).
 
 ## 7. IBS has no effect with origin map
 
@@ -92,7 +105,10 @@ Each rank builds the wake from its own particles (weight N / total macroparticle
 `wf_xw.communicator = comm` has no effect: in xfields 0.25.8 and xwakes 0.2.6 only the multi-bunch pipeline reads a
 communicator. Evidence (v22.35, CC, jobs 63092520 and 63092521, map, wake on, N = 1e11, 200000 macroparticles, 2000 turns,
 seed 1): mean_z over the last 500 turns is -7.22 mm on 1 rank and -2.18 mm on 4 ranks, and sigma_z 4.86 mm and 3.55 mm.
-The damper's `communicator=` argument is ignored in the same way. Summaries do not tag this: the rank count of older runs was not recorded.
+The damper's `communicator=` argument is ignored in the same way, so the damper acts on the centroid of each rank.
+The ranks are tracked as independent sub-bunches and their statistics pooled as one bunch: centroid differences
+between ranks appear as size and emittance. Managed runs record the rank count (`metadata.json`, `mpi_size`); from
+v23 the run index carries it and the summaries tag runs with wake on more than one rank, or with the rank count unknown.
 
 ## 10. Map quantum noise too strong by sqrt(2)
 
@@ -107,3 +123,109 @@ Twiss values. Evidence (v22.36, CC, job 63093180, SR only, map, full Z cycle): a
 Runs `ramp_w1_i1_d1_sc0_c1_j01_r1_nD_map_z_20260612_162036`, `ramp_w1_i1_d1_sc0_c1_j11_r1_nD_map_z_20260612_172110`
 and `inte_w1_i1_d0_sc0_c1_j00_nD_map_z_20260703_140857` wrote `inputs/C = 0`; a run of 2026-06-12 wrote 90 644.8.
 The summaries take the circumference from the run's parameter table instead.
+
+## 11. Longitudinal wake sign inverted
+
+`heb_wake_total.csv` gives a longitudinal wake whose loss factor for a 4 mm Gaussian bunch is -515 V/pC. The real
+part of the impedance of the same model gives +500 V/pC, and xwakes counts an energy loss as positive (resonator
+with Rs > 0: W(t > 0) > 0). The table is read as is (`utilities62.py:2400`), so the bunch gains energy from its own
+wake. Evidence (audit, xsuite pins, local, map, N = 1e11): +8.24 MeV gain per pass; mean_z -6.08 mm, +6.05 mm with
+the sign flipped; a loss moves zeta to positive values. Every wake file of `_inputs/` has the same sign. Effect on
+TMCI thresholds not measured.
+
+## 12. Wake normalised to <beta>, applied at the local beta
+
+The dipolar wakes of the table are normalised to the average beta of the ring model. xwakes applies the kick at the
+wake element, where beta is the local value: 39.07 / 59.30 m on the map (the IBS kick point, issue 16) and 77.04 /
+71.25 m at the start of the lattice line. With the smooth values C / (2 pi Q) = 39.18 / 50.93 m and ring averages
+58.4 / 68.2 m, the map kick is 0.67 / 0.87 of nominal and the lattice kick 1.97 / 1.20 times the map kick. The
+normalisation of the upstream model is to be confirmed with its author (K.H. Kim).
+
+## 13. Lattice ramp: RF lag fixed at injection
+
+On the lattice, `_set_ramp` makes only the RF voltage follow the cycle; the lag stays at its injection value
+(`utilities62.py:1186`, 178.83 deg). The stable zeta moves to +38 mm at the flat top (peak +41 mm, one electron
+tracked through the cycle), outside the wake window of about +-39 mm, so the wake partly vanishes near extraction.
+No lattice ramp with wake is on record. Also open: the cycle file phi_s at injection (1.82 deg) differs from
+arcsin((U0 + dE) / V) (1.17 deg).
+
+## 14. Resume drops or repeats turns
+
+The main HDF5 file is written at the end of `_track`. On resume, `_write_statistics2` prepends what the file holds
+to the new turns without comparing its length with the resume turn (`utilities62.py:2860-2886`), and the live file
+that holds the turns in between is overwritten (`:2988`). After a hard kill the turns between the last main-file
+write and the checkpoint are lost, and later turns sit at the wrong index. A completed run can be resumed, which
+repeats its tail (`run_simulation.py:456, 478`). Evidence: audit test with `_write_statistics2`, resume at turn 4000
+of 8000 with 2000 turns stored: 6000 turns written, index 2000 holds turn 4000. On CC, 25 of 401 completed runs
+(April to July 2026, 60000 turns) hold a number of turns other than n_turns; 21 had more than one job, one holds
+61660 turns.
+
+## 15. Resume after a hard kill fails; resubmit without progress
+
+A job killed with the main file open leaves the SWMR flag set (`libver="latest"`); reopening fails and the call to
+`h5clear` (`utilities62.py:1092`) fails too, as `h5clear` is not in the image. `_resubmit_lib.sh:53` resubmits a crashed
+job when a checkpoint exists, without checking progress. Evidence: CC jobs 63093539 and 63093540 (v22.37) reached
+their wall time, then each resubmitted 40 times (RSB_MAX) in 7 minutes, all failing at init. Also: `WALL_TIME=86400`
+is fixed in `submit_tmci.sh`, `submit_interplay.sh`, `submit_sc.sh`, `submit_ramp.sh` whatever `--time`; resubmits pass
+no `--time` or `--mem`; the checkpoint is not written atomically (`experiment_manager.py:505`), and a corrupt one
+restarts the run from turn 0; code and input hashes are recorded at resume but not compared.
+
+## 16. IBS kick not at minimum dispersion; map without dpx
+
+The kick point is the smallest signed dx among the 10 points whose beta x is closest to C / (2 pi Qx)
+(`utilities62.py:1275-1277`). On the production-sliced lattice this is `drift_mb_dis_exp_a.a1.001..3`, s = 720.37 m,
+beta 39.07 / 59.30 m, dx = 4.63 mm, dpx = 1.08e-3, Hx = 6.47e-5 m; the ring minimum of Hx is 1.2e-10 m. The map
+carries dx but not dpx (Hx 2.2e-6 m there). Computed extra horizontal heating from the dispersion: about 18 % of
+the IBS emittance rate on the lattice, 0.6 % on the map. Evidence (CC, v22.35 lattice and v22.37 map, 20 GeV,
+20000 macroparticles, 3 seeds, turn 7900): emit_x with IBS over SR only is 1.138 / 1.119 (lattice / map) at
+N = 2.5e10 and 1.440 / 1.385 at 1e11; sigma_delta agrees within 0.2 %.
+
+## 17. Vertical coupling of the parameter table ignored
+
+The parameter table gives `COUPLING` = 0.002 and, for Z, `EQ_EMITTANCE_Y_EXTRACTION` = 2.38e-13 m (0.002 x the
+horizontal value). `utilities62.py:362` sets `coupling = 0.01` ("not in table") and never uses it; `:390` sets the
+vertical equilibrium with a fixed 2e-3. The map vertical noise takes the equilibrium from the Twiss of the
+uncoupled lattice (`:1322`), close to zero, and the lattice has no coupling. Evidence (CC, v22.37, map, Z cycles, SR
+only): emit_y at the end of the flat top is 1.5e-16 m (hold4s) and 8.6e-17 m (overshoot), still falling. With IBS
+the flat-top emit_x grows from 1.14 to 2.32 times SR only between turns 14000 and 25200 (N = 2.5e10) while emit_y
+falls from 9e-13 to 1.5e-16 m.
+
+## 18. One failing MPI rank desynchronises the others
+
+An exception on one rank leaves the others in a different collective (`utilities62.py:4144-4163`); `valid_data` can
+drop a rank from the statistics without a message. Evidence: audit test, 4 ranks, MPICH: barrier errors, exit 1
+(OpenMPI 5.0.8 of the image not tested). The gather fallback writes to `code/` without the job id (`:3764`) and
+checks the size per rank while the root receives the sum.
+
+## 19. Analysis metrics and levels
+
+- Mode-0 tune shift is taken relative to the lowest-N run of the group (`metrics.py:95-108`); near the -1 Qs
+  crossing it reads high.
+- Growth rates are fitted over the second half of the turns (`metrics.py:66-75`) and miss instabilities that
+  saturate earlier (R-0003).
+- The levels 2e-4 /turn, 1.05 and 1.0 of the studies are not derived; 1.0 was set after the results (R-0004).
+- Resumed runs: `output_live.h5` is not read (`utilities62.py:2859-2891`).
+- `summarise.py` `VERSION` was not bumped for issues 5 to 10, so kept summaries carry old tags; `has_code` reads the
+  commit of the last job only.
+
+R-0002 to R-0009 depend on these and on issues 9, 10, 11, 12, 17.
+
+## 20. Map model omissions
+
+The one-turn map has no dpx at the kick point (issue 16), no amplitude detuning of second order (ddQx = 726: 18 %
+of the linear detuning at 1 sigma, 54 % at 3 sigma), no quadrupolar wakes, space charge computed once from the
+injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % of particles outside at N = 2e11 after
+1500 turns). The kick point of each effect also differs between origin map and lattice.
+
+## 21. Minor items
+
+- emit_s is computed about zero, not about the centroid; on ramps the centroid moves.
+- PA31 cycle V[0] differs by 9 % from the table voltage at injection.
+- Turn 0 uses 511 keV as kinetic energy where total energy is meant (effect below 1e-4).
+- Transverse jitter is 1.98 times stronger in action on the map than on the lattice.
+- `correct_trajectory` does nothing; `chromaticity=0` is ignored on the lattice.
+- Damper gain 1/310 has no recorded source.
+- The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`.
+- IBS uses `numpy.random.default_rng()` without the run seed.
+- Lost particles stay in the statistics with their last monitor values.
+- Parameter table, Z: `NORM_EMITTANCE_Y_EXTRACTION` = 3.7e-11 does not follow from `EQ_EMITTANCE_Y_EXTRACTION`.
