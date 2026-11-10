@@ -1,0 +1,139 @@
+# V23: correctness release
+
+Approved 2026-11-10.
+
+v23 fixes the errors found by the audit of 2026-11-09/10 (v22.37), one step at a time, and flags then
+redoes the data and results they affect. No new physics study starts on v23 before step 8.
+
+## Rules
+
+- Branch `v23` from `v22` at `v22.37`; tags `v23.N`. `v22` gets only `KNOWN_ISSUES.md` updates (same file on
+  every affected branch, as now).
+- One step = fix commits + benchmark jobs + reading + approval + tag. The next step starts after approval.
+- Each benchmark is written down before it runs: question, configuration, metric, pass criterion, seeds.
+  A pass criterion is derived or taken from a checked source; a seed spread is 3 seeds unless stated.
+- A fix that changes results says so in its commit title, gets a `KNOWN_ISSUES.md` entry and a
+  `summarise.py` detection rule in the same step.
+- Heavy runs on the sites (CC first, free); local runs only for unit-scale tests.
+- No GPU work before step 7 is approved: it touches the same wake, damper and monitor code.
+
+## Issue list
+
+Numbers continue `KNOWN_ISSUES.md`. Severity from the audit.
+
+| # | Issue | Sev. | Affected runs | Step |
+|---|---|---|---|---|
+| 9 | Wake and damper built per rank with N / ranks; ranks pooled as one bunch | crit. | wake on, more than one rank (`metadata/mpi_size`) | 4 |
+| 11 | Longitudinal wake sign inverted (table k < 0 against the xwakes loss convention) | crit. | all wake on | 5 |
+| 12 | Wake table normalised to <beta>, applied at the local beta of the kick (map 0.67 / 0.87 of nominal, lattice/map 1.97 / 1.20) | crit. | all wake on | 6 |
+| 13 | Lattice ramp: RF lag fixed at injection, stable zeta drifts to +38 mm, wake window +-39 mm | crit. | lattice ramps (none with wake on record) | 7 |
+| 14 | Resume drops turns without check (`utilities62.py:2860-2886`), live file overwritten, completed runs can resume, tail duplicated | crit. | 25 of 401 completed runs on CC (turns != n_turns), April to July 2026 | 1 |
+| 15 | Resume after a hard kill fails (`h5clear` absent, main file left open); resubmit has no progress check (80 failed jobs); `WALL_TIME=86400` hardcoded; checkpoint write not atomic; code and input hashes not compared | major | every timed-out job | 1 |
+| 16 | IBS kick not at minimum Hx (Hx 6.47e-5 at s = 720.4 m, ring min 1.2e-10; `idxmin` on signed dx); map omits dpx | major | all IBS runs; lattice emit_x growth 14-16 % above map | 3 |
+| 17 | Vertical coupling ignored: table `COUPLING` = 0.002 unused, `coupling = 0.01` hardcoded as "not in table" (`utilities62.py:362`), `2e-3` hardcoded (`:390`), py noise from the uncoupled Twiss `eq_gemitt_y` (`:1322`). Flat-top emit_y 1.5e-16 m against 2.38e-13 m in the table | crit. | all runs with SR; ramps most (IBS at flat top) | 2 |
+| 18 | MPI: an exception on one rank desynchronises collectives; `valid_data` can drop a rank; gather fallback writes to `code/` without job id | major | none known | 1 |
+| 19 | Analysis: mode-0 reference at lowest N; second-half fit misses saturation; levels 2e-4, 1.05, 1.0 not derived (1.0 set after results); `output_live.h5` ignored; `VERSION` not bumped for 5-10; `has_code` reads the last job only | major | R-0002 to R-0009, views | 8 |
+| 20 | Map model omissions: dpx (fixed in 16), ddQ (54 % of the linear shift at 3 sigma), quadrupolar wakes, space charge frozen at the injected beam, fixed wake window (2.9 % outside at 2e11) | major | map runs | 9 |
+| 21 | Minor: emit_s uncentred; PA31 V[0] 9 %; file phi_s vs (U0+dE)/V; 511 keV kinetic vs total at turn 0; jitter_t 1.98x on map; `correct_trajectory` no-op; `chromaticity=0` ignored on lattice; damper gain 1/310 unsourced; 800 MHz reference file 1 %; IBS `default_rng` unseeded; lost particles kept in statistics; table `NORM_EMITTANCE_Y_EXTRACTION` (z) 3.7e-11 inconsistent with EQ x 0.002 | minor | various | with the step that touches the code, else 9 |
+
+KI 9 text is corrected in step 0: managed runs record `mpi_size`, so affected runs can be identified.
+
+## Steps
+
+### Step 0: flag the data (no physics change)
+
+- `KNOWN_ISSUES.md` entries 11 to 21 on v17 to v22 and v23.
+- `summarise.py`: one detection rule per issue from the run data (wake, origin, ramp, IBS, `mpi_size`,
+  `turns` vs `n_turns`, `n_jobs`, code commit); `VERSION` bump so every run is tagged again; run on all
+  four sites (cc, criann, lxplus, jeanzay).
+- `_journal/RESULTS.md`: R-0002 to R-0009 marked withdrawn, with the issues that void them. Text kept.
+- Studies `v22_*`: flagged in their yaml; the cancelled v22.35 sweep excluded.
+- Run folders stay where they are. Nothing deleted.
+- Check: counts of tagged runs per issue and site, compared with the audit counts.
+
+### Step 1: run integrity (14, 15, 18)
+
+- Resume continues from the last turn written to disk; turn index stored, not inferred from position;
+  completed runs refuse to resume; atomic checkpoint (write then rename); hashes compared on resume.
+- Hard-kill recovery without `h5clear` or with it in the image (decided in the step from the HDF5 version
+  in the image).
+- Resubmit only on progress (last turn increased); `--time`, `--mem` passed through; wall time read from
+  the scheduler, not hardcoded.
+- Rank exceptions abort all ranks; fallback dump to the run folder with job id.
+- Benchmark: map and lattice, IBS on, ramp on, 4 ranks, seed fixed: (a) run killed with SIGKILL between
+  checkpoints and resumed; (b) run hitting its wall time; (c) uninterrupted reference. Pass: all `bunch/`
+  datasets bit-identical to the reference, length = n_turns, one resubmit per interruption.
+
+### Step 2: vertical coupling from the table (17)
+
+- Vertical equilibrium emittance = `COUPLING` x horizontal equilibrium emittance of the turn energy, on map
+  and lattice. Map: py noise from it. Lattice: method to choose (see open questions).
+- Remove the hardcoded 0.01 and 2e-3.
+- Benchmark: SR only, full cycle, both cycles, map and lattice, 3 seeds. Pass: emit_y at flat top
+  2.38e-13 m and at 20 GeV 0.002 x 2.29e-11 m, within the seed spread and 2 %; emit_x, sigma_delta
+  unchanged from v22.37 (track/model 0.997 to 1.009).
+
+### Step 3: IBS kick at minimum Hx, dpx on the map (16)
+
+- Kick point chosen by minimum Hx near the smooth-beta value (approved 2026-11-10); map carries dpx.
+- Benchmark: the IBS benchmark again (map and lattice, 20 GeV, N 2.5e10 and 1e11, 20000 particles,
+  8000 turns, 3 seeds, with step 2). Pass: lattice/map emit_x growth difference within 2 seed std;
+  sigma_delta agreement kept (0.2 % at v22.37).
+
+### Step 4: wake and damper across ranks (9)
+
+- Slice moments summed over ranks before the wake kick (one bunch, all ranks); damper on the global
+  centroid. Implementation from the xfields/xwakes source of the pins.
+- Benchmark: map, wake on, N 1e11, 200000 particles, 2000 turns, 3 seeds, 1 and 4 ranks. Pass: mean_z,
+  sigma_z, centroid spectra agree within seed spread. Damper: damping time against the gain set.
+
+### Step 5: wake sign (11)
+
+- Sign convention of the table checked against the upstream model (IW2D/CST, K.H. Kim) and the xwakes
+  convention; one conversion function, tested.
+- Benchmark: energy loss per pass against k_loss from Re Z for the bunch; synchronous zeta shift sign and
+  size; potential-well lengthening against a Haissinski solution of the same wake, 1 rank and 4 ranks.
+
+### Step 6: wake beta normalisation (12)
+
+- Normalisation <beta> of the upstream model checked at source; kick scaled to the local beta of each
+  origin.
+- Benchmark: mode-0 tune shift slope dQ/dN, map and lattice, against the analytic value from the
+  effective impedance with the same beta. Pass: map, lattice and analytic within the fit uncertainty.
+
+### Step 7: lattice ramp RF lag and wake window (13)
+
+- RF lag follows the cycle on the lattice as on the map; wake window follows the bunch or covers the
+  cycle.
+- Benchmark: SR only lattice ramp, one particle and a bunch: stable zeta against (U0 + dE)/V of the turn;
+  bunch inside the window over the cycle. Map vs lattice ramp agreement on emit_x, sigma_delta, sigma_z.
+
+### Step 8: analysis (19)
+
+- Mode-0 reference, saturated-growth fit, `output_live.h5`, `has_code` over all jobs, `VERSION` rule.
+- Levels: derived (Sacherer, TMCI condition, microwave criterion) or labelled and kept out of verdicts.
+- Benchmark: `check-analysis` on stored runs; synthetic signals with known growth and saturation.
+
+### Step 9: map model limits (20, rest of 21)
+
+- Per item: include, or document the limit with its measured size. Decision per item before work.
+
+### Step 10: redo
+
+Each study designed before running (question, grid, seeds, metric, success), on the v23 tag of step 9:
+1. IBS ramp sweep, both cycles, IBS 0/1 (replaces the v22.37 sweep).
+2. Microwave scan and seeds, 600/650/800 MHz (R-0002, R-0008).
+3. TMCI scan and seeds (R-0003 to R-0007, R-0009).
+4. Ramp re-run of the journal plan.
+5. GPU port and its CPU/GPU statistical validation.
+
+## Decisions and open questions
+
+- IBS kick point: minimum Hx (2026-11-10).
+- Vertical emittance: `COUPLING` of the parameter table, no floor (2026-11-10).
+- Step 9 scope: all map omissions of issue 20 (2026-11-10).
+- Open, step 2: lattice coupling by a skew-quadrupole knob matched to `COUPLING` (Twiss then gives
+  eq_gemitt_y; closer to the machine) or by a vertical noise element at the kick point (same model as the
+  map). To decide at step 2 from a cheap comparison of the two on the SR-only cycle.
+- Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
+  depend on it.
