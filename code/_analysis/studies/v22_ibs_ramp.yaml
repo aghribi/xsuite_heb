@@ -1,5 +1,6 @@
 name: v22_ibs_ramp
+# withdrawn 2026-11-10, KNOWN_ISSUES 16, 17, 20; redo on v23 (code/V23_PLAN.md)
 select:   # SR and IBS only, Z cycles held 4 s at the flat top (V22_PLAN.md)
-  - "ramp == True and wake == False and input_ramp_path.str.contains('hold4s', na=False)"
+  - "ramp == True and wake == False and input_ramp_path.str.contains('hold4s', na=False) and code_version != 'v22.35'"   # v22.35 sweep cancelled
 scan: np_override
 by: [input_ramp_path, ibs]

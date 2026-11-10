@@ -397,6 +397,7 @@ def managed_rows(problems, live, write, stale, records):
             "code_branch": code.get("code_branch"), "code_version": code.get("code_version"),
             "code_commit": code.get("code_commit"),
             "slurm_job_id": m.get("slurm_job_id"), "n_jobs": len({h.get("job_id") for h in history}),
+            "mpi_size": m.get("mpi_size"),
             "created_at": local_time(m.get("created_at")), "completed_at": local_time(m.get("completed_at")),
             "modified_at": modified,
             "total_turns": m.get("total_turns"), "completed_turns": m.get("completed_turns"),
@@ -498,7 +499,7 @@ def main():
         if col.endswith("_at"):
             df[col] = pd.to_datetime(df[col], utc=True)
         elif col in ("total_turns", "completed_turns", "n_macroparticles", "n_turns", "n_jobs",
-                     "size_bytes", "n_files", "acct_jobs", "cpus"):
+                     "size_bytes", "n_files", "acct_jobs", "cpus", "mpi_size"):
             df[col] = df[col].astype("Int64")
         elif col in ("wake", "ibs", "damper", "space_charge", "ramp"):
             df[col] = df[col].astype("boolean")

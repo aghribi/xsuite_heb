@@ -1,4 +1,5 @@
 name: ramp_cycle_12032
+# withdrawn 2026-11-10, KNOWN_ISSUES per run, column known_issues; redo on v23 (code/V23_PLAN.md)
 select:   # ramp runs from 2026-01-28 on, cycle_Z_overshoot_no_wigglers (12 032 turns: plateau, ramp, overshoot, flat top)
   - "ramp == True and input_ramp_path.str.contains('cycle_Z_overshoot_no_wigglers', na=False)"
 scan: n_turns

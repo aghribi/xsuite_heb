@@ -50,13 +50,22 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 4          # bump when the summary content changes: every run is summarised again
+VERSION = 5          # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
 MAP_SR_FIX = "d904eac0"      # simulation commit from which SR follows the cycle on map ramps
 MAP_NOISE_FIX = "67643e21"   # simulation commit from which the map equilibrium matches Twiss
 MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's monitor records its particles
+# Fix commits of KNOWN_ISSUES 9, 11 to 17 and 20 (V23_PLAN.md); None while not fixed.
+WAKE_RANKS_FIX = None
+WAKE_SIGN_FIX = None
+WAKE_BETA_FIX = None
+LATTICE_LAG_FIX = None
+RESUME_FIX = None
+IBS_POINT_FIX = None
+COUPLING_FIX = None
+MAP_MODEL_FIX = None
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -171,7 +180,9 @@ def read_summary(path: str | Path) -> dict:
 
 def has_code(row, commit: str) -> bool:
     """True when the run's code includes commit: by ancestry when the run recorded its code commit, else when the
-    run was created after the commit."""
+    run was created after the commit. False when commit is None (issue not fixed)."""
+    if commit is None:
+        return False
     own = getattr(row, "code_commit", None)
     git = lambda *a: subprocess.run(["git", "-C", str(cycle.CODE), *a], capture_output=True, text=True, timeout=60)
     if isinstance(own, str) and own:
@@ -210,7 +221,43 @@ def known_issues(row, run: dict) -> str:
             if cyc:
                 out.append("5: IBS rates at the injection energy")
             out.append("6: IBS rates with N / (MPI ranks)")
+    origin = getattr(row, "origin", None)
+    if flag(row, "wake"):
+        ranks = num(row, "mpi_size")
+        if not has_code(row, WAKE_RANKS_FIX) and ranks != 1:
+            out.append(f"9: wake and damper per MPI rank ({ranks:.0f} ranks)" if ranks
+                       else "9: wake and damper per MPI rank (rank count unknown)")
+        if not has_code(row, WAKE_SIGN_FIX):
+            out.append("11: longitudinal wake sign inverted")
+        if not has_code(row, WAKE_BETA_FIX):
+            out.append("12: wake normalised to <beta>, applied at the local beta")
+    if cyc and origin == "lattice" and not has_code(row, LATTICE_LAG_FIX):
+        out.append("13: RF lag fixed at injection (origin lattice)")
+    jobs, n_turns = num(row, "n_jobs"), num(row, "n_turns")
+    if not has_code(row, RESUME_FIX):
+        if jobs and jobs > 1:
+            out.append(f"14: resumed over {jobs:.0f} jobs, turns may be missing or repeated")
+        if getattr(row, "status", None) == "completed" and n_turns and run["turns"] != n_turns:
+            out.append(f"14: completed with {run['turns']} of {n_turns:.0f} turns")
+    if flag(row, "ibs") and not has_code(row, IBS_POINT_FIX):
+        out.append("16: IBS kick not at minimum dispersion")
+    if not has_code(row, COUPLING_FIX):
+        out.append("17: vertical coupling of the parameter table ignored")
+    if origin == "map" and not has_code(row, MAP_MODEL_FIX):
+        out.append("20: map model omissions")
     return "; ".join(out)
+
+
+def flag(row, key: str) -> bool:
+    """Boolean run index column, False when missing."""
+    v = getattr(row, key, None)
+    return v is not None and v is not pd.NA and bool(v)
+
+
+def num(row, key: str) -> float | None:
+    """Numeric run index column, None when missing."""
+    v = getattr(row, key, None)
+    return None if v is None or pd.isna(v) else float(v)
 
 
 def cycle_beta_gamma(row, run: dict):
