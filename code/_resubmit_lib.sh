@@ -18,7 +18,7 @@
 # `--dependency=afterany:<this job>` so it cannot overlap/corrupt the still-running
 # current job, and only fires if this job advanced the run's checkpoint, which stops
 # loops on jobs that make no progress (KNOWN_ISSUES 15: 80 resubmits failing at start-up).
-# The resubmit asks the same time and memory as this job (XSH_TIME, XSH_MEM).
+# The resubmit asks the same time, memory and job name as this job.
 #
 # USAGE (in a submit script):
 #   RSB_SCRIPT="submit_tmci.sh"                       # this script's filename
@@ -83,7 +83,7 @@ rsb_resubmit() {
     local mem=()
     [ -n "${XSH_MEM:-}" ] && mem=(--mem "$XSH_MEM")
     "$XSH_ROOT/tools/xsh-submit" "${after[@]}" --ntasks "$XSH_NTASKS" --cpus "$OMP_NUM_THREADS" \
-        --time "$XSH_TIME" "${mem[@]}" "$RSB_SCRIPT" RESUME="$eid" AUTO_RESUBMIT=1 RSB_COUNT="$next"
+        --time "$XSH_TIME" "${mem[@]}" --name "$XSH_JOB_NAME" "$RSB_SCRIPT" RESUME="$eid" AUTO_RESUBMIT=1 RSB_COUNT="$next"
 }
 
 _rsb_on_usr1() {
