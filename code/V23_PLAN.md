@@ -60,9 +60,38 @@ KI 9 text is corrected in step 0: managed runs record `mpi_size`, so affected ru
 - Resubmit only on progress (last turn increased); `--time`, `--mem` passed through; wall time read from
   the scheduler, not hardcoded.
 - Rank exceptions abort all ranks; fallback dump to the run folder with job id.
-- Benchmark: map and lattice, IBS on, ramp on, 4 ranks, seed fixed: (a) run killed with SIGKILL between
-  checkpoints and resumed; (b) run hitting its wall time; (c) uninterrupted reference. Pass: all `bunch/`
-  datasets bit-identical to the reference, length = n_turns, one resubmit per interruption.
+- IBS random kicks reproducible from the run seed (see open questions): xfields 0.25.8 draws them from
+  `nplike.random.default_rng()` with no seed at every call (`ibs/_kicks.py:432, 717`), so an IBS run
+  differs between two runs with the same seed. Checked 2026-11-11 on the pinned source. The v22.17 seed
+  check (bit-identical, jobs 62377048/49) had IBS off. The RNG state per rank goes in the checkpoint
+  with the particles (`_rng_s1..4` already travel in `to_dict`).
+
+Benchmark, written 2026-11-11 before any fix. CC, `submit_tmci.sh` / `submit_ramp.sh` through
+`tools/xsh-submit`, all on the step 1 commit.
+
+- Question: does a run interrupted and resumed give the same data as the same run uninterrupted?
+- Configuration: 4 ranks, `SEED=1`, SR and IBS on, wake and damper off (step 4 changes them).
+  Case M: map, ramp on, hold4s cycle. Case L: lattice, ramp on, hold4s cycle. Particles and turns sized
+  so one run takes about 30 min, from the v22.37 benchmark timings; checkpoint interval 300 s.
+- Runs per case:
+  (a) reference, uninterrupted;
+  (b) SIGKILL to all ranks between two checkpoints, resubmitted by the resubmit hook;
+  (c) wall time shorter than the run (`--time`), so the timeout path writes the checkpoint;
+  (d) (b) twice in the same run.
+- Code-path checks, one run each, map case:
+  (e) resume of a completed run: refused, data unchanged (sha256 of the file before and after);
+  (f) resume with a changed input file: refused with the hash difference named;
+  (g) checkpoint truncated on disk: the previous one is used, or the run stops with an error; never a
+  silent restart from turn 0;
+  (h) exception raised on rank 2 at a set turn: all ranks exit non-zero within 60 s, no hang, dump in
+  the run folder with the job id;
+  (i) resubmit after a crash with no new turn on disk: no resubmit, reason in the log.
+- Metric: every dataset under `bunch/` and the turn index, compared bit by bit with (a) (`h5diff`
+  with no tolerance); number of jobs per run from `sacct`.
+- Pass: (b), (c), (d) bit-identical to (a), turn index 0 to n_turns - 1 with no gap or repeat, one
+  resubmit per interruption; (e) to (i) behave as stated. One seed: the test is exact equality, a
+  seed spread does not apply.
+- Fail on any differing bit. Each difference is explained before a fix, no tolerance added.
 
 ### Step 2: vertical coupling from the table (17)
 
@@ -135,5 +164,9 @@ Each study designed before running (question, grid, seeds, metric, success), on 
 - Open, step 2: lattice coupling by a skew-quadrupole knob matched to `COUPLING` (Twiss then gives
   eq_gemitt_y; closer to the machine) or by a vertical noise element at the kick point (same model as the
   map). To decide at step 2 from a cheap comparison of the two on the SR-only cycle.
+- Seeded IBS kicks (2026-11-11): subclass of the two xfields kick classes, `track` drawing from a
+  per-rank `Generator` from the run seed, state in the checkpoint; upstream xfields issue or PR for an
+  `rng` argument; the subclass goes when a pin bump brings it.
+- Step 1 benchmark spec approved 2026-11-11.
 - Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
   depend on it.
