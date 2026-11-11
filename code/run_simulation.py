@@ -400,8 +400,6 @@ def main():
         'n_macroparticles': config['n_macroparticles'],
         'n_turns': config['n_turns'],
         'mode': config['mode'],
-        'jitter': False,
-        'jitter_amplitude': 0.0,
         'ibs': config['ibs'],
         'wake': config['wake'],
         'transverse_damper': config['transverse_damper'],
