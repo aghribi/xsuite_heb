@@ -25,6 +25,7 @@ mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun --bind-to none
 export XSH_SITE XSH_RUN_STATE XSH_RESULTS
 # Scheduler-neutral job id: Slurm job id, or HTCondor cluster.proc (set by tools/xsh-submit).
 export XSH_JOB_ID="${SLURM_JOB_ID:-${XSH_CONDOR_ID:-local}}"
+export XSH_JOB_START="$(date +%s)"   # with XSH_TIME_S (tools/xsh-submit): the job deadline
 export XSH_JOB_NAME="${SLURM_JOB_NAME:-${XSH_JOB_NAME:-local}}"
 export XSH_NTASKS="${SLURM_NTASKS:-${XSH_NTASKS:-1}}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-${XSH_CPUS:-1}}"

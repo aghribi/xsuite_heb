@@ -74,6 +74,8 @@ seconds() {   # [D-]HH:MM:SS -> seconds
 megabytes() {   # 96G / 64000M -> MB
   case "$1" in *G) echo $(( ${1%G} * 1024 )) ;; *M) echo "${1%M}" ;; *) echo "$1" ;; esac
 }
+# The job reads its limits: the deadline for its checkpoint, and a resubmit asks the same.
+exports+=("XSH_TIME=$time" "XSH_TIME_S=$(seconds "$time")" "XSH_MEM=$mem")
 
 case "$SCHED" in
 slurm)

@@ -18,7 +18,6 @@ Version: v62 (v21 branch)
 '''
 
 ## Import the necessary packages
-from copyreg import pickle
 import pickle
 import json, sys, os, warnings, random, string, shutil, tempfile
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
@@ -37,14 +36,13 @@ import xcoll as xc
 import xwakes as xw
 import h5py
 import nafflib as nl
-import datetime
 from datetime import date
 from time import time
 import matplotlib.pyplot as plt
 import xplt
 xplt.apply_style()
 
-from _classes.experiment_manager import input_record, site_roots
+from _classes.experiment_manager import input_record, site_roots, job_id
 from _classes.ibs_kicks import make_kick
 from mpi4py import MPI
 # Initialize MPI
@@ -421,6 +419,7 @@ class _collective_():
         """Initialize the _collective_ class. Use as context manager for automatic cleanup."""
         self._inputs = _inputs
         self.output_data = None
+        self.ibs_kick = None
         self._is_initialized = False
         self.rank = rank#0
         self.size = size#1
@@ -800,13 +799,8 @@ class _collective_():
         self.context = xo.ContextCpu()
         self.lag_rf = 180
 
-        # --- HDF5 Writing (Rank 0 ONLY) ---
-        # On resume we normally skip this (inputs/tunes are already in the file).
-        # Exception: if the H5 was deleted before resuming, the inputs group is empty —
-        # write everything so the file is self-contained regardless of resume history.
-        _inputs_empty = (self._inputs_group is not None and
-                         len(list(self._inputs_group.keys())) == 0)
-        if self.rank == 0 and (not getattr(self, 'is_resumed', False) or _inputs_empty):
+        # --- HDF5 Writing (Rank 0, fresh runs: _set_path opened the file) ---
+        if self.output_data is not None:
             # Save Inputs
             if hasattr(self, '_inputs') and self._inputs:
                 for key, value in self._inputs.items():
@@ -843,7 +837,9 @@ class _collective_():
                 self._moments_group.create_dataset('Q_s', data=self.Qs)
                 self._moments_group.create_dataset('Q_x', data=self.Qx)
                 self._moments_group.create_dataset('Q_y', data=self.Qy)
-            
+            self.output_data.close()
+            self.output_data = None
+
     # Workers simply skip the writing block and move on
     # def _set_params(self, **kw):
     #     """
@@ -895,124 +891,6 @@ class _collective_():
     #         self._metadata.create_dataset(key, data=value)
     #     # self.output_data.close()
     
-    # #@timeit
-    # def _set_path(self):
-    #     """
-    #     Sets up the directory structure and initializes the HDF5 file and groups.
-    #     """
-    #     parent_dir = os.getcwd()
-    #     self.input_dir = parent_dir + '/_inputs'
-    #     if self.dir_name is not None:
-    #         self.dir_ = self.dir_name + '/'
-    #     else:
-    #         self.dir_ = 'part' + str(int(self.Np / 1e10)) + 'e10_freq' + str(int(self.freq * 1e-6)) + '_sz' + str(self.sigmaz) + '_mode_' + self.mode + '/'
-    #     if self.comp == 'feynman':
-    #         self.res_directory = parent_dir + '/_results/results_feynman/' + self.dir_
-    #     elif self.comp == 'ccin2p3':
-    #         self.res_directory = parent_dir + '/_results/results_ccin2p3/' + self.dir_
-    #     elif self.comp == 'lxplus':
-    #         self.res_directory = '/eos/project-f/fcc-ee-ce/Adnan/_dev_collective_effects/fccee_collective_effects/pyhdt_heb/heb_single_bunch/_results/results_lxplus/' + self.dir_
-    #     elif self.comp == 'bench':
-    #         self.res_directory = parent_dir + '/_results/results_bench/' + self.dir_
-    #     elif self.comp == 'criann':
-    #         self.res_directory = parent_dir + '/_results/results_criann/' + self.dir_
-    #     self.fig_directory = self.res_directory + 'figures/'
-    #     self.data_directory = self.res_directory + 'data/'
-
-    #     # Create necessary directories
-    #     os.makedirs(self.res_directory, exist_ok=True)
-    #     os.makedirs(self.fig_directory, exist_ok=True)
-    #     os.makedirs(self.data_directory, exist_ok=True)
-    #     # os.makedirs(self.data_directory + 'moments', exist_ok=True)
-        
-            
-    #     # Initialize the HDF5 file and groups
-    #     if MPI.COMM_WORLD:
-    #         comm = MPI.COMM_WORLD
-    #         self.rank = comm.Get_rank()
-    #         self.size = comm.Get_size()
-    #         # self.output_data = h5py.File(self.output_statistics_file, "w", driver='mpio', comm=comm)
-    #     else:
-    #         self.rank = 0
-    #         self.size = 1
-        
-    #     self.output_statistics_file = self.data_directory + f"output_{self.rank}.h5"
-
-    #     # Safe file handling: Check if file already exists and handle it
-    #     if os.path.exists(self.output_statistics_file):
-    #         # Check if file is accessible (not locked by another process)
-    #         try:
-    #             with h5py.File(self.output_statistics_file, "r") as test_file:
-    #                 pass  # File is accessible
-
-    #             # File exists and is accessible - backup before overwriting
-    #             backup_file = self.output_statistics_file.replace('.h5', '_backup.h5')
-    #             if os.path.exists(backup_file):
-    #                 # Remove old backup
-    #                 os.remove(backup_file)
-    #             shutil.move(self.output_statistics_file, backup_file)
-    #             if self.rank == 0:
-    #                 print(f"✓ Existing output file backed up to {os.path.basename(backup_file)}")
-
-    #         except (OSError, IOError) as e:
-    #             # File might be locked or corrupted
-    #             error_str = str(e)
-    #             if "errno = 11" in error_str or "Resource temporarily unavailable" in error_str:
-    #                 # File is locked - try to remove it
-    #                 if self.rank == 0:
-    #                     print(f"⚠️  Warning: Existing output file appears to be locked")
-    #                     print(f"   Attempting to remove: {os.path.basename(self.output_statistics_file)}")
-    #                 try:
-    #                     os.remove(self.output_statistics_file)
-    #                     if self.rank == 0:
-    #                         print(f"✓ Successfully removed locked file")
-    #                 except Exception as remove_error:
-    #                     raise RuntimeError(
-    #                         f"Cannot access or remove existing output file: {self.output_statistics_file}. "
-    #                         f"Please manually delete this file or choose a different output directory."
-    #                     ) from remove_error
-    #             else:
-    #                 # Some other file access error
-    #                 raise RuntimeError(
-    #                     f"Cannot access existing output file: {self.output_statistics_file}. "
-    #                     f"Error: {e}"
-    #                 ) from e
-
-    #     # Now safely open the file
-    #     if self.rank == 0:
-    #         print(f"Creating new HDF5 output file: {os.path.basename(self.output_statistics_file)}")
-    #         try:
-    #             self.output_data = h5py.File(
-    #                 self.output_statistics_file,
-    #                 "w",  # Write mode (file should not exist now or we've handled it)
-    #                 libver="latest",
-    #                 swmr=True
-    #             )
-    #             if self.rank == 0:
-    #                 print(f"✓ HDF5 file opened: {os.path.basename(self.output_statistics_file)}")
-    #         except Exception as e:
-    #             raise RuntimeError(
-    #                 f"Failed to create HDF5 output file: {self.output_statistics_file}"
-    #             ) from e
-
-    #     # Create groups in the HDF5 file with error handling
-    #     try:
-    #         self._metadata = self.output_data.create_group("metadata")
-    #         self._inputs_group = self.output_data.create_group("inputs")
-    #         self._bunch = self.output_data.create_group("bunch")
-    #         self._slices = self.output_data.create_group("slices")
-    #         self._tunes = self.output_data.create_group("tunes")
-    #         self._moments_group = self.output_data.create_group("moments")
-    #         if self.rank == 0:
-    #             print(f"✓ HDF5 groups created successfully")
-    #     except Exception as e:
-    #         # Cleanup on failure
-    #         try:
-    #             self.output_data.close()
-    #         except:
-    #             pass
-    #         raise RuntimeError("Failed to create HDF5 groups") from e
-    
     #@timeit
     def _set_path(self):
         """
@@ -1044,103 +922,23 @@ class _collective_():
         # Ensure directories exist before any rank tries to define file paths
         comm.Barrier()
 
-        # --- STEP 3: Define output files ---
-        # Final file (only written on completion)
+        # --- STEP 3: Output file ---
+        # Every turn tracked so far, appended by _append_turns at each
+        # checkpoint. Closed between writes: a killed job leaves it readable.
         self.output_statistics_file = os.path.join(self.data_directory, "output_combined.h5")
-        # Live file (updated on each checkpoint, safe to read anytime)
-        self.output_live_file = os.path.join(self.data_directory, "output_live.h5")
 
-        # --- STEP 4: Clean up existing files (fresh runs only) ---
+        # --- STEP 4: New file on a fresh run (Rank 0 ONLY) ---
+        # Open for the inputs and metadata written in _set_params, which
+        # closes it. A resumed run already holds them.
+        self.output_data = None
+        self._metadata = self._inputs_group = self._moments_group = None
         if self.rank == 0 and not getattr(self, 'is_resumed', False):
-            for old_file in [self.output_statistics_file, self.output_live_file]:
-                if os.path.exists(old_file):
-                    try:
-                        os.remove(old_file)
-                        print(f"✓ Removed existing file: {os.path.basename(old_file)}")
-                    except Exception as e:
-                        print(f"⚠️  Warning: Could not remove {old_file}: {e}")
-
-        # --- STEP 5: Initialize HDF5 Handle (Rank 0 ONLY) ---
-        _REQUIRED_GROUPS = ("metadata", "inputs", "bunch", "slices", "tunes",
-                            "moments", "phase_space")
-        if self.rank == 0:
-            # Set by the corruption path below; broadcast to all ranks in
-            # run_simulation so the checkpoint is skipped and the run restarts clean.
-            self.h5_corrupt_restart = False
-            is_resume = getattr(self, 'is_resumed', False) and os.path.exists(self.output_statistics_file)
-
-            def _open_h5(mode):
-                """Open the master file and TOUCH every required group. Corruption
-                from a SIGKILL mid-write (e.g. 'bad object header version number')
-                frequently surfaces only on group access, not on h5py.File()."""
-                f = h5py.File(self.output_statistics_file, mode, libver="latest")
-                for g in _REQUIRED_GROUPS:
-                    f.require_group(g)
-                return f
-
-            if is_resume:
-                # Resume → "a" (append): groups/turn data present, _set_params skips writes.
-                print(f"Rank 0: Opening existing HDF5 file (mode='a'): {os.path.basename(self.output_statistics_file)}")
-                try:
-                    self.output_data = _open_h5("a")
-                except Exception as e:
-                    self.output_data = None
-                    # (a) Stale SWMR flag left by an unclean kill — h5clear resets it.
-                    if "SWMR" in str(e) or "already open for write" in str(e):
-                        print("⚠️  Stale SWMR flag detected — running h5clear and retrying...")
-                        import subprocess
-                        subprocess.run(["h5clear", "-s", self.output_statistics_file],
-                                       capture_output=True, text=True)
-                        try:
-                            self.output_data = _open_h5("a")
-                        except Exception as e2:
-                            e = e2
-                            self.output_data = None
-                    # (b) Genuine corruption (bad object header, truncated file, …):
-                    #     the partial statistics are unrecoverable. Preserve the bad
-                    #     file for forensics and RESTART this experiment cleanly from
-                    #     turn 0 (fresh file) rather than crash/hang or write a gapped
-                    #     dataset. run_simulation skips the checkpoint when this flag is set.
-                    if self.output_data is None:
-                        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                        bad = f"{self.output_statistics_file}.corrupt-{ts}"
-                        print(f"⚠️  HDF5 output is CORRUPT ({e}).")
-                        print(f"    Backing up to {os.path.basename(bad)} and restarting from turn 0.")
-                        try:
-                            os.rename(self.output_statistics_file, bad)
-                        except Exception as me:
-                            print(f"    (rename failed: {me}; removing corrupt file)")
-                            os.remove(self.output_statistics_file)
-                        self.h5_corrupt_restart = True
-                        self.is_resumed = False
-                        is_resume = False
-
-            if not is_resume:
-                # Fresh run (or post-corruption clean restart): start from an empty file.
-                if os.path.exists(self.output_statistics_file):
-                    try:
-                        os.remove(self.output_statistics_file)
-                    except Exception:
-                        pass
-                print(f"Rank 0: Creating master HDF5 file (mode='w'): {os.path.basename(self.output_statistics_file)}")
-                self.output_data = _open_h5("w")
-
-            # require_group: returns existing group on resume, creates on fresh run
-            self._metadata      = self.output_data.require_group("metadata")
-            self._inputs_group  = self.output_data.require_group("inputs")
-            self._bunch         = self.output_data.require_group("bunch")
-            self._slices        = self.output_data.require_group("slices")
-            self._tunes         = self.output_data.require_group("tunes")
-            self._moments_group = self.output_data.require_group("moments")
-            self._phase_space   = self.output_data.require_group("phase_space")
-            print(f"✓ HDF5 groups ready on Rank 0")
-        else:
-            # Workers (Ranks 1-7) hold None.
-            # They will never call _write_statistics; they only send data via MPI.
-            self.output_data = None
-            self._metadata = self._inputs_group = self._bunch = None
-            self._slices = self._tunes = self._moments_group = None
-            self._phase_space = None
+            self.output_data = h5py.File(self.output_statistics_file, "w")
+            self.output_data.attrs["turns_written"] = 0
+            self._metadata = self.output_data.create_group("metadata")
+            self._inputs_group = self.output_data.create_group("inputs")
+            self._moments_group = self.output_data.create_group("moments")
+            print(f"Rank 0: created {os.path.basename(self.output_statistics_file)}")
 
         # Final Barrier to ensure Rank 0 has finished file initialization
         comm.Barrier()
@@ -1867,8 +1665,14 @@ class _collective_():
             # --- Step 1: Lattice Mode IBS ---
             self.line.build_tracker(_context=tracking_context)
             
-            # Initialize the kick WITHOUT 'communicator' in the constructor
-            ibs_kick = make_kick(self.ibs_formalism, self.n_slices_ibs)
+            # Initialize the kick WITHOUT 'communicator' in the constructor.
+            # One random stream per rank from the run seed; the trailing 1
+            # keeps it apart from the global stream seeded with [seed, rank].
+            if self.seed is None:
+                raise RuntimeError("IBS needs a run seed (runs before v22.17 have none)")
+            ibs_kick = make_kick(self.ibs_formalism, self.n_slices_ibs, np.random.default_rng(
+                np.random.SeedSequence([self.seed, self.rank, 1])))
+            self.ibs_kick = ibs_kick
 
             # FAITHFUL MPI ATTACHMENT: Set property after initialization
             if self.size > 1:
@@ -2813,365 +2617,84 @@ class _collective_():
 
         return stats
 
-    def _write_phase_space(self):
+    def _rewrite_output(self, edit):
+        """Apply edit(h5 file) to a copy of the output file, then put the
+        copy in its place: a kill leaves the old file or the new one."""
+        tmp = self.output_statistics_file + ".tmp"
+        shutil.copy2(self.output_statistics_file, tmp)
+        with h5py.File(tmp, "a") as f:
+            edit(f)
+        with open(tmp, "rb") as f:
+            os.fsync(f.fileno())
+        os.replace(tmp, self.output_statistics_file)
+
+    def _append_turns(self, stats, ps, t1, t2):
+        """Append turns [t1, t2) to the output file (Rank 0).
+
+        stats: combined statistics of the turns; ps: phase space samples
+        of the turns below n_phasespace_turns. Each dataset records its
+        turn axis, so the file can be cut back to a checkpoint turn.
         """
-        Write phase space snapshots (first n_phasespace_turns turns, n_phasespace_sample particles)
-        to the phase_space HDF5 group. Called from _track() before _write_statistics2().
-        Stored as (n_ps_turns, n_ps_sample) float32 arrays for each coordinate.
-        """
-        if self.rank != 0 or self.output_data is None:
-            return
-        try:
-            grp = self._phase_space
-            for key in ('x', 'px', 'y', 'py', 'zeta', 'delta'):
-                chunks = self._ps_acc.get(key, [])
-                if not chunks:
+        def append(group, name, data, axis, **attrs):
+            data = np.asarray(data)
+            if name not in group:
+                shape = list(data.shape)
+                shape[axis] = None
+                d = group.create_dataset(name, data=data, maxshape=tuple(shape), chunks=True,
+                                         compression="gzip", compression_opts=4)
+                d.attrs.update(turn_axis=axis, **attrs)
+                return
+            d = group[name]
+            n = d.shape[axis]
+            d.resize(n + data.shape[axis], axis=axis)
+            index = [slice(None)] * d.ndim
+            index[axis] = slice(n, None)
+            d[tuple(index)] = data
+
+        def edit(f):
+            written = int(f.attrs["turns_written"])
+            if written != t1:
+                raise RuntimeError(f"output file holds {written} turns, appending from turn {t1}")
+            append(f, "turn", np.arange(t1, t2, dtype="i4"), 0)
+            bunch = f.require_group("bunch")
+            for name, data in stats.items():
+                if name in ('qx', 'qy', 'mom_x', 'mom_y'):
                     continue
-                # Each chunk: (n_sub, t_keep) → concatenate along time axis, then transpose
-                data = np.concatenate(chunks, axis=1).T  # → (n_ps_turns, n_sub)
-                if key in grp:
-                    del grp[key]
-                grp.create_dataset(key, data=data, dtype='f4',
-                                   compression='gzip', compression_opts=4)
-            n_turns_saved = grp['x'].shape[0] if 'x' in grp else 0
-            n_part_saved  = grp['x'].shape[1] if 'x' in grp else 0
-            self.output_data.flush()
-            print(f"✓ Phase space snapshots: {n_turns_saved} turns × {n_part_saved} particles saved.")
-        except Exception as e:
-            print(f"⚠️ Phase space write error: {e}")
+                units = '[m]' if any(x in name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
+                append(bunch, name, np.atleast_1d(data).astype('f4'), 0,
+                       Units=units, Description=name.replace('_', ' ').capitalize())
+            for name in ('qx', 'qy'):   # (n_sample, turns)
+                if name in stats:
+                    append(f.require_group("tunes"), name, np.atleast_2d(stats[name]).astype('f4'), 1)
+            for name in ('mom_x', 'mom_y'):   # (turns, max_order + 1)
+                if name in stats:
+                    append(f.require_group("moments"), name, np.asarray(stats[name], dtype='f4'), 0)
+            for name, data in ps.items():   # (turns, n_sample)
+                append(f.require_group("phase_space"), name, data, 0)
+            f.attrs["turns_written"] = t2
 
-    #@timeit
-    def _write_statistics2(self, stats):
-        """
-        Writes combined MPI statistics to HDF5.
-        Only Rank 0 performs the writing.
-        When resuming (start_turn > 0), prepends existing data so the file
-        accumulates all turns across multiple job runs.
-        """
-        # --- Safety Guard ---
-        if self.rank != 0 or self.output_data is None:
-            return
+        self._rewrite_output(edit)
 
-        # Use the internal group handles set up in _set_path
-        bunch_group = self._bunch
-        tunes_group = self._tunes
+    def _truncate_turns(self, turn):
+        """Cut the output file back to the turns below turn (Rank 0): the
+        turns written after the checkpoint a run resumes from."""
+        def edit(f):
+            written = int(f.attrs["turns_written"])
+            if written < turn:
+                raise RuntimeError(f"output file holds {written} turns, the checkpoint is at turn {turn}")
 
-        # If resuming, load existing data to prepend to new stats
-        start_turn = getattr(self, '_start_turn', 0)
-        existing_bunch = {}
-        existing_tunes = {}
-        if start_turn > 0:
-            try:
-                for key in bunch_group.keys():
-                    existing_bunch[key] = bunch_group[key][:]
-                for key in tunes_group.keys():
-                    existing_tunes[key] = tunes_group[key][:]
-                print(f"Resume: loaded existing data ({list(existing_bunch.keys())[0] if existing_bunch else 'none'}: "
-                      f"{next(iter(existing_bunch.values())).shape[0] if existing_bunch else 0} turns)")
-            except Exception as e:
-                print(f"⚠️ Could not load existing H5 data for merge: {e}")
+            def cut(name, d):
+                if isinstance(d, h5py.Dataset) and "turn_axis" in d.attrs:
+                    axis = int(d.attrs["turn_axis"])
+                    d.resize(min(d.shape[axis], turn), axis=axis)
+            f.visititems(cut)
+            f.attrs["turns_written"] = turn
+            index = f["turn"][()] if "turn" in f else np.zeros(0, dtype="i4")
+            if not np.array_equal(index, np.arange(turn)):
+                raise RuntimeError(f"output file turn index is not 0 to {turn - 1}")
 
-        try:
-            # 1. Write standard statistics (means, sigmas, etc.) - prepend existing if resuming
-            for stat_name, stat_data in stats.items():
-                if stat_name in ['qx', 'qy', 'mom_x', 'mom_y']:
-                    continue
+        self._rewrite_output(edit)
 
-                new_data = np.atleast_1d(stat_data)
-
-                # Prepend existing data from previous runs
-                if stat_name in existing_bunch:
-                    data_to_write = np.concatenate([existing_bunch[stat_name], new_data])
-                else:
-                    data_to_write = new_data
-
-                # Delete if exists to allow overwriting
-                if stat_name in bunch_group:
-                    del bunch_group[stat_name]
-
-                dset = bunch_group.create_dataset(
-                    stat_name,
-                    data=data_to_write,
-                    dtype='f',
-                    compression="gzip",
-                    compression_opts=4
-                )
-                units = '[m]' if any(x in stat_name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
-                dset.attrs['Units'] = units
-                dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
-
-            # 2. Handle Tunes (qx, qy) - prepend existing if resuming
-            for q_key in ['qx', 'qy']:
-                if q_key in stats:
-                    q_data = np.atleast_2d(stats[q_key])
-                    mask = ~np.all(q_data == 0, axis=0)
-                    new_q = q_data[:, mask]
-
-                    # Prepend existing tune data from previous runs
-                    if q_key in existing_tunes:
-                        data_to_write = np.concatenate([existing_tunes[q_key], new_q], axis=1)
-                    else:
-                        data_to_write = new_q
-
-                    if q_key in tunes_group:
-                        del tunes_group[q_key]
-                    tunes_group.create_dataset(
-                        q_key,
-                        data=data_to_write,
-                        dtype='f',
-                        compression="gzip"
-                    )
-
-            # 3. v61: Write transverse moments (mom_x, mom_y) to moments group
-            moments_group = self._moments_group
-            existing_mx = moments_group['mom_x'][:] if 'mom_x' in moments_group else None
-            existing_my = moments_group['mom_y'][:] if 'mom_y' in moments_group else None
-            for mom_key, existing in [('mom_x', existing_mx), ('mom_y', existing_my)]:
-                if mom_key not in stats:
-                    continue
-                new_mom = np.asarray(stats[mom_key])  # (n_turns, max_order+1)
-                data_to_write = np.concatenate([existing, new_mom], axis=0) if existing is not None else new_mom
-                if mom_key in moments_group:
-                    del moments_group[mom_key]
-                moments_group.create_dataset(mom_key, data=data_to_write, dtype='f',
-                                             compression="gzip", compression_opts=4)
-
-            # --- Finalize ---
-            self.output_data.flush()
-            # Use a 1-D per-turn key for the turn count (qx/qy are 2-D: particles x turns).
-            _tk = 'sigma_z' if 'sigma_z' in stats else next(iter(stats))
-            total_turns = np.atleast_1d(stats[_tk]).shape[-1] if stats else 0
-            prev_turns = (existing_bunch['sigma_z'].shape[0]
-                          if 'sigma_z' in existing_bunch else 0)
-            print(f"✓ Statistics written: {prev_turns} (previous) + {total_turns} (new) = {prev_turns + total_turns} total turns")
-
-        except Exception as e:
-            print(f"❌ Error writing to HDF5 on Rank 0: {e}")
-        
-        finally:
-            # Close the file handle safely
-            if self.output_data:
-                self.output_data.close()
-                self.output_data = None
-                print("[Rank 0] HDF5 file closed.")
-
-    def _write_statistics_incremental(self, stats, current_turn):
-        """
-        Writes statistics to LIVE H5 file during checkpoint.
-        Uses open/write/close pattern - file is always safe to read.
-
-        This ensures H5 has valid data even if the job is killed after checkpoint.
-        """
-        # --- Safety Guard ---
-        if self.rank != 0:
-            return
-
-        try:
-            print(f"Writing live statistics to {os.path.basename(self.output_live_file)} (turn {current_turn})...")
-
-            # Load existing data via open file handle to prepend (resume accumulation)
-            start_turn = getattr(self, '_start_turn', 0)
-            existing_bunch = {}
-            existing_tunes = {}
-            if start_turn > 0 and self.output_data is not None:
-                try:
-                    if 'bunch' in self.output_data:
-                        for key in self.output_data['bunch'].keys():
-                            existing_bunch[key] = self.output_data['bunch'][key][:]
-                    if 'tunes' in self.output_data:
-                        for key in self.output_data['tunes'].keys():
-                            existing_tunes[key] = self.output_data['tunes'][key][:]
-                except Exception:
-                    pass  # If we can't load existing, write new only
-
-            # Open fresh file, write everything, close immediately
-            with h5py.File(self.output_live_file, "w", libver="latest") as live_file:
-                bunch_group = live_file.create_group("bunch")
-                tunes_group = live_file.create_group("tunes")
-                metadata_group = live_file.create_group("metadata")
-                inputs_group = live_file.create_group("inputs")
-
-                # Copy inputs from main file if available
-                if self.output_data is not None and "inputs" in self.output_data:
-                    for key in self.output_data["inputs"]:
-                        inputs_group.create_dataset(key, data=self.output_data["inputs"][key][()])
-
-                # Write progress metadata
-                metadata_group.create_dataset("current_turn", data=current_turn)
-                metadata_group.create_dataset("total_turns", data=self.n_turns)
-                metadata_group.create_dataset("timestamp", data=str(datetime.datetime.now()))
-
-                # 1. Write standard statistics - prepend previous runs' data
-                for stat_name, stat_data in stats.items():
-                    if stat_name in ['qx', 'qy', 'mom_x', 'mom_y']:
-                        continue
-
-                    new_data = np.atleast_1d(stat_data)
-                    if stat_name in existing_bunch:
-                        data_to_write = np.concatenate([existing_bunch[stat_name], new_data])
-                    else:
-                        data_to_write = new_data
-
-                    dset = bunch_group.create_dataset(
-                        stat_name,
-                        data=data_to_write,
-                        dtype='f',
-                        compression="gzip",
-                        compression_opts=4
-                    )
-                    units = '[m]' if any(x in stat_name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
-                    dset.attrs['Units'] = units
-                    dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
-
-                # 2. Handle Tunes (qx, qy) - prepend previous runs' data
-                for q_key in ['qx', 'qy']:
-                    if q_key in stats:
-                        q_data = np.atleast_2d(stats[q_key])
-                        mask = ~np.all(q_data == 0, axis=0)
-                        new_q = q_data[:, mask]
-                        if q_key in existing_tunes:
-                            data_to_write = np.concatenate([existing_tunes[q_key], new_q], axis=1)
-                        else:
-                            data_to_write = new_q
-                        if data_to_write.shape[1] > 0:
-                            tunes_group.create_dataset(
-                                q_key,
-                                data=data_to_write,
-                                dtype='f',
-                                compression="gzip"
-                            )
-
-                # 3. v61: Write transverse moments to live file moments group
-                moments_live = live_file.create_group("moments")
-                # Copy Q_s/Q_x/Q_y from main file if available
-                if self.output_data is not None and "moments" in self.output_data:
-                    for qk in ['Q_s', 'Q_x', 'Q_y']:
-                        if qk in self.output_data['moments']:
-                            moments_live.create_dataset(qk, data=self.output_data['moments'][qk][()])
-                # Load existing moments from main file for prepending
-                existing_mx = self.output_data['moments']['mom_x'][:] \
-                    if (self.output_data is not None and 'moments' in self.output_data
-                        and 'mom_x' in self.output_data['moments']) else None
-                existing_my = self.output_data['moments']['mom_y'][:] \
-                    if (self.output_data is not None and 'moments' in self.output_data
-                        and 'mom_y' in self.output_data['moments']) else None
-                for mom_key, existing in [('mom_x', existing_mx), ('mom_y', existing_my)]:
-                    if mom_key not in stats:
-                        continue
-                    new_mom = np.asarray(stats[mom_key])
-                    data_to_write = np.concatenate([existing, new_mom], axis=0) if existing is not None else new_mom
-                    moments_live.create_dataset(mom_key, data=data_to_write, dtype='f',
-                                                compression="gzip", compression_opts=4)
-
-            prev_n = (existing_bunch['sigma_z'].shape[0]
-                      if 'sigma_z' in existing_bunch else 0)
-            _tk = 'sigma_z' if 'sigma_z' in stats else next(iter(stats))
-            new_n = np.atleast_1d(stats[_tk]).shape[-1] if stats else 0
-            print(f"✓ Live statistics written (turn {current_turn}/{self.n_turns}, total: {prev_n + new_n} turns)")
-
-        except Exception as e:
-            print(f"⚠️ Error writing live H5: {e}")
-
-    # def _write_statistics2(self, stats, _bunch):
-    #     """
-    #     Rewrites statistics, including tunes, to the HDF5 file.
-    #     If a dataset already exists, it is deleted and replaced with the new data.
-    #     """
-    #     for stat_name, stat_data in stats.items():
-    #         stat_data = stat_data[stat_data!=0]  # Remove zeros from the data
-    #         # Check if the dataset already exists in the HDF5 file
-    #         if stat_name in _bunch:
-    #             del _bunch[stat_name]  # Delete the existing dataset
-
-    #         # Create the dataset with the new data
-    #         # print(stat_name, stat_data)
-    #         dset = _bunch.create_dataset(
-    #             stat_name,
-    #             data = stat_data,
-    #             dtype='f',
-    #             compression="gzip",
-    #             compression_opts=9
-    #         )
-
-    #     # Add metadata attributes
-    #     dset.attrs['Units'] = '[m]' if "mean" in stat_name or "sigma" in stat_name else 'N/A'
-    #     dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
-    #     if "qx" in stats and "qy" in stats:
-    #         # Handle qx
-    #         if "qx" in self._tunes:
-    #             del self._tunes["qx"]  # Delete the existing dataset
-    #         qx = stats['qx']
-    #         self._tunes.create_dataset(
-    #             "qx",
-    #             data=qx[:, ~np.all(qx == 0, axis=0)],  # Write the full _qx array
-    #             dtype='f',
-    #             compression="gzip",
-    #             compression_opts=9
-    #         )
-
-    #         # Handle qy
-    #         if "qy" in self._tunes:
-    #             del self._tunes["qy"]  # Delete the existing dataset
-    #         qy = stats['qy']
-    #         self._tunes.create_dataset(
-    #             "qy",
-    #             data=qy[:, ~np.all(qy == 0, axis=0)],  # Write the full _qy array
-    #             dtype='f',
-    #             compression="gzip",
-    #             compression_opts=9
-    #         )
-    #     self.output_data.close()
-        
-    # def _write_statistics2(self, stats, _bunch):
-    #     """
-    #     Rewrites statistics, including tunes, to the HDF5 file.
-    #     If a dataset already exists, it is deleted and replaced with the new data.
-    #     """
-    #     for stat_name, stat_data in stats.items():
-    #         stat_data = stat_data[stat_data!=0]  # Remove zeros from the data
-    #         # Check if the dataset already exists in the HDF5 file
-    #         if stat_name in _bunch:
-    #             del _bunch[stat_name]  # Delete the existing dataset
-
-    #         # Create the dataset with the new data
-    #         # print(stat_name, stat_data)
-    #         dset = _bunch.create_dataset(
-    #             stat_name,
-    #             data = stat_data,
-    #             dtype='f',
-    #             compression="gzip",
-    #             compression_opts=9
-    #         )
-
-    #     # Add metadata attributes
-    #     dset.attrs['Units'] = '[m]' if "mean" in stat_name or "sigma" in stat_name else 'N/A'
-    #     dset.attrs['Description'] = f"{stat_name.replace('_', ' ').capitalize()}"
-    #     if "qx" in stats and "qy" in stats:
-    #         # Handle qx
-    #         if "qx" in self._tunes:
-    #             del self._tunes["qx"]  # Delete the existing dataset
-    #         qx = stats['qx']
-    #         self._tunes.create_dataset(
-    #             "qx",
-    #             data=qx[:, ~np.all(qx == 0, axis=0)],  # Write the full _qx array
-    #             dtype='f',
-    #             compression="gzip",
-    #             compression_opts=9
-    #         )
-
-    #         # Handle qy
-    #         if "qy" in self._tunes:
-    #             del self._tunes["qy"]  # Delete the existing dataset
-    #         qy = stats['qy']
-    #         self._tunes.create_dataset(
-    #             "qy",
-    #             data=qy[:, ~np.all(qy == 0, axis=0)],  # Write the full _qy array
-    #             dtype='f',
-    #             compression="gzip",
-    #             compression_opts=9
-    #         )
-    #     self.output_data.close()
-    
     #@timeit
     def _compute_moments(self, bunch, max_x_mom_order, max_y_mom_order):
         """
@@ -3200,419 +2723,188 @@ class _collective_():
 
         return mom_x, mom_y
     
-    def _gather_stats_safe(self, rank_stats, what="stats gather"):
-        """Gather per-rank stats dicts on rank 0 without deadlocking.
+    def _gather_stats(self, rank_stats):
+        """Statistics of every rank on Rank 0, None on the others.
 
-        MPI collectives must be entered by every rank in the same order. The
-        naive pattern `if my_data: comm.gather(...)`, or a root-side exception
-        on an oversized payload (pickled gathers >2GB raise MPI_ERR_ARG), leaves
-        the other ranks blocked in gather forever and the next Barrier deadlocks
-        the whole job (2026-07-03: compute_tunes=1 tune arrays grew the payload
-        past 2GB → all interplay jobs hung in finalization with data-less H5).
-
-        All ranks therefore (1) agree on the max payload size via allreduce,
-        then (2) all gather, or all fall back to pickle files in the output dir
-        (no MPI size limit) so the data still reaches rank 0.
-        Returns the gathered list on rank 0, None on workers (gather semantics).
+        Every rank calls it at the same point (a collective). Pickled
+        gathers above 2 GB fail with MPI_ERR_ARG, so above 1.5 GB in total
+        the ranks pass their statistics through files in the run's data
+        folder. An error on any rank propagates: run_simulation then
+        aborts all ranks.
         """
-        import pickle
-        payload = rank_stats if rank_stats else None
-        try:
-            blob = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
-        except Exception as e:
-            print(f"⚠️ [Rank {self.rank}] {what}: payload unpicklable ({e})", flush=True)
-            payload, blob = None, pickle.dumps(None)
-        max_sz = MPI.COMM_WORLD.allreduce(len(blob), op=MPI.MAX)
-        if max_sz < 1_500_000_000:
-            return MPI.COMM_WORLD.gather(payload, root=0)
-
-        # File fallback for oversized payloads
-        base = os.path.dirname(self.filename) if getattr(self, 'filename', None) else '.'
-        if self.rank == 0:
-            print(f"⚠️ {what}: {max_sz/1e9:.1f}GB payload exceeds MPI gather limit — "
-                  f"using file fallback in {base}", flush=True)
-        path = os.path.join(base, f"_rankstats_{self.rank}.pkl")
-        try:
-            with open(path, 'wb') as f:
-                f.write(blob)
-        except Exception as e:
-            print(f"⚠️ [Rank {self.rank}] {what}: file fallback write failed ({e})", flush=True)
+        blob = pickle.dumps(rank_stats, protocol=pickle.HIGHEST_PROTOCOL)
+        if MPI.COMM_WORLD.allreduce(len(blob), op=MPI.SUM) < 1_500_000_000:
+            return MPI.COMM_WORLD.gather(rank_stats, root=0)
+        stem = os.path.join(self.data_directory, f"_rankstats_{job_id()}_")
+        with open(f"{stem}{self.rank}.pkl", "wb") as f:
+            f.write(blob)
         MPI.COMM_WORLD.Barrier()
         result = None
         if self.rank == 0:
             result = []
             for r in range(self.size):
-                p = os.path.join(base, f"_rankstats_{r}.pkl")
-                try:
-                    with open(p, 'rb') as f:
-                        result.append(pickle.load(f))
-                except Exception as e:
-                    print(f"⚠️ {what}: could not read rank {r} fallback ({e})", flush=True)
-                    result.append(None)
+                with open(f"{stem}{r}.pkl", "rb") as f:
+                    result.append(pickle.load(f))
         MPI.COMM_WORLD.Barrier()
-        try:
-            os.remove(path)
-        except OSError:
-            pass
+        os.remove(f"{stem}{self.rank}.pkl")
         return result
 
     def _track(self, exp_manager=None, start_turn=0, enable_checkpoint=True):
         """
-        Finalized MPI tracking function with checkpointing support.
+        Track turns start_turn to n_turns in chunks of chunk_size turns,
+        the particles split over the MPI ranks by particle_id. Returns the
+        last turn tracked: n_turns, or less after a timeout.
 
-        Args:
-            exp_manager: ExperimentManager instance for checkpointing (optional)
-            start_turn: Turn to start/resume from (default 0)
-            enable_checkpoint: Whether to save checkpoints (default True)
-
-        Features:
-        - Handles Hardware/Context selection (CPU for collective effects).
-        - Ensures stable monitor sizing for MPI gathers.
-        - Manages GPU-to-CPU data migration for statistics.
-        - Periodic checkpointing with experiment manager.
-        - Graceful shutdown on timeout signal.
+        At each checkpoint the turns tracked since the last one go to the
+        output file, then the checkpoint is written. A resume cuts the file
+        back to its checkpoint turn. On a timeout (exp_manager) the run
+        checkpoints and stops at the end of the chunk. An error on any rank
+        propagates: run_simulation then aborts all ranks.
         """
-        # Store start_turn so _write_statistics2 knows whether to merge with existing data
-        self._start_turn = start_turn
+        tracking_context = self.context2 if self.kernel != 'cpu' else self.context
+        active_line = self.line_map if self.origin == 'map' else self.line
+        particles_to_track = self.particles.copy(_context=tracking_context)
 
-        try:
-            # --- Step 1: Context Selection (Collective Safety) ---
-            # Wakes, IBS, and Dampers currently require CPU context for MPI communication.
-            # if self.wake or self.transverse_damper:
-            # tracking_context = self.context # update when testing gpu implementation
-                # if self.rank == 0:
-                    # print("⚠️ Collective effects detected: Using CPU context for MPI stability.")
-            # else:
-            tracking_context = self.context2 if self.kernel != 'cpu' else self.context
+        if self.rank == 0:
+            print(f"Rank 0: Starting {self.origin} tracking on {tracking_context.__class__.__name__}")
+            if self.is_resumed:
+                self._truncate_turns(start_turn)
 
-            active_line = self.line_map if self.origin == 'map' else self.line
-            
-            # Ensure particles are on the same context as the tracker
-            if not hasattr(self, '_particles_on_tracker_context'):
-                self._particles_on_tracker_context = self.particles.copy(_context=tracking_context)
-            
-            particles_to_track = self._particles_on_tracker_context
+        # --- MPI Particle Distribution ---
+        total_p = self.n_macroparticles
+        p_per_rank = total_p // self.size
+        i_start = self.rank * p_per_rank
+        i_end = total_p if self.rank == self.size - 1 else (self.rank + 1) * p_per_rank
+
+        mask = (particles_to_track.particle_id >= i_start) & (particles_to_track.particle_id < i_end)
+        particles_local = particles_to_track.filter(mask)
+
+        initial_particles = particles_local._num_active_particles
+        if initial_particles == 0:
+            raise RuntimeError(f"Rank {self.rank} has no particles assigned.")
+
+        # --- Chunked Tracking Loop ---
+        start_chunk = start_turn // self.chunk_size
+        chunks = range(start_chunk, self.n_chunk)
+        if self.rank == 0 and start_chunk > 0:
+            print(f"Resuming from chunk {start_chunk} (turn {start_turn})")
+        pbar = tqdm(chunks, desc="Tracking", mininterval=1, maxinterval=5) if self.rank == 0 else None
+
+        # Chunks tracked since the last write: statistics of this rank, and
+        # phase space samples of Rank 0 for the turns below n_phasespace_turns
+        pending = []
+        pending_ps = {k: [] for k in ('x', 'px', 'y', 'py', 'zeta', 'delta')}
+        written = current_turn = start_turn
+        n_sub = min(self.n_phasespace_sample, i_end - i_start)
+        ps_idx = np.round(np.linspace(0, i_end - i_start - 1, n_sub)).astype(int)
+        checkpointing = exp_manager is not None and enable_checkpoint
+
+        def rank0_flag(get):
+            return MPI.COMM_WORLD.bcast(get() if self.rank == 0 else None, root=0)
+
+        # A ParticlesMonitor records the particle_ids in particle_id_range only:
+        # each rank records its own slice. Created once and reused: the same
+        # object keeps the same kernel, no recompilation per chunk.
+        self.monitor = xt.ParticlesMonitor(
+            _context=tracking_context,
+            start_at_turn=0,
+            stop_at_turn=self.chunk_size,
+            particle_id_range=(i_start, i_end)
+        )
+
+        for i_chunk in chunks:
+            t1 = i_chunk * self.chunk_size
+            t2 = min((i_chunk + 1) * self.chunk_size, self.n_turns)
+            n_turns_chunk = t2 - t1
 
             if self.rank == 0:
-                ctx_name = tracking_context.__class__.__name__
-                print(f"Rank 0: Starting {self.origin} tracking on {ctx_name}")
-
-            # --- Step 2 & 3: MPI Particle Distribution ---
-            total_p = self.n_macroparticles
-            p_per_rank = total_p // self.size
-            i_start = self.rank * p_per_rank
-            i_end = total_p if self.rank == self.size - 1 else (self.rank + 1) * p_per_rank
-
-            mask = (particles_to_track.particle_id >= i_start) & (particles_to_track.particle_id < i_end)
-            particles_local = particles_to_track.filter(mask)
-            
-            initial_particles = particles_local._num_active_particles
-            if initial_particles == 0:
-                raise RuntimeError(f"Rank {self.rank} has no particles assigned.")
-
-            # --- Step 4 & 5: Chunked Tracking Loop ---
-            # Calculate starting chunk if resuming
-            start_chunk = start_turn // self.chunk_size if start_turn > 0 else 0
-            chunks = range(start_chunk, self.n_chunk)
-
-            if self.rank == 0 and start_chunk > 0:
-                print(f"Resuming from chunk {start_chunk} (turn {start_turn})")
-
-            pbar = None
-            if self.rank == 0:
-                # Only Rank 0 creates and manages the tqdm instance
-                pbar = tqdm(chunks, desc="Tracking", mininterval=1, maxinterval=5)
-                loop_iterator = pbar
+                pbar.set_description(f"Turns {t1}-{t2}")
+                sys.stdout.flush()
+            # The last chunk, when shorter, needs its own monitor: a shorter
+            # window on the chunk_size monitor scrambles its particle/turn layout.
+            if n_turns_chunk == self.chunk_size:
+                mon = self.monitor
+                mon.start_at_turn = t1
+                mon.stop_at_turn = t2
             else:
-                # Workers use a standard range object (totally silent)
-                loop_iterator = chunks
+                mon = xt.ParticlesMonitor(
+                    _context=tracking_context,
+                    start_at_turn=t1,
+                    stop_at_turn=t2,
+                    particle_id_range=(i_start, i_end),
+                )
 
-            rank_stats_accumulator = []
-            current_turn = start_turn  # Track current turn for checkpointing
+            # Time-dependent vars only on a ramp: toggling them rebuilds the
+            # kernel, and with MPI all ranks then compile into the same build
+            # directory at once (seen to hang jobs at the first chunk).
+            if self.ramp:
+                active_line.enable_time_dependent_vars = True
 
-            # Phase space snapshot accumulator — first n_phasespace_turns turns, Rank 0 only
-            self._ps_acc = {k: [] for k in ('x', 'px', 'y', 'py', 'zeta', 'delta')}
-            _ps_n_chunks = int(np.ceil(self.n_phasespace_turns / self.chunk_size))
-            _ps_idx = None  # subsampling index, built once
-
-            # Create monitor once — reusing the same object avoids per-chunk kernel recompilation.
-            # Update start_at_turn / stop_at_turn as in-place XObject field assignments each chunk.
-            #
-            # MPI BUG FIX: a ParticlesMonitor built with `num_particles=N` only records
-            # particles whose particle_id is in [0, N). Worker ranks track particle_ids in
-            # [i_start, i_end) with i_start >= p_per_rank, so NONE of their particles fell in
-            # that window and every worker monitor recorded all-zeros. After tracking,
-            # _combine_statistics averaged the (real) rank-0 monitor with the (empty) worker
-            # monitors, yielding every sigma_*/emit_*/mean_* = raw / num_ranks (the 4x-too-small
-            # emittances). Recording this rank's actual id slice fixes it.
-            self.monitor = xt.ParticlesMonitor(
-                _context=tracking_context,
-                start_at_turn=0,
-                stop_at_turn=self.chunk_size,
-                particle_id_range=(i_start, i_end)
-            )
-
-            for i_chunk in loop_iterator:
-                # --- PRE-CHUNK TIMEOUT CHECK ---
-                # Check before starting chunk to avoid starting a 15-min chunk when close to timeout
-                if exp_manager is not None and enable_checkpoint:
-                    # Rank 0 checks timeout and broadcasts decision to all ranks
-                    timeout_flag = exp_manager.timeout_received() if self.rank == 0 else False
-                    timeout_flag = MPI.COMM_WORLD.bcast(timeout_flag, root=0)
-
-                    if timeout_flag:
-                        if self.rank == 0:
-                            print(f"\nTimeout detected before chunk {i_chunk}, saving checkpoint...")
-
-                        # Gather particles from all ranks for checkpoint
-                        local_dict = particles_local.to_dict()
-                        all_particles = MPI.COMM_WORLD.gather(local_dict, root=0)
-
-                        if self.rank == 0:
-                            merged_dict = self._merge_particle_dicts(all_particles)
-                            exp_manager.save_checkpoint(merged_dict, current_turn, force=True)
-                            exp_manager.update_status("interrupted", current_turn)
-
-                        # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
-                        # This ensures H5 has valid data even if job is killed after checkpoint
-                        # ALL ranks must enter the gather (it is a collective);
-                        # only the payload is conditional. An `if accumulator:`
-                        # around the gather, or a root-only failure inside it,
-                        # desyncs the collective order → permanent deadlock at
-                        # the next Barrier (seen 2026-07-03). _gather_stats_safe
-                        # also handles >2GB payloads (MPI_ERR_ARG) via files.
-                        try:
-                            rank_stats = (self._merge_chunk_stats(rank_stats_accumulator)
-                                          if rank_stats_accumulator else None)
-                        except Exception:
-                            rank_stats = None
-                        try:
-                            all_rank_stats = self._gather_stats_safe(rank_stats, "live H5 write")
-                            if self.rank == 0 and all_rank_stats:
-                                valid_stats = [s for s in all_rank_stats if s]
-                                if valid_stats:
-                                    combined = self._combine_statistics(valid_stats)
-                                    self._write_statistics_incremental(combined, current_turn)
-                        except Exception as e:
-                            if self.rank == 0:
-                                print(f"⚠️ Live H5 write skipped: {e}")
-
-                        MPI.COMM_WORLD.Barrier()
-                        break  # Exit the tracking loop
-
-                t1 = i_chunk * self.chunk_size
-                t2 = min((i_chunk + 1) * self.chunk_size, self.n_turns)
-                n_turns_chunk = t2 - t1
-
-                # Only Rank 0 updates the description
-                if self.rank == 0:
-                    pbar.set_description(f"Turns {t1}-{t2}")
-                    sys.stdout.flush()
-                    # print(f"\r🚀 Tracking: Turn {t2}/{self.n_turns} [{(t2/self.n_turns)*100:.1f}%]", end="", flush=True)
-                # Select the monitor for this chunk. Full chunks reuse self.monitor
-                # (same object = same kernel hash = no recompilation), updating its window
-                # in place. The FINAL PARTIAL chunk (n_turns_chunk < chunk_size, when
-                # n_turns is not a multiple of chunk_size) needs a correctly-sized monitor:
-                # reusing the chunk_size-wide one with a shorter span makes ParticlesMonitor
-                # reshape its flat buffer from (n_part, chunk_size) to
-                # (n_part*chunk_size/n_turns_chunk, n_turns_chunk), scrambling the
-                # particle/turn layout and corrupting that chunk's stats (sigma_z -> 0,
-                # mean_z -> garbage). Build a fresh monitor for it (one extra compile, once).
-                if n_turns_chunk == self.chunk_size:
-                    mon = self.monitor
-                    mon.start_at_turn = t1
-                    mon.stop_at_turn = t2
-                else:
-                    mon = xt.ParticlesMonitor(
-                        _context=tracking_context,
-                        start_at_turn=t1,
-                        stop_at_turn=t2,
-                        particle_id_range=(i_start, i_end),
-                    )
-
-                # Execution
-                # Time-dependent vars are only needed for the energy RAMP (the
-                # EnergyProgram shifts the reference energy turn-by-turn). For
-                # fixed-energy runs (interplay/TMCI, self.ramp=False) there are no
-                # time-dependent elements, so enabling this is not only unnecessary
-                # but HARMFUL: toggling it changes the tracker config and forces a
-                # kernel rebuild on the first chunk. With MPI, all ranks then compile
-                # the same kernel into the shared build dir simultaneously and clobber
-                # each other's artefacts → gcc/ld deadlocks and the job hangs at
-                # "Turns 0-100" for the whole wall time. Only enable it for the ramp.
-                if self.ramp:
-                    active_line.enable_time_dependent_vars = True
-
-                # --- IMPORTANT: Silence Xsuite internal progress bars on workers ---
-                with self.silence_worker():
-                    active_line.track(
-                        particles_local,
-                        num_turns=n_turns_chunk,
-                        turn_by_turn_monitor=mon,
-                        with_progress=False
-                    )
-                if self.rank == 0:
-                    pbar.update(1)
-                    sys.stdout.flush()
-                # --- Step 6: Stability Check & Stats ---
-                if not np.all(np.isfinite(particles_local.x[particles_local.state > 0])):
-                    raise RuntimeError(f"NaN detected on Rank {self.rank} at turn {t2}")
-
-                # Data Migration: If we tracked on GPU, move monitor to CPU for statistics
-                if tracking_context != self.context:
-                    mon.move(_context=self.context)
-
-                stats_chunk = self._compute_statistics(mon, n_turns_chunk)
-                rank_stats_accumulator.append(stats_chunk)
-
-                # Phase space snapshots: accumulate from Rank 0 for first n_phasespace_turns turns
-                if self.rank == 0 and i_chunk < _ps_n_chunks and start_turn == 0:
-                    if _ps_idx is None:
-                        n_sub = min(self.n_phasespace_sample, initial_particles)
-                        _ps_idx = np.round(np.linspace(0, initial_particles - 1, n_sub)).astype(int)
-                    t_keep = min(n_turns_chunk, self.n_phasespace_turns - t1)
-                    if t_keep > 0:
-                        for _k in ('x', 'px', 'y', 'py', 'zeta', 'delta'):
-                            arr = np.array(getattr(mon, _k)[_ps_idx, :t_keep], dtype='f4')
-                            self._ps_acc[_k].append(arr)  # shape (n_sub, t_keep)
-
-                # Update current turn
-                current_turn = t2
-
-                # --- Checkpointing Logic ---
-                if exp_manager is not None and enable_checkpoint:
-                    # Check for timeout signal - must broadcast to all ranks
-                    timeout_flag = exp_manager.timeout_received() if self.rank == 0 else False
-                    timeout_flag = MPI.COMM_WORLD.bcast(timeout_flag, root=0)
-
-                    if timeout_flag:
-                        if self.rank == 0:
-                            print(f"\nTimeout signal received at turn {current_turn}")
-
-                        # Gather particles from all ranks for checkpoint
-                        local_dict = particles_local.to_dict()
-                        all_particles = MPI.COMM_WORLD.gather(local_dict, root=0)
-
-                        if self.rank == 0:
-                            # Merge particles from all ranks
-                            merged_dict = self._merge_particle_dicts(all_particles)
-                            exp_manager.save_checkpoint(merged_dict, current_turn, force=True)
-                            exp_manager.update_status("interrupted", current_turn)
-
-                        # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
-                        # This ensures H5 has valid data even if job is killed after checkpoint
-                        # ALL ranks must enter the gather (it is a collective);
-                        # only the payload is conditional. An `if accumulator:`
-                        # around the gather, or a root-only failure inside it,
-                        # desyncs the collective order → permanent deadlock at
-                        # the next Barrier (seen 2026-07-03). _gather_stats_safe
-                        # also handles >2GB payloads (MPI_ERR_ARG) via files.
-                        try:
-                            rank_stats = (self._merge_chunk_stats(rank_stats_accumulator)
-                                          if rank_stats_accumulator else None)
-                        except Exception:
-                            rank_stats = None
-                        try:
-                            all_rank_stats = self._gather_stats_safe(rank_stats, "live H5 write")
-                            if self.rank == 0 and all_rank_stats:
-                                valid_stats = [s for s in all_rank_stats if s]
-                                if valid_stats:
-                                    combined = self._combine_statistics(valid_stats)
-                                    self._write_statistics_incremental(combined, current_turn)
-                        except Exception as e:
-                            if self.rank == 0:
-                                print(f"⚠️ Live H5 write skipped: {e}")
-
-                        # Sync all ranks before exiting
-                        MPI.COMM_WORLD.Barrier()
-                        break  # Exit the tracking loop
-
-                    # Regular checkpoint (time-based) - must broadcast to all ranks
-                    checkpoint_flag = exp_manager.should_checkpoint() if self.rank == 0 else False
-                    checkpoint_flag = MPI.COMM_WORLD.bcast(checkpoint_flag, root=0)
-
-                    if checkpoint_flag:
-                        # Gather particles from all ranks
-                        local_dict = particles_local.to_dict()
-                        all_particles = MPI.COMM_WORLD.gather(local_dict, root=0)
-
-                        if self.rank == 0:
-                            merged_dict = self._merge_particle_dicts(all_particles)
-                            exp_manager.save_checkpoint(merged_dict, current_turn)
-                            exp_manager.update_status("running", current_turn)
-
-                        # --- INCREMENTAL H5 WRITE: Save statistics to H5 during checkpoint ---
-                        # This ensures H5 has valid data even if job is killed after checkpoint
-                        # ALL ranks must enter the gather (it is a collective);
-                        # only the payload is conditional. An `if accumulator:`
-                        # around the gather, or a root-only failure inside it,
-                        # desyncs the collective order → permanent deadlock at
-                        # the next Barrier (seen 2026-07-03). _gather_stats_safe
-                        # also handles >2GB payloads (MPI_ERR_ARG) via files.
-                        try:
-                            rank_stats = (self._merge_chunk_stats(rank_stats_accumulator)
-                                          if rank_stats_accumulator else None)
-                        except Exception:
-                            rank_stats = None
-                        try:
-                            all_rank_stats = self._gather_stats_safe(rank_stats, "live H5 write")
-                            if self.rank == 0 and all_rank_stats:
-                                valid_stats = [s for s in all_rank_stats if s]
-                                if valid_stats:
-                                    combined = self._combine_statistics(valid_stats)
-                                    self._write_statistics_incremental(combined, current_turn)
-                        except Exception as e:
-                            if self.rank == 0:
-                                print(f"⚠️ Live H5 write skipped: {e}")
-
-            # --- Step 7: Local Merge (Rank-level) ---
-            final_rank_stats = self._merge_chunk_stats(rank_stats_accumulator)
-            
-            # Close the progress bar only on Rank 0
+            with self.silence_worker():
+                active_line.track(
+                    particles_local,
+                    num_turns=n_turns_chunk,
+                    turn_by_turn_monitor=mon,
+                    with_progress=False
+                )
             if self.rank == 0:
-                pbar.close()
-                survived = particles_local._num_active_particles
-                print(f"Tracking complete. Survival: {survived}/{initial_particles}")
-                
-        except Exception as e:
-            print(f"❌ [Rank {self.rank}] Error: {e}", flush=True)
-            final_rank_stats = None
-            raise
-        finally:
-            # --- Step 8 & 9: MPI Gather & Writing ---
-            try:
-                # Diagnostic: log each rank entering finalization
-                print(f"[Rank {self.rank}] Entering finalization...", flush=True)
+                pbar.update(1)
                 sys.stdout.flush()
 
-                # Use a short barrier timeout to detect deadlocks
-                MPI.COMM_WORLD.Barrier()
-                print(f"[Rank {self.rank}] Passed barrier 1", flush=True)
+            if not np.all(np.isfinite(particles_local.x[particles_local.state > 0])):
+                raise RuntimeError(f"NaN detected on Rank {self.rank} at turn {t2}")
 
-                all_rank_data = self._gather_stats_safe(final_rank_stats, "final stats gather")
-                print(f"[Rank {self.rank}] Gathered stats", flush=True)
+            # Statistics on the CPU
+            if tracking_context != self.context:
+                mon.move(_context=self.context)
 
-                if self.rank == 0 and all_rank_data is not None:
-                    valid_data = [d for d in all_rank_data if d is not None]
-                    if valid_data:
-                        try:
-                            combined = self._combine_statistics(valid_data)
-                            # Write phase space snapshots before closing the file
-                            if hasattr(self, '_ps_acc') and self._ps_acc.get('x') and self.output_data:
-                                self._write_phase_space()
-                            self._write_statistics2(combined)
-                            print(f"[Rank 0] Statistics written", flush=True)
-                        except Exception as write_err:
-                            print(f"⚠️ Statistics write error: {write_err}", flush=True)
+            pending.append(self._compute_statistics(mon, n_turns_chunk))
+            t_keep = min(n_turns_chunk, self.n_phasespace_turns - t1)
+            if self.rank == 0 and t_keep > 0:
+                for k in pending_ps:
+                    pending_ps[k].append(np.array(getattr(mon, k)[ps_idx, :t_keep], dtype='f4'))
+            current_turn = t2
 
-                    if hasattr(self, 'output_data') and self.output_data:
-                        self.output_data.close()
-                        print(f"✓ Statistics saved and HDF5 closed.")
+            if checkpointing and current_turn < self.n_turns:
+                stop = rank0_flag(exp_manager.timeout_received)
+                if stop or rank0_flag(exp_manager.should_checkpoint):
+                    self._write_turns(pending, pending_ps, written, current_turn)
+                    written, pending = current_turn, []
+                    pending_ps = {k: [] for k in pending_ps}
+                    self._checkpoint(exp_manager, particles_local, current_turn,
+                                     "interrupted" if stop else "running")
+                    if stop:
+                        if self.rank == 0:
+                            print(f"\nTimeout: checkpoint at turn {current_turn}, stopping")
+                        break
 
-                MPI.COMM_WORLD.Barrier()
-                print(f"[Rank {self.rank}] Finalization complete", flush=True)
-            except Exception as final_err:
-                print(f"[Rank {self.rank}] Finalization error: {final_err}", flush=True)
+        self._write_turns(pending, pending_ps, written, current_turn)
+        if self.rank == 0:
+            pbar.close()
+            print(f"Tracking to turn {current_turn}. Survival: "
+                  f"{particles_local._num_active_particles}/{initial_particles}")
+        return current_turn
+
+    def _write_turns(self, pending, pending_ps, t1, t2):
+        """Write turns [t1, t2) from the chunks of every rank (collective)."""
+        if t2 == t1:
+            return
+        all_stats = self._gather_stats(self._merge_chunk_stats(pending))
+        if self.rank == 0:
+            ps = {k: np.concatenate(v, axis=1).T for k, v in pending_ps.items() if v}
+            self._append_turns(self._combine_statistics(all_stats), ps, t1, t2)
+
+    def _checkpoint(self, exp_manager, particles_local, turn, status):
+        """Checkpoint at turn: particles and IBS random states of all
+        ranks (collective)."""
+        particles = MPI.COMM_WORLD.gather(particles_local.to_dict(), root=0)
+        rng = self.ibs_kick.rng.bit_generator.state if self.ibs_kick is not None else None
+        rng_states = MPI.COMM_WORLD.gather(rng, root=0)
+        if self.rank == 0:
+            exp_manager.save_checkpoint(self._merge_particle_dicts(particles), turn,
+                                        rng_states if rng is not None else None, self.size)
+            exp_manager.update_status(status, turn)
+
     def _merge_chunk_stats(self, chunk_list):
         """
         Helper to concatenate chunked statistics for a single rank.

@@ -7,6 +7,9 @@ MPI ranks. It also computes one Twiss table when the kick is configured
 and reads gamma0, beta0 and T_rev0 from it at every turn, so on a ramp
 they stay at the injection values. The optics does not depend on the
 energy.
+
+xfields 0.25.8 draws the random kicks from an unseeded default_rng()
+at every call, so the kicks here draw from a Generator of the run.
 """
 import xfields as xf
 from scipy.constants import c
@@ -25,6 +28,17 @@ class _BunchState:
     """Run a coefficient computation with the full bunch state."""
 
     communicator = None
+    rng = None   # numpy Generator; its state goes in the checkpoint
+
+    def track(self, particles):
+        """Kick with self.rng in place of xfields' unseeded generator."""
+        random = particles._context.nplike_lib.random
+        unseeded = random.default_rng
+        random.default_rng = lambda: self.rng
+        try:
+            return super().track(particles)
+        finally:
+            random.default_rng = unseeded
 
     def _on_bunch(self, particles, compute, **kwargs):
         alive = particles.state > 0
@@ -58,8 +72,12 @@ class KineticKick(_BunchState, xf.IBSKineticKick):
             particles, super().compute_kinetic_coefficients)
 
 
-def make_kick(formalism, num_slices):
-    """IBS kick element of a formalism ('nagaitsev', 'kinetic', ...)."""
+def make_kick(formalism, num_slices, rng):
+    """IBS kick element of a formalism ('nagaitsev', 'kinetic', ...)
+    drawing from the numpy Generator rng."""
     if formalism == "kinetic":
-        return KineticKick(num_slices=num_slices)
-    return AnalyticalKick(formalism=formalism, num_slices=num_slices)
+        kick = KineticKick(num_slices=num_slices)
+    else:
+        kick = AnalyticalKick(formalism=formalism, num_slices=num_slices)
+    kick.rng = rng
+    return kick

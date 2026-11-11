@@ -38,12 +38,7 @@ AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 MOMENTS=${MOMENTS:-1}
 MAX_MOM_ORDER=${MAX_MOM_ORDER:-10}
 
-if [ -n "${SLURM_JOB_END_TIME:-}" ]; then
-    WALL_TIME=$((SLURM_JOB_END_TIME - $(date +%s)))
-else
-    WALL_TIME=86400   # 24 h default
-fi
-export WALL_TIME
+CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
 
 # Print job information
 echo "========================================================================"
@@ -93,7 +88,7 @@ if [ -n "$RESUME" ]; then
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --resume "$RESUME" \
         --comp $XSH_SITE \
-        --wall-time $WALL_TIME &
+        --checkpoint-interval $CHECKPOINT_INTERVAL &
 else
     # Build intensity flag (optional)
     INTENSITY_FLAG=""
@@ -114,7 +109,7 @@ else
         --mode $MODE \
         --kernel $KERNEL \
         --comp $XSH_SITE \
-        --wall-time $WALL_TIME &
+        --checkpoint-interval $CHECKPOINT_INTERVAL &
 fi
 
 SRUN_PID=$!

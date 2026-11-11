@@ -149,7 +149,6 @@ class ExperimentManager:
         checkpoint_interval: int = DEFAULT_CHECKPOINT_INTERVAL,
         rank: int = 0,
         size: int = 1,
-        job_wall_time: Optional[int] = None,
         timeout_margin: int = DEFAULT_TIMEOUT_MARGIN
     ):
         """
@@ -162,7 +161,6 @@ class ExperimentManager:
             checkpoint_interval: Seconds between checkpoints (default 2h)
             rank: MPI rank (only rank 0 handles I/O)
             size: MPI world size
-            job_wall_time: Total job wall time in seconds (from SLURM)
             timeout_margin: Seconds before job end to trigger graceful shutdown
         """
         self.rank = rank
@@ -173,8 +171,11 @@ class ExperimentManager:
         self._last_checkpoint_time = time.time()
         self._timeout_received = False
 
-        # Wall-clock time tracking for reliable timeout detection
-        self._job_start_time = time.time()
+        # Time limit of the job from tools/xsh-submit, its start from _job_env.sh;
+        # no limit outside a job
+        limit = os.environ.get("XSH_TIME_S")
+        job_wall_time = int(limit) if limit else None
+        self._job_start_time = float(os.environ.get("XSH_JOB_START") or time.time())
         self._job_wall_time = job_wall_time
 
         # Cap timeout margin at 50% of wall time to ensure job can actually run
@@ -309,6 +310,7 @@ class ExperimentManager:
         self.config_file = os.path.join(self.pbs_dir, "config.json")
         self.metadata_file = os.path.join(self.pbs_dir, "metadata.json")
         self.checkpoint_file = os.path.join(self.pbs_dir, "checkpoint.npz")
+        self.checkpoint_prev_file = os.path.join(self.pbs_dir, "checkpoint.prev.npz")
         self.logs_dir = os.path.join(self.pbs_dir, "logs")
 
         # Heavy data under the site's results root
@@ -453,58 +455,32 @@ class ExperimentManager:
         elapsed = time.time() - self._last_checkpoint_time
         return elapsed >= self.checkpoint_interval
 
-    def save_checkpoint(
-        self,
-        particles_dict: Dict[str, np.ndarray],
-        current_turn: int,
-        statistics: Optional[Dict[str, Any]] = None,
-        force: bool = False
-    ) -> bool:
-        """
-        Save checkpoint if interval elapsed or forced.
+    def save_checkpoint(self, particles_dict: Dict[str, np.ndarray], current_turn: int,
+                        rng_states: Optional[list], mpi_size: int):
+        """Write the checkpoint at current_turn (rank 0).
 
-        Args:
-            particles_dict: Particle state from particles.to_dict()
-            current_turn: Current turn number
-            statistics: Optional additional statistics to save
-            force: Force save regardless of interval
-
-        Returns:
-            True if checkpoint was saved, False otherwise
+        particles_dict: particles of all ranks (particles.to_dict()); rng_states: IBS
+        random generator state of each rank, None without IBS. Written to a temporary
+        file then renamed; the previous checkpoint is kept as checkpoint.prev.npz.
         """
         if self.rank != 0:
-            return False
-
-        if not force and not self.should_checkpoint():
-            return False
-
+            return
         timestamp = datetime.datetime.now().isoformat()
-        print(f"\nSaving checkpoint at turn {current_turn}...")
-
-        # Prepare checkpoint data
-        checkpoint_data = {
+        data = {
             "current_turn": np.array(current_turn),
-            "timestamp": np.array(timestamp, dtype=object),
+            "mpi_size": np.array(mpi_size),
+            "rng_states": np.array(json.dumps(rng_states)),
+            **{f"particles_{k}": np.asarray(v) for k, v in particles_dict.items()},
         }
+        tmp = self.checkpoint_file + ".tmp"
+        with open(tmp, "wb") as f:
+            np.savez_compressed(f, **data)
+            f.flush()
+            os.fsync(f.fileno())
+        if os.path.exists(self.checkpoint_file):
+            os.replace(self.checkpoint_file, self.checkpoint_prev_file)
+        os.replace(tmp, self.checkpoint_file)
 
-        # Save particle arrays individually
-        for key, value in particles_dict.items():
-            if isinstance(value, np.ndarray):
-                checkpoint_data[f"particles_{key}"] = value
-            else:
-                checkpoint_data[f"particles_{key}"] = np.array(value)
-
-        if statistics is not None:
-            for key, value in statistics.items():
-                if isinstance(value, np.ndarray):
-                    checkpoint_data[f"stats_{key}"] = value
-
-        # Save checkpoint
-        # Note: np.savez_compressed adds .npz extension automatically if not present
-        # So we save directly to the target file
-        np.savez_compressed(self.checkpoint_file, **checkpoint_data)
-
-        # Update metadata
         self._last_checkpoint_time = time.time()
         self.metadata["completed_turns"] = current_turn
         self.metadata["checkpoints"].append({
@@ -513,73 +489,74 @@ class ExperimentManager:
             "reason": "timeout" if self._timeout_received else "interval"
         })
         self._save_metadata()
-
-        print(f"Checkpoint saved: turn {current_turn}, file size: {os.path.getsize(self.checkpoint_file) / 1e6:.1f} MB")
-        return True
+        print(f"Checkpoint saved: turn {current_turn}, "
+              f"{os.path.getsize(self.checkpoint_file) / 1e6:.1f} MB")
 
     def load_checkpoint(self) -> Optional[Dict[str, Any]]:
+        """The latest readable checkpoint: checkpoint.npz, else checkpoint.prev.npz.
+
+        Returns a dict with current_turn, mpi_size, rng_states and particles_dict, or
+        None when the run has no checkpoint. Raises when checkpoint files exist and none
+        can be read: a resume never restarts a run from turn 0 silently.
         """
-        Load checkpoint if exists.
-
-        Returns:
-            Dict with 'current_turn', 'particles_dict', and optional 'statistics',
-            or None if no checkpoint exists.
-        """
-        if not os.path.exists(self.checkpoint_file):
-            return None
-
-        print(f"Loading checkpoint from {self.checkpoint_file}...")
-        # A SIGKILL/ENOSPC mid-write leaves checkpoint.npz truncated or with
-        # corrupt members. np.load is LAZY: it can succeed (valid central
-        # directory) and still raise a zipfile/CRC error when an individual
-        # member is read — so the whole extraction must live inside the guard,
-        # not just np.load. Treat a corrupt checkpoint like a missing one: back
-        # it up and return None so the caller restarts cleanly from turn 0
-        # instead of crashing (which, in MPI, aborts the whole job).
-        try:
-            data = np.load(self.checkpoint_file, allow_pickle=True)
-
-            particles_dict = {}
-            statistics = {}
-            for key in data.files:
-                if key.startswith("particles_"):
-                    particles_dict[key[10:]] = data[key]  # Remove "particles_" prefix
-                elif key.startswith("stats_"):
-                    statistics[key[6:]] = data[key]  # Remove "stats_" prefix
-
-            result = {
-                "current_turn": int(data["current_turn"]),
-                "particles_dict": particles_dict,
-            }
-        except Exception as e:
-            import datetime as _dt
-            bad = f"{self.checkpoint_file}.corrupt-{_dt.datetime.now():%Y%m%d_%H%M%S}"
-            print(f"⚠️  Checkpoint is CORRUPT ({e}); backing up to {os.path.basename(bad)} "
-                  f"and restarting from turn 0.")
+        errors = []
+        for path in (self.checkpoint_file, self.checkpoint_prev_file):
+            if not os.path.exists(path):
+                continue
+            try:
+                # np.load is lazy: corrupt members raise when read, inside this try
+                with np.load(path) as data:
+                    result = {
+                        "current_turn": int(data["current_turn"]),
+                        "mpi_size": int(data["mpi_size"]),
+                        "rng_states": json.loads(str(data["rng_states"])),
+                        "particles_dict": {k[10:]: data[k] for k in data.files
+                                           if k.startswith("particles_")},
+                    }
+            except Exception as e:
+                errors.append(f"{os.path.basename(path)}: {e}")
+                if self.rank == 0:
+                    print(f"Checkpoint {path} unreadable: {e}")
+                continue
             if self.rank == 0:
-                try:
-                    os.rename(self.checkpoint_file, bad)
-                except OSError:
-                    pass
-            return None
+                print(f"Checkpoint {os.path.basename(path)}: resuming from turn {result['current_turn']}")
+            return result
+        if errors:
+            raise RuntimeError(f"no readable checkpoint ({'; '.join(errors)})")
+        return None
 
-        if statistics:
-            result["statistics"] = statistics
+    def resume_refusal(self, mpi_size: int, input_files: Dict[str, str]) -> list:
+        """Reasons this job cannot resume the run ([] when it can).
 
-        print(f"Checkpoint loaded: resuming from turn {result['current_turn']}")
-        return result
+        Refused when the run is completed, or when the MPI rank count, the code commit,
+        the environment or an input file differs from the job that started the run: a
+        run is tracked with one code, environment, input set and rank split.
+        """
+        if self.metadata.get("status") == "completed":
+            return ["the run is completed"]
+        start = next((j for j in self.metadata.get("job_history", []) if "code_commit" in j), None)
+        if start is None:
+            return ["the run has no record of its code (created before v22.1)"]
+        now = {**code_version(), **env_version()}
+        reasons = []
+        if self.metadata.get("mpi_size") != mpi_size:
+            reasons.append(f"MPI ranks: run {self.metadata.get('mpi_size')}, job {mpi_size}")
+        for key in ("code_commit", "env_hash"):
+            if start.get(key) != now[key]:
+                reasons.append(f"{key}: run {start.get(key)}, job {now[key]}")
+        for k, v in (("run", start.get("code_version", "")), ("job", now["code_version"])):
+            if v.endswith("-dirty"):
+                reasons.append(f"{k} code has uncommitted changes ({v})")
+        recorded = {role: r["sha256"] for role, r in start.get("input_files", {}).items()}
+        current = {role: r["sha256"] for role, r in input_record(input_files).items()}
+        for role in sorted(set(recorded) | set(current)):
+            if recorded.get(role) != current.get(role):
+                reasons.append(f"input {role}: run sha256 {recorded.get(role)}, job {current.get(role)}")
+        return reasons
 
     def has_checkpoint(self) -> bool:
         """Check if a checkpoint exists."""
-        return os.path.exists(self.checkpoint_file)
-
-    def get_start_turn(self) -> int:
-        """Get the turn to start/resume from."""
-        if self.is_resumed and self.has_checkpoint():
-            checkpoint = self.load_checkpoint()
-            if checkpoint:
-                return checkpoint["current_turn"]
-        return 0
+        return os.path.exists(self.checkpoint_file) or os.path.exists(self.checkpoint_prev_file)
 
     def _write_status_file(self, status: str):
         """

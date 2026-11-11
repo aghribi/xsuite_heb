@@ -46,8 +46,7 @@ ORIGIN=${ORIGIN:-}             # empty = scenario default (map); lattice to over
 SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
-WALL_TIME=86400
-export WALL_TIME
+CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
 
 echo "========================================================================"
 echo "Job ID: $XSH_JOB_ID  Node: $(hostname)  Start: $(date)"
@@ -61,7 +60,7 @@ rsb_install_trap
 
 if [ -n "$RESUME" ]; then
     mpirun -n $XSH_NTASKS python run_simulation.py \
-        --resume "$RESUME" --comp $XSH_SITE --wall-time $WALL_TIME &
+        --resume "$RESUME" --comp $XSH_SITE --checkpoint-interval $CHECKPOINT_INTERVAL &
 else
     INTENSITY_FLAG=""
     [ -n "$INTENSITY" ] && INTENSITY_FLAG="--intensity $INTENSITY"
@@ -81,7 +80,7 @@ else
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
-        --wall-time $WALL_TIME &
+        --checkpoint-interval $CHECKPOINT_INTERVAL &
 fi
 
 SRUN_PID=$!

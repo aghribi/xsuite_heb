@@ -16,8 +16,9 @@
 # always handle the signal, and resubmits the RESUME job itself — independent of
 # whether Python can exit gracefully. The new job is held with
 # `--dependency=afterany:<this job>` so it cannot overlap/corrupt the still-running
-# current job, and only fires if a checkpoint exists (real progress was made),
-# which stops runaway loops on jobs that never complete a single chunk.
+# current job, and only fires if this job advanced the run's checkpoint, which stops
+# loops on jobs that make no progress (KNOWN_ISSUES 15: 80 resubmits failing at start-up).
+# The resubmit asks the same time and memory as this job (XSH_TIME, XSH_MEM).
 #
 # USAGE (in a submit script):
 #   RSB_SCRIPT="submit_tmci.sh"                       # this script's filename
@@ -40,8 +41,19 @@ _rsb_exp_id() {
     [ -f "$f" ] && cat "$f"
 }
 
-# Queue a RESUME job. Guarded so it fires at most once per job, only when real
-# progress (a checkpoint) exists, and never past RSB_MAX generations.
+_rsb_turn() {   # checkpoint turn of run $1 (metadata.json completed_turns), 0 if none
+    [ -n "$1" ] || { echo 0; return; }
+    python -c "
+import json, sys
+try:
+    print(int(json.load(open(sys.argv[1])).get('completed_turns', 0)))
+except (OSError, ValueError):
+    print(0)
+" "$EXP_BASE/$1/metadata.json"
+}
+
+# Queue a RESUME job. Guarded so it fires at most once per job, only when this job
+# advanced the checkpoint, and never past RSB_MAX generations.
 rsb_resubmit() {
     [ "${AUTO_RESUBMIT:-1}" -eq 1 ] || return 0
     [ "$RSB_DONE" -eq 0 ] || return 0
@@ -50,8 +62,9 @@ rsb_resubmit() {
         echo "[resubmit] ($1) no exp_id file yet — cannot resubmit"
         return 0
     fi
-    if [ ! -f "$EXP_BASE/$eid/checkpoint.npz" ]; then
-        echo "[resubmit] ($1) $eid has NO checkpoint — no progress made; NOT resubmitting (investigate performance/memory)"
+    local turn; turn=$(_rsb_turn "$eid")
+    if [ "$turn" -le "$RSB_TURN0" ]; then
+        echo "[resubmit] ($1) $eid checkpoint at turn $turn, $RSB_TURN0 at job start: no progress, NOT resubmitting"
         RSB_DONE=1
         return 0
     fi
@@ -67,8 +80,10 @@ rsb_resubmit() {
     # HTCondor has no dependency: the resubmit only happens from rsb_finalize, as this job exits.
     local after=()
     [ "$SCHED" = slurm ] && after=(--after "$XSH_JOB_ID")
+    local mem=()
+    [ -n "${XSH_MEM:-}" ] && mem=(--mem "$XSH_MEM")
     "$XSH_ROOT/tools/xsh-submit" "${after[@]}" --ntasks "$XSH_NTASKS" --cpus "$OMP_NUM_THREADS" \
-        "$RSB_SCRIPT" RESUME="$eid" AUTO_RESUBMIT=1 RSB_COUNT="$next"
+        --time "$XSH_TIME" "${mem[@]}" "$RSB_SCRIPT" RESUME="$eid" AUTO_RESUBMIT=1 RSB_COUNT="$next"
 }
 
 _rsb_on_usr1() {
@@ -78,7 +93,11 @@ _rsb_on_usr1() {
     # dependency-held RESUME job picks up from the latest checkpoint.
 }
 
-rsb_install_trap() { trap _rsb_on_usr1 USR1; }
+# Before launching mpirun: the checkpoint turn at job start, for the progress check.
+rsb_install_trap() {
+    RSB_TURN0=$(_rsb_turn "${RESUME:-}")
+    trap _rsb_on_usr1 USR1
+}
 
 # `wait` that survives the USR1 trap interrupting it. Sets global EXIT_CODE.
 rsb_wait() {
@@ -94,8 +113,8 @@ rsb_wait() {
 # / exit 2) → resume. CRASH path: any other nonzero exit (e.g. 139 = the
 # intermittent segfault in the collective tracking stack, 2026-07-03) → resume
 # from the last checkpoint instead of losing the run. Both are guarded by
-# rsb_resubmit (checkpoint required — an init-crash loop has no checkpoint and
-# stops immediately; RSB_MAX caps generations).
+# rsb_resubmit (progress required: a job that crashes before its first checkpoint
+# is not resubmitted; RSB_MAX caps generations).
 rsb_finalize() {
     local eid; eid=$(_rsb_exp_id)
     [ -n "$eid" ] || return 0

@@ -22,7 +22,6 @@ TURNS_INPL=100
 TURNS_RAMP=200
 MODE=z
 KERNEL=omp
-WALL_TIME=3600
 
 source _job_env.sh || exit 3
 
@@ -64,7 +63,7 @@ mpirun -n $XSH_NTASKS python run_simulation.py \
     --particles $PARTICLES \
     --turns $TURNS_TMCI \
     --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
-    --no-checkpoint --wall-time $WALL_TIME
+    --no-checkpoint
 
 EXIT_A=$?
 EXP_A=$(get_exp_id $XSH_JOB_ID)
@@ -84,7 +83,7 @@ mpirun -n $XSH_NTASKS python run_simulation.py \
     --particles $PARTICLES \
     --turns $TURNS_INPL \
     --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
-    --no-checkpoint --wall-time $WALL_TIME
+    --no-checkpoint
 
 EXIT_B=$?
 EXP_B=$(get_exp_id $XSH_JOB_ID)
@@ -103,7 +102,7 @@ mpirun -n $XSH_NTASKS python run_simulation.py \
     --particles $PARTICLES \
     --turns $TURNS_RAMP \
     --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
-    --no-checkpoint --wall-time $WALL_TIME
+    --no-checkpoint
 
 EXIT_C=$?
 EXP_C=$(get_exp_id $XSH_JOB_ID)

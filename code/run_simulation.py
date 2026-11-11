@@ -233,9 +233,7 @@ Examples:
     parser.add_argument('--no-checkpoint', action='store_true',
                         help='Disable checkpointing')
 
-    # Wall time for graceful timeout (passed from SLURM)
-    parser.add_argument('--wall-time', type=int, default=None,
-                        help='Job wall time in seconds (for graceful timeout)')
+    # Graceful timeout: the job time limit comes from tools/xsh-submit (XSH_TIME_S)
     parser.add_argument('--timeout-margin', type=int, default=1800,
                         help='Seconds before job end to start graceful shutdown (default: 1800 = 30min)')
 
@@ -330,7 +328,6 @@ def main():
             checkpoint_interval=args.checkpoint_interval,
             rank=rank,
             size=size,
-            job_wall_time=args.wall_time,
             timeout_margin=args.timeout_margin
         )
         config = exp_manager.config
@@ -344,7 +341,6 @@ def main():
             checkpoint_interval=args.checkpoint_interval,
             rank=rank,
             size=size,
-            job_wall_time=args.wall_time,
             timeout_margin=args.timeout_margin
         )
 
@@ -390,16 +386,14 @@ def main():
         print(f"Macroparticles:      {config.get('n_macroparticles')}")
         print(f"Turns:               {config.get('n_turns')}")
         print(f"Checkpoint interval: {args.checkpoint_interval}s")
-        if args.wall_time:
-            print(f"Wall time:           {args.wall_time}s ({args.wall_time/3600:.1f}h)")
+        if exp_manager._job_wall_time:
+            wt = exp_manager._job_wall_time
+            print(f"Wall time:           {wt}s ({wt/3600:.1f}h)")
             actual_margin = exp_manager._timeout_margin
             print(f"Timeout margin:      {actual_margin}s ({actual_margin/60:.0f}min)")
         print(f"Output:              {paths['output_statistics_file']}")
         print("="*80)
         print()
-
-    # Mark experiment as running
-    exp_manager.mark_running()
 
     # Prepare inputs for _collective_
     _inputs = {
@@ -445,28 +439,33 @@ def main():
 
     try:
         with _collective_(_inputs=_inputs, rank=rank, size=size) as sim:
+            refusal = comm.bcast(exp_manager.resume_refusal(size, sim.input_files())
+                                 if exp_manager.is_resumed and rank == 0 else None, root=0)
+            if refusal:
+                if rank == 0:
+                    print("RESUME REFUSED, run left unchanged:\n  " + "\n  ".join(refusal))
+                return 3
+            exp_manager.mark_running()
             exp_manager.record_inputs(sim.input_files())
-            # Check for checkpoint to resume from
-            start_turn = 0
-            # If rank 0 found the output HDF5 corrupt, it backed it up and is
-            # restarting from a fresh file → skip the checkpoint on ALL ranks so the
-            # dataset is complete and ranks stay in sync. Decision is rank-0-only;
-            # broadcast it so workers agree.
-            h5_corrupt_restart = comm.bcast(getattr(sim, 'h5_corrupt_restart', False), root=0)
-            if exp_manager.is_resumed and exp_manager.has_checkpoint() and not h5_corrupt_restart:
-                checkpoint = exp_manager.load_checkpoint()
-                if checkpoint:
-                    start_turn = checkpoint['current_turn']
-                    # Restore particles
-                    sim.particles = sim.particles.__class__.from_dict(
-                        checkpoint['particles_dict'],
-                        _context=sim.context
-                    )
-                    if rank == 0:
-                        print(f"Restored particles from checkpoint at turn {start_turn}")
 
-            # Run tracking with checkpointing
-            sim._track(
+            start_turn = 0
+            checkpoint = exp_manager.load_checkpoint() if exp_manager.is_resumed else None
+            if checkpoint:
+                if checkpoint['mpi_size'] != size:
+                    raise RuntimeError(f"checkpoint of {checkpoint['mpi_size']} ranks, job of {size}")
+                if (checkpoint['rng_states'] is None) != (sim.ibs_kick is None):
+                    raise RuntimeError("checkpoint and run disagree on IBS")
+                start_turn = checkpoint['current_turn']
+                sim.particles = sim.particles.__class__.from_dict(
+                    checkpoint['particles_dict'],
+                    _context=sim.context
+                )
+                if sim.ibs_kick is not None:
+                    sim.ibs_kick.rng.bit_generator.state = checkpoint['rng_states'][rank]
+                if rank == 0:
+                    print(f"Restored particles from checkpoint at turn {start_turn}")
+
+            final_turn = sim._track(
                 exp_manager=exp_manager,
                 start_turn=start_turn,
                 enable_checkpoint=not args.no_checkpoint
@@ -474,13 +473,11 @@ def main():
 
             output_file = sim.output_statistics_file
 
-        # Mark completion based on status
-        if exp_manager.timeout_received():
-            exp_manager.mark_interrupted(exp_manager.metadata.get('completed_turns', 0))
-            interrupted = True
+        interrupted = final_turn < config['n_turns']
+        if interrupted:
+            exp_manager.mark_interrupted(final_turn)
         else:
-            exp_manager.mark_completed(config['n_turns'])
-            interrupted = False
+            exp_manager.mark_completed(final_turn)
 
         # Print summary for email
         exp_manager.print_summary()
@@ -505,6 +502,10 @@ def main():
         traceback.print_exc()
         sys.stdout.flush()
         sys.stderr.flush()
+        # mpirun can drop the output of an aborted job: the traceback goes to the run too
+        os.makedirs(exp_manager.logs_dir, exist_ok=True)
+        with open(os.path.join(exp_manager.logs_dir, f"error_{current_job_id()}_rank{rank}.txt"), "w") as f:
+            traceback.print_exc(file=f)
         # In an MPI job, one rank raising here leaves the other ranks blocked in a
         # collective (e.g. the init Barrier after rank-0 opens the HDF5 file) — the
         # job then HANGS until the wall clock (24h zombie burning a whole node).
