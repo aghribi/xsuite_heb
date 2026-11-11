@@ -168,5 +168,8 @@ Each study designed before running (question, grid, seeds, metric, success), on 
   per-rank `Generator` from the run seed, state in the checkpoint; upstream xfields issue or PR for an
   `rng` argument; the subclass goes when a pin bump brings it.
 - Step 1 benchmark spec approved 2026-11-11.
+- Step 1 design (2026-11-11): output file closed between writes, turns appended at each checkpoint on
+  a copy renamed into place, so no `h5clear` in or out of the image; `output_live.h5` dropped; resume
+  refused on a completed run or a different rank count, code commit, environment or input file.
 - Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
   depend on it.
