@@ -30,11 +30,11 @@ case "${1:?usage: submit_resume_bench.sh runs|completed|truncated}" in
     submit "$M --time 02:00:00" v23_rb_M_a "$M_RUN"
     submit "$M --time 02:00:00" v23_rb_M_b "$M_RUN" KILL_AT=2000
     submit "$M --time 00:40:00" v23_rb_M_c "$M_RUN"
-    submit "$M --time 02:00:00" v23_rb_M_d "$M_RUN" KILL_AT=2000,5000
+    submit "$M --time 02:00:00" v23_rb_M_d "$M_RUN" KILL_AT=2000:5000
     submit "$L --time 04:00:00" v23_rb_L_a "$L_RUN"
     submit "$L --time 04:00:00" v23_rb_L_b "$L_RUN" KILL_AT=200
     submit "$L --time 00:50:00" v23_rb_L_c "$L_RUN"
-    submit "$L --time 04:00:00" v23_rb_L_d "$L_RUN" KILL_AT=200,400
+    submit "$L --time 04:00:00" v23_rb_L_d "$L_RUN" KILL_AT=200:400
     submit "$M --time 02:00:00" v23_rb_M_g "$M_RUN" KILL_AT=2000 AUTO_RESUBMIT=0
     submit "$M --time 02:00:00" v23_rb_M_h "$M_RUN" FAULT=2:100   # before the first checkpoint: (h) and (i)
     ;;

@@ -5,7 +5,7 @@
 # wake off, killed or failed on purpose. Submitted by submit_resume_bench.sh.
 # A resubmit runs this script again with the environment of the job.
 #
-#   KILL_AT=t1,t2   SIGKILL to the ranks 60 s after the first checkpoint at or
+#   KILL_AT=t1:t2   SIGKILL to the ranks 60 s after the first checkpoint at or
 #                   above t, for the first t above the turn the job starts at
 #   FAULT=rank:turn exception on one rank in the chunk ending at turn
 #                   (bench_resume_fault.py)
@@ -41,7 +41,7 @@ kill_ranks() {   # SIGKILL the run_simulation.py processes of this job only
 
 watch_kill() {
     local t target=""
-    for t in ${KILL_AT//,/ }; do
+    for t in ${KILL_AT//:/ }; do
         if [ "$t" -gt "$RSB_TURN0" ]; then target=$t; break; fi
     done
     [ -n "$target" ] || return 0
