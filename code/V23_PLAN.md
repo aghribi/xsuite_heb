@@ -102,6 +102,44 @@ Benchmark, written 2026-11-11 before any fix. CC, `submit_tmci.sh` / `submit_ram
   2.38e-13 m and at 20 GeV 0.002 x 2.29e-11 m, within the seed spread and 2 %; emit_x, sigma_delta
   unchanged from v22.37 (track/model 0.997 to 1.009).
 
+Design, proposed 2026-11-12, before any fix (not approved).
+
+- Lattice method, proposal: a vertical noise element at the kick point, the same model as the map:
+  py noise amplitude sqrt(2 eps_y,eq r_y / beta_y), eps_y,eq = `COUPLING` x Twiss eq_gemitt_x, following
+  the cycle as E^2.5 with the map functions. The table gives the ratio only, not its source (betatron
+  coupling or vertical dispersion); a skew-quadrupole knob needs a placement and a source that no input
+  sets, tilts the beam and lowers emit_x by 1/(1 + 0.002). Map and lattice with the same model keep their
+  difference a lattice effect. Alternative on request: the skew knob matched in Twiss, compared at
+  Twiss level on the laptop.
+- Twiss, V26.1 lattice, 20 GeV (laptop, pins, 2026-11-12): eq_gemitt_x 2.294e-11 m, eq_gemitt_y 1e-46 m
+  (no vertical source), emittance damping time 4.61 s in y, partition numbers 1.000 / 1.000 / 1.999.
+  Scaled E^2: eq_gemitt_x 1.1924e-10 m at 45.6 GeV, table 1.1923e-10. Targets: eps_y,eq 4.588e-14 m
+  at 20 GeV, 2.385e-13 m at 45.6 GeV.
+- Map: py noise from eps_y,eq + Twiss eq_gemitt_y, so map and lattice carry the same sources.
+- Code: `COUPLING` read from the table; `epsny_eq` (recorded in `inputs/`) from it; KNOWN_ISSUES 17,
+  `summarise.py` `COUPLING_FIX`. Commented-out code in `utilities62.py` (about 30 blocks) removed first,
+  separate commit, no physics change.
+- Question: does emit_y relax to `COUPLING` x eq_gemitt_x of the turn energy, on map and lattice, with
+  emit_x and sigma_delta unchanged?
+- Instrument: moment equation d eps_y / dt = -(2 / tau_y(E)) (eps_y - eps_y,eq(E)), tau_y ~ E^-3,
+  eps_y,eq ~ E^2 from the 20 GeV Twiss, integrated over the cycle from the injected emittance
+  (not tracking). Script `code/bench_coupling_compare.py`, reused at steps 3 and 7.
+- Runs, CC, SR only (wake, damper, IBS, space charge, jitter off), 3 seeds:
+  M1 map, `cycle_Z_v261_hold4s`, 200000 particles; M2 map, `cycle_Z_v261`, 200000 particles;
+  M3 map, 20 GeV flat, 230000 turns (69 s, 15 emittance damping times; the injected emit_y is
+  1100 times the equilibrium); L1 lattice, `cycle_Z_v261_hold4s`, 20000 particles, layout from a
+  300-turn pilot. Lattice on the hold cycle only: the cycle without hold runs the same code, and
+  25287 lattice turns cost about 41 h at 4 x 28 cores (v22 pilot, 5.8 s per turn).
+- KNOWN_ISSUES 13 (lattice RF lag) is open in L1: it shifts zeta, not the transverse plane, wake off.
+- Metric: emit_y / moment equation in 0.1 s windows; flat-top emit_y, mean over the last 1 s of the
+  hold (2.6 damping times), against 2.385e-13 m; M3 mean over the last 2 damping times against
+  4.588e-14 m; emit_x and sigma_delta / moment equation as at v22.37.
+- Pass: 3-seed means within 2 % of the targets at flat top (M1, L1) and 20 GeV (M3); every window of
+  M1, M2, L1 within 2 % of the moment equation; emit_x and sigma_delta in 0.997 to 1.009 of their
+  moment equation. 2 % is the plan level; the statistical error per seed is 0.3 % (map) and 1 %
+  (lattice) per sample, less on window means.
+- Fail: any of the above. A difference is explained before any change; no level moved after reading.
+
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16)
 
 - Kick point chosen by minimum Hx near the smooth-beta value (approved 2026-11-10); map carries dpx.
