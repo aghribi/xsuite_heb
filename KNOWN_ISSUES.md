@@ -20,11 +20,11 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 11. Longitudinal wake sign inverted | runs with wake | not fixed (v23 step 5) |
 | 12. Wake normalised to <beta>, applied at the local beta | runs with wake | not fixed (v23 step 6) |
 | 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
-| 14. Resume drops or repeats turns | resumed runs (more than one job) | not fixed (v23 step 1) |
-| 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | not fixed (v23 step 1) |
+| 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
+| 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
 | 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | not fixed (v23 step 3) |
 | 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | not fixed (v23 step 2) |
-| 18. One failing MPI rank desynchronises the others | runs on more than one rank | not fixed (v23 step 1) |
+| 18. One failing MPI rank desynchronises the others | runs on more than one rank | af60346d (v23.1) |
 | 19. Analysis metrics and levels | views and results R-0002 to R-0009 | not fixed (v23 step 8) |
 | 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
 | 21. Minor items | see entry | not fixed (v23 steps 1 to 9) |
@@ -226,6 +226,7 @@ injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % o
 - `correct_trajectory` does nothing; `chromaticity=0` is ignored on the lattice.
 - Damper gain 1/310 has no recorded source.
 - The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`.
-- IBS uses `numpy.random.default_rng()` without the run seed.
+- IBS uses `numpy.random.default_rng()` without the run seed: IBS runs are not reproducible from their seed. Fixed
+  in af60346d (v23.1).
 - Lost particles stay in the statistics with their last monitor values.
 - Parameter table, Z: `NORM_EMITTANCE_Y_EXTRACTION` = 3.7e-11 does not follow from `EQ_EMITTANCE_Y_EXTRACTION`.
