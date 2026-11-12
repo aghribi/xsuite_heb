@@ -64,7 +64,7 @@ WAKE_BETA_FIX = None
 LATTICE_LAG_FIX = None
 RESUME_FIX = "af60346d"      # simulation commit from which a resume continues from the checkpoint turn
 IBS_POINT_FIX = None
-COUPLING_FIX = None
+COUPLING_FIX = "70a9c0cc"    # simulation commit from which emit_y,eq = COUPLING x emit_x,eq
 MAP_MODEL_FIX = None
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS

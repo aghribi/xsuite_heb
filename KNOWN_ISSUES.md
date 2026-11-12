@@ -23,7 +23,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
 | 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
 | 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | not fixed (v23 step 3) |
-| 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | not fixed (v23 step 2) |
+| 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | 70a9c0cc (v23 step 2, benchmark pending) |
 | 18. One failing MPI rank desynchronises the others | runs on more than one rank | af60346d (v23.1) |
 | 19. Analysis metrics and levels | views and results R-0002 to R-0009 | not fixed (v23 step 8) |
 | 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
@@ -189,6 +189,9 @@ uncoupled lattice (`:1322`), close to zero, and the lattice has no coupling. Evi
 only): emit_y at the end of the flat top is 1.5e-16 m (hold4s) and 8.6e-17 m (overshoot), still falling. With IBS
 the flat-top emit_x grows from 1.14 to 2.32 times SR only between turns 14000 and 25200 (N = 2.5e10) while emit_y
 falls from 9e-13 to 1.5e-16 m.
+
+Fixed in 70a9c0cc: the vertical equilibrium is `COUPLING` x eq_gemitt_x of the turn energy, as py noise at the map
+point on the map and on the lattice.
 
 ## 18. One failing MPI rank desynchronises the others
 
