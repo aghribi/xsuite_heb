@@ -21,6 +21,7 @@ Version: v62 (v21 branch)
 import pickle
 import json, sys, os, warnings, random, string, shutil, tempfile
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
+from functools import partial
 import numpy as np
 from astropy.io import ascii
 if not sys.warnoptions:
@@ -361,9 +362,9 @@ class beam_param:
             self.freq   = p['RF_FREQUENCY']                           # Hz
             self.Vtot   = p['RF_VOLTAGE_INJECTION']                   # V
             self.Qs     = p['QS_INJECTION']
+            self.coupling = p['COUPLING']                             # emit_y,eq / emit_x,eq
 
             # --- Physical constants / placeholders ---
-            self.coupling = 0.01                                       # not in table; placeholder
             self.Cq     = 3.8319e-13
             self.Cgamma = 8.846e-05
             self.Erest  = 510998.9499961642                           # rest energy [eV]
@@ -391,7 +392,7 @@ class beam_param:
         self.sig_e_eq = np.sqrt(self.Cq*self.gamma**2*self.I3/(2*self.I2))#*(self.Etot*1e-9)**2)
         self.emit_eq = self.Cq * self.gamma**2 * self.I5 / self.I2 # geometrical equilibrium emittance
         self.epsnx_eq = self.emit_eq * self.gamma # normalized equilibrium emittance X
-        self.epsny_eq = self.epsnx_eq * 2e-3 # normalized equilibrium emittance Y
+        self.epsny_eq = self.epsnx_eq * self.coupling # normalized equilibrium emittance Y
         self.eta = 1/self.gamma**2-self.alpha # momentum compaction
 
 class _collective_():
@@ -516,6 +517,8 @@ class _collective_():
         if self.rank == 0:
             print('\n== setting IBS ==\n')
         self._set_ibs()
+        if self.origin == 'lattice' and self.coupling_noise_ampl_py > 0:
+            self._set_coupling_noise()
         if self.rank == 0:
             print('\n== Initialization complete ==\n')
 
@@ -1087,12 +1090,18 @@ class _collective_():
         self.damping_rate_emit_zeta = 2*dc[2]
 
         if self.gaussian_noise:
-            # Re-calculate noise amplitudes locally using broadcasted twiss values
+            # Re-calculate noise amplitudes locally using broadcasted twiss values.
+            # Vertical: the table coupling times eq_gemitt_x, a source the lattice does not have,
+            # plus the lattice's own eq_gemitt_y on the map (the lattice tracks that one itself).
             self.gauss_noise_ampl_px = np.sqrt(2 * eq[0] * self.damping_rate_emit_h / self.betax)
-            self.gauss_noise_ampl_py = np.sqrt(2 * eq[1] * self.damping_rate_emit_v / self.betay)
+            self.coupling_noise_ampl_py = np.sqrt(
+                2 * self.coupling * eq[0] * self.damping_rate_emit_v / self.betay)
+            self.gauss_noise_ampl_py = np.sqrt(
+                2 * (self.coupling * eq[0] + eq[1]) * self.damping_rate_emit_v / self.betay)
             self.gauss_noise_ampl_delta = np.sqrt(2 * eq[2] * self.damping_rate_emit_zeta / self.beta_s)
         else:
             self.gauss_noise_ampl_px = self.gauss_noise_ampl_py = self.gauss_noise_ampl_delta = 0
+            self.coupling_noise_ampl_py = 0
 
         if self.rank == 0:
             print('='*70)
@@ -1153,6 +1162,15 @@ class _collective_():
             # Using self.line.ref['t_turn_s'] ensures the voltage updates as turns progress
             voltage_expr = active_line.functions['fun_v_rf'](active_line.ref['t_turn_s'])
 
+            # The values of _set_line_param are those of the injection energy.
+            # Twiss with radiation of the V26.1 lattice, 20 to 45.6 GeV, gives to 1e-3:
+            # energy loss E^4, damping per turn E^3, noise amplitudes E^2.5.
+            ref = self.line.particle_ref
+            energy = np.array(energy_ramp_eV) + ref.mass0
+            self.ramp_t_s = t_s
+            self.ramp_scale = scale = energy / float(ref.energy0[0])
+            follow = partial(self._follow, active_line)
+
             if self.origin == 'lattice':
                 # Get all cavity elements
                 cavities_result = active_line.get_elements_of_type(xt.Cavity)[1]
@@ -1167,18 +1185,7 @@ class _collective_():
                     print(f'✓ RF ramp applied to {n_cavities} cavities')
 
             elif self.origin == 'map':
-                # The values of _set_line_param are those of the injection energy.
-                # Twiss with radiation of the V26.1 lattice, 20 to 45.6 GeV, gives to 1e-3:
-                # energy loss E^4, damping per turn E^3, noise amplitudes E^2.5.
-                ref = self.line.particle_ref
-                energy = np.array(energy_ramp_eV) + ref.mass0
-                scale = energy / float(ref.energy0[0])
                 eneloss_arr = self.eneloss_turn * scale**4
-
-                def follow(name, values):
-                    active_line.functions[name] = xt.FunctionPieceWiseLinear(
-                        x=t_s, y=list(values))
-                    return active_line.functions[name](active_line.ref['t_turn_s'])
 
                 # xtrack convention: energy_gain = V * sin(lag_rf * pi/180). The RF supplies
                 # the energy loss and the energy gain of the turn.
@@ -1235,6 +1242,11 @@ class _collective_():
         if bad:
             raise RuntimeError(f"❌ Lattice Twiss and parameter table differ by more than "
                                f"{TABLE_TWISS_TOL:g}: {bad}")
+
+    def _follow(self, line, name, values):
+        """Expression for a quantity that follows the cycle: values per turn of the ramp file."""
+        line.functions[name] = xt.FunctionPieceWiseLinear(x=self.ramp_t_s, y=list(values))
+        return line.functions[name](line.ref['t_turn_s'])
 
     #@timeit
     def _set_map(self):
@@ -1312,6 +1324,24 @@ class _collective_():
 
         # Ensure all ranks finished building their map trackers before returning
         comm.Barrier()
+
+    def _set_coupling_noise(self):
+        """Lattice: the vertical source of the table coupling, as on the map, at the map point.
+
+        Inserted last: line.twiss (matched bunch, space charge, IBS) would track through the
+        random kicks, and xpart refuses a frozen LineSegmentMap when it matches the bunch.
+        """
+        noise = xt.LineSegmentMap(length=0, qx=0, qy=0, betx=self.betax, bety=self.betay,
+                                  gauss_noise_ampl_py=self.coupling_noise_ampl_py)
+        self.line.discard_tracker()
+        self.line.insert_element(name='coupling_noise', element=noise, index=self.index)
+        if self.ramp:
+            self.line['coupling_noise'].gauss_noise_matrix[3, 3] = self._follow(
+                self.line, 'fun_coupling_noise', self.coupling_noise_ampl_py * self.ramp_scale**2.5)
+        self.line.build_tracker(_context=self.context2 if self.kernel != 'cpu' else self.context)
+        if self.rank == 0:
+            print(f'✓ Coupling noise on the lattice: py {self.coupling_noise_ampl_py:.3e} at {self.Etot/1e9:g} GeV '
+                  f'(coupling {self.coupling})')
 
     #@timeit
     def _set_ibs(self):
