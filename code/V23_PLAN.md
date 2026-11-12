@@ -139,6 +139,19 @@ Design, proposed 2026-11-12, before any fix (not approved).
   moment equation. 2 % is the plan level; the statistical error per seed is 0.3 % (map) and 1 %
   (lattice) per sample, less on window means.
 - Fail: any of the above. A difference is explained before any change; no level moved after reading.
+- Approved 2026-11-12, with start checks (user): table and lattice from the same upstream repository
+  and branch (provenance.json); unsliced lattice Twiss against the table within 1e-3 (C, alpha_p,
+  eq_gemitt_x relative; tunes absolute), measured 7.7e-5 at most on V26.1. Commits 0e16dde (comments
+  removed), 2b84d85 (checks), 70a9c0cc (coupling). Scripts `submit_coupling_bench.sh`,
+  `bench_coupling_compare.py`.
+- Details fixed before submission, to approve: no lattice pilot (the step 1 lattice runs measured
+  2.7 s per turn on 4 x 28 cores on this code path: L1 about 19 h); sigma_delta compared at the
+  equilibrium windows (M1, L1, M3) with the Twiss value scaled with E, not with a model over the ramp
+  (the RF program changes sigma_delta, outside this model); the emit_x range applied to every 0.1 s
+  window; M2 judged on windows only (0.1 s at flat top).
+- Finding while checking: Teapot slicing of the code lowers the tunes of the V26.1 lattice by
+  0.0070 (x) and 0.0023 (y) from the table (368.225, 283.29); map and lattice both use the sliced
+  tunes. Not in step 2; decision open.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16)
 
