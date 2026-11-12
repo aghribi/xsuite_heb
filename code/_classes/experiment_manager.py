@@ -106,20 +106,23 @@ def job_id() -> str:
     return os.environ.get("XSH_JOB_ID") or os.environ.get("SLURM_JOB_ID", "local")
 
 
+def upstream_source(path: str) -> Optional[Dict[str, str]]:
+    """Upstream entry of an input file in _inputs/provenance.json, None when it has none."""
+    prov_file = Path("_inputs/provenance.json")
+    prov = json.loads(prov_file.read_text()) if prov_file.exists() else {}
+    return next((e for e in prov.values()
+                 if path in (e.get("local_path"), *e.get("extracted_files", []))), None)
+
+
 def input_record(files: Dict[str, str]) -> Dict[str, Dict[str, str]]:
     """Path, sha256 and upstream source of each input file, by role.
 
     The input files are tracked in git, so code_commit pins them; sha256 catches local edits.
     Upstream comes from _inputs/provenance.json ("local" when the file has no entry there).
     """
-    prov_file = Path("_inputs/provenance.json")
-    prov = json.loads(prov_file.read_text()) if prov_file.exists() else {}
-
     def upstream(path):
-        for e in prov.values():
-            if path in (e.get("local_path"), *e.get("extracted_files", [])):
-                return f'{e["repo"]}@{e["branch"]}:{e["commit"]}'
-        return "local"
+        e = upstream_source(path)
+        return f'{e["repo"]}@{e["branch"]}:{e["commit"]}' if e else "local"
 
     def sha256(path):
         h = hashlib.sha256()

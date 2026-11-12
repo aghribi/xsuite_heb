@@ -42,13 +42,18 @@ import matplotlib.pyplot as plt
 import xplt
 xplt.apply_style()
 
-from _classes.experiment_manager import input_record, site_roots, job_id
+from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
 rank = comm.Get_rank()  # Rank of the current process
 size = comm.Get_size()  # Total number of processes
+
+# Largest difference allowed at start between the lattice Twiss and the parameter table
+# (_check_table_vs_twiss): relative, absolute for the tunes. A gate against mismatched
+# input files, not a physics level.
+TABLE_TWISS_TOL = 1e-3
 
 try:
     import cupy
@@ -335,6 +340,7 @@ class beam_param:
 
             # --- Extraction energy (JSON only — lattice version specific) ---
             self.E_ext  = p['ENERGY_EXTRACTION']                      # eV
+            self.eq_emit_x_ext = p['EQ_EMITTANCE_X_EXTRACTION']       # m, checked against Twiss
 
             # --- Tunes & optics — JSON (V26.1 lattice) ---
             self.Qx     = p['QX']
@@ -640,6 +646,20 @@ class _collective_():
         total = (particle_memory + monitor_memory + stats_memory + tune_memory) * buffer
         return total
 
+    def _check_input_versions(self):
+        """Stop unless the parameter table and the lattice come from the same upstream repository
+        and branch (_inputs/provenance.json): the table values belong to one lattice version."""
+        files = {r: p for r, p in self.input_files().items() if r in ('params', 'params_xlsx', 'lattice')}
+        src = {r: upstream_source(p) for r, p in files.items()}
+        missing = [files[r] for r, e in src.items() if e is None]
+        if missing:
+            raise RuntimeError(f"❌ No upstream entry in _inputs/provenance.json for {missing}")
+        versions = {r: (e['repo'], e['branch']) for r, e in src.items()}
+        if len(set(versions.values())) > 1:
+            raise RuntimeError(f"❌ Parameter table and lattice from different versions: {versions}")
+        if self.rank == 0:
+            print(f"   Inputs from {versions['lattice'][0]} @ {versions['lattice'][1]}")
+
     def input_files(self):
         """Input files this run reads, by role (valid once _set_params has run)."""
         files = {'params': self.param.filename, 'lattice': self.optics_file}
@@ -750,6 +770,7 @@ class _collective_():
         Modified for MPI: Only Rank 0 writes to HDF5.
         """
         self.param = beam_param(self.mode)
+        self._check_input_versions()
         for key, value in self.param.__dict__.items():
             setattr(self, key, value)
             self._inputs[key] = value
@@ -934,6 +955,8 @@ class _collective_():
                 cav = line.get_elements_of_type(xt.Cavity)[1][0]
                 print(f'   Lattice RF set from run parameters: f = {line[cav].frequency/1e6:.3f} MHz, '
                       f'V = {line[cav].voltage/1e6:.2f} MV, lag = {line[cav].lag:.3f}°')
+
+                self._check_table_vs_twiss(line)
 
                 # Step 3 (Slicing) moved here inside Rank 0
                 line.slice_thick_elements(slicing_strategies=[
@@ -1187,6 +1210,31 @@ class _collective_():
             print('='*70)
             print('✅ Energy ramp setup complete')
             print('='*70)
+
+    def _check_table_vs_twiss(self, line):
+        """Stop when the lattice file, before slicing, and the parameter table disagree.
+
+        Relative difference for C, alpha_p and the equilibrium emittance, absolute for the
+        tunes, each within TABLE_TWISS_TOL.
+        """
+        check = line.copy()
+        check.build_tracker()
+        check.configure_radiation(model='mean')
+        tw = check.twiss(method='6d', eneloss_and_damping=True)
+        # Twiss at the line energy, scaled E^2 to the extraction energy of the table
+        scale = (self.E_ext / check.particle_ref.energy0[0]) ** 2
+        diff = {
+            'CIRCUMFERENCE': tw.circumference / self.C - 1,
+            'QX': tw.qx - self.Qx,
+            'QY': tw.qy - self.Qy,
+            'ALPHA_P': tw.momentum_compaction_factor / self.alpha - 1,
+            'EQ_EMITTANCE_X_EXTRACTION': tw.eq_gemitt_x * scale / self.eq_emit_x_ext - 1,
+        }
+        print('   Twiss - table: ' + ', '.join(f'{k} {float(d):+.1e}' for k, d in diff.items()))
+        bad = {k: float(d) for k, d in diff.items() if abs(d) > TABLE_TWISS_TOL}
+        if bad:
+            raise RuntimeError(f"❌ Lattice Twiss and parameter table differ by more than "
+                               f"{TABLE_TWISS_TOL:g}: {bad}")
 
     #@timeit
     def _set_map(self):
