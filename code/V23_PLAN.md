@@ -35,6 +35,7 @@ Numbers continue `KNOWN_ISSUES.md`. Severity from the audit.
 | 19 | Analysis: mode-0 reference at lowest N; second-half fit misses saturation; levels 2e-4, 1.05, 1.0 not derived (1.0 set after results); `output_live.h5` ignored; `VERSION` not bumped for 5-10; `has_code` reads the last job only | major | R-0002 to R-0009, views | 8 |
 | 20 | Map model omissions: dpx (fixed in 16), ddQ (54 % of the linear shift at 3 sigma), quadrupolar wakes, space charge frozen at the injected beam, fixed wake window (2.9 % outside at 2e11) | major | map runs | 9 |
 | 21 | Minor: emit_s uncentred; PA31 V[0] 9 %; file phi_s vs (U0+dE)/V; 511 keV kinetic vs total at turn 0; jitter_t 1.98x on map; `correct_trajectory` no-op; `chromaticity=0` ignored on lattice; damper gain 1/310 unsourced; 800 MHz reference file 1 %; IBS `default_rng` unseeded; lost particles kept in statistics; table `NORM_EMITTANCE_Y_EXTRACTION` (z) 3.7e-11 inconsistent with EQ x 0.002 | minor | various | with the step that touches the code, else 9 |
+| 22 | Slicing lowers the tunes: 368.21798 / 283.28768 against 368.225 / 283.29 (dQx -0.0070, dQy -0.0023); map and lattice use the sliced tunes | major | all runs | 3 |
 
 KI 9 text is corrected in step 0: managed runs record `mpi_size`, so affected runs can be identified.
 
@@ -151,9 +152,15 @@ Design, proposed 2026-11-12, before any fix (not approved).
   window; M2 judged on windows only (0.1 s at flat top).
 - Finding while checking: Teapot slicing of the code lowers the tunes of the V26.1 lattice by
   0.0070 (x) and 0.0023 (y) from the table (368.225, 283.29); map and lattice both use the sliced
-  tunes. Not in step 2; decision open.
+  tunes. KNOWN_ISSUES 22, fixed in step 3 (2026-11-13).
 
-### Step 3: IBS kick at minimum Hx, dpx on the map (16)
+### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
+
+- Tunes (22), design to approve before work: after slicing, rematch QX, QY of the sliced line to the
+  table with the arc quadrupole families (no tune knob in the V26.1 file; families to be chosen from
+  the lattice source), and extend the start check to the sliced line. Benchmark: Twiss of the sliced
+  line against the table (tunes, chromaticity, eq_gemitt_x), and the map tunes of a short run read
+  from the turn-by-turn centroid against the table.
 
 - Kick point chosen by minimum Hx near the smooth-beta value (approved 2026-11-10); map carries dpx.
 - Benchmark: the IBS benchmark again (map and lattice, 20 GeV, N 2.5e10 and 1e11, 20000 particles,
