@@ -153,6 +153,13 @@ Design, proposed 2026-11-12, before any fix (not approved).
 - Finding while checking: Teapot slicing of the code lowers the tunes of the V26.1 lattice by
   0.0070 (x) and 0.0023 (y) from the table (368.225, 283.29); map and lattice both use the sliced
   tunes. KNOWN_ISSUES 22, fixed in step 3 (2026-11-13).
+- Map runs read 2026-11-13 (CC jobs 63785459 to 63785468, `bench_coupling_compare.py`): emit_y passes
+  (equilibrium / target 1.0013 +- 0.0016 on M1, 1.0010 +- 0.0017 on M3; windows within 0.6 % of the
+  model; sigma_delta within 0.2 % of Twiss). M1 and M3 FAIL on the emit_x range as written: lowest
+  window 0.9935 (M1 seed 1, 45.6 GeV flat top), 0.9966 and 0.9969 (M3). The lowest windows sit in
+  equilibrium, not on the ramp; the window scatter (std 0.0014 to 0.0024) is of the order of
+  1/sqrt(N) = 0.0022 at 2e5 particles. The range 0.997 to 1.009 is an observed range of v22.37 runs,
+  not derived, and cannot hold at the 2e4 particles of L1 (1/sqrt(N) = 0.007). Criterion decision open.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 
