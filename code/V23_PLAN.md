@@ -144,7 +144,7 @@ Design, proposed 2026-11-12, before any fix (not approved).
   eq_gemitt_x relative; tunes absolute), measured 7.7e-5 at most on V26.1. Commits 0e16dde (comments
   removed), 2b84d85 (checks), 70a9c0cc (coupling). Scripts `submit_coupling_bench.sh`,
   `bench_coupling_compare.py`.
-- Details fixed before submission, to approve: no lattice pilot (the step 1 lattice runs measured
+- Details fixed before submission, approved 2026-11-13: no lattice pilot (the step 1 lattice runs measured
   2.7 s per turn on 4 x 28 cores on this code path: L1 about 19 h); sigma_delta compared at the
   equilibrium windows (M1, L1, M3) with the Twiss value scaled with E, not with a model over the ramp
   (the RF program changes sigma_delta, outside this model); the emit_x range applied to every 0.1 s
