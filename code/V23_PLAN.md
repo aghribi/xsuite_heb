@@ -189,7 +189,9 @@ Design, proposed 2026-11-12, before any fix (not approved).
   Read (44 blocks per run): std of the 1 s means x sqrt(N) = 0.42 +- 0.10 (2e4), 0.44 +- 0.09 (5e4),
   0.46 +- 0.06 (2e5), constant in N; mean ratio 0.9986, 0.9994, 0.9991 (bias about -0.1 %). Seed
   spread of the flat-top statistic: M1 (2e5) 0.22 / sqrt(N), L1 (2e4) 0.55 / sqrt(N) (3 seeds each).
-  L1 seed 2 (0.9958) is 1.4 x 0.46 / sqrt(N) below Twiss. Criterion decision open.
+  L1 seed 2 (0.9958) is 1.4 x 0.46 / sqrt(N) below Twiss.
+- Criterion change after the results, approved 2026-11-17: sigma_delta equilibrium mean (M1, M3, L1)
+  within 4 x 0.46 / sqrt(N) of Twiss (replaces 0.997 to 1.009). Reason: the measurement above.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 

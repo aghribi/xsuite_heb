@@ -22,6 +22,9 @@ import h5py, numpy as np, xtrack as xt
 LEVEL = 0.02           # plan level for emit_y, V23_PLAN.md step 2
 X_NOISE = 4            # emit_x windows within X_NOISE / sqrt(N): finite-N
                        # noise is 0.9 / sqrt(N) (V23_PLAN.md step 2)
+SD_NOISE = 4 * 0.46    # sigma_delta equilibrium mean within SD_NOISE /
+                       # sqrt(N) of Twiss: 1 s mean noise 0.46 / sqrt(N)
+                       # (V23_PLAN.md step 2)
 EQUILIBRIUM = ("M1", "M3", "L1")   # M2: 0.1 s at flat top, windows only
 WINDOW_S = 0.1
 
@@ -92,18 +95,19 @@ def main(root):
         sig_eq = np.sqrt(tw["eq_z"] / tw["bets0"]) * s[tail].mean()
         r = dict(y_eq=b["emit_y"][tail].mean() / target_y, sd_eq=b["sigma_e"][tail].mean() / sig_eq,
                  y_win=np.abs(wy - 1).max(), x_lo=wx.min(), x_hi=wx.max(),
-                 x_lim=X_NOISE / np.sqrt(n))
+                 x_lim=X_NOISE / np.sqrt(n), sd_lim=SD_NOISE / np.sqrt(n))
         res[case].append(r)
         print(f"{case} {exp}: emit_y eq / target {r['y_eq']:.4f} (target {target_y:.4e} m), "
               f"windows |y/model - 1| max {r['y_win']:.4f}, x/model {r['x_lo']:.4f} to {r['x_hi']:.4f} "
               f"(limit 1 +- {r['x_lim']:.4f}), "
-              f"sigma_delta eq / Twiss {r['sd_eq']:.4f}")
+              f"sigma_delta eq / Twiss {r['sd_eq']:.4f} (limit 1 +- {r['sd_lim']:.4f})")
     print()
     for case, rs in res.items():
         y = np.array([r["y_eq"] for r in rs])
         ok = ((case not in EQUILIBRIUM or abs(y.mean() - 1) <= LEVEL)
               and (case == "M3" or max(r["y_win"] for r in rs) <= LEVEL)
-              and all(1 - r["x_lim"] <= r["x_lo"] and r["x_hi"] <= 1 + r["x_lim"] for r in rs))
+              and all(1 - r["x_lim"] <= r["x_lo"] and r["x_hi"] <= 1 + r["x_lim"] for r in rs)
+              and (case not in EQUILIBRIUM or all(abs(r["sd_eq"] - 1) <= r["sd_lim"] for r in rs)))
         print(f"{case}: {len(rs)} seeds, emit_y eq / target {y.mean():.4f} +- {y.std(ddof=1) if len(y) > 1 else 0:.4f}"
               f"{'' if case in EQUILIBRIUM else ' (not used)'} -> {'PASS' if ok else 'FAIL'}")
 
