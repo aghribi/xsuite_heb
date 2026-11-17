@@ -160,6 +160,13 @@ Design, proposed 2026-11-12, before any fix (not approved).
   equilibrium, not on the ramp; the window scatter (std 0.0014 to 0.0024) is of the order of
   1/sqrt(N) = 0.0022 at 2e5 particles. The range 0.997 to 1.009 is an observed range of v22.37 runs,
   not derived, and cannot hold at the 2e4 particles of L1 (1/sqrt(N) = 0.007). Criterion decision open.
+- Check of the noise scaling, before the criterion decision (written 2026-11-17, before running).
+  Question: does the scatter of the 0.1 s windows of emit_x / model at equilibrium scale as
+  1/sqrt(N) in tracking? Sampling alone gives std x sqrt(N) = 0.96 to 1.04 for N = 2e4 to 2e5
+  (400 draws of N Gaussian particles). Runs: M3 at N = 2e4 and 5e4, seeds 1, 2, 3
+  (`submit_coupling_bench.sh noise`), with the M3 runs at 2e5. Metric: std of the window ratios after
+  2 emittance damping times (t > 9.2 s), per run, emit_x and emit_y. Confirmed if std x sqrt(N)
+  agrees across the three N within 2 seed standard deviations.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 

@@ -5,6 +5,7 @@
 #
 #   bash submit_coupling_bench.sh map       # M1 hold4s cycle, M2 cycle, M3 20 GeV flat
 #   bash submit_coupling_bench.sh lattice   # L1 hold4s cycle
+#   bash submit_coupling_bench.sh noise     # M3 at 2e4 and 5e4 particles
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Sizes from the step 1 runs on CC (same code path, IBS on): map ramp
@@ -33,7 +34,7 @@ submit() {   # $1 = xsh-submit options, $2 = job name, $3 = script, then job par
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_coupling_bench.sh map|lattice}" in
+case "${1:?usage: submit_coupling_bench.sh map|lattice|noise}" in
   map)
     for seed in $SEEDS; do
       submit "$M --time 06:00:00" v23_cpl_M1 submit_ramp.sh $SR_ONLY ORIGIN=map JITTER_L=0 JITTER_T=0 \
@@ -42,6 +43,14 @@ case "${1:?usage: submit_coupling_bench.sh map|lattice}" in
              RAMP_FILE=$CYCLE TURNS=$(turns $CYCLE) PARTICLES=200000 SEED=$seed
       submit "$M --time 1-00:00:00" v23_cpl_M3 submit_tmci.sh $SR_ONLY ORIGIN=map CHROMA=1 MOMENTS=0 \
              COMPUTE_TUNES=0 TURNS=$FLAT_TURNS PARTICLES=200000 SEED=$seed
+    done
+    ;;
+  noise)
+    for seed in $SEEDS; do
+      for n in 20000 50000; do
+        submit "$M --time 06:00:00" v23_cpl_M3n submit_tmci.sh $SR_ONLY ORIGIN=map CHROMA=1 MOMENTS=0 \
+               COMPUTE_TUNES=0 TURNS=$FLAT_TURNS PARTICLES=$n SEED=$seed
+      done
     done
     ;;
   lattice)
