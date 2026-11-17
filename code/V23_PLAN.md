@@ -183,6 +183,9 @@ Design, proposed 2026-11-12, before any fix (not approved).
   emittance damping times cut in 1 s blocks; std of the block means x sqrt(N), and mean ratio per N
   (bias). 20 GeV damps 12 times slower than 45.6 GeV, so the 1 s noise measured there bounds the noise
   of the M1 and L1 flat-top statistic from above.
+  First reading: block std 4 % at every N, same mean 1.011: the cut at 2 damping times (9.2 s) is
+  inside the sigma_delta transient (injected 6.07 x Twiss, excess decays with 2.3 s, at 1.02 at 15 s).
+  Cut moved to t > 25 s (excess below 1e-4), same metric.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 
