@@ -186,6 +186,10 @@ Design, proposed 2026-11-12, before any fix (not approved).
   First reading: block std 4 % at every N, same mean 1.011: the cut at 2 damping times (9.2 s) is
   inside the sigma_delta transient (injected 6.07 x Twiss, excess decays with 2.3 s, at 1.02 at 15 s).
   Cut moved to t > 25 s (excess below 1e-4), same metric.
+  Read (44 blocks per run): std of the 1 s means x sqrt(N) = 0.42 +- 0.10 (2e4), 0.44 +- 0.09 (5e4),
+  0.46 +- 0.06 (2e5), constant in N; mean ratio 0.9986, 0.9994, 0.9991 (bias about -0.1 %). Seed
+  spread of the flat-top statistic: M1 (2e5) 0.22 / sqrt(N), L1 (2e4) 0.55 / sqrt(N) (3 seeds each).
+  L1 seed 2 (0.9958) is 1.4 x 0.46 / sqrt(N) below Twiss. Criterion decision open.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 
