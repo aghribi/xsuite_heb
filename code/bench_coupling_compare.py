@@ -20,7 +20,8 @@ from collections import defaultdict
 import h5py, numpy as np, xtrack as xt
 
 LEVEL = 0.02           # plan level for emit_y, V23_PLAN.md step 2
-X_RANGE = (0.997, 1.009)   # emit_x track / model at v22.37
+X_NOISE = 4            # emit_x windows within X_NOISE / sqrt(N): finite-N
+                       # noise is 0.9 / sqrt(N) (V23_PLAN.md step 2)
 EQUILIBRIUM = ("M1", "M3", "L1")   # M2: 0.1 s at flat top, windows only
 WINDOW_S = 0.1
 
@@ -57,6 +58,7 @@ def read(root, exp, tws):
         tw = tws.setdefault(lat, twiss(lat))
         turn = f["turn"][()]
         b = {k: f["bunch"][k][()] for k in ("emit_x", "emit_y", "sigma_e")}
+        n = int(inp["n_macroparticles"][()])
         coupling = float(inp["coupling"][()])
         if bool(inp["ramp"][()]):
             ramp = checked(meta["input_ramp_path"][()].decode(), meta["input_ramp_sha256"][()].decode())
@@ -66,7 +68,7 @@ def read(root, exp, tws):
         else:
             energy = np.full(len(turn), tw["E0"])
             t = turn * tw["T0"]
-    return tw, coupling, energy, t, b
+    return tw, coupling, energy, t, b, n
 
 
 def windows(t, ratio):
@@ -79,7 +81,7 @@ def main(root):
     cases = [l.split() for l in open(f"{root}/cases.txt") if l.strip()]
     tws, res = {}, defaultdict(list)
     for case, exp in cases:
-        tw, k, energy, t, b = read(root, exp, tws)
+        tw, k, energy, t, b, n = read(root, exp, tws)
         s = energy / tw["E0"]
         my = model(b["emit_y"][0], energy, tw["r_y"], k * tw["eq_x"], tw["E0"])
         mx = model(b["emit_x"][0], energy, tw["r_x"], tw["eq_x"], tw["E0"])
@@ -89,17 +91,19 @@ def main(root):
         target_y = k * tw["eq_x"] * s[tail].mean() ** 2
         sig_eq = np.sqrt(tw["eq_z"] / tw["bets0"]) * s[tail].mean()
         r = dict(y_eq=b["emit_y"][tail].mean() / target_y, sd_eq=b["sigma_e"][tail].mean() / sig_eq,
-                 y_win=np.abs(wy - 1).max(), x_lo=wx.min(), x_hi=wx.max())
+                 y_win=np.abs(wy - 1).max(), x_lo=wx.min(), x_hi=wx.max(),
+                 x_lim=X_NOISE / np.sqrt(n))
         res[case].append(r)
         print(f"{case} {exp}: emit_y eq / target {r['y_eq']:.4f} (target {target_y:.4e} m), "
-              f"windows |y/model - 1| max {r['y_win']:.4f}, x/model {r['x_lo']:.4f} to {r['x_hi']:.4f}, "
+              f"windows |y/model - 1| max {r['y_win']:.4f}, x/model {r['x_lo']:.4f} to {r['x_hi']:.4f} "
+              f"(limit 1 +- {r['x_lim']:.4f}), "
               f"sigma_delta eq / Twiss {r['sd_eq']:.4f}")
     print()
     for case, rs in res.items():
         y = np.array([r["y_eq"] for r in rs])
         ok = ((case not in EQUILIBRIUM or abs(y.mean() - 1) <= LEVEL)
               and (case == "M3" or max(r["y_win"] for r in rs) <= LEVEL)
-              and min(r["x_lo"] for r in rs) >= X_RANGE[0] and max(r["x_hi"] for r in rs) <= X_RANGE[1])
+              and all(1 - r["x_lim"] <= r["x_lo"] and r["x_hi"] <= 1 + r["x_lim"] for r in rs))
         print(f"{case}: {len(rs)} seeds, emit_y eq / target {y.mean():.4f} +- {y.std(ddof=1) if len(y) > 1 else 0:.4f}"
               f"{'' if case in EQUILIBRIUM else ' (not used)'} -> {'PASS' if ok else 'FAIL'}")
 

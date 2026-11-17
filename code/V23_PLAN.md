@@ -174,6 +174,9 @@ Design, proposed 2026-11-12, before any fix (not approved).
 - L1 read 2026-11-17 (CC jobs 63785469/71/72): emit_y equilibrium / target 0.9994 +- 0.0044,
   windows within 1.6 % of the model, sigma_delta within 0.4 % of Twiss; emit_x windows 0.9856 to
   1.0133, outside the written range, inside 4 / sqrt(N) = 2.8 %.
+- Criterion change after the results, approved 2026-11-17: the emit_x guard is every 0.1 s window
+  within 4 / sqrt(N) of the model (replaces 0.997 to 1.009, an observed range of v22.37 runs). Reason:
+  the noise check above. emit_y criteria unchanged.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 
