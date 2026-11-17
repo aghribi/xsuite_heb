@@ -177,6 +177,12 @@ Design, proposed 2026-11-12, before any fix (not approved).
 - Criterion change after the results, approved 2026-11-17: the emit_x guard is every 0.1 s window
   within 4 / sqrt(N) of the model (replaces 0.997 to 1.009, an observed range of v22.37 runs). Reason:
   the noise check above. emit_y criteria unchanged.
+- sigma_delta: the written range 0.997 to 1.009 was not tested by `bench_coupling_compare.py`
+  (script bug). Read: M1, M3 inside; L1 seed 2 0.9958. Measurement before any decision (written
+  2026-11-17, before reading): on the nine M3 runs (N = 2e4, 5e4, 2e5), sigma_e / Twiss after 2
+  emittance damping times cut in 1 s blocks; std of the block means x sqrt(N), and mean ratio per N
+  (bias). 20 GeV damps 12 times slower than 45.6 GeV, so the 1 s noise measured there bounds the noise
+  of the M1 and L1 flat-top statistic from above.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 
