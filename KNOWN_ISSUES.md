@@ -23,13 +23,14 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
 | 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
 | 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | not fixed (v23 step 3) |
-| 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | not fixed (v23 step 2) |
+| 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | 70a9c0cc (v23.2) |
 | 18. One failing MPI rank desynchronises the others | runs on more than one rank | af60346d (v23.1) |
 | 19. Analysis metrics and levels | views and results R-0002 to R-0009 | not fixed (v23 step 8) |
 | 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
 | 21. Minor items | see entry | not fixed (v23 steps 1 to 9) |
+| 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | not fixed (v23 step 3) |
 
-Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -190,6 +191,9 @@ only): emit_y at the end of the flat top is 1.5e-16 m (hold4s) and 8.6e-17 m (ov
 the flat-top emit_x grows from 1.14 to 2.32 times SR only between turns 14000 and 25200 (N = 2.5e10) while emit_y
 falls from 9e-13 to 1.5e-16 m.
 
+Fixed in 70a9c0cc (v23.2): the vertical equilibrium is `COUPLING` x eq_gemitt_x of the turn energy, as py noise at the map
+point on the map and on the lattice.
+
 ## 18. One failing MPI rank desynchronises the others
 
 An exception on one rank leaves the others in a different collective (`utilities62.py:4144-4163`); `valid_data` can
@@ -230,3 +234,10 @@ injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % o
   in af60346d (v23.1).
 - Lost particles stay in the statistics with their last monitor values.
 - Parameter table, Z: `NORM_EMITTANCE_Y_EXTRACTION` = 3.7e-11 does not follow from `EQ_EMITTANCE_Y_EXTRACTION`.
+
+## 22. Tunes lowered by the lattice slicing
+
+The code slices the thick elements of the lattice (Teapot 2, bends 3, quadrupoles 5, sextupoles 3,
+`utilities62.py:965`) and takes the tunes for the map from the sliced line. On V26.1 at 20 GeV the sliced tunes are
+368.21798 / 283.28768 against 368.225 / 283.29 in the parameter table and in the Twiss of the unsliced lattice:
+dQx = -0.0070, dQy = -0.0023. Radiation does not change them. Map and lattice runs both use the sliced tunes.
