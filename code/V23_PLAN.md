@@ -167,6 +167,13 @@ Design, proposed 2026-11-12, before any fix (not approved).
   (`submit_coupling_bench.sh noise`), with the M3 runs at 2e5. Metric: std of the window ratios after
   2 emittance damping times (t > 9.2 s), per run, emit_x and emit_y. Confirmed if std x sqrt(N)
   agrees across the three N within 2 seed standard deviations.
+- Noise check read 2026-11-17 (CC jobs 64163874 to 64163879, with M3 63785461/65/68; 604 windows
+  per run): emit_x std x sqrt(N) = 0.94 +- 0.10 (2e4), 0.85 +- 0.17 (5e4), 0.87 +- 0.14 (2e5);
+  emit_y 0.64 +- 0.18, 0.71 +- 0.05, 0.65 +- 0.03. Constant across N within the seed spread:
+  confirmed, the window scatter is finite-N noise. Largest single run 1.04 / sqrt(N).
+- L1 read 2026-11-17 (CC jobs 63785469/71/72): emit_y equilibrium / target 0.9994 +- 0.0044,
+  windows within 1.6 % of the model, sigma_delta within 0.4 % of Twiss; emit_x windows 0.9856 to
+  1.0133, outside the written range, inside 4 / sqrt(N) = 2.8 %.
 
 ### Step 3: IBS kick at minimum Hx, dpx on the map (16); tunes after slicing (22)
 
