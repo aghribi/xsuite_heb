@@ -206,6 +206,24 @@ Design, proposed 2026-11-12, before any fix (not approved).
   8000 turns, 3 seeds, with step 2). Pass: lattice/map emit_x growth difference within 2 seed std;
   sigma_delta agreement kept (0.2 % at v22.37).
 
+Design, proposed 2026-11-17 (optics read on cc, image a3159ab22c7b, V26.1 sliced as in the code):
+- Tunes (22): the file has the arc family knobs `k1f1`, `k1d1` (1152 quadrupoles each). After slicing,
+  match QX, QY of the sliced line to the table (368.225, 283.29) with these two knobs (`line.match`,
+  4d Twiss). The start check then runs on the sliced, matched line (tunes, C, alpha_p, eq_gemitt_x,
+  chromaticity, tolerance 1e-3 as now). Chromaticity after slicing 2.01 / 2.00 (table 2.0): not matched.
+- Kick point (16): the 10 points nearest the smooth beta_x hold no dispersion-free point (current
+  choice Hx 3.4e-5 m, 9 % of the ring average 3.6e-4 m). No point has beta_x and beta_y both within
+  10 % of the smooth values (39.2 / 50.9 m). xfields scales the IBS kick by sqrt(1 + alpha^2) and the
+  emittance at the point, so the IBS kick does not depend on beta or alpha there; it depends on Hx.
+  The map optics, the quantum and coupling noise follow the local beta by construction; the wake is
+  scaled to the local beta in step 6. Proposed rule: among points with Hx below 1e-3 of the ring
+  average (spurious IBS heating below 0.1 % of the rate), the one closest to the smooth beta in both
+  planes (smallest max |ln(beta / beta_smooth)|). V26.1: `drift_mb_dis_ss_b.a1.302..3`, s 10321 m,
+  beta 64.8 / 31.3 m, alpha -2.64 / 1.22, Hx 1.2e-10 m. The rule of 2026-11-10 read literally (minimum
+  Hx near the smooth beta_x) gives `bpm.s1.005`, beta 38.9 / 183.8 m.
+- Map: dpx and dpy from the Twiss at the point; the signed `idxmin` on dx goes.
+- Benchmark as above, plus the Twiss check of the matched line in every run start.
+
 ### Step 4: wake and damper across ranks (9)
 
 - Slice moments summed over ranks before the wake kick (one bunch, all ranks); damper on the global
