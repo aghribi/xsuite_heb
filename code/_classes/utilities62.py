@@ -55,6 +55,11 @@ size = comm.Get_size()  # Total number of processes
 # (_check_table_vs_twiss): relative, absolute for the tunes. A gate against mismatched
 # input files, not a physics level.
 TABLE_TWISS_TOL = 1e-3
+# Arc quadrupole families of the V26 HEB lattice that match the tunes after slicing
+# (KNOWN_ISSUES 22).
+TUNE_KNOBS = ('k1f1', 'k1d1')
+# Kick point: Hx below this fraction of the ring average (V23_PLAN.md step 3).
+HX_FREE = 1e-3
 
 try:
     import cupy
@@ -959,15 +964,15 @@ class _collective_():
                 print(f'   Lattice RF set from run parameters: f = {line[cav].frequency/1e6:.3f} MHz, '
                       f'V = {line[cav].voltage/1e6:.2f} MV, lag = {line[cav].lag:.3f}°')
 
-                self._check_table_vs_twiss(line)
-
-                # Step 3 (Slicing) moved here inside Rank 0
                 line.slice_thick_elements(slicing_strategies=[
                     xt.Strategy(slicing=xt.Teapot(2)),
                     xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Bend),
                     xt.Strategy(slicing=xt.Teapot(5), element_type=xt.Quadrupole),
                     xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Sextupole),
                 ])
+                line.build_tracker()
+                self._match_tunes(line)
+                self._check_table_vs_twiss(line)
 
                 line_dict = line.to_dict()
             except Exception as e:
@@ -1042,18 +1047,24 @@ class _collective_():
                     'eneloss_turn': tw.eneloss_turn, 'bets0': tw.bets0
                 })
 
-                # Optimal Injection Point Logic
-                df = tw.to_pandas()
-                betax_0 = physics_params['C'] / (2 * np.pi * tw.qx)
-                df['distance'] = abs(df.betx - betax_0)
-                closest = df.nsmallest(10, 'distance')
-                idx = closest.dx.idxmin()
-                
+                # Kick point (map optics, IBS kick, coupling noise): among the points with
+                # Hx below HX_FREE of the ring average, the one closest to the smooth beta
+                # in both planes (V23_PLAN.md step 3, KNOWN_ISSUES 16).
+                hx = tw.gamx * tw.dx**2 + 2 * tw.alfx * tw.dx * tw.dpx + tw.betx * tw.dpx**2
+                hx_mean = np.sum(hx[:-1] * np.diff(tw.s)) / tw.s[-1]
+                free = np.flatnonzero(hx < HX_FREE * hx_mean)
+                smooth = tw.s[-1] / (2 * np.pi * np.array([tw.qx, tw.qy]))
+                dev = np.maximum(np.abs(np.log(tw.betx[free] / smooth[0])),
+                                 np.abs(np.log(tw.bety[free] / smooth[1])))
+                idx = int(free[np.argmin(dev)])
+                print(f'   Kick point {tw.name[idx]}: s {tw.s[idx]:.2f} m, beta {tw.betx[idx]:.2f} / '
+                      f'{tw.bety[idx]:.2f} m, Hx {hx[idx]:.2e} m (ring average {hx_mean:.2e} m)')
+                d = 1 if self.dispersion else 0
                 physics_params.update({
-                    'index': idx, 'betax': closest.betx[idx], 'betay': closest.bety[idx],
-                    'alphax': closest.alfx[idx], 'alphay': closest.alfy[idx],
-                    'dx': closest.dx[idx] if self.dispersion else 0,
-                    'dy': closest.dy[idx] if self.dispersion else 0,
+                    'index': idx, 'betax': tw.betx[idx], 'betay': tw.bety[idx],
+                    'alphax': tw.alfx[idx], 'alphay': tw.alfy[idx],
+                    'dx': d * tw.dx[idx], 'dpx': d * tw.dpx[idx],
+                    'dy': d * tw.dy[idx], 'dpy': d * tw.dpy[idx],
                     'damping_constants': tw.damping_constants_turns,
                     'eq_gemitt': [tw.eq_gemitt_x, tw.eq_gemitt_y, tw.eq_gemitt_zeta]
                 })
@@ -1081,6 +1092,7 @@ class _collective_():
         self.betax, self.betay = physics_params['betax'], physics_params['betay']
         self.alphax, self.alphay = physics_params['alphax'], physics_params['alphay']
         self.dx, self.dy = physics_params['dx'], physics_params['dy']
+        self.dpx, self.dpy = physics_params['dpx'], physics_params['dpy']
         self.beta_s = physics_params['bets0']
 
         # Quantum Noise Configuration (All Ranks use shared params)
@@ -1218,8 +1230,19 @@ class _collective_():
             print('✅ Energy ramp setup complete')
             print('='*70)
 
+    def _match_tunes(self, line):
+        """Match the tunes of the sliced line to the table: slicing lowers them."""
+        missing = [k for k in TUNE_KNOBS if k not in line.vars]
+        if missing:
+            raise RuntimeError(f"❌ Tune knobs {missing} not in the lattice")
+        q0 = line.twiss4d()
+        line.match(method='4d', vary=xt.VaryList(list(TUNE_KNOBS), step=1e-9),
+                   targets=xt.TargetSet(qx=self.Qx, qy=self.Qy, tol=1e-6))
+        print(f'   Tunes after slicing {q0.qx:.5f} {q0.qy:.5f}, matched to {self.Qx} {self.Qy} '
+              f'with {TUNE_KNOBS}')
+
     def _check_table_vs_twiss(self, line):
-        """Stop when the lattice file, before slicing, and the parameter table disagree.
+        """Stop when the sliced, tune-matched lattice and the parameter table disagree.
 
         Relative difference for C, alpha_p and the equilibrium emittance, absolute for the
         tunes, each within TABLE_TWISS_TOL.
@@ -1274,7 +1297,9 @@ class _collective_():
                     alfx=self.alphax,
                     alfy=self.alphay,
                     dx=self.dx,
+                    dpx=self.dpx,
                     dy=self.dy,
+                    dpy=self.dpy,
                     det_xx=self.det_xx,
                     det_xy=self.det_xy,
                     det_yx=self.det_yx,
