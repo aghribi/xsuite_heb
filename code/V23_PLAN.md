@@ -244,6 +244,11 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   within 2 seed std; (c) P1 uncorrected minus P0 corrected equal to the predicted excess
   Hx sum(<d(delta)^2>) / 2 (measured kicks) within 2 seed std; (d) emit_y and sigma_delta growth equal
   in the four cases within 2 seed std. Measured growth against 2 Tx is printed, not judged.
+- Spec change before the runs (2026-11-18, smoke test of 20 turns): at the SR equilibrium the Nagaitsev
+  amplitude rate is Kx = 3.7e3 /s at N = 1e11 (eps_x 2.3e-11 m, sigma_z 0.74 mm), so without radiation
+  the bunch blows up in a few turns and the kinetic kick diverges. The bunch starts at the IBS + SR
+  steady state of xtrack (`get_ibs_and_synrad_emittance_evolution`, coupling 0.002), where the rates
+  equal the SR damping rates.
 
 ### Step 4: wake and damper across ranks (9)
 

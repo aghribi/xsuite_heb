@@ -2,7 +2,9 @@
 (V23_PLAN.md, "Dispersion-independent IBS kick").
 
 One-turn map with the optics of the kick point, linear longitudinal
-motion, no radiation, one IBS kick per turn. Kick points P0 (rule B,
+motion, no radiation, one IBS kick per turn. The bunch starts at the
+IBS and SR steady state of xtrack, where the IBS rates are of the
+order of the SR damping rates. Kick points P0 (rule B,
 dispersion-free) and P1 (the v22 point); correction off and on;
 formalisms nagaitsev and kinetic; seeds 1 to 3.
 
@@ -17,12 +19,14 @@ from _classes.ibs_kicks import make_kick
 LATTICE = "_inputs/heb_ring_z_v261.json"
 POINTS = {"P0": "drift_mb_dis_ss_b.a1.302..3",
           "P1": "mb_dis_exp_a.a1.001..2"}
+COUPLING = 0.002   # parameter table
 N_BUNCH = 1e11
 N_PART = 200_000
 TURNS = 5000
 UPDATE_EVERY = 50
 RECORD_EVERY = 10
 N_SLICES_IBS = 50   # utilities62 default
+OPTICS = ("betx", "bety", "alfx", "alfy", "dx", "dpx", "dy", "dpy")
 
 
 def sliced_line():
@@ -38,6 +42,22 @@ def sliced_line():
     return line
 
 
+def steady_state(line):
+    """IBS and SR steady state of the bunch (xtrack, Nagaitsev)."""
+    rad = line.copy()
+    rad.build_tracker()
+    rad.configure_radiation(model="mean")
+    tw = rad.twiss(method="6d", eneloss_and_damping=True)
+    ss = tw.get_ibs_and_synrad_emittance_evolution(
+        formalism="Nagaitsev", total_beam_intensity=N_BUNCH,
+        gemitt_x=tw.eq_gemitt_x, gemitt_y=COUPLING * tw.eq_gemitt_x,
+        gemitt_zeta=tw.eq_gemitt_zeta, emittance_coupling_factor=COUPLING,
+        verbose=False)
+    return dict(ex=ss.gemitt_x[-1], ey=ss.gemitt_y[-1],
+                ez=ss.gemitt_zeta[-1], qs=tw.qs, bets=tw.bets0,
+                kx_ss=ss.Kx[-1])
+
+
 def emittance(u, pu, d_u, d_pu, delta):
     """rms emittance of the betatron part of (u, pu)."""
     ub, pb = u - d_u * delta, pu - d_pu * delta
@@ -45,90 +65,85 @@ def emittance(u, pu, d_u, d_pu, delta):
     return np.sqrt(np.mean(ub**2) * np.mean(pb**2) - np.mean(ub * pb)**2)
 
 
-def run(line, eq, point, formalism, corrected, seed):
-    name = POINTS[point]
+def kick_at(line, point, formalism):
+    """IBS kick configured at a point, its optics there, its Twiss."""
     lk = line.copy()
-    kick = make_kick(formalism, N_SLICES_IBS, np.random.default_rng(
-        np.random.SeedSequence([seed, 0, 1])))
-    kick.betatron_delta_kick = corrected
+    kick = make_kick(formalism, N_SLICES_IBS, None)
     lk.configure_radiation(model=None)
     lk.configure_intrabeam_scattering(
-        element=kick, name="ibskick", index=lk.element_names.index(name),
+        element=kick, name="ibskick",
+        index=lk.element_names.index(POINTS[point]),
         update_every=UPDATE_EVERY)
     tw = kick._twiss
-    o = {k: float(tw[k, "ibskick"]) for k in
-         ("betx", "bety", "alfx", "alfy", "dx", "dpx", "dy", "dpy")}
-    ring = xt.LineSegmentMap(
-        length=tw.circumference, qx=tw.qx, qy=tw.qy,
-        longitudinal_mode="linear_fixed_qs", qs=eq["qs"], bets=eq["bets"],
-        **o)
-    track = xt.Line(elements=[ring, kick])
-    track.particle_ref = line.particle_ref.copy()
-    track.build_tracker()
+    o = {k: float(tw[k, "ibskick"]) for k in OPTICS}
+    return kick, o, tw
 
-    rng = np.random.default_rng(seed)
-    g = rng.standard_normal((6, N_PART))
-    sig_d = np.sqrt(eq["ez"] / eq["bets"])
-    delta = sig_d * g[5]
+
+def bunch(ref, eq, o, seed):
+    """Gaussian bunch matched to the optics o at the emittances eq."""
+    g = np.random.default_rng(seed).standard_normal((6, N_PART))
+    delta = np.sqrt(eq["ez"] / eq["bets"]) * g[5]
     coord = {}
-    for u, e, b, a, d, dp, k in (
-            ("x", eq["ex"], o["betx"], o["alfx"], o["dx"], o["dpx"], 0),
-            ("y", eq["ey"], o["bety"], o["alfy"], o["dy"], o["dpy"], 2)):
-        x = np.sqrt(e * b) * g[k]
-        coord[u] = x + d * delta
-        coord["p" + u] = -a / b * x + np.sqrt(e / b) * g[k + 1] + dp * delta
-    ref = track.particle_ref
-    p = xt.Particles(
-        _context=track._context, p0c=ref.p0c[0], mass0=ref.mass0, q0=ref.q0,
+    for u, e, k in (("x", eq["ex"], 0), ("y", eq["ey"], 2)):
+        b, a = o["bet" + u], o["alf" + u]
+        w = np.sqrt(e * b) * g[k]
+        coord[u] = w + o["d" + u] * delta
+        coord["p" + u] = (-a / b * w + np.sqrt(e / b) * g[k + 1]
+                          + o["dp" + u] * delta)
+    return xt.Particles(
+        p0c=ref.p0c[0], mass0=ref.mass0, q0=ref.q0,
         zeta=np.sqrt(eq["ez"] * eq["bets"]) * g[4], delta=delta,
         weight=N_BUNCH / N_PART, **coord)
 
-    rows, dd2, betatron_err = [], 0.0, 0.0
+
+def run(kick, o, ring, p, corrected, seed):
+    """Track TURNS turns of map then kick; emittances every few turns."""
+    kick.rng = np.random.default_rng(np.random.SeedSequence([seed, 0, 1]))
+    kick.betatron_delta_kick = corrected
+    rows, dd2, err = [], 0.0, 0.0
     for turn in range(TURNS):
-        track.track(p, num_turns=1, ele_stop=1)          # map only
+        p.at_turn[:] = turn   # xfields recomputes rates on at_turn
+        ring.track(p)
         xb, pxb = p.x - o["dx"] * p.delta, p.px - o["dpx"] * p.delta
         d0 = p.delta.copy()
-        track.track(p, num_turns=1, ele_start=1)         # kick only
+        kick.track(p)
         dd2 += np.mean((p.delta - d0)**2)
         if corrected:
-            err = max(np.abs(p.x - o["dx"] * p.delta - xb).max() / xb.std(),
+            err = max(err,
+                      np.abs(p.x - o["dx"] * p.delta - xb).max() / xb.std(),
                       np.abs(p.px - o["dpx"] * p.delta - pxb).max()
                       / pxb.std())
-            betatron_err = max(betatron_err, err)
         if turn % RECORD_EVERY == 0 or turn == TURNS - 1:
             rows.append(dict(
                 turn=turn, dd2_sum=dd2,
                 ex=emittance(p.x, p.px, o["dx"], o["dpx"], p.delta),
                 ey=emittance(p.y, p.py, o["dy"], o["dpy"], p.delta),
                 sigma_delta=p.delta.std()))
-    df = pd.DataFrame(rows)
-    hx = ((1 + o["alfx"]**2) / o["betx"] * o["dx"]**2
-          + 2 * o["alfx"] * o["dx"] * o["dpx"] + o["betx"] * o["dpx"]**2)
-    df = df.assign(point=point, formalism=formalism, corrected=corrected,
-                   seed=seed, hx=hx, betatron_err=betatron_err,
-                   kx_amplitude=float(kick._twiss.get_ibs_growth_rates(
-                       formalism="nagaitsev", total_beam_intensity=N_BUNCH,
-                       gemitt_x=eq["ex"], gemitt_y=eq["ey"],
-                       sigma_delta=sig_d,
-                       bunch_length=np.sqrt(eq["ez"] * eq["bets"])).Kx))
-    return df
+    return pd.DataFrame(rows).assign(betatron_err=err)
 
 
 def main(out):
     line = sliced_line()
-    rad = line.copy()
-    rad.build_tracker()
-    rad.configure_radiation(model="mean")
-    tw6 = rad.twiss(method="6d", eneloss_and_damping=True)
-    eq = dict(ex=tw6.eq_gemitt_x, ey=0.002 * tw6.eq_gemitt_x,
-              ez=tw6.eq_gemitt_zeta, qs=tw6.qs, bets=tw6.bets0)
-    print("equilibrium", {k: f"{v:.4e}" for k, v in eq.items()})
+    eq = steady_state(line)
+    print("steady state", {k: f"{v:.4e}" for k, v in eq.items()})
     frames = []
     for formalism in ("nagaitsev", "kinetic"):
         for point in POINTS:
+            kick, o, tw = kick_at(line, point, formalism)
+            hx = ((1 + o["alfx"]**2) / o["betx"] * o["dx"]**2
+                  + 2 * o["alfx"] * o["dx"] * o["dpx"]
+                  + o["betx"] * o["dpx"]**2)
+            ring = xt.LineSegmentMap(
+                length=tw.circumference, qx=tw.qx, qy=tw.qy,
+                longitudinal_mode="linear_fixed_qs", qs=eq["qs"],
+                bets=eq["bets"], **o)
             for corrected in (False, True):
                 for seed in (1, 2, 3):
-                    df = run(line, eq, point, formalism, corrected, seed)
+                    p = bunch(line.particle_ref, eq, o, seed)
+                    df = run(kick, o, ring, p, corrected, seed).assign(
+                        point=point, formalism=formalism,
+                        corrected=corrected, seed=seed, hx=hx,
+                        t_rev=tw.T_rev0, kx_ss=eq["kx_ss"])
                     frames.append(df)
                     c = ["ex", "ey", "sigma_delta"]
                     g = df[c].iloc[-1] / df[c].iloc[0]
