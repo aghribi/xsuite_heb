@@ -10,6 +10,12 @@ energy.
 
 xfields 0.25.8 draws the random kicks from an unseeded default_rng()
 at every call, so the kicks here draw from a Generator of the run.
+
+The growth rates already hold the betatron heating from momentum
+changes through the dispersion of the whole ring. xfields kicks delta
+at the kick element and so heats again by Hx <d(delta)^2> / 2 there.
+The kicks here move x, px, y, py with the dispersion of the element,
+so the delta kick leaves the betatron coordinates unchanged.
 """
 import xfields as xf
 from scipy.constants import c
@@ -29,16 +35,25 @@ class _BunchState:
 
     communicator = None
     rng = None   # numpy Generator; its state goes in the checkpoint
+    betatron_delta_kick = True   # False only in bench_ibs_dispersion.py
 
     def track(self, particles):
         """Kick with self.rng in place of xfields' unseeded generator."""
         random = particles._context.nplike_lib.random
         unseeded = random.default_rng
         random.default_rng = lambda: self.rng
+        alive = particles.state > 0
+        delta = particles.delta[alive].copy()
         try:
-            return super().track(particles)
+            super().track(particles)
         finally:
             random.default_rng = unseeded
+        if self.betatron_delta_kick:
+            d_delta = particles.delta[alive] - delta
+            for u, d in (("x", "dx"), ("px", "dpx"), ("y", "dy"),
+                         ("py", "dpy")):
+                getattr(particles, u)[alive] += (
+                    self._twiss[d, self._name] * d_delta)
 
     def _on_bunch(self, particles, compute, **kwargs):
         alive = particles.state > 0
