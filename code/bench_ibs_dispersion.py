@@ -77,8 +77,9 @@ def run(line, eq, point, formalism, corrected, seed):
         x = np.sqrt(e * b) * g[k]
         coord[u] = x + d * delta
         coord["p" + u] = -a / b * x + np.sqrt(e / b) * g[k + 1] + dp * delta
+    ref = track.particle_ref
     p = xt.Particles(
-        _context=track._context, particle_ref=track.particle_ref,
+        _context=track._context, p0c=ref.p0c[0], mass0=ref.mass0, q0=ref.q0,
         zeta=np.sqrt(eq["ez"] * eq["bets"]) * g[4], delta=delta,
         weight=N_BUNCH / N_PART, **coord)
 
