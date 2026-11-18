@@ -266,6 +266,8 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   H2, kinetic: xfields friction acts on px - mean(px), which keeps each particle's Dpx delta, so it
   damps the dispersive part where Dpx != 0. Test: kinetic, corrected, at P2 = a point with large Dx
   and Dpx near 0, against P0, 3 seeds. H2 holds if P2 matches P0 within 2 seed std (as P1 does not).
+  P2 = `mqd1_half_a.a6.012..exit_map` (Dx 9.3e-2 m, Dpx -2.4e-6, Hx 4.9e-4 m, 14 x P1). Both run with
+  the rates frozen at turn 0 (`--diag`), so H2 compares P2 and P0 under the same frozen rates.
 
 ### Step 4: wake and damper across ranks (9)
 

@@ -11,6 +11,7 @@ formalisms nagaitsev and kinetic; seeds 1 to 3.
 Usage (from code/):
     python bench_ibs_dispersion.py OUT.parquet           # run
     python bench_ibs_dispersion.py --read OUT.parquet    # pass criteria
+    python bench_ibs_dispersion.py --diag OUT.parquet    # H1, H2
 """
 import copy
 import sys
@@ -21,7 +22,8 @@ from _classes.ibs_kicks import make_kick
 
 LATTICE = "_inputs/heb_ring_z_v261.json"
 POINTS = {"P0": "drift_mb_dis_ss_b.a1.302..3",
-          "P1": "mb_dis_exp_a.a1.001..2"}
+          "P1": "mb_dis_exp_a.a1.001..2",
+          "P2": "mqd1_half_a.a6.012..exit_map"}   # Dx 9.3 cm, Dpx ~ 0
 COUPLING = 0.002   # parameter table
 N_BUNCH = 1e11
 N_PART = 200_000
@@ -139,13 +141,21 @@ def run(kick, o, ring, p, corrected, seed):
     return pd.DataFrame(rows).assign(betatron_err=err)
 
 
-def main(out):
+CASES = [(f, pt, c) for f in ("nagaitsev", "kinetic")
+         for pt in ("P0", "P1") for c in (False, True)]
+# H1: nagaitsev, rates frozen at turn 0; H2: kinetic at P2 (V23_PLAN.md)
+DIAG = [("nagaitsev", "P0", True), ("nagaitsev", "P1", False),
+        ("kinetic", "P0", True), ("kinetic", "P2", True)]
+
+
+def main(out, cases=CASES):
     line = sliced_line()
     eq = steady_state(line)
     print("steady state", {k: f"{v:.4e}" for k, v in eq.items()})
     frames = []
-    for formalism in ("nagaitsev", "kinetic"):
-        for point in POINTS:
+    for formalism in dict.fromkeys(f for f, _, _ in cases):
+        for point in dict.fromkeys(pt for f, pt, _ in cases
+                                   if f == formalism):
             kick, o, tw = kick_at(line, point, formalism)
             hx = ((1 + o["alfx"]**2) / o["betx"] * o["dx"]**2
                   + 2 * o["alfx"] * o["dx"] * o["dpx"]
@@ -154,7 +164,8 @@ def main(out):
                 length=tw.circumference, qx=tw.qx, qy=tw.qy,
                 longitudinal_mode="linear_fixed_qs", qs=eq["qs"],
                 bets=eq["bets"], **o)
-            for corrected in (False, True):
+            for corrected in (c for f, pt, c in cases
+                              if (f, pt) == (formalism, point)):
                 for seed in (1, 2, 3):
                     p = bunch(line.particle_ref, eq, o, seed)
                     df = run(kick, o, ring, p, corrected, seed).assign(
@@ -214,5 +225,8 @@ def judge(df):
 if __name__ == "__main__":
     if sys.argv[1] == "--read":
         judge(pd.read_parquet(sys.argv[2]))
+    elif sys.argv[1] == "--diag":
+        UPDATE_EVERY = TURNS + 1   # rates frozen at turn 0 in H1 and H2
+        main(sys.argv[2], DIAG)
     else:
         main(sys.argv[1])
