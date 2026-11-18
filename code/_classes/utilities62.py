@@ -1369,7 +1369,7 @@ class _collective_():
             if self.ibs_formalism == 'kinetic':
                 # xfields 0.25.8 to 0.28.0: the kinetic coefficients use the beam size
                 # at the kick point in place of sigma_x(s) sigma_y(s) in the ring
-                # integrals, so they depend on the kick point (V23_PLAN.md step 3).
+                # integrals, so they depend on the kick point (xfields issue 232).
                 raise RuntimeError("IBS formalism 'kinetic' is refused: kick-point dependent")
             ibs_kick = make_kick(self.ibs_formalism, self.n_slices_ibs, np.random.default_rng(
                 np.random.SeedSequence([self.seed, self.rank, 1])))

@@ -280,6 +280,9 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   kick (checks a, b, d; c explained by H1). The kinetic kick has a second, upstream dependence on the
   kick point; no stored run used it (the formalism is not exposed, default nagaitsev); the code
   refuses it until xfields is fixed.
+- Decided 2026-11-18: the correction is adopted (step 3). Not fixed upstream (0.28.0, main 5f141fb,
+  release/0.28.1): reported as xsuite/xfields issues 232 (kinetic coefficients), 233 (dispersion
+  double count), 234 (unseeded rng).
 
 ### Step 4: wake and damper across ranks (9)
 

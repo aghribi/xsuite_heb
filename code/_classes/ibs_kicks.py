@@ -9,13 +9,15 @@ they stay at the injection values. The optics does not depend on the
 energy.
 
 xfields 0.25.8 draws the random kicks from an unseeded default_rng()
-at every call, so the kicks here draw from a Generator of the run.
+at every call, so the kicks here draw from a Generator of the run
+(xfields issue 234).
 
 The growth rates already hold the betatron heating from momentum
 changes through the dispersion of the whole ring. xfields kicks delta
 at the kick element and so heats again by Hx <d(delta)^2> / 2 there.
 The kicks here move x, px, y, py with the dispersion of the element,
-so the delta kick leaves the betatron coordinates unchanged.
+so the delta kick leaves the betatron coordinates unchanged (xfields
+issue 233).
 """
 import xfields as xf
 from scipy.constants import c
