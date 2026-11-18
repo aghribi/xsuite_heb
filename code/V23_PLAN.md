@@ -268,6 +268,18 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   and Dpx near 0, against P0, 3 seeds. H2 holds if P2 matches P0 within 2 seed std (as P1 does not).
   P2 = `mqd1_half_a.a6.012..exit_map` (Dx 9.3e-2 m, Dpx -2.4e-6, Hx 4.9e-4 m, 14 x P1). Both run with
   the rates frozen at turn 0 (`--diag`), so H2 compares P2 and P0 under the same frozen rates.
+- Diagnostics read 2026-11-18 (cc job 64291334): H1 holds: excess 2.332e-11 +- 0.10e-11 against
+  2.316e-11 predicted (ratio 1.007); the 7 % of the full test is the rate feedback. H2 fails: kinetic at
+  P2, corrected, grows 25 to 29 % less than P0 in emit_x, emit_y and sigma_delta. Cause found in the
+  source and checked: `IBSKineticKick.compute_kinetic_coefficients` divides the ring integrands by
+  `circumference * sigma_x * sigma_y`, the rms sizes of the bunch at the kick point (0.25.8 and 0.28.0),
+  where the Nagaitsev rates use sigma_x(s) sigma_y(s). Coefficients computed directly for bunches
+  matched at P0, P1, P2 (2e5 particles): all six scale as (sigma_x sigma_y)_P0 / (sigma_x sigma_y)
+  to 4e-4 (P1 0.9353 against 0.9353, P2 0.7525 against 0.7524).
+- Conclusion: the betatron-preserving delta kick removes the kick-point dependence of the Nagaitsev
+  kick (checks a, b, d; c explained by H1). The kinetic kick has a second, upstream dependence on the
+  kick point; no stored run used it (the formalism is not exposed, default nagaitsev); the code
+  refuses it until xfields is fixed.
 
 ### Step 4: wake and damper across ranks (9)
 
