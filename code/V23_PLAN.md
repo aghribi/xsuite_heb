@@ -299,6 +299,8 @@ Benchmark, proposed 2026-11-18, before any run (to approve):
   1.385 (1e11).
 - The tune check by tracking is dropped: the map takes the tunes of the Twiss of the matched line, and
   the lattice tracks that line; the start check prints them.
+- Benchmark approved 2026-11-18; submitted on cc at cbe58f0: map 64308810 to 64308818, lattice
+  64308819 to 64308827.
 - Decided 2026-11-18: the correction is adopted (step 3). Not fixed upstream (0.28.0, main 5f141fb,
   release/0.28.1): reported as xsuite/xfields issues 232 (kinetic coefficients), 233 (dispersion
   double count), 234 (unseeded rng).
