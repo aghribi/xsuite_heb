@@ -10,6 +10,7 @@ formalisms nagaitsev and kinetic; seeds 1 to 3.
 
 Usage: python bench_ibs_dispersion.py OUT.parquet   (from code/)
 """
+import copy
 import sys
 import numpy as np
 import pandas as pd
@@ -96,23 +97,36 @@ def bunch(ref, eq, o, seed):
         weight=N_BUNCH / N_PART, **coord)
 
 
+def correction_error(kick, o, p):
+    """Corrected minus uncorrected kick, same random numbers, against
+    (Dx, Dpx, Dy, Dpy) d(delta); largest error over the rms of the
+    coordinate."""
+    rng = np.random.default_rng(0)
+    out = []
+    for corrected in (False, True):
+        q = p.copy()
+        kick.rng, kick.betatron_delta_kick = copy.deepcopy(rng), corrected
+        kick.track(q)
+        out.append(q)
+    d_delta = out[1].delta - p.delta
+    return max(np.abs(getattr(out[1], u) - getattr(out[0], u)
+                      - o[d] * d_delta).max() / getattr(p, u).std()
+               for u, d in (("x", "dx"), ("px", "dpx"), ("y", "dy"),
+                            ("py", "dpy")))
+
+
 def run(kick, o, ring, p, corrected, seed):
     """Track TURNS turns of map then kick; emittances every few turns."""
+    err = correction_error(kick, o, p)
     kick.rng = np.random.default_rng(np.random.SeedSequence([seed, 0, 1]))
     kick.betatron_delta_kick = corrected
-    rows, dd2, err = [], 0.0, 0.0
+    rows, dd2 = [], 0.0
     for turn in range(TURNS):
         p.at_turn[:] = turn   # xfields recomputes rates on at_turn
         ring.track(p)
-        xb, pxb = p.x - o["dx"] * p.delta, p.px - o["dpx"] * p.delta
         d0 = p.delta.copy()
         kick.track(p)
         dd2 += np.mean((p.delta - d0)**2)
-        if corrected:
-            err = max(err,
-                      np.abs(p.x - o["dx"] * p.delta - xb).max() / xb.std(),
-                      np.abs(p.px - o["dpx"] * p.delta - pxb).max()
-                      / pxb.std())
         if turn % RECORD_EVERY == 0 or turn == TURNS - 1:
             rows.append(dict(
                 turn=turn, dd2_sum=dd2,

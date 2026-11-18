@@ -249,6 +249,9 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   the bunch blows up in a few turns and the kinetic kick diverges. The bunch starts at the IBS + SR
   steady state of xtrack (`get_ibs_and_synrad_emittance_evolution`, coupling 0.002), where the rates
   equal the SR damping rates.
+  Check (a) restated, same day, before the runs: x - Dx delta is unchanged by the kick, but px - Dpx
+  delta also takes the IBS px kick. (a) is: the corrected minus the uncorrected kick, from the same
+  random numbers, equals (Dx, Dpx, Dy, Dpy) d(delta) to 1e-12 of the rms of each coordinate.
 
 ### Step 4: wake and damper across ranks (9)
 
