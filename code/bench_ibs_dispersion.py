@@ -65,7 +65,8 @@ def emittance(u, pu, d_u, d_pu, delta):
     """rms emittance of the betatron part of (u, pu)."""
     ub, pb = u - d_u * delta, pu - d_pu * delta
     ub, pb = ub - ub.mean(), pb - pb.mean()
-    return np.sqrt(np.mean(ub**2) * np.mean(pb**2) - np.mean(ub * pb)**2)
+    return float(np.sqrt(np.mean(ub**2) * np.mean(pb**2)
+                         - np.mean(ub * pb)**2))
 
 
 def kick_at(line, point, formalism):
@@ -128,13 +129,13 @@ def run(kick, o, ring, p, corrected, seed):
         ring.track(p)
         d0 = p.delta.copy()
         kick.track(p)
-        dd2 += np.mean((p.delta - d0)**2)
+        dd2 += float(np.mean((p.delta - d0)**2))   # delta is a linked array
         if turn % RECORD_EVERY == 0 or turn == TURNS - 1:
             rows.append(dict(
                 turn=turn, dd2_sum=dd2,
                 ex=emittance(p.x, p.px, o["dx"], o["dpx"], p.delta),
                 ey=emittance(p.y, p.py, o["dy"], o["dpy"], p.delta),
-                sigma_delta=p.delta.std()))
+                sigma_delta=float(p.delta.std())))
     return pd.DataFrame(rows).assign(betatron_err=err)
 
 
