@@ -280,6 +280,25 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   kick (checks a, b, d; c explained by H1). The kinetic kick has a second, upstream dependence on the
   kick point; no stored run used it (the formalism is not exposed, default nagaitsev); the code
   refuses it until xfields is fixed.
+- Implemented 2026-11-18: 44a683b4 (tune match, kick point, map dpx/dpy), f57934a (betatron-preserving
+  delta kick), 7fdedf2 (kinetic refused). Smoke runs cc 64308547 (map), 64308548 (lattice), IBS on: tunes
+  368.21798 / 283.28768 matched to the table within 1.5e-6, start check largest 2.2e-4, kick point
+  `drift_mb_dis_ss_b.a7.302..3` (beta 64.81 / 31.31 m, Hx 6.3e-12 m). The table has no chromaticity:
+  the start check cannot compare it (2.01 / 2.00 after slicing).
+
+Benchmark, proposed 2026-11-18, before any run (to approve):
+- Runs: `NAME=v23_ibsb MAP_TURNS=8000 submit_ibs_bench.sh map` and `... lattice`: 20 GeV, matched
+  bunch, SR and IBS (Nagaitsev), N = 2.5e10 and 1e11, SR-only reference, seeds 1 to 3, 20000
+  macroparticles, 8000 turns both origins; map 4 x 2 cores, lattice 4 x 28 (cost from the v22
+  scaling jobs: up to 13 h, 24 h limit, resume). 18 jobs.
+- Metric: emit_x and sigma_delta of each IBS run over the SR-only run of the same origin and seed,
+  mean over turns 7800 to 8000; per N, lattice minus map.
+- Pass: lattice minus map within 2 pooled seed std, emit_x and sigma_delta, both N. The "0.2 % kept" on
+  sigma_delta is replaced by the seed criterion: finite-N noise of sigma_delta at 2e4 particles is
+  0.3 % (step 2). Reference values v22.37: emit_x ratio lattice 1.138 / map 1.119 (2.5e10), 1.440 /
+  1.385 (1e11).
+- The tune check by tracking is dropped: the map takes the tunes of the Twiss of the matched line, and
+  the lattice tracks that line; the start check prints them.
 - Decided 2026-11-18: the correction is adopted (step 3). Not fixed upstream (0.28.0, main 5f141fb,
   release/0.28.1): reported as xsuite/xfields issues 232 (kinetic coefficients), 233 (dispersion
   double count), 234 (unseeded rng).
