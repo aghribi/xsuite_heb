@@ -223,6 +223,27 @@ Design, proposed 2026-11-17 (optics read on cc, image a3159ab22c7b, V26.1 sliced
   Hx near the smooth beta_x) gives `bpm.s1.005`, beta 38.9 / 183.8 m.
 - Map: dpx and dpy from the Twiss at the point; the signed `idxmin` on dx goes.
 - Benchmark as above, plus the Twiss check of the matched line in every run start.
+- Approved 2026-11-18: tune match and kick-point rule B.
+
+Dispersion-independent IBS kick, check before adoption (written 2026-11-18, before code and runs):
+- Source: xfields 0.25.8 (pinned) and 0.28.0 (latest, 2026-11-13) apply the IBS kicks to px, py and
+  delta at one element; 0.28.0 changes only Twiss field names there. The Nagaitsev rate Tx integrates
+  beta (Sx + Sp (D^2 / beta^2 + phi^2) + Sxp) = ... + Sp Hx over the ring: the betatron heating from
+  momentum diffusion through dispersion is in Tx. The delta kick at a point with dispersion moves the
+  betatron coordinates by -D d(delta), -D' d(delta) and heats again by Hx <d(delta)^2> / 2 per turn.
+- Proposed: after the xfields kick, x += Dx d(delta), px += Dpx d(delta), y += Dy d(delta),
+  py += Dpy d(delta) (Twiss at the kick), so the delta kick leaves the betatron coordinates unchanged;
+  the dispersion heating then enters once, through Tx, at any kick point.
+- Test (`bench_ibs_dispersion.py`, one rank, cc): sliced V26.1 at 20 GeV, one-turn map with the optics
+  of the kick point, linear longitudinal motion with Qs and beta_s of the 6d Twiss, no radiation; bunch
+  N = 1e11, 2e5 particles, Gaussian at the SR equilibrium (eps_y = 0.002 eps_x); 5000 turns; rates
+  recomputed every 50 turns. Points: P0 rule B (Hx 1.2e-10 m) and P1 the v22 point (Hx 3.4e-5 m).
+  Kick off / on correction, formalisms nagaitsev and kinetic, seeds 1 to 3: 24 runs.
+- Pass: (a) with the correction, x - Dx delta and px - Dpx delta are unchanged by the kick to 1e-12 of
+  their rms; (b) betatron emit_x growth of P1 corrected and of P0 uncorrected equal to P0 corrected
+  within 2 seed std; (c) P1 uncorrected minus P0 corrected equal to the predicted excess
+  Hx sum(<d(delta)^2>) / 2 (measured kicks) within 2 seed std; (d) emit_y and sigma_delta growth equal
+  in the four cases within 2 seed std. Measured growth against 2 Tx is printed, not judged.
 
 ### Step 4: wake and damper across ranks (9)
 
