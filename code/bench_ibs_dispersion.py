@@ -106,11 +106,11 @@ def run(line, eq, point, formalism, corrected, seed):
           + 2 * o["alfx"] * o["dx"] * o["dpx"] + o["betx"] * o["dpx"]**2)
     df = df.assign(point=point, formalism=formalism, corrected=corrected,
                    seed=seed, hx=hx, betatron_err=betatron_err,
-                   tx=float(kick._twiss.get_ibs_growth_rates(
+                   kx_amplitude=float(kick._twiss.get_ibs_growth_rates(
                        formalism="nagaitsev", total_beam_intensity=N_BUNCH,
                        gemitt_x=eq["ex"], gemitt_y=eq["ey"],
                        sigma_delta=sig_d,
-                       bunch_length=np.sqrt(eq["ez"] * eq["bets"])).Tx))
+                       bunch_length=np.sqrt(eq["ez"] * eq["bets"])).Kx))
     return df
 
 
