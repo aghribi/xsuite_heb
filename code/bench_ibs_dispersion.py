@@ -8,7 +8,9 @@ order of the SR damping rates. Kick points P0 (rule B,
 dispersion-free) and P1 (the v22 point); correction off and on;
 formalisms nagaitsev and kinetic; seeds 1 to 3.
 
-Usage: python bench_ibs_dispersion.py OUT.parquet   (from code/)
+Usage (from code/):
+    python bench_ibs_dispersion.py OUT.parquet           # run
+    python bench_ibs_dispersion.py --read OUT.parquet    # pass criteria
 """
 import copy
 import sys
@@ -168,5 +170,48 @@ def main(out):
     pd.concat(frames).to_parquet(out)
 
 
+def judge(df):
+    """Pass criteria (b) to (d) of the plan; growth = end - start."""
+    def growth(g):
+        return pd.Series({c: g[c].iloc[-1] - g[c].iloc[0]
+                          for c in ("ex", "ey", "sigma_delta")}
+                         | {"pred": g.hx.iloc[0] * g.dd2_sum.iloc[-1] / 2,
+                            "rate": (g.ex.iloc[-1] / g.ex.iloc[0] - 1)
+                            / (g.turn.iloc[-1] * g.t_rev.iloc[0])
+                            / (2 * g.kx_ss.iloc[0]),
+                            "err": g.betatron_err.iloc[0]})
+    keys = ["formalism", "point", "corrected", "seed"]
+    gr = df.groupby(keys).apply(growth).reset_index()
+    ok = True
+    for f, g in gr.groupby("formalism"):
+        case = {k: c.sort_values("seed")
+                for k, c in g.groupby(["point", "corrected"])}
+        ref = case[("P0", True)]
+        print(f"{f}: max correction error {g.err.max():.1e}; "
+              f"emit_x growth / (2 Kx t) {g.rate.mean():.3f}")
+        ok &= g.err.max() <= 1e-12
+        for c in ("ex", "ey", "sigma_delta"):
+            for k in (("P0", False), ("P1", True), ("P1", False)):
+                a = case[k][c].to_numpy()
+                b = ref[c].to_numpy()
+                lim = 2 * np.sqrt((a.std(ddof=1)**2 + b.std(ddof=1)**2) / 2)
+                d = a.mean() - b.mean()
+                judged = not (c == "ex" and k == ("P1", False))
+                ok &= (abs(d) <= lim) or not judged
+                print(f"  {c:11s} {k[0]} corr={k[1]!s:5s} - P0 corr: "
+                      f"{d:+.3e} (limit {lim:.1e})"
+                      f"{'' if judged else ' (not judged, see excess)'}")
+        e = (case[("P1", False)].ex.to_numpy() - ref.ex.to_numpy())
+        pred = case[("P1", False)].pred.to_numpy()
+        lim = 2 * e.std(ddof=1)
+        ok &= abs(e.mean() - pred.mean()) <= lim
+        print(f"  excess P1 uncorrected: {e.mean():.3e} +- {e.std(ddof=1):.1e}"
+              f", predicted Hx sum(d_delta^2) / 2 = {pred.mean():.3e}")
+    print("PASS" if ok else "FAIL")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--read":
+        judge(pd.read_parquet(sys.argv[2]))
+    else:
+        main(sys.argv[1])
