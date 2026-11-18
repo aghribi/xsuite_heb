@@ -252,6 +252,20 @@ Dispersion-independent IBS kick, check before adoption (written 2026-11-18, befo
   Check (a) restated, same day, before the runs: x - Dx delta is unchanged by the kick, but px - Dpx
   delta also takes the IBS px kick. (a) is: the corrected minus the uncorrected kick, from the same
   random numbers, equals (Dx, Dpx, Dy, Dpy) d(delta) to 1e-12 of the rms of each coordinate.
+- Read 2026-11-18 (cc job 64253948, `--read`): FAIL as written.
+  Nagaitsev: (a) 4.4e-16; (b) P1 corrected - P0 corrected emit_x growth 1.9e-15 (limit 3.0e-12),
+  P0 uncorrected 3.8e-16; (d) emit_y, sigma_delta within limits; (c) excess 1.920e-11 +- 0.038e-11
+  against 2.064e-11 predicted, 7 % low, outside 2 seed std. Kinetic: (a) 4.2e-16; (b) P1 corrected
+  - P0 corrected -1.45e-11 (limit 3.8e-12); (d) sigma_delta -1.5e-5 (limit 4.2e-6), emit_y outside;
+  (c) excess 1.06e-11 against 2.78e-11. Growth / (2 Kx t): 0.80 (nagaitsev), 1.01 (kinetic).
+- Diagnostics, written before running (2026-11-18):
+  H1, Nagaitsev (c): the prediction is first order; the excess raises emit_x, the rates fall and the
+  excess shrinks (P1 uncorrected sigma_delta also 1.3e-6 lower). Test: rates frozen at turn 0
+  (`UPDATE_EVERY` > `TURNS`), P0 corrected and P1 uncorrected, 3 seeds. H1 holds if the excess equals
+  the prediction within 2 seed std.
+  H2, kinetic: xfields friction acts on px - mean(px), which keeps each particle's Dpx delta, so it
+  damps the dispersive part where Dpx != 0. Test: kinetic, corrected, at P2 = a point with large Dx
+  and Dpx near 0, against P0, 3 seeds. H2 holds if P2 matches P0 within 2 seed std (as P1 does not).
 
 ### Step 4: wake and damper across ranks (9)
 
