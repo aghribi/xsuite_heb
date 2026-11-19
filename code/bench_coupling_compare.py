@@ -15,9 +15,14 @@ line per seed) and, per exp_id, output_combined.h5 copied from the site.
 Run from code/: the lattice and cycle files are read at their recorded
 paths and checked against their recorded sha256.
 """
-import hashlib, pickle, sys
+import hashlib
+import pickle
+import sys
 from collections import defaultdict
-import h5py, numpy as np, xtrack as xt
+
+import h5py
+import numpy as np
+import xtrack as xt
 
 LEVEL = 0.02           # plan level for emit_y, V23_PLAN.md step 2
 X_NOISE = 4            # emit_x windows within X_NOISE / sqrt(N): finite-N
@@ -30,7 +35,8 @@ WINDOW_S = 0.1
 
 
 def checked(path, sha):
-    data = open(path, "rb").read()
+    with open(path, "rb") as f:
+        data = f.read()
     assert hashlib.sha256(data).hexdigest() == sha, f"{path}: not the file of the run"
     return path
 
@@ -65,7 +71,8 @@ def read(root, exp, tws):
         coupling = float(inp["coupling"][()])
         if bool(inp["ramp"][()]):
             ramp = checked(meta["input_ramp_path"][()].decode(), meta["input_ramp_sha256"][()].decode())
-            cyc = pickle.load(open(ramp, "rb"))["turn"]
+            with open(ramp, "rb") as fr:
+                cyc = pickle.load(fr)["turn"]
             energy = np.asarray(cyc["energy_ramp_eV"])[turn] + float(inp["Erest"][()])
             t = np.asarray(cyc["time_ramp_s"])[turn]
         else:
@@ -81,7 +88,8 @@ def windows(t, ratio):
 
 
 def main(root):
-    cases = [l.split() for l in open(f"{root}/cases.txt") if l.strip()]
+    with open(f"{root}/cases.txt") as f:
+        cases = [line.split() for line in f if line.strip()]
     tws, res = {}, defaultdict(list)
     for case, exp in cases:
         tw, k, energy, t, b, n = read(root, exp, tws)
