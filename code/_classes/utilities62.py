@@ -45,6 +45,7 @@ xplt.apply_style()
 
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
+from _classes.wake_ranks import BunchDamper, sum_slices_over_ranks
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -1680,21 +1681,13 @@ class _collective_():
                 # Broadcast the wake data table
                 wake_df = comm.bcast(wake_df, root=0)
 
-                # Step 5: Create the Collective Wake object
-                # We pass the communicator here if the constructor supports it, 
-                # or attach it to the component.
                 wf_xw = xw.WakeFromTable(wake_df, ["longitudinal", "dipole_x", "dipole_y"])
-                
-                # --- FAITHFUL MPI ATTACHMENT ---
-                # Newer Xsuite/Xfields uses a component-based approach for MPI.
-                # We set the communicator on the component before configuring.
-                if self.size > 1:
-                    wf_xw.communicator = comm 
-
                 wf_xw.configure_for_tracking(
                     zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
                     num_slices=self.n_slices_wake
                 )
+                # One bunch over all ranks (KNOWN_ISSUES 9)
+                sum_slices_over_ranks(wf_xw._wake_tracker.slicer, comm)
 
                 # Step 6: Apply to active lines
                 target_lines = []
@@ -1704,16 +1697,11 @@ class _collective_():
                 for l in target_lines:
                     l.discard_tracker()
                     l.append_element(wf_xw, 'wake_field')
-                    # Build tracker with the correct context
                     context = self.context2 if self.kernel != 'cpu' else self.context
-                    
-                    # IMPORTANT: For collective elements in MPI, the tracker must know 
-                    # it is collective to trigger the MPI buffers.
                     l.build_tracker(_context=context)
-                    # l.iscollective = True 
 
                 if self.rank == 0:
-                    print(f'✓ Wake field configured with MPI ({self.n_slices_wake} slices)')
+                    print(f'✓ Wake field configured ({self.n_slices_wake} slices, summed over {self.size} ranks)')
 
             finally:
                 if self.rank == 0 and temp_file and os.path.exists(temp_file):
@@ -1723,24 +1711,19 @@ class _collective_():
 
     #@timeit
     def _set_transverse_damper(self):
-        """
-        Modified for MPI: Configures a collective transverse damper.
-        Uses the MPI communicator to synchronize centroids across ranks.
-        """
+        """Transverse damper on the centroid of the bunch on all ranks."""
         if not self.transverse_damper:
             if self.rank == 0:
                 print('No transverse damper')
             return
 
         try:
-            # Step 1: Create collective damper element
-            # We must pass the communicator so all ranks contribute to the centroid
-            t_damper = xw.TransverseDamper(
+            t_damper = BunchDamper(
+                comm,
                 gain_x=self.damping_time,
                 gain_y=self.damping_time,
                 zeta_range=[self.initial_cut_tail_z, self.initial_cut_head_z],
                 num_slices=self.n_slices_wake,
-                communicator=comm  # <--- CRITICAL for MPI
             )
 
             # Step 2: Determine which line to update
@@ -1756,7 +1739,7 @@ class _collective_():
             active_line.build_tracker(_context=context)
 
             if self.rank == 0:
-                print(f'✓ MPI-aware Transverse damper configured ({self.n_slices_wake} slices)')
+                print(f'✓ Transverse damper on the bunch centroid over {self.size} ranks')
 
         except Exception as e:
             raise RuntimeError(f"❌ Failed to configure transverse damper on Rank {self.rank}\n   Error: {e}")
