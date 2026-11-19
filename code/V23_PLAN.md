@@ -371,6 +371,14 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   (mean 619.03 +- 0.09), y 619.04, 618.99, 618.98 (619.00 +- 0.03); the 4-rank values 619.01 / 618.99
   lie in the seed range. The fit std is not the run-to-run scatter. Open for the user: B read with the
   seed spread in place of the fit std (a criterion change after the results).
+- Decided 2026-11-19 (user): B judged on the seed scatter; damper gain for a 310-turn amplitude damping
+  time. Old gain read on the seed scatter: 4-rank values within 2 seed std of the 1-rank seed means
+  (x 619.01 against 619.03 +- 0.09, y 618.99 against 619.00 +- 0.03), and the means within 2 std /
+  sqrt(3) of 619.00. Gain 1 - exp(-2 / 310) = 6.43e-3 (aa85ff4a; summaries flag older damper runs).
+- B again at the new gain, written before running: as B, damper on, seeds 1 to 3 on 1 and on 4 ranks,
+  damper off on 1 rank seed 1; 7 runs. Pass, per plane: 4 ranks minus 1 rank (seed means) within 2
+  pooled seed std, and the mean of the 6 runs within 2 pooled std / sqrt(6) of 310.00 turns
+  (`bench_wake_ranks.py damper`).
 
 ### Step 5: wake sign (11)
 
