@@ -50,7 +50,7 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 6          # bump when the summary content changes: every run is summarised again
+VERSION = 7          # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
@@ -58,7 +58,7 @@ MAP_SR_FIX = "d904eac0"      # simulation commit from which SR follows the cycle
 MAP_NOISE_FIX = "67643e21"   # simulation commit from which the map equilibrium matches Twiss
 MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's monitor records its particles
 # Fix commits of KNOWN_ISSUES 9, 11 to 17 and 20 (V23_PLAN.md); None while not fixed.
-WAKE_RANKS_FIX = None
+WAKE_RANKS_FIX = "f63bdf96"  # simulation commit from which wake and damper see the bunch on all ranks
 WAKE_SIGN_FIX = None
 WAKE_BETA_FIX = None
 LATTICE_LAG_FIX = None
@@ -223,11 +223,11 @@ def known_issues(row, run: dict) -> str:
                 out.append("5: IBS rates at the injection energy")
             out.append("6: IBS rates with N / (MPI ranks)")
     origin = getattr(row, "origin", None)
+    ranks = num(row, "mpi_size")
+    if (flag(row, "wake") or flag(row, "damper")) and not has_code(row, WAKE_RANKS_FIX) and ranks != 1:
+        out.append(f"9: wake and damper per MPI rank ({ranks:.0f} ranks)" if ranks
+                   else "9: wake and damper per MPI rank (rank count unknown)")
     if flag(row, "wake"):
-        ranks = num(row, "mpi_size")
-        if not has_code(row, WAKE_RANKS_FIX) and ranks != 1:
-            out.append(f"9: wake and damper per MPI rank ({ranks:.0f} ranks)" if ranks
-                       else "9: wake and damper per MPI rank (rank count unknown)")
         if not has_code(row, WAKE_SIGN_FIX):
             out.append("11: longitudinal wake sign inverted")
         if not has_code(row, WAKE_BETA_FIX):
