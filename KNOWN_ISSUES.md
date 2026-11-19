@@ -15,7 +15,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 6. IBS rates computed with N / (MPI ranks) | runs with IBS, origin lattice, on more than one rank, before 7a9679d2 | 7a9679d2 (v22.32) |
 | 7. IBS has no effect with origin map | runs with IBS = 1, origin map, from v17 `utilities57` on (v16 not determined), before f920136b | f920136b (v22.34) |
 | 8. SR at the injection energy on map ramps | runs with ramp, origin map, before d904eac0 | d904eac0 (v22.36) |
-| 9. Wake with N / (MPI ranks) | runs with wake on more than one rank | not fixed |
+| 9. Wake with N / (MPI ranks) | runs with wake or damper on more than one rank | f63bdf96 (v23.4) |
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
 | 11. Longitudinal wake sign inverted | runs with wake | not fixed (v23 step 5) |
 | 12. Wake normalised to <beta>, applied at the local beta | runs with wake | not fixed (v23 step 6) |
@@ -109,7 +109,13 @@ seed 1): mean_z over the last 500 turns is -7.22 mm on 1 rank and -2.18 mm on 4 
 The damper's `communicator=` argument is ignored in the same way, so the damper acts on the centroid of each rank.
 The ranks are tracked as independent sub-bunches and their statistics pooled as one bunch: centroid differences
 between ranks appear as size and emittance. Managed runs record the rank count (`metadata.json`, `mpi_size`); from
-v23 the run index carries it and the summaries tag runs with wake on more than one rank, or with the rank count unknown.
+v23 the run index carries it and the summaries tag runs with wake or damper on more than one rank, or with the rank
+count unknown.
+
+Fixed in f63bdf96: the slice sums of all ranks are summed after every slicing, so the wake sees the whole bunch, and
+the damper kicks with the centroid of the whole bunch. `code/test_wake_ranks.py`: kicks on 4 ranks equal the 1-rank
+kicks to 1e-15 of the rms kick (2.5 before the fix); on 1 rank the kicks are bit-identical to xwakes. Benchmark
+in `code/V23_PLAN.md` step 4: mean_z, sigma_z, centroid spectra and damper time agree on 1 and 4 ranks.
 
 ## 10. Map quantum noise too strong by sqrt(2)
 
@@ -235,7 +241,8 @@ injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % o
 - Turn 0 uses 511 keV as kinetic energy where total energy is meant (effect below 1e-4).
 - Transverse jitter is 1.98 times stronger in action on the map than on the lattice.
 - `correct_trajectory` does nothing; `chromaticity=0` is ignored on the lattice.
-- Damper gain 1/310 has no recorded source.
+- Damper gain 1/310 gives an amplitude damping time of 619 turns; the 310 turns set after the coupled-bunch
+  studies are an amplitude damping time (user, 2026-11-19). Fixed in aa85ff4a (v23.4): gain 1 - exp(-2 / 310).
 - The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`.
 - IBS uses `numpy.random.default_rng()` without the run seed: IBS runs are not reproducible from their seed. Fixed
   in af60346d (v23.1).
