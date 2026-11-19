@@ -301,6 +301,16 @@ Benchmark, proposed 2026-11-18, before any run (to approve):
   the lattice tracks that line; the start check prints them.
 - Benchmark approved 2026-11-18; submitted on cc at cbe58f0: map 64308810 to 64308818, lattice
   64308819 to 64308827.
+- Read 2026-11-19 (`bench_ibs_compare.py`, 18 jobs completed, commit cbe58f0, 20000 macroparticles,
+  8000 turns): PASS. Ratio IBS / SR-only, mean over turns 7800 to 8000, seed mean +- std:
+  N 2.5e10: emit_x lattice 1.1206 +- 0.0040, map 1.1150 +- 0.0025, difference +0.0056 (limit 0.0067);
+  sigma_delta 1.1065 +- 0.0026, 1.1082 +- 0.0020, -0.0017 (limit 0.0047).
+  N 1e11: emit_x 1.3707 +- 0.0047, 1.3718 +- 0.0093, -0.0011 (limit 0.0148); sigma_delta
+  1.3060 +- 0.0016, 1.3086 +- 0.0037, -0.0026 (limit 0.0057).
+  Against v22.37 (lattice / map emit_x 1.138 / 1.119, 1.440 / 1.385): the lattice drops 1.138 to
+  1.121 and 1.440 to 1.371, the map 1.119 to 1.115 and 1.385 to 1.372; lattice minus map goes from
+  +0.019 / +0.055 to +0.006 / -0.001. SR-only baselines, not judged: emit_x map 3.163e-10, lattice
+  3.135e-10 m (+- 1.6e-12); sigma_delta 6.193e-4, 6.225e-4 (+- 2e-6).
 - Decided 2026-11-18: the correction is adopted (step 3). Not fixed upstream (0.28.0, main 5f141fb,
   release/0.28.1): reported as xsuite/xfields issues 232 (kinetic coefficients), 233 (dispersion
   double count), 234 (unseeded rng).
