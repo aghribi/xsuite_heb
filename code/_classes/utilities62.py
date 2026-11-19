@@ -61,6 +61,9 @@ TABLE_TWISS_TOL = 1e-3
 TUNE_KNOBS = ('k1f1', 'k1d1')
 # Kick point: Hx below this fraction of the ring average (V23_PLAN.md step 3).
 HX_FREE = 1e-3
+# Transverse damper gain per turn (xwakes): amplitude damping time
+# -2 / ln(1 - gain) turns. Source unrecorded (KNOWN_ISSUES 21).
+DAMPER_GAIN = 1 / 310
 
 try:
     import cupy
@@ -732,7 +735,7 @@ class _collective_():
         if not hasattr(self, 'n_phasespace_sample'):
             self.n_phasespace_sample = 5000
         if not hasattr(self, 'damping_time'):
-            self.damping_time = 1/310 # damping time for the transverse damper in 1/Turns
+            self.damping_time = DAMPER_GAIN
         if not hasattr(self, 'is_resumed'):
             self.is_resumed = False
         # per-particle tune (NAFF) computation — expensive; CLI/env: --compute_tunes
