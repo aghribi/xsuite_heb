@@ -322,6 +322,38 @@ Benchmark, proposed 2026-11-18, before any run (to approve):
 - Benchmark: map, wake on, N 1e11, 200000 particles, 2000 turns, 3 seeds, 1 and 4 ranks. Pass: mean_z,
   sigma_z, centroid spectra agree within seed spread. Damper: damping time against the gain set.
 
+Source, read 2026-11-19 in the image (xfields 0.25.8, xwakes 0.2.6): the slicer sums weight, weight x
+coordinate and weight x second moment per slice, and the wake convolution reads `num_particles` and the
+slice means; nothing reads a communicator outside the multi-bunch pipeline. The damper takes the plain
+mean of px, py of its own particles (`np.mean(particles_moment[slot_mask])`, which overwrites the slice
+mean on the line before). The IBS kicks already take the intensity of the whole bunch (`ibs_kicks.py`),
+and space charge takes N from the table: neither is affected.
+- Implemented 2026-11-19: f63bdf96. After every slicing of the wake, the slice sums are summed over the
+  ranks (`wake_ranks.sum_slices_over_ranks`); `wake_ranks.BunchDamper` kicks with the centroid of the
+  whole bunch. The ignored `communicator` settings are gone. Check (`test_wake_ranks.py`, laptop, image
+  pins in `venv/`): resonator wake and damper, 20000 particles, 5 turns; kicks on 4 ranks equal the
+  1-rank kicks to 1.0e-15 of the rms kick (plain xwakes: 2.5); on 1 rank bit-identical to xwakes. Smoke
+  run of `run_simulation.py`, 2 ranks, wake and damper on, 50 turns: completed.
+- Damper gain: `damping_time = 1/310` is passed as the xwakes gain g (per turn). With px -> (1 - g) px
+  on a linear one-turn map the centroid amplitude falls by sqrt(1 - g) per turn: amplitude damping time
+  -2 / ln(1 - g) = 618.0 turns, emittance damping time 309 turns. Open: is 310 turns meant as the
+  amplitude or the emittance damping time? The benchmark tests the 618.0 turns of the code as it is.
+
+Benchmark, proposed 2026-11-19, before any run (to approve):
+- A, wake (cc, `submit_tmci.sh`): map, matched bunch, wake on, IBS off, damper off, CHROMA=1, N 1e11,
+  200000 macroparticles, 2000 turns, MOMENTS=0, COMPUTE_TUNES=0, seeds 1 to 3, 1 rank x 16 cores and
+  4 ranks x 4 cores, 32 GB, 1 h (v22.35 jobs 63092520, 63092521: 6 and 4 min). 6 jobs.
+  Metric: per run, mean_z and sigma_z averaged over turns 1500 to 1999; tune of the largest peak of
+  mean_x and of mean_y (NAFF, turns 0 to 1999). Pass: per observable, 4 ranks minus 1 rank (seed means)
+  within 2 pooled seed std. Before the fix (v22.35, seed 1): mean_z -7.22 / -2.18 mm, sigma_z 4.86 /
+  3.55 mm (1 / 4 ranks).
+- B, damper (laptop, `run_simulation.py` in `venv/`, cpu kernel): map, wake off, IBS off, chromaticity
+  0, detuning 0, transverse jitter 1 sigma in x and y, 20000 macroparticles, 2000 turns, seed 1; damper
+  on at 1 and 4 ranks, damper off at 1 rank (radiation damping reference). 3 runs.
+  Metric: fit of mean_x and mean_y to A exp(-n / tau) cos(2 pi Q n + phi), turns 0 to 1999; damper
+  rate 1 / tau(on) - 1 / tau(off). Pass: damper damping time within 2 fit std of 618.0 turns, 1 and 4
+  ranks, both planes, and 1 and 4 ranks within 2 fit std of each other.
+
 ### Step 5: wake sign (11)
 
 - Sign convention of the table checked against the upstream model (IW2D/CST, K.H. Kim) and the xwakes
