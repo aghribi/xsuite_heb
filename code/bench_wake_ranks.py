@@ -7,10 +7,10 @@ Pass: per observable, 4 ranks minus 1 rank (seed means) within 2
 pooled seed std.
 
 B, damper: mean_x and mean_y fitted to A exp(-n / tau) cos(2 pi Q n +
-phi), turns 0 to 1999; damper rate 1 / tau(on) - 1 / tau(off). Pass:
-damper damping time within 2 fit std of -2 / ln(1 - DAMPER_GAIN), on 1
-and 4 ranks, both planes, and 1 and 4 ranks within 2 fit std of each
-other.
+phi), turns 0 to 1999; damper rate 1 / tau(on) - 1 / tau(off). Pass,
+per plane: 4 ranks minus 1 rank (seed means) within 2 pooled seed std,
+and the mean of all runs within 2 pooled std / sqrt(runs) of
+-2 / ln(1 - DAMPER_GAIN).
 
 Usage (from code/, in the simulation environment):
     python bench_wake_ranks.py wake DIR
@@ -73,39 +73,41 @@ def wake(root):
 
 
 def decay(u):
-    """1 / tau of a damped oscillation and its fit std."""
+    """1 / tau of a damped oscillation."""
     n = np.arange(len(u))
-    q = nafflib.tune(u)
 
     def model(n, a, rate, q, phi):
         return a * np.exp(-rate * n) * np.cos(2 * np.pi * q * n + phi)
 
-    p, cov = curve_fit(model, n, u, p0=(np.abs(u[:50]).max(), 1e-3, q, 0))
-    return p[1], np.sqrt(cov[1, 1])
+    p0 = (np.abs(u[:50]).max(), 1e-3, nafflib.tune(u), 0)
+    return curve_fit(model, n, u, p0=p0)[0][1]
 
 
 def damper(root):
     expected = -2 / np.log(1 - DAMPER_GAIN)
-    rate = {}
-    for size, _, on, s in runs(root):
-        for u in ("x", "y"):
-            rate[on, size, u] = decay(s["mean_" + u])
+    rs = runs(root)
+    off = {u: np.mean([decay(s["mean_" + u]) for _, _, on, s in rs
+                       if not on]) for u in "xy"}
+    tau = {}
+    for size, _, on, s in rs:
+        for u in "xy" if on else ():
+            tau.setdefault((size, u), []).append(
+                1 / (decay(s["mean_" + u]) - off[u]))
     ok = True
-    for u in ("x", "y"):
-        off, s_off = rate[False, 1, u]
-        tau = {}
-        for size in (1, 4):
-            on, s_on = rate[True, size, u]
-            r, sr = on - off, np.hypot(s_on, s_off)
-            tau[size] = (1 / r, sr / r**2)
-            ok &= abs(tau[size][0] - expected) <= 2 * tau[size][1]
-            print(f"{u}: {size} rank(s) damper tau {tau[size][0]:.1f} +- "
-                  f"{tau[size][1]:.1f} turns (expected {expected:.1f}; "
-                  f"radiation-only rate {off:.2e} /turn)")
-        d = tau[4][0] - tau[1][0]
-        lim = 2 * np.hypot(tau[1][1], tau[4][1])
-        ok &= abs(d) <= lim
-        print(f"{u}: 4 - 1 ranks {d:+.2f} turns (limit {lim:.1f})")
+    for u in "xy":
+        one, four = (np.array(tau[n, u]) for n in (1, 4))
+        assert len(one) == len(four) == 3, (u, len(one), len(four))
+        pooled = np.sqrt((one.var(ddof=1) + four.var(ddof=1)) / 2)
+        d = four.mean() - one.mean()
+        e = np.concatenate([one, four]).mean() - expected
+        lim_e = 2 * pooled / np.sqrt(6)
+        ok &= abs(d) <= 2 * pooled and abs(e) <= lim_e
+        print(f"{u}: damper tau 1 rank {one.mean():.3f} +- "
+              f"{one.std(ddof=1):.3f}, 4 ranks {four.mean():.3f} +- "
+              f"{four.std(ddof=1):.3f} turns; 4 - 1 {d:+.3f} (limit "
+              f"{2 * pooled:.3f}); mean - expected {expected:.3f}: "
+              f"{e:+.3f} (limit {lim_e:.3f}); radiation only "
+              f"{1 / off[u]:.0f} turns")
     print("PASS" if ok else "FAIL")
 
 
