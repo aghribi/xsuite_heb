@@ -379,6 +379,19 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   damper off on 1 rank seed 1; 7 runs. Pass, per plane: 4 ranks minus 1 rank (seed means) within 2
   pooled seed std, and the mean of the 6 runs within 2 pooled std / sqrt(6) of 310.00 turns
   (`bench_wake_ranks.py damper`).
+- B at the new gain read 2026-11-19 (laptop, code d160847): PASS. Damper tau x 1 rank 309.992 +- 0.025,
+  4 ranks 309.982 +- 0.069 turns (4 - 1 -0.010, limit 0.103; mean - 310 -0.013, limit 0.042); y 310.000
+  +- 0.004, 309.992 +- 0.013 (-0.008, limit 0.019; -0.004, limit 0.008). Radiation only 30497 / 30462
+  turns (table 30489). Three of the seven runs returned exit 1 from the laptop OpenMPI teardown after
+  writing all 2000 turns (cc runs end with 0).
+- A read 2026-11-19 (cc jobs 64314132 to 64314137, `bench_wake_ranks.py wake`): mean_z 1 rank -6.805 +-
+  0.45 mm, 4 ranks -6.823 +- 0.49 mm (4 - 1 -0.018, limit 0.93); sigma_z 5.059 +- 0.20, 5.158 +- 0.26 mm
+  (+0.099, limit 0.47): pass. Tunes not evaluable: NAFF returns nan on 2 of 6 runs (float64 too), and
+  NAFF and an FFT peak differ by up to 0.08 where both exist. The horizontal centroid has no stationary
+  line: sigma_x grows 15 to 18 times in 2000 turns and mean_x reaches 0.5 to 2 sigma_x(0) in the first
+  100 turns, then decays, on 1 and 4 ranks alike; mean_y stays at 0.002 sigma_y. Open for the user: the
+  tune criterion. Finding for steps 5 and 6: horizontal blow-up at N 1e11 with wake; hypotheses (a)
+  single-bunch instability, (b) KNOWN_ISSUES 12 (wake from <beta> applied at beta_x 64.8 m), (c) 11.
 
 ### Step 5: wake sign (11)
 
