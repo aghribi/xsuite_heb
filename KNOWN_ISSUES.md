@@ -240,7 +240,8 @@ injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % o
 - Turn 0 uses 511 keV as kinetic energy where total energy is meant (effect below 1e-4).
 - Transverse jitter is 1.98 times stronger in action on the map than on the lattice.
 - `correct_trajectory` does nothing; `chromaticity=0` is ignored on the lattice.
-- Damper gain 1/310 has no recorded source.
+- Damper gain 1/310 gives an amplitude damping time of 619 turns; the 310 turns set after the coupled-bunch
+  studies are an amplitude damping time (user, 2026-11-19). Fixed in aa85ff4a: gain 1 - exp(-2 / 310).
 - The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`.
 - IBS uses `numpy.random.default_rng()` without the run seed: IBS runs are not reproducible from their seed. Fixed
   in af60346d (v23.1).

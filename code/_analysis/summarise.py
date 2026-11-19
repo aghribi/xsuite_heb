@@ -50,7 +50,7 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 7          # bump when the summary content changes: every run is summarised again
+VERSION = 8          # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
@@ -67,6 +67,7 @@ IBS_POINT_FIX = "44a683b4"   # simulation commit from which the IBS kick sits at
 COUPLING_FIX = "70a9c0cc"    # simulation commit from which emit_y,eq = COUPLING x emit_x,eq
 MAP_MODEL_FIX = None
 TUNE_FIX = "44a683b4"        # simulation commit from which the sliced line has the table tunes
+DAMPER_GAIN_FIX = "aa85ff4a"  # simulation commit from which the damper damps the amplitude in 310 turns
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -246,6 +247,8 @@ def known_issues(row, run: dict) -> str:
         out.append("17: vertical coupling of the parameter table ignored")
     if origin == "map" and not has_code(row, MAP_MODEL_FIX):
         out.append("20: map model omissions")
+    if flag(row, "damper") and not has_code(row, DAMPER_GAIN_FIX):
+        out.append("21: damper amplitude damping time 619 turns, 310 intended")
     if not has_code(row, TUNE_FIX):
         out.append("22: tunes lowered by the lattice slicing")
     return "; ".join(out)
