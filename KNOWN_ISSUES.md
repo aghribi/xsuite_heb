@@ -17,7 +17,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 8. SR at the injection energy on map ramps | runs with ramp, origin map, before d904eac0 | d904eac0 (v22.36) |
 | 9. Wake with N / (MPI ranks) | runs with wake or damper on more than one rank | f63bdf96 (v23.4) |
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
-| 11. Longitudinal wake sign inverted | runs with wake | not fixed (v23 step 5) |
+| 11. Longitudinal wake sign inverted | runs with wake | 7bf0dad6 (v23 step 5, benchmark pending) |
 | 12. Wake normalised to <beta>, applied at the local beta | runs with wake | not fixed (v23 step 6) |
 | 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
@@ -139,6 +139,13 @@ with Rs > 0: W(t > 0) > 0). The table is read as is (`utilities62.py:2400`), so 
 wake. Evidence (audit, xsuite pins, local, map, N = 1e11): +8.24 MeV gain per pass; mean_z -6.08 mm, +6.05 mm with
 the sign flipped; a loss moves zeta to positive values. Every wake file of `_inputs/` has the same sign. Effect on
 TMCI thresholds not measured.
+
+Fixed in 7bf0dad6: `code/_classes/wake_table.py` reads every HEB wake table and negates the longitudinal column. With
+the xwakes resonator as reference (wake and impedance kick factors agree to 1.004 longitudinal, 1.000 dipolar), the
+table gives -1.031 times the loss factor of Re Z, and +1.022 / +0.968 times the dipolar kick factors of Im Z: only
+the longitudinal sign differs. All components (resistive wall from IW2D, bellows, BPMs, RF) and all tables of
+`_inputs/` and `input_data/` have the same longitudinal sign. One pass of a 4 mm bunch at 1e11 loses 8.28 MeV
+(8.01 MeV from Re Z).
 
 ## 12. Wake normalised to <beta>, applied at the local beta
 
