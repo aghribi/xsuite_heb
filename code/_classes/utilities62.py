@@ -19,11 +19,10 @@ Version: v62 (v21 branch)
 
 ## Import the necessary packages
 import pickle
-import json, sys, os, warnings, random, string, shutil, tempfile
+import json, sys, os, warnings, random, string, shutil
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from functools import partial
 import numpy as np
-from astropy.io import ascii
 if not sys.warnoptions:
     warnings.simplefilter("ignore")
 import psutil
@@ -46,6 +45,7 @@ xplt.apply_style()
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
 from _classes.wake_ranks import BunchDamper, sum_slices_over_ranks
+from _classes.wake_table import COLUMNS as WAKE_COLUMNS, read_wake_table
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -1661,56 +1661,36 @@ class _collective_():
             self.initial_cut_head_z = global_max_z + 0.5 * z_range
 
         if self.wake:
-            temp_file = None
-            try:
-                # Rank 0 handles the file I/O
-                if self.rank == 0:
-                    if not os.path.exists(self.wakefile):
-                        raise FileNotFoundError(f"Wake file not found: {self.wakefile}")
-                    print(f'Loading wake field from {os.path.basename(self.wakefile)}')
-                    T = ascii.read(self.wakefile)
-                    
-                    # Unique temp file per process: a fixed name in the shared code/ directory
-                    # let concurrent jobs delete or overwrite each other's wake (v22 fix).
-                    fd, temp_file = tempfile.mkstemp(prefix='temp_wake_', suffix='.txt')
-                    with os.fdopen(fd, 'w') as fh:   # write through the exclusive fd (no reopen by name)
-                        np.savetxt(fh, np.transpose(np.array(T)))
-                    wake_df = xw.read_headtail_file(temp_file, ["time", "longitudinal", "dipole_x", "dipole_y"])
-                    # File is in V/pC/m; read_headtail_file assumes V/pC/mm (×1e15).
-                    # Correct the 1000× overestimate on transverse columns only.
-                    wake_df["dipole_x"] *= 1e-3
-                    wake_df["dipole_y"] *= 1e-3
-                else:
-                    wake_df = None
+            if self.rank == 0:
+                if not os.path.exists(self.wakefile):
+                    raise FileNotFoundError(f"Wake file not found: {self.wakefile}")
+                print(f'Loading wake field from {os.path.basename(self.wakefile)}')
+                wake_df = read_wake_table(self.wakefile)
+            else:
+                wake_df = None
+            wake_df = comm.bcast(wake_df, root=0)
 
-                # Broadcast the wake data table
-                wake_df = comm.bcast(wake_df, root=0)
+            wf_xw = xw.WakeFromTable(wake_df, list(WAKE_COLUMNS))
+            wf_xw.configure_for_tracking(
+                zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
+                num_slices=self.n_slices_wake
+            )
+            # One bunch over all ranks (KNOWN_ISSUES 9)
+            sum_slices_over_ranks(wf_xw._wake_tracker.slicer, comm)
 
-                wf_xw = xw.WakeFromTable(wake_df, ["longitudinal", "dipole_x", "dipole_y"])
-                wf_xw.configure_for_tracking(
-                    zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
-                    num_slices=self.n_slices_wake
-                )
-                # One bunch over all ranks (KNOWN_ISSUES 9)
-                sum_slices_over_ranks(wf_xw._wake_tracker.slicer, comm)
+            # Step 6: Apply to active lines
+            target_lines = []
+            if self.origin == 'map': target_lines.append(self.line_map)
+            elif self.origin == 'lattice': target_lines.append(self.line)
 
-                # Step 6: Apply to active lines
-                target_lines = []
-                if self.origin == 'map': target_lines.append(self.line_map)
-                elif self.origin == 'lattice': target_lines.append(self.line)
+            for l in target_lines:
+                l.discard_tracker()
+                l.append_element(wf_xw, 'wake_field')
+                context = self.context2 if self.kernel != 'cpu' else self.context
+                l.build_tracker(_context=context)
 
-                for l in target_lines:
-                    l.discard_tracker()
-                    l.append_element(wf_xw, 'wake_field')
-                    context = self.context2 if self.kernel != 'cpu' else self.context
-                    l.build_tracker(_context=context)
-
-                if self.rank == 0:
-                    print(f'✓ Wake field configured ({self.n_slices_wake} slices, summed over {self.size} ranks)')
-
-            finally:
-                if self.rank == 0 and temp_file and os.path.exists(temp_file):
-                    os.remove(temp_file)
+            if self.rank == 0:
+                print(f'✓ Wake field configured ({self.n_slices_wake} slices, summed over {self.size} ranks)')
         else:
             if self.rank == 0: print('No wake field')
 
