@@ -379,5 +379,6 @@ Each study designed before running (question, grid, seeds, metric, success), on 
   refused on a completed run or a different rank count, code commit, environment or input file.
 - Step 1 passed (journal R-0011) and approved 2026-11-12: tag `v23.1`.
 - Step 2 passed (journal R-0012) and approved 2026-11-17: tag `v23.2`.
+- Step 3 passed (journal R-0013) and approved 2026-11-19: tag `v23.3`.
 - Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
   depend on it.

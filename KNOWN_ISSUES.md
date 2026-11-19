@@ -22,13 +22,13 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
 | 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
-| 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | 44a683b4 (v23 step 3, benchmark pending) |
+| 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | 44a683b4 (v23.3) |
 | 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | 70a9c0cc (v23.2) |
 | 18. One failing MPI rank desynchronises the others | runs on more than one rank | af60346d (v23.1) |
 | 19. Analysis metrics and levels | views and results R-0002 to R-0009 | not fixed (v23 step 8) |
 | 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
 | 21. Minor items | see entry | not fixed (v23 steps 1 to 9) |
-| 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23 step 3, benchmark pending) |
+| 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23.3) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
@@ -182,7 +182,7 @@ the IBS emittance rate on the lattice, 0.6 % on the map. Evidence (CC, v22.35 la
 N = 2.5e10 and 1.440 / 1.385 at 1e11; sigma_delta agrees within 0.2 %.
 
 The growth rates already hold the dispersive heating (Hx term, ring average); a delta kick at a point with
-dispersion adds it a second time (xsuite/xfields issue 233). Fixed in 44a683b4: the kick point is the point with
+dispersion adds it a second time (xsuite/xfields issue 233). Fixed in f57934a, 7fdedf2 and 44a683b4 (v23.3): the kick point is the point with
 Hx below 1e-3 of the ring average nearest the smooth beta in both planes (V26.1: beta 64.8 / 31.3 m, Hx 6e-12 m),
 the map carries dpx and dpy, and the delta kick moves x, px, y, py by the dispersion so the betatron coordinates
 are unchanged (checked in code/V23_PLAN.md step 3). The kinetic formalism is refused: its coefficients depend on
@@ -249,5 +249,5 @@ The code slices the thick elements of the lattice (Teapot 2, bends 3, quadrupole
 368.21798 / 283.28768 against 368.225 / 283.29 in the parameter table and in the Twiss of the unsliced lattice:
 dQx = -0.0070, dQy = -0.0023. Radiation does not change them. Map and lattice runs both use the sliced tunes.
 
-Fixed in 44a683b4: after slicing the tunes are matched to the table with the arc families `k1f1`, `k1d1`; the start
+Fixed in 44a683b4 (v23.3): after slicing the tunes are matched to the table with the arc families `k1f1`, `k1d1`; the start
 check runs on the matched line.
