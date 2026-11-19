@@ -406,6 +406,20 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   the same early centroid on 1 and 4 ranks (rms turns 0-100: 2.07 / 2.06, 0.54 / 0.52, 1.61 / 1.69 of
   sigma_x(0)). Open for the user: judge the spectra by the permutation rank (the rank split not the most
   extreme of the 10).
+- Spectra, paired design, approved 2026-11-19 before the runs (replaces the bin count and the 3 + 3
+  permutation). Same seed gives a bit-identical turn-0 bunch on 1 and 4 ranks (checked, seeds 1 to 3);
+  the runs part through the per-rank noise streams.
+  Runs (cc, clone kept at 2130ff9): as A, seeds 4 to 10 on 1 and 4 ranks (14 jobs); control: 1 rank,
+  N 0.9e11, seeds 1 to 10 (10 jobs). Ten pairs per comparison.
+  Spectra: FFT of mean_x and mean_y (Hann, mean removed) in the windows 0-499, 500-1499, 1500-1999, each
+  divided by the square root of its total power (amplitude out, frequency content and phase kept).
+  Test 1, frequency content: per pair the difference of the normalised power spectra. Test 2, phase and
+  frequency: per pair the difference of the normalised complex spectra. Statistic: sum over bins of
+  |mean over pairs|^2 / (variance over pairs / n). p by the 1024 sign flips of the pair differences
+  (exchangeable when the rank count has no effect).
+  Pass: p >= 0.025 for each test, 4 ranks against 1 rank. Control: both tests on N 0.9e11 against 1e11
+  (1 rank); a p >= 0.025 there means the tests do not resolve a 10 % change in N, and the rank pass
+  carries that limit.
 
 ### Step 5: wake sign (11)
 
