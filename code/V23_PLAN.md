@@ -353,6 +353,24 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   Metric: fit of mean_x and mean_y to A exp(-n / tau) cos(2 pi Q n + phi), turns 0 to 1999; damper
   rate 1 / tau(on) - 1 / tau(off). Pass: damper damping time within 2 fit std of 618.0 turns, 1 and 4
   ranks, both planes, and 1 and 4 ranks within 2 fit std of each other.
+- Benchmark approved 2026-11-19. A submitted on cc at 2130ff9: jobs 64314132 to 64314134 (1 rank, seeds
+  1 to 3), 64314135 to 64314137 (4 ranks). The damper gain was set after coupled-bunch studies (user,
+  2026-11-19); the CBI notebooks give growth times as 1 / (T0 alpha), amplitude convention, as the table
+  SR damping time (30489 turns): the 310 turns read as an amplitude damping time. The code gives 619.
+- Correction before reading: -2 / ln(1 - 1/310) = 619.00 turns (618.0 above is an arithmetic slip; the
+  reader computes it from `DAMPER_GAIN`).
+- B read 2026-11-19 (laptop, `bench_wake_ranks.py damper`, code 2130ff9 + DAMPER_GAIN constant, same
+  value): FAIL as written. Damper damping time x 618.92 (1 rank), 619.01 (4 ranks); y 619.04, 618.99;
+  all within 0.015 % of 619.00; radiation only 30497 / 30462 turns (table 30489). Fit std about 0.005
+  turns; 1 and 4 ranks differ by 0.09 (x) and 0.05 (y) turns.
+- Diagnostic, written before running: H1, the fit std holds the residual of one noise realisation only,
+  and the runs differ in their quantum noise (seeded per rank). Test: damper on, 1 rank, seeds 2 and 3,
+  otherwise as B. H1 holds if the seed-to-seed spread of tau is of the order of the 1 / 4 rank
+  difference (0.05 to 0.09 turns).
+- Diagnostic read 2026-11-19: H1 holds. Damper on, 1 rank, seeds 1, 2, 3: tau x 618.92, 619.09, 619.07
+  (mean 619.03 +- 0.09), y 619.04, 618.99, 618.98 (619.00 +- 0.03); the 4-rank values 619.01 / 618.99
+  lie in the seed range. The fit std is not the run-to-run scatter. Open for the user: B read with the
+  seed spread in place of the fit std (a criterion change after the results).
 
 ### Step 5: wake sign (11)
 
