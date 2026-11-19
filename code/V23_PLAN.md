@@ -392,6 +392,20 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   100 turns, then decays, on 1 and 4 ranks alike; mean_y stays at 0.002 sigma_y. Open for the user: the
   tune criterion. Finding for steps 5 and 6: horizontal blow-up at N 1e11 with wake; hypotheses (a)
   single-bunch instability, (b) KNOWN_ISSUES 12 (wake from <beta> applied at beta_x 64.8 m), (c) 11.
+- Decided 2026-11-19 (user), criterion change after the results: the tunes are replaced by the centroid
+  spectra, as the step was first written. Seed-averaged |FFT| of mean_x and mean_y (Hann), windows turns
+  0 to 499, 500 to 1499, 1500 to 1999; per bin, 4 ranks minus 1 rank within 2 pooled seed std; pass if at
+  most 5 % of the bins fall outside (2 std leaves about 5 % outside by chance). Mode follow-up by FFT
+  with intensity varied, and the horizontal blow-up, go to steps 5, 6 and 10.
+- Spectra read 2026-11-19: FAIL as written. Bins outside: mean_x 4.0, 6.6, 4.4 %; mean_y 2.0, 3.4, 4.4 %
+  (windows 0-499, 500-1499, 1500-1999). The "about 5 % by chance" above was not derived: with 3 seeds and
+  Rayleigh-like amplitudes the chance fraction is unknown.
+- Diagnostic (permutation, same data): the 10 splits of the 6 runs into 3 + 3 give 2.0 to 21.9 % of bins
+  outside, median about 5 %. The rank split ranks 4, 8, 3 of 10 (mean_x) and 1, 1, 2 to 4 (mean_y): never
+  the extreme split. The large fractions come from splits that separate seeds: the same seed gives nearly
+  the same early centroid on 1 and 4 ranks (rms turns 0-100: 2.07 / 2.06, 0.54 / 0.52, 1.61 / 1.69 of
+  sigma_x(0)). Open for the user: judge the spectra by the permutation rank (the rank split not the most
+  extreme of the 10).
 
 ### Step 5: wake sign (11)
 

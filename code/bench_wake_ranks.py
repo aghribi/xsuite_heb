@@ -1,10 +1,11 @@
 """V23 step 4 benchmark reading (V23_PLAN.md): wake and damper on a
 bunch split over MPI ranks.
 
-A, wake: mean_z and sigma_z averaged over turns 1500 to 1999, and the
-tune of the largest peak of mean_x and mean_y (NAFF, turns 0 to 1999).
-Pass: per observable, 4 ranks minus 1 rank (seed means) within 2
-pooled seed std.
+A, wake: mean_z and sigma_z averaged over turns 1500 to 1999; pass:
+4 ranks minus 1 rank (seed means) within 2 pooled seed std. Centroid
+spectra: |FFT| of mean_x and mean_y (Hann) in the windows WINDOWS;
+pass: at most SPECTRUM_OUT of the bins with 4 ranks minus 1 rank
+(seed means) outside 2 pooled seed std.
 
 B, damper: mean_x and mean_y fitted to A exp(-n / tau) cos(2 pi Q n +
 phi), turns 0 to 1999; damper rate 1 / tau(on) - 1 / tau(off). Pass,
@@ -30,6 +31,8 @@ from scipy.optimize import curve_fit
 from _classes.utilities62 import DAMPER_GAIN
 
 TAIL = slice(1500, 2000)
+WINDOWS = (slice(0, 500), slice(500, 1500), slice(1500, 2000))
+SPECTRUM_OUT = 0.05   # 2 std leaves about 5 % of the bins outside
 
 
 def read(folder):
@@ -51,9 +54,7 @@ def runs(root):
 
 def wake(root):
     obs = {"mean_z": lambda s: s["mean_z"][TAIL].mean(),
-           "sigma_z": lambda s: s["sigma_z"][TAIL].mean(),
-           "Q_x": lambda s: nafflib.tune(s["mean_x"] - s["mean_x"].mean()),
-           "Q_y": lambda s: nafflib.tune(s["mean_y"] - s["mean_y"].mean())}
+           "sigma_z": lambda s: s["sigma_z"][TAIL].mean()}
     by_size = {}
     for size, seed, _, s in runs(root):
         by_size.setdefault(size, {})[seed] = s
@@ -69,7 +70,24 @@ def wake(root):
         print(f"{name:8s} 1 rank {one.mean():+.6e} +- {one.std(ddof=1):.1e}"
               f", 4 ranks {four.mean():+.6e} +- {four.std(ddof=1):.1e}, "
               f"4 - 1 {d:+.2e} (limit {lim:.1e})")
+    for u in ("mean_x", "mean_y"):
+        for w in WINDOWS:
+            one, four = (np.array([spectrum(by_size[n][k][u][w])
+                                   for k in (1, 2, 3)]) for n in (1, 4))
+            lim = 2 * np.sqrt((one.var(0, ddof=1)
+                               + four.var(0, ddof=1)) / 2)
+            out = np.mean(np.abs(four.mean(0) - one.mean(0)) > lim)
+            ok &= out <= SPECTRUM_OUT
+            print(f"{u} turns {w.start}-{w.stop - 1}: {out:.1%} of "
+                  f"{one.shape[1]} bins outside 2 pooled seed std "
+                  f"(limit {SPECTRUM_OUT:.0%})")
     print("PASS" if ok else "FAIL")
+
+
+def spectrum(u):
+    """|FFT| of a centroid window, mean removed, Hann window."""
+    u = u.astype(np.float64)
+    return np.abs(np.fft.rfft((u - u.mean()) * np.hanning(len(u))))
 
 
 def decay(u):
