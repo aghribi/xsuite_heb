@@ -420,6 +420,12 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   Pass: p >= 0.025 for each test, 4 ranks against 1 rank. Control: both tests on N 0.9e11 against 1e11
   (1 rank); a p >= 0.025 there means the tests do not resolve a 10 % change in N, and the rank pass
   carries that limit.
+- Spectra read 2026-11-19 (cc jobs 64350530 to 64350554 without 64350537, all exit 0; reader a051cb9;
+  seeds 1 to 3 from 64314132 to 64314137): PASS. 4 ranks against 1 rank, 10 pairs: p power 0.506,
+  p complex 0.137. Control, N 0.9e11 against 1e11, 10 pairs: p power 0.006 (resolved), p complex 0.453
+  (not resolved). The smallest p reachable is 2 / 1024. The power test resolves a 10 % change in N and
+  finds no rank effect. The complex test does not resolve that change, so its rank pass carries no
+  sensitivity to a change of that size. Step 4 A and B pass.
 
 ### Step 5: wake sign (11)
 
