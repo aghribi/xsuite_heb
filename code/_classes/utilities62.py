@@ -61,9 +61,11 @@ TABLE_TWISS_TOL = 1e-3
 TUNE_KNOBS = ('k1f1', 'k1d1')
 # Kick point: Hx below this fraction of the ring average (V23_PLAN.md step 3).
 HX_FREE = 1e-3
-# Transverse damper gain per turn (xwakes): amplitude damping time
-# -2 / ln(1 - gain) turns. Source unrecorded (KNOWN_ISSUES 21).
-DAMPER_GAIN = 1 / 310
+# Transverse damper gain per turn (xwakes): px -> (1 - gain) px gives
+# an amplitude damping time of -2 / ln(1 - gain) turns. 310 turns,
+# set after the coupled-bunch studies (amplitude convention).
+DAMPER_TURNS = 310
+DAMPER_GAIN = 1 - np.exp(-2 / DAMPER_TURNS)
 
 try:
     import cupy
