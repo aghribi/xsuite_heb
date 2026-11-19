@@ -433,6 +433,42 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   convention; one conversion function, tested.
 - Benchmark: energy loss per pass against k_loss from Re Z for the bunch; synchronous zeta shift sign and
   size; potential-well lengthening against a Haissinski solution of the same wake, 1 rank and 4 ranks.
+- Convention check 2026-11-19 (laptop): kick factors of a 4 mm Gaussian from the wake (double integral,
+  xwakes time axis t = -zeta / (beta c)) and from the impedance ((1 / pi) int Re Z or Im Z exp(-(w
+  sigma / c)^2) dw). xwakes resonator (Q 1, 3 GHz): wake / impedance +1.004 longitudinal, +1.000
+  dipolar. HEB table against `wake_components/Z_total_*.txt`: longitudinal -1.031, dipolar x +1.022,
+  y +0.968. Longitudinal loss factors at 4 mm, xwakes convention, all negative: resistive wall
+  (IW2D) -2.1e14, bellows -1.4e13, RF -2.5e12, BPM -3.6e9 V/C; every table of `_inputs/` and the
+  PyHEADTAIL tables of `input_data/` too. A resistive wall cannot feed the bunch: the tables count a
+  loss as negative. The time axis is right (tail to s = +200 mm, dipolar signs agree).
+- Fix (7bf0dad6): `_classes/wake_table.py`, `read_wake_table`, the one reader of the tables: SI units,
+  longitudinal negated, dipolar unchanged. Same values as the old path up to the sign (2e-16, all 7
+  tables). One pass, 4 mm, 1e11, 400000 particles: loss 8.277 MeV, e N k_Z 8.013 MeV (ratio 1.033).
+  Summaries flag wake runs before 7bf0dad6 (WAKE_SIGN_FIX, VERSION 9).
+- Benchmark, written before running (awaiting approval):
+  - A, energy loss per pass (laptop, `bench_wake_sign.py loss`, `mpirun -n 1` and `-n 4`): Gaussian
+    bunch, N 1e11, sigma_z 2, 4, 6 mm, 400000 particles, one pass through the wake element built from
+    `read_wake_table` (500 slices over +-6 sigma), slices summed over ranks. U = -<d delta> p0c beta0.
+    References: k_W (double integral of the table) and k_Z (Re Z). Numerical error e_n: |U(1000
+    slices) - U(500)| plus the spread of U over seeds 1 to 3. Pass per sigma: U > 0; |U / (e N k_W) - 1|
+    <= e_n / U; |U / (e N k_Z) - 1| <= |k_W / k_Z - 1| + e_n / U (the upstream W / Z mismatch, measured
+    from the input files alone); 4 ranks equal 1 rank to 1e-12 of U.
+  - B, potential well (`bench_wake_sign.py haissinski`, cc): map RF as in production (Vtot, freq,
+    alpha, C, gamma from the run inputs; lag compensating U0), SR, noise and transverse wake off,
+    longitudinal wake from `read_wake_table`. Haissinski solution of that RF and wake for sigma_delta
+    1e-3 (the injected spread; 3.94 mm at N = 0), solved on a z grid; the bunch (200000 particles) is
+    sampled from it: z from rho(z), delta Gaussian. Any function of H is stationary, so the bunch must
+    stay. N 0 (control of the RF convention), 2.5e10, 5e10, 1e11; seeds 1 to 3; 2000 turns (68
+    synchrotron periods); 1 rank, and 4 ranks at 1e11. Metric: mean_z and sigma_z over turns 500 to
+    1999 minus the Haissinski values. Pass per N: within 2 seed std plus the grid error of the
+    solution (step halved). Precondition stated now: if sigma_delta grows by more than 2 seed std, that
+    N is above the microwave threshold, the comparison does not apply there and is reported as such.
+    Control of resolution: the same initial bunch tracked with the old sign at 1e11 must leave the
+    limit.
+  - C, production path (cc, `submit_tmci.sh`, as step 4 A: map, matched, wake on, SR on, CHROMA=1,
+    N 1e11, 200000 particles, 2000 turns, 4 ranks, seeds 1 to 3): mean_z over turns 1500 to 1999 of
+    the sign of a loss (positive in xsuite; audit: -6.08 mm before, +6.05 mm with the sign flipped).
+    Sign only; also records sigma_x for the horizontal blow-up finding (steps 6, 10).
 
 ### Step 6: wake beta normalisation (12)
 
