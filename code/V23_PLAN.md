@@ -509,6 +509,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   -6.8 mm). sigma_z 5.00 to 5.01 mm. Horizontal blow-up unchanged: sigma_x x15.5, x14.4, x14.3 in 2000 turns;
   hypothesis (c) of the step 4 finding (longitudinal wake sign, issue 11) is excluded as its cause; (a) and (b)
   remain, for step 6.
+- B read 2026-11-20 (22 jobs above, exit 0, 6 to 36 min; `bench_wake_sign.py read`, INPUTS run 64314132): pass at
+  every N, 1 and 4 ranks. mean_z minus Haissinski [mm] (limit): N 0 -0.0003 (0.0003), 2.5e10 +0.0000 (0.0053),
+  5e10 +0.0002 (0.0082), 1e11 -0.0003 (0.0114); sigma_z -0.0010 (0.0115), -0.0011 (0.0103), -0.0009 (0.0092),
+  -0.0000 (0.0073). Haissinski mean_z +0.0027, +1.8379, +3.5065, +6.5053 mm. sigma_delta growth below 2.2e-4,
+  within its seed std (7e-4): no N above the microwave threshold. 4 ranks equal 1 rank at the printed digits.
+  Old sign at 1e11: mean_z -6.20 +- 0.70 mm (diff -12.7, limit 1.39), sigma_delta +37 +- 19 %: resolved.
+  Reader bug found at this read and fixed before the verdict: e_K was taken as |K 20 (new sign) - K 10 (group
+  seed 1)|, which for the old-sign group is the 12.7 mm sign difference and gave a limit of 13.7 mm (NOT resolved).
+  Now e_K comes from the new-sign 1-rank pair at the same N, as defined above; the new-sign groups are unchanged.
 
 ### Step 6: wake beta normalisation (12)
 

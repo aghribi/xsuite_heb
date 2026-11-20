@@ -218,7 +218,8 @@ def haissinski(inputs, n_bunch, seed, out, old_sign,
 
 def read(inputs, root):
     """Judge the runs of root: SUBSTEPS runs per (N, ranks, sign), seeds
-    SEEDS; 2 SUBSTEPS runs of seed 1 give the substep error."""
+    SEEDS; 2 SUBSTEPS runs of seed 1 (1 rank, new sign) give the substep
+    error at each N, used by every group at that N."""
     p = ring(inputs)
     runs, fine_k = {}, {}
     for path in sorted(glob.glob(f"{root}/*.h5")):
@@ -242,7 +243,8 @@ def read(inputs, root):
         for i, k in enumerate(("mean_z", "sigma_z")):
             v = np.array([r[k] for r in rs.values()])
             ref, fine = moments(z, rho)[i], moments(zf, rhof)[i]
-            e_k = abs(fine_k[n][k] - rs[1][k]) if n in fine_k else np.nan
+            e_k = (abs(fine_k[n][k] - runs[n, 1, False][1][k])
+                   if n in fine_k else np.nan)
             lim = 2 * v.std(ddof=1) + abs(fine - ref) + e_k
             ok &= abs(v.mean() - ref) <= lim
             line += (f" {k} {v.mean() * 1e3:+.4f} +- "
