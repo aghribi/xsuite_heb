@@ -526,6 +526,45 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   origin.
 - Benchmark: mode-0 tune shift slope dQ/dN, map and lattice, against the analytic value from the
   effective impedance with the same beta. Pass: map, lattice and analytic within the fit uncertainty.
+- Source check 2026-11-20 (upstream ImpedanCEI/fcc_ee_booster_pywit_model, main, and K.H. Kim's fork; talk
+  K.H. Kim, HEB impedance status, 2026-10-28, indico.cern.ch/event/1751108/contributions/7363965):
+  - The wake model of `heb_wake_total.csv` was built on our lattice: its `data/optics/v26_1/heb_ring_z.json` has the
+    sha256 of `_inputs/heb_ring_z_v261.json`.
+  - <beta> is the length-weighted mean of beta over the resistive-wall pipe elements, from a twiss of that lattice
+    (`fcc_ee_booster_pywit_model.py`, `beta_x_avg`). The example notebook of the same commit (8d4b40e, 2026-05-10)
+    prints 58.218 / 68.092 m and the RF weight 269.15 = 112 x 139.906 / 58.218.
+  - The dipole columns of `heb_wake_total.csv` equal 0.98345 x RW + RF + BPM + bellows of the beta-weighted
+    component files of that commit (coefficients from a least-squares fit, residual 4e-4). So the table carries
+    <beta> = 58.218 / 68.092 m. The longitudinal column equals `W_total_long` to 2e-14. The RW factor 0.98345 is
+    (C - 1500 m of bellows) / C, while the RW file header says the bellows length is already subtracted: a possible
+    double subtraction of 1.7 % of the RW dipole, to ask the author.
+  - The `wake_scaled/` tables are built by `rf_scaling.py` from the same beta-weighted components: same <beta>.
+  - V26.2 (2026-10-26, other lattice, Q 370.225 / 278.290, dipoles in V/pC/mm) has <beta> 58.582 / 68.973 m
+    (RF, BPM and wiggler weights all give it). Not used in v23.
+- Fix: in `_set_wake` the dipole columns are multiplied by <beta> / beta at the wake element, per plane (thin
+  kick: the coherent tune shift goes as beta times the kick, so a kick at beta_local carries <beta> / beta_local
+  of the table). beta_local: the kick point on the map (39.07 / 59.30 m; factors 1.490 / 1.148), the twiss at the
+  wake element on the lattice (77.04 / 71.25 m; 0.756 / 0.956). <beta> is held in `wake_table.py`, keyed by the
+  sha256 of each table it is valid for (heb_wake_total, the five wake_scaled tables), with the source above. A
+  table without an entry (legacy/, any new file) stops the run when the transverse wake is on.
+- Benchmark (written before any run):
+  - Question: does the tracked dipolar wake give the same coherent effect on the map and the lattice, equal to the
+    table at <beta>?
+  - Metric: effective normalisation beta_eff = -4 pi p0c beta0 (dQ/dN) / (e kappa), per plane, where dQ/dN is the
+    slope of the centroid tune against N and kappa the dipolar kick factor of the table for the measured sigma_z
+    (Gaussian, the 0.4 mm source deconvolved). xfields kick: dpx = e N kappa x_mean / (p0c beta0), positive
+    (`convolution.py`, no sign flip for transverse), so dQ = -beta_local e N kappa / (4 pi p0c beta0) for a thin
+    kick. Expected: beta_eff = <beta> after the fix; beta_local before.
+  - Runs: map and lattice, wake on (all columns), SR on, IBS off, damper off, CHROMA=0, matched bunch, 50000
+    particles, 1024 turns, initial offset 0.1 sigma in x and y; N 0, 2.5e9, 5e9, 1e10 (dQ up to 4e-3, about
+    0.12 Qs: first-order regime); seeds 1 to 3. Tune by NAFF of mean_x, mean_y over turns 0 to 1023; slope by
+    linear fit per seed. Control: the same at 1e10 and 0 with the unscaled wake (code before the fix).
+  - Pass, per plane: |beta_eff(lattice) - beta_eff(map)| <= 2 combined seed std. Control resolved: before the fix
+    the two differ by the ratio of local betas (1.97 / 1.20).
+  - Reported, not deciding: beta_eff against <beta>. The thin-kick, rigid-bunch formula for mode 0 is first order;
+    radial-mode mixing at finite Qs is not bounded here, so the difference is an observation. It cancels in the
+    map-lattice comparison.
+  - Also recorded: sigma_x at N 1e11 on the map after the fix (step 4 finding; the map kick in x rises by 1.49).
 
 ### Step 7: lattice ramp RF lag and wake window (13)
 
