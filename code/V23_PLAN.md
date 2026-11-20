@@ -504,6 +504,11 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     64476831 to 64476852 (INPUTS: run 64314132), C jobs 64469146 to 64469148. The 4-rank jobs 64476847,
     64476849, 64476851 failed at launch (too few MPI slots: 4 tasks x 1 CPU on hardware threads; fixed in
     4ac3606) and were resubmitted as 64476883 to 64476885 at 4ac3606.
+- C read 2026-11-20 (jobs 64469146 to 64469148, exit 0, 12 to 16 min; reduced on cc to the bunch series):
+  pass. mean_z over turns 1500 to 1999: +6.482, +6.467, +6.487 mm (seeds 1 to 3; step 4 A before the fix
+  -6.8 mm). sigma_z 5.00 to 5.01 mm. Horizontal blow-up unchanged: sigma_x x15.5, x14.4, x14.3 in 2000 turns;
+  hypothesis (c) of the step 4 finding (longitudinal wake sign, issue 11) is excluded as its cause; (a) and (b)
+  remain, for step 6.
 
 ### Step 6: wake beta normalisation (12)
 
