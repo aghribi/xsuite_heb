@@ -501,7 +501,9 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     mean_z and sigma_z. Runs (`submit_wake_sign_bench.sh haissinski`, one run per job, `wake_sign_job.sh`): N 0,
     2.5e10, 5e10, 1e11 x seeds 1 to 3 at K 10, seed 1 at K 20; 1e11 on 4 ranks, seeds 1 to 3; old sign at 1e11,
     seeds 1 to 3 (must be resolved). 22 jobs. Approved 2026-11-20 (user). Submitted on cc at 820e56a: B jobs
-    64476831 to 64476852 (INPUTS: run 64314132), C jobs 64469146 to 64469148.
+    64476831 to 64476852 (INPUTS: run 64314132), C jobs 64469146 to 64469148. The 4-rank jobs 64476847,
+    64476849, 64476851 failed at launch (too few MPI slots: 4 tasks x 1 CPU on hardware threads; fixed in
+    4ac3606) and were resubmitted as 64476883 to 64476885 at 4ac3606.
 
 ### Step 6: wake beta normalisation (12)
 
