@@ -17,7 +17,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 8. SR at the injection energy on map ramps | runs with ramp, origin map, before d904eac0 | d904eac0 (v22.36) |
 | 9. Wake with N / (MPI ranks) | runs with wake or damper on more than one rank | f63bdf96 (v23.4) |
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
-| 11. Longitudinal wake sign inverted | runs with wake | not fixed (v23 step 5) |
+| 11. Longitudinal wake sign inverted | runs with wake | 7bf0dad6 (v23.5) |
 | 12. Wake normalised to <beta>, applied at the local beta | runs with wake | not fixed (v23 step 6) |
 | 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
@@ -140,6 +140,16 @@ wake. Evidence (audit, xsuite pins, local, map, N = 1e11): +8.24 MeV gain per pa
 the sign flipped; a loss moves zeta to positive values. Every wake file of `_inputs/` has the same sign. Effect on
 TMCI thresholds not measured.
 
+Fixed in 7bf0dad6: `code/_classes/wake_table.py` reads every HEB wake table and negates the longitudinal column. With
+the xwakes resonator as reference (wake and impedance kick factors agree to 1.004 longitudinal, 1.000 dipolar), the
+table gives -1.031 times the loss factor of Re Z, and +1.022 / +0.968 times the dipolar kick factors of Im Z: only
+the longitudinal sign differs. All components (resistive wall from IW2D, bellows, BPMs, RF) and all tables of
+`_inputs/` and `input_data/` have the same longitudinal sign. One pass of a 4 mm bunch at 1e11 loses 8.28 MeV
+(8.01 MeV from Re Z). The IW2D resistive-wall tail is -0.96 times the xwakes classic thick-wall wake (Xsuite
+physics manual Eq. 16.6.5), which the manual says IW2D wakes follow. Checked in code/V23_PLAN.md step 5: one-pass
+loss against the loss factors, Haissinski stationarity at 0 to 1e11 (the old sign leaves it), production mean_z
++6.47 to +6.49 mm.
+
 ## 12. Wake normalised to <beta>, applied at the local beta
 
 The dipolar wakes of the table are normalised to the average beta of the ring model. xwakes applies the kick at the
@@ -193,6 +203,9 @@ Hx below 1e-3 of the ring average nearest the smooth beta in both planes (V26.1:
 the map carries dpx and dpy, and the delta kick moves x, px, y, py by the dispersion so the betatron coordinates
 are unchanged (checked in code/V23_PLAN.md step 3). The kinetic formalism is refused: its coefficients depend on
 the beam size at the kick point (xsuite/xfields issue 232); no stored run used it.
+Upstream: fixed in xfields 0.28.2 (2026-11-19; PRs 235 seeded kicks, 236 betatron-preserving delta kick, 237
+kinetic coefficients along the ring; issues now xsuite 1004 to 1006). The pins stay at xfields 0.25.8 with the local
+correction until a pin bump is decided.
 
 ## 17. Vertical coupling of the parameter table ignored
 
