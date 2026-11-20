@@ -500,7 +500,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Revised pass, per N: |mean - Haissinski| <= 2 seed std + grid error + e_K, e_K = |K 20 - K 10| of seed 1, for
     mean_z and sigma_z. Runs (`submit_wake_sign_bench.sh haissinski`, one run per job, `wake_sign_job.sh`): N 0,
     2.5e10, 5e10, 1e11 x seeds 1 to 3 at K 10, seed 1 at K 20; 1e11 on 4 ranks, seeds 1 to 3; old sign at 1e11,
-    seeds 1 to 3 (must be resolved). 22 jobs. Awaiting approval.
+    seeds 1 to 3 (must be resolved). 22 jobs. Approved 2026-11-20 (user). Submitted on cc at 820e56a: B jobs
+    64476831 to 64476852 (INPUTS: run 64314132), C jobs 64469146 to 64469148.
 
 ### Step 6: wake beta normalisation (12)
 
