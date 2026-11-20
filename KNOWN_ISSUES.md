@@ -145,7 +145,8 @@ the xwakes resonator as reference (wake and impedance kick factors agree to 1.00
 table gives -1.031 times the loss factor of Re Z, and +1.022 / +0.968 times the dipolar kick factors of Im Z: only
 the longitudinal sign differs. All components (resistive wall from IW2D, bellows, BPMs, RF) and all tables of
 `_inputs/` and `input_data/` have the same longitudinal sign. One pass of a 4 mm bunch at 1e11 loses 8.28 MeV
-(8.01 MeV from Re Z).
+(8.01 MeV from Re Z). The IW2D resistive-wall tail is -0.96 times the xwakes classic thick-wall wake (Xsuite
+physics manual Eq. 16.6.5), which the manual says IW2D wakes follow.
 
 ## 12. Wake normalised to <beta>, applied at the local beta
 
@@ -200,6 +201,9 @@ Hx below 1e-3 of the ring average nearest the smooth beta in both planes (V26.1:
 the map carries dpx and dpy, and the delta kick moves x, px, y, py by the dispersion so the betatron coordinates
 are unchanged (checked in code/V23_PLAN.md step 3). The kinetic formalism is refused: its coefficients depend on
 the beam size at the kick point (xsuite/xfields issue 232); no stored run used it.
+Upstream: fixed in xfields 0.28.2 (2026-11-19; PRs 235 seeded kicks, 236 betatron-preserving delta kick, 237
+kinetic coefficients along the ring; issues now xsuite 1004 to 1006). The pins stay at xfields 0.25.8 with the local
+correction until a pin bump is decided.
 
 ## 17. Vertical coupling of the parameter table ignored
 

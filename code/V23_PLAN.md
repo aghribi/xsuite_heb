@@ -314,6 +314,8 @@ Benchmark, proposed 2026-11-18, before any run (to approve):
 - Decided 2026-11-18: the correction is adopted (step 3). Not fixed upstream (0.28.0, main 5f141fb,
   release/0.28.1): reported as xsuite/xfields issues 232 (kinetic coefficients), 233 (dispersion
   double count), 234 (unseeded rng).
+- Upstream 2026-11-19: all three fixed in xfields 0.28.2 (PRs 235, 236, 237). Pins unchanged (0.25.8);
+  a pin bump to 0.28 is a separate decision (API changes in 0.28.0, results to re-check).
 
 ### Step 4: wake and damper across ranks (9)
 
@@ -441,6 +443,16 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   (IW2D) -2.1e14, bellows -1.4e13, RF -2.5e12, BPM -3.6e9 V/C; every table of `_inputs/` and the
   PyHEADTAIL tables of `input_data/` too. A resistive wall cannot feed the bunch: the tables count a
   loss as negative. The time axis is right (tail to s = +200 mm, dipolar signs agree).
+- Source and manual check 2026-11-20 (user: read the xsuite source, comments and references). Xsuite
+  physics manual ch. 16: Eq. 16.3.1 d delta = -q^2 e^2 / (m0 gamma beta0^2 c^2) int lambda W_s, "a
+  positive wake causes the particles to lose energy" (also `convolution.py`, `scaling_constant *= -1`);
+  Z_s = int exp(-j w t) W_s dt (Eq. 16.4.2, Mounet thesis Eq. 1.216); time axis z = -beta0 c t (Eq.
+  16.1.3, `function_vs_zeta`). Classic thick wall (Eq. 16.6.5, Chao ch. 2) W_s = -L / (4 pi r)
+  sqrt(Z0 rho / (pi c)) t^-3/2, with the note that IW2D wakes are positive near 0 and follow this
+  formula after a few oscillations. The IW2D resistive-wall table: tail fitted to A s^-3/2 over s 5 to
+  150 mm (residual 5 %), A = -0.96 times the xwakes formula for Cu, 30 mm, L = C; the dipolar tail
+  (A s^-1/2) +0.73 times its formula (elliptic chamber and coating not in the formula). Same verdict as
+  the impedance check, by a time-domain route.
 - Fix (7bf0dad6): `_classes/wake_table.py`, `read_wake_table`, the one reader of the tables: SI units,
   longitudinal negated, dipolar unchanged. Same values as the old path up to the sign (2e-16, all 7
   tables). One pass, 4 mm, 1e11, 400000 particles: loss 8.277 MeV, e N k_Z 8.013 MeV (ratio 1.033).
