@@ -20,7 +20,8 @@ _binds="$XSH_ROOT,$CLONE,$XSH_RUN_STATE,$XSH_RESULTS${TMPDIR:+,$TMPDIR}"   # CLO
 case "${KRB5CCNAME:-}" in FILE:*|/*) _binds="$_binds,$(dirname "${KRB5CCNAME#FILE:}")" ;; esac
 python() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" python "$@"; }
 # No binding: OpenMPI otherwise pins each rank, and its OMP_NUM_THREADS threads, to one or two cores.
-mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun --bind-to none "$@"; }
+# Slots from hardware threads: the scheduler counts CPUs as threads (cc: 4 tasks x 1 CPU = 2 cores, 4 slots needed).
+mpirun() { "$CONTAINER" exec --bind "$_binds" "$XSH_IMAGE" mpirun --bind-to none --use-hwthread-cpus "$@"; }
 
 export XSH_SITE XSH_RUN_STATE XSH_RESULTS
 # Scheduler-neutral job id: Slurm job id, or HTCondor cluster.proc (set by tools/xsh-submit).
