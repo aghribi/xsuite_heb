@@ -518,6 +518,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   Reader bug found at this read and fixed before the verdict: e_K was taken as |K 20 (new sign) - K 10 (group
   seed 1)|, which for the old-sign group is the 12.7 mm sign difference and gave a limit of 13.7 mm (NOT resolved).
   Now e_K comes from the new-sign 1-rank pair at the same N, as defined above; the new-sign groups are unchanged.
+- Step 5 passed (A, B, C). Reader fix and verdict approved 2026-11-20 (user); tag v23.5, journal R-0015.
 
 ### Step 6: wake beta normalisation (12)
 
