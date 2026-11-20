@@ -481,6 +481,26 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     N 1e11, 200000 particles, 2000 turns, 4 ranks, seeds 1 to 3): mean_z over turns 1500 to 1999 of
     the sign of a loss (positive in xsuite; audit: -6.08 mm before, +6.05 mm with the sign flipped).
     Sign only; also records sigma_x for the horizontal blow-up finding (steps 6, 10).
+- A read 2026-11-20 (laptop, `bench_wake_sign.py loss`, code at ad162e8 plus the bench): pass at all sigma, 1 and
+  4 ranks. U = 16.444 / 8.277 / 5.898 MeV at 2 / 4 / 6 mm; U / (e N k_W) - 1 = +3.8e-3, +2.8e-3, +2.5e-3 (e_n / U
+  4.7e-3, 3.4e-3, 3.3e-3); U / (e N k_Z) - 1 = +2.5e-2, +3.4e-2, +3.6e-2 (limit |k_W / k_Z - 1| + e_n / U = 2.6e-2,
+  3.4e-2, 3.7e-2). 4 ranks equal 1 rank to 1 ulp (1.5e-16).
+- B, change of design before the benchmark runs (2026-11-20), from exploratory runs (seed 1, 300 to 600 turns,
+  labelled here, not benchmark results):
+  - Unit bug found and fixed in the solver (wake energy missing the factor e).
+  - With one map and one wake kick per turn (as written), the bunch starts a dipole oscillation (0.3 mm at 2.5e10,
+    centroid delta -8e-5 at the monitor) and its centre sits eta L <F_w> / 4 = -0.024 mm from the Haissinski mean;
+    at N = 0 sigma_z is 0.51 % low (derived for the half-drift, kick, half-drift map: cos(pi Qs), -0.56 %). The
+    decoherence of that dipole made sigma_delta grow at 1e11 (+3 % in 400 turns), which looked like a microwave
+    instability and is not one: with substeps it stays flat.
+  - Change: the turn is split into K = 10 map segments, each followed by the wake scaled by 1 / K; the bias goes as
+    1 / K^2. Exploratory, seed 1: N 0 mean +0.0028 mm (Haissinski +0.0027), 2.5e10 +1.8412 (+1.8379), 1e11 +6.512
+    (+6.505); K = 20 changes the means by 0.3 um or less; sigma_z -0.1 to -0.2 %, the sampled sigma_delta of seed
+    1 (-0.19 %), covered by the seed scatter. Old sign at 1e11: the bunch leaves to -7.1 mm, sigma_delta +18 %.
+  - Revised pass, per N: |mean - Haissinski| <= 2 seed std + grid error + e_K, e_K = |K 20 - K 10| of seed 1, for
+    mean_z and sigma_z. Runs (`submit_wake_sign_bench.sh haissinski`, one run per job, `wake_sign_job.sh`): N 0,
+    2.5e10, 5e10, 1e11 x seeds 1 to 3 at K 10, seed 1 at K 20; 1e11 on 4 ranks, seeds 1 to 3; old sign at 1e11,
+    seeds 1 to 3 (must be resolved). 22 jobs. Awaiting approval.
 
 ### Step 6: wake beta normalisation (12)
 
