@@ -594,6 +594,35 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     y 92.1, 80.4, 73.9 at 2.5e9, 5e9, 1e10), so dQ is not proportional to X through the wake-off run.
   - Blowup, map 1e11 after the fix, 2000 turns: sigma_x 182 um to 2416 / 2465 / 2590 um (seeds 1, 2, 3);
     sigma_y 40 um to 38.6 / 47.6 / 37.7 um.
+- Follow-up to the FAIL (2026-11-21), design for approval. Question: why -dQ/X falls with N.
+  - Facts so far (exploratory, scratchpad `step6/instrument.py`, all 3 seeds):
+    - The wake flag adds the wake element only (`_set_wake`); every term in it scales with N. No code path gives
+      a tune offset independent of N.
+    - The wake-off centroid tune drifts within the run: last minus first 256-turn window +1.4 to +1.5e-4 (map x),
+      +2.1 to +3.0e-4 (map y), +2.4 to +2.6e-4 (lattice y), lattice x -0.02 to -2.6e-4; centroid amplitude halves.
+      At 1e10 with wake the windows agree to about 1e-5 (x) and 1e-4 (y).
+    - Slopes from wake-on points only (no wake-off run): map x 54.9 (2.5e9 to 5e9) and 58.9 m (5e9 to 1e10),
+      lattice x 52.6 and 58.1 m, seed std about 0.1 (map) and 0.7 (lattice). The slope rises with N while
+      -dQ/X falls, so the wake-on points extrapolate to X = 0 at about 2e-4 from the wake-off tune.
+    - NAFF and a damped-sinusoid fit differ by 2 to 7e-5 at 2.5e9, by 1e-5 or less at 1e10.
+  - Hypotheses:
+    - H-ref: the wake-off reference is not the zero-intensity limit of the coherent tune: without wake the centroid
+      decoheres (chromaticity with synchrotron motion, amplitude detuning) and its tune drifts.
+    - H-lin: dQ is not linear in N (mode 0 pushed by mode -1 as dQ approaches Qs = 0.034).
+    - H-code: an N-independent term from the wake flag. Contradicted by the code reading.
+  - E1 (tests H-ref, chromatic part): map, CHROMA=0, WAKE=0 at 1e10 and WAKE=1 at 2.5e9, 5e9, 1e10, 3 seeds,
+    otherwise as the fixed set. H-ref (chromatic) supported if the wake-off window drift is below 2e-5 in both
+    planes and -dQ/X at the three N agree within 2 seed std. A remaining drift with the same size points to
+    the amplitude detuning; a flat drift with -dQ/X still falling contradicts H-ref.
+  - E2 (shape near N = 0): map, CHROMA=1, WAKE=1 at 1e8, 5e8, 1e9, 3 seeds. Q0 seed scatter is about 1e-5 and
+    dQ(1e8) about 4e-5 (x), 3.5e-5 (y). H-ref predicts dQ(1e8) near the wake-off tune drift scale (offset
+    present at the smallest N, about 2e-4); a continuous approach to the wake-off tune (dQ(1e8) within 2 seed
+    std of slope(2.5e9 to 5e9) x X) contradicts an offset and puts the change of slope in N (H-lin).
+  - H-lin is read from E1 and E2 together: slope change between 2.5e9 to 5e9 and 5e9 to 1e10 at CHROMA=0 and 1.
+  - Jobs: 21 map jobs, 1 x 4 CPUs, 1 h (12 to 15 min measured, 88 s per chunk on slow nodes).
+  - The step 6 verdict stays FAIL until a new criterion is approved on these results.
+  - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
+    offset. To explain before any map-lattice comparison of amplitudes.
 
 ### Step 7: lattice ramp RF lag and wake window (13)
 
