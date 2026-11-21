@@ -45,7 +45,7 @@ xplt.apply_style()
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
 from _classes.wake_ranks import BunchDamper, sum_slices_over_ranks
-from _classes.wake_table import COLUMNS as WAKE_COLUMNS, read_wake_table
+from _classes.wake_table import COLUMNS as WAKE_COLUMNS, beta_avg, read_wake_table
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -1072,6 +1072,7 @@ class _collective_():
                     'dx': d * tw.dx[idx], 'dpx': d * tw.dpx[idx],
                     'dy': d * tw.dy[idx], 'dpy': d * tw.dpy[idx],
                     'damping_constants': tw.damping_constants_turns,
+                    'beta_end': (tw.betx[-1], tw.bety[-1]),
                     'eq_gemitt': [tw.eq_gemitt_x, tw.eq_gemitt_y, tw.eq_gemitt_zeta]
                 })
 
@@ -1096,6 +1097,7 @@ class _collective_():
         self.eneloss_turn = physics_params['eneloss_turn']
         self.index = physics_params['index']
         self.betax, self.betay = physics_params['betax'], physics_params['betay']
+        self.beta_end = physics_params['beta_end']
         self.alphax, self.alphay = physics_params['alphax'], physics_params['alphay']
         self.dx, self.dy = physics_params['dx'], physics_params['dy']
         self.dpx, self.dpy = physics_params['dpx'], physics_params['dpy']
@@ -1666,6 +1668,15 @@ class _collective_():
                     raise FileNotFoundError(f"Wake file not found: {self.wakefile}")
                 print(f'Loading wake field from {os.path.basename(self.wakefile)}')
                 wake_df = read_wake_table(self.wakefile)
+                # Table weighted to <beta>, kick at the wake element
+                # (KNOWN_ISSUES 12): the map kick point, or the end of
+                # the lattice line.
+                local = ((self.betax, self.betay) if self.origin == 'map'
+                         else self.beta_end)
+                for col, avg, b in zip(WAKE_COLUMNS[1:], beta_avg(self.wakefile), local):
+                    wake_df[col] *= avg / b
+                    print(f'   {col}: <beta> {avg:.3f} m, local beta {b:.3f} m, '
+                          f'factor {avg / b:.4f}')
             else:
                 wake_df = None
             wake_df = comm.bcast(wake_df, root=0)
