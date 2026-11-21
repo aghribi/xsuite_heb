@@ -582,6 +582,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Submitted on cc 2026-11-21 (`code/logs/v23_step6_submit.txt` there): fixed 64591475 to 64591498 from
     2158f31, control 64591499 to 64591504 from the worktree xsuite_heb.v23_ctl at dd1feeb, blowup 64591505 to
     64591507.
+  - 64591485 and 64591487 (map, seed 2, 2.5e9 and 5e9) stopped at turn 128 by the timeout guard (88 s per
+    chunk on their nodes, 30 min limit). Rerun fresh with the same parameters and 1 h: 64593121, 64593122.
 
 ### Step 7: lattice ramp RF lag and wake window (13)
 
