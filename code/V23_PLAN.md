@@ -621,6 +621,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - H-lin is read from E1 and E2 together: slope change between 2.5e9 to 5e9 and 5e9 to 1e10 at CHROMA=0 and 1.
   - Jobs: 21 map jobs, 1 x 4 CPUs, 1 h (12 to 15 min measured, 88 s per chunk on slow nodes).
   - E1 and E2 approved by the user 2026-11-21 (`submit_wake_beta_bench.sh e1`, `e2`).
+  - Submitted on cc 2026-11-21 from 684ff36 (`code/logs/v23_step6_followup_submit.txt` there): E1 64597363 to
+    64597374, E2 64597375 to 64597383.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
