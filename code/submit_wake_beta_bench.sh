@@ -7,10 +7,13 @@
 #   CONTROL_CLONE=<checkout of the code before the fix> \
 #       bash submit_wake_beta_bench.sh control
 #   bash submit_wake_beta_bench.sh blowup
+#   bash submit_wake_beta_bench.sh e1 | e2
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # fixed: N 0 (wake off), 2.5e9, 5e9, 1e10; control: 1e10 from CONTROL_CLONE;
 # blowup: map at 1e11 after the fix (step 4 finding, recorded only).
+# e1: map, CHROMA=0, N 0 (wake off), 2.5e9, 5e9, 1e10; e2: map, 1e8, 5e8,
+# 1e9 (follow-up to the FAIL, V23_PLAN.md).
 # Read with bench_wake_beta.py FIXED CONTROL.
 # ============================================================================
 set -euo pipefail
@@ -21,6 +24,7 @@ RUN="IBS=0 DAMPER=0 CHROMA=1 BUNCH=matched MOMENTS=0 COMPUTE_TUNES=0 \
 TURNS=1024 CHUNK_SIZE=128 PARTICLES=50000 JITTER_T=1 JITTER_T_AMPLITUDE=0.1 \
 AUTO_RESUBMIT=0"
 MAP="--ntasks 1 --cpus 4 --mem 16G --time 00:30:00 --name v23_wbeta_map"
+MAP_E="--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_wbeta_E"
 LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 03:30:00 --name v23_wbeta_lat"
 
 submit() {   # $1 = checkout, $2 = xsh-submit options, then job parameters
@@ -35,7 +39,7 @@ both() {     # $1 = checkout, then job parameters
 }
 
 here="$(cd .. && pwd)"
-case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup}" in
+case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2}" in
   fixed)
     for seed in $SEEDS; do
       both "$here" $RUN WAKE=0 INTENSITY=1e10 SEED=$seed
@@ -54,6 +58,21 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup}" in
       submit "$here" "--ntasks 4 --cpus 4 --mem 32G --time 01:00:00 --name v23_wbeta_C" \
              ORIGIN=map WAKE=1 IBS=0 DAMPER=0 CHROMA=1 BUNCH=matched MOMENTS=0 \
              COMPUTE_TUNES=0 INTENSITY=1e11 TURNS=2000 PARTICLES=200000 SEED=$seed
+    done
+    ;;
+  e1)
+    for seed in $SEEDS; do
+      submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} WAKE=0 INTENSITY=1e10 SEED=$seed
+      for n in 2.5e9 5e9 1e10; do
+        submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} WAKE=1 INTENSITY=$n SEED=$seed
+      done
+    done
+    ;;
+  e2)
+    for seed in $SEEDS; do
+      for n in 1e8 5e8 1e9; do
+        submit "$here" "$MAP_E" ORIGIN=map $RUN WAKE=1 INTENSITY=$n SEED=$seed
+      done
     done
     ;;
 esac
