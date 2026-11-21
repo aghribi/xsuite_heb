@@ -584,6 +584,16 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     64591507.
   - 64591485 and 64591487 (map, seed 2, 2.5e9 and 5e9) stopped at turn 128 by the timeout guard (88 s per
     chunk on their nodes, 30 min limit). Rerun fresh with the same parameters and 1 h: 64593121, 64593122.
+- Result (2026-11-21, `bench_wake_beta.py` at db61527, 3 seeds): FAIL.
+  - fixed x: beta_eff map 59.610 +- 0.022, lattice 57.687 +- 0.258 m, lattice - map -1.922 (limit 0.299).
+  - fixed y: beta_eff map 72.721 +- 0.335, lattice 71.771 +- 0.412 m, lattice - map -0.950 (limit 0.613).
+  - control x: map 66.868 +- 0.033, lattice 77.255 +- 0.330 m, lattice - map +10.387 (limit 0.383).
+  - control y: map 38.140 +- 0.223, lattice 76.266 +- 0.935 m, lattice - map +38.125 (limit 1.110). Resolved.
+  - <beta> 58.218 / 68.092 m (reported only).
+  - Observation, not part of the verdict: -dQ/X per run falls with N on both origins (map x 68.0, 61.5, 60.2;
+    y 92.1, 80.4, 73.9 at 2.5e9, 5e9, 1e10), so dQ is not proportional to X through the wake-off run.
+  - Blowup, map 1e11 after the fix, 2000 turns: sigma_x 182 um to 2416 / 2465 / 2590 um (seeds 1, 2, 3);
+    sigma_y 40 um to 38.6 / 47.6 / 37.7 um.
 
 ### Step 7: lattice ramp RF lag and wake window (13)
 
