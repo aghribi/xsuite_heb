@@ -565,6 +565,19 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     radial-mode mixing at finite Qs is not bounded here, so the difference is an observation. It cancels in the
     map-lattice comparison.
   - Also recorded: sigma_x at N 1e11 on the map after the fix (step 4 finding; the map kick in x rises by 1.49).
+- Design corrections before any run (2026-11-21), found while implementing:
+  - Map kick point: since step 3 it is drift_mb_dis_ss_b.a7.302..3 at beta 64.81 / 31.31 m (the 39.07 / 59.30 m
+    above and in KNOWN_ISSUES 12 date from before step 3). Map factors <beta> / beta_local are 0.898 / 2.175, lattice
+    0.756 / 0.956 (wake at the end of the line, beta 77.06 / 71.25 m). Before the fix, lattice / map beta_eff is
+    1.189 / 2.276. After the fix the map kick goes down by 10 % in x and up by a factor 2.17 in y.
+  - Chromaticity: CHROMA=0 zeroes dQ' on the map only; the lattice keeps its own +2.00 / +2.00. The runs use CHROMA=1
+    (dQ' = 2 on both, as in production). Head-tail phase at 4 mm about 0.06; it is the same on both origins.
+  - N 0 is a run without wake (the tune at N 0 does not depend on the wake code), shared by the fixed and control
+    fits. Control: 1e10 only, run from a checkout at dd1feeb (v23.5 plus the offset in submit_tmci.sh).
+  - Fit: beta_eff = -dQ/dX, X = e N kappa(sigma_z of the run) / (4 pi p0c beta0), so the bunch lengthening with N
+    enters kappa run by run.
+  - Jobs (`submit_wake_beta_bench.sh`): fixed 24 (12 map, 1 x 4 CPUs, 30 min; 12 lattice, 4 x 28 CPUs, 3 h 30 from
+    2.85 s/turn at 20000 particles in step 3, scaled to 50000), control 6, blowup 3 (map, 1e11, 2000 turns).
 
 ### Step 7: lattice ramp RF lag and wake window (13)
 
