@@ -579,6 +579,9 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Jobs (`submit_wake_beta_bench.sh`): fixed 24 (12 map, 1 x 4 CPUs, 30 min; 12 lattice, 4 x 28 CPUs, 3 h 30 from
     2.85 s/turn at 20000 particles in step 3, scaled to 50000), control 6, blowup 3 (map, 1e11, 2000 turns).
   - Corrections approved by the user 2026-11-21.
+  - Submitted on cc 2026-11-21 (`code/logs/v23_step6_submit.txt` there): fixed 64591475 to 64591498 from
+    2158f31, control 64591499 to 64591504 from the worktree xsuite_heb.v23_ctl at dd1feeb, blowup 64591505 to
+    64591507.
 
 ### Step 7: lattice ramp RF lag and wake window (13)
 
