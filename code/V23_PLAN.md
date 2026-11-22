@@ -648,6 +648,18 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     -dQ/X against <beta> reported only. The map-lattice criterion is redefined after E3, for approval.
   - E3 submitted on cc 2026-11-22 from dc94d16 (`code/logs/v23_step6_e3_submit.txt` there): 64602867 to
     64602878, 64602880 to 64602885.
+  - E3 result (2026-11-22, scratchpad `step6/e3.py`, 3 seeds; inputs read back: map, chromaticity 0, detuning 0):
+    - Wake-off drift x +0.01, -0.01, -0.07e-5; y -0.02, +0.02, -0.02e-5 (criterion below 2e-5: met; 1.4 to 3.0e-4
+      with detuning).
+    - Wake-off tune minus twiss x -1.5e-5, y +0.6e-5 (criterion within 2e-5: met; -3.6e-4 / -2.6e-4 with detuning).
+    - -dQ/X x 58.163 +- 0.074, 58.428 +- 0.054, 58.799 +- 0.016, 58.499 +- 0.010, 58.743 +- 0.005 m; y 67.707 +-
+      0.247, 68.679 +- 0.219, 70.593 +- 0.280, 68.856 +- 0.142, 69.136 +- 0.018 m at 1e8, 1e9, 2.5e9, 5e9, 1e10.
+      Flatness from 1e8 to 2.5e9 (criterion 2 seed std): not met; x differences 0.27 to 0.64 m (limits 0.07 to
+      0.11), y 0.97 to 2.89 m (limits 0.38 to 0.43). With detuning the spread over N was x 60.2 to 72.6 m.
+    - <beta> 58.218 / 68.092 m (reported only): at 1e8, x -0.09 %, y -0.6 %.
+    - Reading: amplitude detuning causes the wake-off drift and the offset of the reference tune (both gone with
+      detuning off) and most of the N dependence. A residual N dependence of 0.5 to 1 % (x) and up to 4 % (y,
+      peak at 2.5e9) remains, not explained. H-det as written (three criteria) is not fully supported.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
