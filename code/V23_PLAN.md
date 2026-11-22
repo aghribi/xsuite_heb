@@ -641,6 +641,11 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       1e9 and is below it at 1e10.
     - H-det (proposed): the incoherent tune spread from amplitude detuning sets the wake-off centroid tune and its
       drift, and the centroid tune is not linear in N while dQ is comparable with the spread. Not yet tested.
+  - E3 (tests H-det), approved by the user 2026-11-22: map, CHROMA=0, DETUNING=0, WAKE=0 at 1e10 and WAKE=1 at 1e8,
+    1e9, 2.5e9, 5e9, 1e10, 3 seeds, otherwise as the fixed set (`submit_wake_beta_bench.sh e3`). H-det supported if the
+    wake-off window drift is below 2e-5 in both planes, the wake-off tune is within 2e-5 of the twiss tune, and
+    -dQ/X from 1e8 to 2.5e9 agrees within 2 seed std. Contradicted if the drift or the curvature remain.
+    -dQ/X against <beta> reported only. The map-lattice criterion is redefined after E3, for approval.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.

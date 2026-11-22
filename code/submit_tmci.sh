@@ -46,6 +46,7 @@ ORIGIN=${ORIGIN:-}             # empty = scenario default (map); lattice to over
 SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 JITTER_T=${JITTER_T:-0}        # 1 = coherent x/y offset at injection, JITTER_T_AMPLITUDE sigma
 JITTER_T_AMPLITUDE=${JITTER_T_AMPLITUDE:-1.0}
+DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario default (tmci: 1)
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
@@ -73,6 +74,7 @@ else
     [ -n "$SEED" ]     && V22_FLAGS="$V22_FLAGS --seed $SEED"
     [ -n "$ORIGIN" ]   && V22_FLAGS="$V22_FLAGS --origin $ORIGIN"
     [ "$JITTER_T" = 1 ] && V22_FLAGS="$V22_FLAGS --jitter_t 1 --jitter_t_amplitude $JITTER_T_AMPLITUDE"
+    [ -n "$DETUNING" ] && V22_FLAGS="$V22_FLAGS --detuning $DETUNING"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario tmci \

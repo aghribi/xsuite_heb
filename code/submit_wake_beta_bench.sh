@@ -7,13 +7,14 @@
 #   CONTROL_CLONE=<checkout of the code before the fix> \
 #       bash submit_wake_beta_bench.sh control
 #   bash submit_wake_beta_bench.sh blowup
-#   bash submit_wake_beta_bench.sh e1 | e2
+#   bash submit_wake_beta_bench.sh e1 | e2 | e3
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # fixed: N 0 (wake off), 2.5e9, 5e9, 1e10; control: 1e10 from CONTROL_CLONE;
 # blowup: map at 1e11 after the fix (step 4 finding, recorded only).
 # e1: map, CHROMA=0, N 0 (wake off), 2.5e9, 5e9, 1e10; e2: map, 1e8, 5e8,
-# 1e9 (follow-up to the FAIL, V23_PLAN.md).
+# 1e9; e3: map, CHROMA=0, DETUNING=0, N 0, 1e8, 1e9, 2.5e9, 5e9, 1e10
+# (follow-up to the FAIL, V23_PLAN.md).
 # Read with bench_wake_beta.py FIXED CONTROL.
 # ============================================================================
 set -euo pipefail
@@ -39,7 +40,7 @@ both() {     # $1 = checkout, then job parameters
 }
 
 here="$(cd .. && pwd)"
-case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2}" in
+case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2|e3}" in
   fixed)
     for seed in $SEEDS; do
       both "$here" $RUN WAKE=0 INTENSITY=1e10 SEED=$seed
@@ -72,6 +73,14 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2}" in
     for seed in $SEEDS; do
       for n in 1e8 5e8 1e9; do
         submit "$here" "$MAP_E" ORIGIN=map $RUN WAKE=1 INTENSITY=$n SEED=$seed
+      done
+    done
+    ;;
+  e3)
+    for seed in $SEEDS; do
+      submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} DETUNING=0 WAKE=0 INTENSITY=1e10 SEED=$seed
+      for n in 1e8 1e9 2.5e9 5e9 1e10; do
+        submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} DETUNING=0 WAKE=1 INTENSITY=$n SEED=$seed
       done
     done
     ;;
