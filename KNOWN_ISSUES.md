@@ -247,6 +247,12 @@ of the linear detuning at 1 sigma, 54 % at 3 sigma), no quadrupolar wakes, space
 injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % of particles outside at N = 2e11 after
 1500 turns). The kick point of each effect also differs between origin map and lattice.
 
+The map also shifts the tune by Q' times the mean delta at its entry. `LineSegmentMap` applies the chromatic phase
+before the RF kick and the lumped energy loss, so the bunch enters at a mean delta of -U0 / (2 E): -3.3e-5 measured,
+-3.28e-5 from 1.312 MeV at 20.0 GeV. The 6d tune given to the map already holds the lattice closed-orbit delta, so the
+shift is not compensated: -6.5e-5 per plane at Q' = 2 (measured x -8.5e-5, y -6.5e-5 against -1.5e-5, +0.6e-5 at
+Q' = 0; V23_PLAN.md step 6, E4 follow-up). It cancels in tune shifts taken against a wake-off run of the same origin.
+
 ## 21. Minor items
 
 - emit_s is computed about zero, not about the centroid; on ramps the centroid moves.

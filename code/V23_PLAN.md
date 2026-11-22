@@ -745,8 +745,9 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       y -5.9e-5, against -8.5e-5 / -6.5e-5 measured.
     - Consequence: a constant map tune offset in both planes. It cancels in r (same origin, same seed), and it
       fails the E5 model check as written, which compares absolute window tunes.
-    - Proposed amendment (not applied, for approval before E5 is read): the model check compares the window
-      drift Q(w) - Q(w0) per plane between map and lattice, same limit; the absolute offset is reported.
+    - Amendment, approved by the user 2026-11-22 before E5 was read: the model check compares the window drift
+      Q(w) - Q(w0) per plane between map and lattice, same limit; the absolute offset is reported only. Recorded
+      in KNOWN_ISSUES 20.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
