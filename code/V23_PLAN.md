@@ -693,8 +693,23 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Exploratory (wake-off, x, 256-turn windows): lattice Qx 0.2253 falling to 0.2251, centroid amplitude
       2.0 to 1.0 um; map Qx 0.22491 flat, amplitude 5.2 to 5.0 um. At nominal emittance (FIXED) lattice
       22 to 6 um, map 50 to 27 um. The lattice x drift and centroid decay persist at 1/100 emittance, so
-      amplitude detuning does not explain them on the lattice. y is clean on both origins. Cause not
-      identified.
+      amplitude detuning does not explain them on the lattice. y is clean on both origins.
+  - E4 follow-up, exploratory (2026-11-22, scratchpad `step6/optics/`): the lattice built by `_set_line_param`
+    from the inputs of run 64610676 (detuning skipped, CPU context), twiss 4d and 6d with mean radiation.
+    - Q'' (d2Q/ddelta2): x 726.3, y 25.2 (4d and 6d). `_set_map` passes dqx, dqy only; LineSegmentMap of
+      xtrack 0.98.12 takes ddqx, ddqy. KNOWN_ISSUES 20 lists ddQx = 726 under the name "amplitude detuning
+      of second order"; it is second-order chromaticity.
+    - Toy model (`chrom2_toy.py`, not the code under test): zero emittance, coherent x offset, Q0 0.224999,
+      Q' 1.989, Q'' 726.4, Qs 0.0338, sigma_delta 1e-3, NAFF on the e4.py windows. Window tunes 0.22533,
+      0.22520, 0.22512, 0.22508, drift -25.2e-5, amplitude 0.95 to 0.45 x0; lattice E4 seed 1 0.22532,
+      0.22517, 0.22512, 0.22508, drift -23.5e-5, amplitude 0.95 to 0.48 x0. With Q'' = 0 the toy is flat
+      at 0.22500. Q'' predicts the lattice x wake-off drift and centroid decay; y is small (Q''y 25).
+    - Initial centroid amplitude: alfx is -2.636 at the map kick point (drift_mb_dis_ss_b.a7.302..3) and
+      about 0 at ip_1, where the lattice is observed. The jitter moves x only, so the amplitude is
+      x0 sqrt(1 + alfx^2) = 2.82 x0 on the map and x0 on the lattice; std(mean_x) / std(mean_px) is 23 m
+      (betx / sqrt(1 + alfx^2) = 23.0 m) on the map and 77 m on the lattice. This accounts for the 51 / 24 um
+      item: same offset, action 7.9 times larger on the map.
+    - Not explained: the lattice - map y gap (-0.5 to -1.1 m), the map r above <beta> by 1.3 to 2.6 %.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
