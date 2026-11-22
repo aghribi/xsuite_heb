@@ -678,6 +678,23 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Reported only: r against <beta>, r against N per origin, emittance growth over the run.
   - Submitted on cc 2026-11-22 from d79dd56 (`code/logs/v23_step6_e4_submit.txt` there): 64610675 to 64610698,
     map and lattice alternating (odd map, even lattice).
+  - E4 result (2026-11-22, scratchpad `step6/e4.py`, 3 seeds; inputs read back: epsnx 2e-7, epsny 2e-8,
+    chromaticity 1, emit_scale 0.01; map 8 to 14 min, lattice 1 h 48 to 2 h 26):
+    - Instrument check: wake-off drift map x +0.04, -0.18, -0.86e-5, y -0.18, +0.09, -0.16e-5; lattice
+      x -23.5, -29.5, -18.8e-5, y +0.21, -1.09, -1.00e-5. Not met on lattice x: E4 does not decide.
+    - r = -dQ/X, for the record: map x 59.25 +- 0.57, 58.97 +- 0.12, 59.17 +- 0.06 m, y 69.58 +- 0.43,
+      69.42 +- 0.18, 69.86 +- 0.02 m; lattice x 60.85 +- 1.15, 55.10 +- 0.56, 56.75 +- 0.32 m, y 68.46 +- 0.11,
+      68.89 +- 0.25, 69.09 +- 0.04 m at 1e9, 5e9, 1e10. The pass inequality is missed in all six cells
+      (x +1.60, -3.87, -2.42 m against limits 1.49, 0.66, 0.38; y -1.12, -0.54, -0.77 m against 0.51, 0.35,
+      0.05). Not a verdict, since the instrument check failed.
+    - Reported only: r / <beta> - 1, map x +1.8, +1.3, +1.6 %, y +2.2, +2.0, +2.6 %; lattice x +4.5, -5.4,
+      -2.5 %, y +0.5, +1.2, +1.5 %. Emittance over 1024 turns: x +22.5 to +23.5 %, y -5.8 to -6.0 % on both
+      origins.
+    - Exploratory (wake-off, x, 256-turn windows): lattice Qx 0.2253 falling to 0.2251, centroid amplitude
+      2.0 to 1.0 um; map Qx 0.22491 flat, amplitude 5.2 to 5.0 um. At nominal emittance (FIXED) lattice
+      22 to 6 um, map 50 to 27 um. The lattice x drift and centroid decay persist at 1/100 emittance, so
+      amplitude detuning does not explain them on the lattice. y is clean on both origins. Cause not
+      identified.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
