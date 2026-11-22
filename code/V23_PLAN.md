@@ -676,6 +676,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     wake-off run of the same origin and seed. The test resolves the code before the fix: its gap was +10.4 /
     +38.1 m (step 6 control), not rerun.
   - Reported only: r against <beta>, r against N per origin, emittance growth over the run.
+  - Submitted on cc 2026-11-22 from d79dd56 (`code/logs/v23_step6_e4_submit.txt` there): 64610675 to 64610698,
+    map and lattice alternating (odd map, even lattice).
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
