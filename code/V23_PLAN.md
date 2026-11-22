@@ -646,6 +646,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     wake-off window drift is below 2e-5 in both planes, the wake-off tune is within 2e-5 of the twiss tune, and
     -dQ/X from 1e8 to 2.5e9 agrees within 2 seed std. Contradicted if the drift or the curvature remain.
     -dQ/X against <beta> reported only. The map-lattice criterion is redefined after E3, for approval.
+  - E3 submitted on cc 2026-11-22 from dc94d16 (`code/logs/v23_step6_e3_submit.txt` there): 64602867 to
+    64602878, 64602880 to 64602885.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
