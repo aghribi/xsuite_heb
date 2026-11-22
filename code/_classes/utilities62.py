@@ -1059,6 +1059,7 @@ class _collective_():
                 # Extract basic twiss results
                 physics_params.update({
                     'C': tw.s[-1], 'qx': tw.qx, 'qy': tw.qy, 'dqx': tw.dqx, 'dqy': tw.dqy,
+                    'ddqx': tw.ddqx, 'ddqy': tw.ddqy,
                     'eneloss_turn': tw.eneloss_turn, 'bets0': tw.bets0
                 })
 
@@ -1098,11 +1099,15 @@ class _collective_():
         self.det_yx = physics_params.get('det_yx', 0)
         self.C, self.qx, self.qy = physics_params['C'], physics_params['qx'], physics_params['qy']
         self.dqx, self.dqy = physics_params['dqx'], physics_params['dqy']
-        # Zero chromaticity override: dqx=dqy=0 for pure TMCI baseline without Landau damping
+        self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
+        # Zero chromaticity override: all orders, for a TMCI baseline without Landau damping
         if not self._inputs.get('chromaticity', 1):
-            self.dqx, self.dqy = 0.0, 0.0
+            self.dqx, self.dqy, self.ddqx, self.ddqy = 0.0, 0.0, 0.0, 0.0
             if self.rank == 0:
-                print(f"   Chromaticity zeroed (dqx=0, dqy=0) — pure TMCI baseline mode")
+                print("   Chromaticity zeroed (dqx, dqy, ddqx, ddqy = 0): TMCI baseline mode")
+        elif self.rank == 0:
+            print(f"   Map chromaticity: dqx {self.dqx:.4f}, dqy {self.dqy:.4f}, "
+                  f"ddqx {self.ddqx:.2f}, ddqy {self.ddqy:.2f}")
         self.eneloss_turn = physics_params['eneloss_turn']
         self.index = physics_params['index']
         self.betax, self.betay = physics_params['betax'], physics_params['betay']
@@ -1304,10 +1309,9 @@ class _collective_():
                 # All variables like self.C, self.qx, etc. are already synced!
                 self.map = xt.LineSegmentMap(
                     length=self.C,
-                    qx=self.qx,
-                    qy=self.qy,
-                    dqx=self.dqx,
-                    dqy=self.dqy,
+                    # dnq: a zero dqx with dqx, ddqx arguments would shift ddqx to first order
+                    dnqx=[self.qx, self.dqx, self.ddqx],
+                    dnqy=[self.qy, self.dqy, self.ddqy],
                     momentum_compaction_factor=self.alpha,
                     betx=self.betax,
                     bety=self.betay,

@@ -710,6 +710,24 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       (betx / sqrt(1 + alfx^2) = 23.0 m) on the map and 77 m on the lattice. This accounts for the 51 / 24 um
       item: same offset, action 7.9 times larger on the map.
     - Not explained: the lattice - map y gap (-0.5 to -1.1 m), the map r above <beta> by 1.3 to 2.6 %.
+- E5, map with second-order chromaticity (approved by the user 2026-11-22; KNOWN_ISSUES 20 item pulled forward
+  from step 9):
+  - Change: `_set_map` passes dnqx = [qx, dqx, ddqx], dnqy = [qy, dqy, ddqy], ddq from the 6d twiss
+    (726.39 / 25.14). dnq, since LineSegmentMap moves ddqx to first order when dqx is 0. CHROMA=0 zeroes
+    all orders. Higher orders left out, measured at 1 sigma_delta (1e-3) from a fit to order 5 over +-3e-3:
+    Q''' term 3.1e-6 (x) / 2.8e-6 (y), Q'''' term -2.7e-7 / 1.0e-7, against Q'' term 3.6e-4 / 1.3e-5.
+  - Question: with Q'' on the map, does the map reproduce the lattice wake-off tune evolution, and do lattice and
+    map then give the same r at each N?
+  - Runs: the 12 e4 map runs at the new commit (`submit_wake_beta_bench.sh e5`), read against the e4 lattice
+    runs (same inputs and seeds).
+  - Model check first: per plane and 256-turn window, |Q_map - Q_lat| of the wake-off runs within
+    2 sqrt(var_map / 3 + var_lat / 3). If not met in x, Q'' alone does not account for the lattice x drift and
+    E5 does not decide.
+  - Pass: the E4 criterion, per plane and N, |r_lat(N) - r_map(N)| <= 2 sqrt(var_lat / 3 + var_map / 3).
+  - Reading: model check met and pass in x: the step 6 x gap was the map omission. Model check met and r still
+    apart: a cause other than Q''. The y gap (-0.5 to -1.1 m in E4) is not expected to close from Q''y; if it
+    stays, it is reported and tested separately.
+  - Reported only: r against <beta> and N, window drift per origin.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
