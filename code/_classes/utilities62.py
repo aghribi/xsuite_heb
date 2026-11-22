@@ -756,6 +756,8 @@ class _collective_():
             self.rf_freq_override = None
         if not hasattr(self, 'sigmaz_override'):
             self.sigmaz_override = None
+        if not hasattr(self, 'emit_scale'):
+            self.emit_scale = None
         # Longitudinal jitter (v60): coherent zeta offset at injection
         if not hasattr(self, 'jitter_l'):
             self.jitter_l = False
@@ -815,6 +817,13 @@ class _collective_():
             self._inputs['sigmaz'] = self.sigmaz
             if self.rank == 0:
                 print(f'   Bunch length overridden: sigma_z = {self.sigmaz*1e3:.3f} mm')
+        if self.emit_scale is not None:
+            self.epsnx *= self.emit_scale
+            self.epsny *= self.emit_scale
+            self._inputs['epsnx'], self._inputs['epsny'] = self.epsnx, self.epsny
+            if self.rank == 0:
+                print(f'   Emittances scaled by {self.emit_scale:g}: epsnx = {self.epsnx:.3e} m, '
+                      f'epsny = {self.epsny:.3e} m')
 
         self.limit_z = 3 * self.sigmaz
         

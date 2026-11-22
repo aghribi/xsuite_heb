@@ -193,6 +193,8 @@ Examples:
     parser.add_argument('--sigmaz', type=float, default=None,
                         help='Initial rms bunch length [m] (default: table BUNCH_LENGTH_INJECTION). '
                              'Use the matched value for the chosen --rf_freq to avoid a mismatched start.')
+    parser.add_argument('--emit_scale', type=float, default=None,
+                        help='Factor on the table injection emittances epsnx, epsny (default: 1).')
 
     # Moments computation — default None → scenario default
     parser.add_argument('--chunk_size', type=int, default=100,
@@ -303,6 +305,7 @@ def build_config(args) -> dict:
         'Np_override': args.intensity,
         'rf_freq_override': args.rf_freq,
         'sigmaz_override': args.sigmaz,
+        'emit_scale': args.emit_scale,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': args.chromaticity,  # 1=natural, 0=zero
@@ -426,6 +429,7 @@ def main():
         'Np_override': config.get('Np_override'),
         'rf_freq_override': config.get('rf_freq_override'),
         'sigmaz_override': config.get('sigmaz_override'),
+        'emit_scale': config.get('emit_scale'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=zero (pure TMCI baseline)

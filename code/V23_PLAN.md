@@ -660,6 +660,22 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Reading: amplitude detuning causes the wake-off drift and the offset of the reference tune (both gone with
       detuning off) and most of the N dependence. A residual N dependence of 0.5 to 1 % (x) and up to 4 % (y,
       peak at 2.5e9) remains, not explained. H-det as written (three criteria) is not fully supported.
+- E4, new map-lattice test (bunch and comparison approved by the user 2026-11-22):
+  - Question: with the detuning spread removed on both origins, do lattice and map give the same tune shift per
+    unit kick at each N?
+  - Bunch: emittances scaled by 0.01 (`--emit_scale`, new run option, recorded in config.json and
+    inputs/epsnx, epsny). Detuning spread about 4e-6 (x) and 7e-6 (y), below dQ(1e9) of about 5e-4. Quantum
+    excitation stays on: local map run, 5000 particles, emit_x 5.22e-12 to 5.37e-12 m in 128 turns (+2.8 %).
+    The dipolar wake kick does not depend on the emittance.
+  - Runs: map and lattice, CHROMA=1, detuning as the fixed set, WAKE=0 at 1e10 and WAKE=1 at 1e9, 5e9, 1e10,
+    3 seeds, otherwise as the fixed set (`submit_wake_beta_bench.sh e4`): 12 map jobs (1 x 4 CPUs, 1 h), 12
+    lattice jobs (4 x 28 CPUs, 3 h 30; step 6 lattice runs took 1 h 24 to 2 h 18).
+  - Instrument check first: wake-off drift (last minus first 256-turn window) below 2e-5 on both origins and
+    planes. If not met, E4 does not decide and is reported as such.
+  - Pass: per plane and N, |r_lat(N) - r_map(N)| <= 2 sqrt(var_lat / 3 + var_map / 3), r = -dQ/X from the
+    wake-off run of the same origin and seed. The test resolves the code before the fix: its gap was +10.4 /
+    +38.1 m (step 6 control), not rerun.
+  - Reported only: r against <beta>, r against N per origin, emittance growth over the run.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
