@@ -732,6 +732,21 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     726.39, ddqy 25.14; Qx windows 0.22526, 0.22512, 0.22503, 0.22497 (E4 lattice seed 1: 0.22532, 0.22517,
     0.22512, 0.22508; E4 map 0.22491 flat), amplitude 4.90 to 2.22 um. CHROMA=0 run: all orders zeroed.
   - Submitted on cc 2026-11-22 from de40478 (`code/logs/v23_step6_e5_submit.txt` there): 64613064 to 64613075.
+  - Map tune offset, exploratory (2026-11-22, before any E5 data was read):
+    - Wake-off window tunes minus twiss (0.225000 / 0.289999): E3 map (chromaticity 0) x -1.5e-5, y +0.6e-5;
+      E4 map (chromaticity 1) x -8.5e-5, y -6.5e-5; E4 lattice y +1.0e-5 (Q''y sigma_delta^2 / 2 = 1.3e-5).
+    - Detuning excluded: coefficients of the E4 lattice at the E4 and at nominal emittance agree within 0.5 %
+      (det_xx -3.14e5 / -3.15e5, `optics/detuning.py`); mean shift at the E4 emittance -0.4e-5. Local map run
+      with DETUNING=0: window tunes within 1e-5 of the run with detuning.
+    - Mean delta from the phase_space samples, wake-off: map -3.26 to -3.33e-5, lattice +2.45 to +2.55e-5
+      (6d closed orbit at ip_1: +2.46e-5, included in the 6d tune). U0 / (2 E) = 1.312 MeV / (2 x 20.0 GeV)
+      = 3.28e-5. LineSegmentMap applies the chromatic phase with the entry delta, before the RF kick and the
+      energy loss. Predicted map offset Q' <delta> = -6.5e-5 per plane, plus the E3 baseline: x -8.0e-5,
+      y -5.9e-5, against -8.5e-5 / -6.5e-5 measured.
+    - Consequence: a constant map tune offset in both planes. It cancels in r (same origin, same seed), and it
+      fails the E5 model check as written, which compares absolute window tunes.
+    - Proposed amendment (not applied, for approval before E5 is read): the model check compares the window
+      drift Q(w) - Q(w0) per plane between map and lattice, same limit; the absolute offset is reported.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
