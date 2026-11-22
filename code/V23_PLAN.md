@@ -728,6 +728,10 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     apart: a cause other than Q''. The y gap (-0.5 to -1.1 m in E4) is not expected to close from Q''y; if it
     stays, it is reported and tested separately.
   - Reported only: r against <beta> and N, window drift per origin.
+  - Local check before submission (map, wake off, 1e10, seed 1, 50000 particles, 1024 turns): log reads ddqx
+    726.39, ddqy 25.14; Qx windows 0.22526, 0.22512, 0.22503, 0.22497 (E4 lattice seed 1: 0.22532, 0.22517,
+    0.22512, 0.22508; E4 map 0.22491 flat), amplitude 4.90 to 2.22 um. CHROMA=0 run: all orders zeroed.
+  - Submitted on cc 2026-11-22 from de40478 (`code/logs/v23_step6_e5_submit.txt` there): 64613064 to 64613075.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
