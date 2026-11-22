@@ -623,6 +623,24 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - E1 and E2 approved by the user 2026-11-21 (`submit_wake_beta_bench.sh e1`, `e2`).
   - Submitted on cc 2026-11-21 from 684ff36 (`code/logs/v23_step6_followup_submit.txt` there): E1 64597363 to
     64597374, E2 64597375 to 64597383.
+  - Result (2026-11-22, scratchpad `step6/followup.py`, NAFF as `bench_wake_beta.read`, 3 seeds):
+    - E1 (CHROMA=0): wake-off drift x +13.8 to +15.3e-5, y +21.3 to +29.6e-5 (criterion below 2e-5: not met,
+      same size as at CHROMA=1). -dQ/X x 67.18 +- 0.31, 61.14 +- 0.12, 59.84 +- 0.04 m; y 90.58 +- 0.75,
+      79.59 +- 0.60, 73.27 +- 0.34 m at 2.5e9, 5e9, 1e10 (not flat; all pairs outside 2 seed std). H-ref through
+      chromaticity contradicted; per the design the remaining drift points to the amplitude detuning.
+    - E2 (CHROMA=1): dQ x -4.98 +- 0.03, -25.69 +- 0.07, -52.50 +- 0.35e-5; y -4.00 +- 0.40, -21.24 +- 2.44,
+      -45.88 +- 5.88e-5 at 1e8, 5e8, 1e9. -dQ/X x 68.8, 71.0, 72.6 m; y 78.1, 82.9, 89.6 m. No offset of
+      about 2e-4 at 1e8: the offset form of H-ref is contradicted. dQ(1e8) minus the 2.5e9 to 5e9 line:
+      x -1.00 +- 0.03e-5 (limit 0.03), y -0.49 +- 0.38e-5 (limit 0.44): the continuity criterion is missed in
+      x. -dQ/X over 1e8 to 1e10 rises then falls (x 68.8, 71.0, 72.6, 68.0, 61.5, 60.2 m): neither
+      pre-written branch holds.
+    - Amplitude detuning of the v26.1 lattice (`get_amplitude_detuning_coefficients`, as `_set_lattice`,
+      epsn 20 / 2 um, exploratory): det_xx -3.15e5, det_yy -5.15e5, det_xy -6.54e5, det_yx -6.57e5 1/m. Mean
+      incoherent shift at 2J = 2 eps: x -3.9e-4, y -7.2e-4. Wake-off centroid tune minus the twiss tune:
+      x -3.6e-4, y -2.6e-4. The detuning spread (about 4e-4 x, 7e-4 y) exceeds the coherent shift below about
+      1e9 and is below it at 1e10.
+    - H-det (proposed): the incoherent tune spread from amplitude detuning sets the wake-off centroid tune and its
+      drift, and the centroid tune is not linear in N while dQ is comparable with the spread. Not yet tested.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
