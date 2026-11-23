@@ -815,6 +815,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     configuration): y 68.68, 68.86, 69.14 m at 1e9, 5e9, 1e10, against E5 map 70.16, 69.51, 69.93 and E4
     lattice 68.46, 68.89, 69.09. x 58.43, 58.50, 58.74 m.
   - Reported only: r against <beta>, r per window, r_map(Q' = 0) - r_lat.
+  - Submitted on cc 2026-11-23 from 38c6baa (`code/logs/v23_step6_e6_submit.txt` there): 64630608 to 64630619.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
