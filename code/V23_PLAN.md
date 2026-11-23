@@ -855,6 +855,22 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       reachable with the CERN GitLab key. ABP code page lists Python 2.7 as a prerequisite; to check against the
       current repository. Other solvers named in the literature: NHTVS (A. Burov), GALACTIC; not yet located.
     - Before use: install, then reproduce a published DELPHI or Laclare result before any HEB number.
+  - B1 result (2026-11-23, scratchpad `step6/b1.py`, optics of run 64610676):
+    - `sacherer_formula` sums harmonics in blocks of 20 until a relative change of 1e-5 (hardcoded); with
+      omega0 sigma_t = 2.7e-7 the HEB bunch spectrum spans about 1e7 harmonics, so the sum would stop early.
+      The same expression is evaluated in the continuum limit (integral over omega), xwakes prefactor kept.
+    - Check 1, Fourier convention: Z = i int W exp(-i omega t) dt reproduces the xwakes transverse resonator
+      impedance within 5e-7 (opposite sign: error 2).
+    - Check 2, Q' = 0 against X: -dQ/X = 34.721 m (x), 45.131 m (y), against R/Q 39.179 / 50.925 m; ratio
+      0.88621 / 0.88623 in both planes and both sigma_z, equal to sqrt(pi)/2 = 0.88623 within 2e-5. A constant
+      normalisation of the Sacherer m = 0 formula against the rigid kick (origin not derived here); it does
+      not depend on Q' and cancels in the ratio below.
+    - Prediction, mode 0, N 1e9 (|dQ| / Qs 0.007), chi 0.058: r(Q' = 2) / r(Q' = 0) - 1 = -0.16 % (y), -0.24 % (x,
+      without Q''), the same at sigma_z 3.865 and 3.914 mm. Growth rate Im dQ +8.5e-6 (y), +1.2e-5 (x) per turn.
+    - Against the runs at 1e9 (y): map +2.16 % (70.16 / 68.67 m, E5 / E6); lattice at Q' = 2 68.46 m, against
+      the map at Q' = 0 68.67 m (-0.3 %, within the limit). Sacherer is consistent with the lattice and
+      contradicts the map, in sign and size. Not tested: the lattice at Q' = 0; Q'' (25 in y); mode shape beyond
+      the Hermite m = 0 assumption. At 5e9 and 1e10 Sacherer does not apply (mode coupling); B2.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
