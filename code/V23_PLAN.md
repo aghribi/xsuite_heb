@@ -871,14 +871,29 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       the map at Q' = 0 68.67 m (-0.3 %, within the limit). Sacherer is consistent with the lattice and
       contradicts the map, in sign and size. Not tested: the lattice at Q' = 0; Q'' (25 in y); mode shape beyond
       the Hermite m = 0 assumption. At 5e9 and 1e10 Sacherer does not apply (mode coupling); B2.
-  - B2 install (2026-11-23, laptop): DELPHI master 41432d3 (2026-09-24), cloned to the session scratchpad
-    (`scratchpad/delphi`, location to settle). GSL 2.8 (Homebrew), gcc 15.2 gfortran, Apple g++; `make` in
+  - B2 install (2026-11-23, laptop): DELPHI master 41432d3 (2026-09-24), clone in
+    `_single_bunch_instabilities/DELPHI` (next to xsuite_heb). GSL 2.8 (Homebrew), gcc 15.2 gfortran, Apple g++; `make` in
     DELPHI/ builds libDELPHI.so with CPATH=/opt/homebrew/include, LIBRARY_PATH=/opt/homebrew/lib plus the
     gfortran lib dir. Run with the project venv (Python 3.11), PYTHONPATH=DELPHI_Python,
     DYLD_LIBRARY_PATH=/opt/homebrew/lib:DELPHI. `Tests/run_and_check_DELPHI.py`: all passed (PSB HOM, HL-LHC
     HOM, LHC RW, LHC BB TMCI, LHC BB matrix, LHC BB eta). These compare with stored outputs of DELPHI itself
     (regression), so an independent check is still due before any HEB number: low-intensity mode 0 at Q' = 0
     against the rigid-bunch shift (X R / Q), then a published mode-coupling threshold.
+    - Published benchmark: E. Metral, M. Migliorati, CERN-2020-009 (MCBI 2019), p. 329 to 333, compares GALACTIC
+      and PyHEADTAIL for a broadband resonator; machine parameters and thresholds are not stated in the text
+      (figures only, water-bag bunch). Not usable as a numerical check as is. Independent checks used instead:
+      the rigid-bunch limit at low N, and the E6 map runs at Q' = 0 (tracking).
+  - Track A, segment parameters (2026-11-23, scratchpad `step6/optics/segments.py`, inputs of run 64610676):
+    - Per superperiod (ip_k to ip_k+1, 11330.60 m): qx 46.0281, qy 35.4113, dqx 0.2486, dqy 0.2481, ddqx 90.79,
+      ddqy 3.142; spread over the 8 below 4e-4 relative; sums give the 6d ring values (qx 368.22500, dqx 1.9892,
+      ddqx 726.37). Q' and Q'' from 4d twiss at delta0 in +-2e-3, quartic fit of mu at the IPs.
+    - Energy change on the radiating closed orbit: -164.0 keV per superperiod (U0 / 8, U0 1.31197 MeV),
+      +1.148 MeV in ip_7 to ip_8 (cavity at s 79304.2 m).
+    - Optics at the IPs alternate: odd IPs beta 77.06 / 71.25 m, even IPs 186.67 / 29.09 m, alpha below 6e-4,
+      dx 2.9e-5 / 3.5e-5 m. Cuts at odd IPs (k = 1, 2, 4) give identical segments; k = 8 alternates
+      odd-even, held by the two-ended LineSegmentMap optics.
+    - Per-segment parameters for k segments: the sums over the superperiods they hold; energy loss,
+      damping and excitation 1/k of the ring values; RF in the segment holding ip_7 to ip_8, at its end.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
