@@ -763,6 +763,18 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       59.3 m). The remaining gap has the same sign and a similar size in x and y at 5e9 and 1e10 (map above
       lattice by 0.6 to 1.1 m). r / <beta> - 1 [%] at 1e9, 5e9, 1e10: map x 8.9, -3.5, -1.0, y 3.0, 2.1, 2.7;
       lattice x 4.5, -5.4, -2.5, y 0.5, 1.2, 1.5.
+  - E5 follow-up, exploratory (2026-11-23): bunch length and shape as a common factor in X.
+    - X already uses each run's sigma_z, averaged over turns 0 to 1023 (`bench_wake_beta.read`).
+    - sigma_z: map 0.5 % below lattice at every N (3.865 / 3.885 mm at 1e9, 3.914 / 3.934 mm at 1e10, seed
+      std below 0.004 mm). Both shrink by 6 % over the run (first 64 turns about 4.0 mm, last 64 about 3.75 mm).
+      Gaussian kappa map / lattice - 1: x +0.15 %, y +0.26 %, already inside X.
+    - Shape, from phase_space zeta (200 samples x 5000 particles): excess kurtosis map -0.03 to -0.08, lattice
+      0.00 to -0.04. Kick factor of the sampled density over a Gaussian of the same sigma_z: map 0.9973 to
+      0.9995, lattice 0.9987 to 1.0004. The map - lattice shape difference is at most 0.07 % (x) and 0.15 % (y)
+      and lowers the true map X, so it would lower map r. The gap is map r above lattice r by 1.6 to 4.2 % (x)
+      and 0.9 to 2.5 % (y).
+    - Excluded: sigma_z and bunch shape as the cause of the r gap (wrong sign, at most a tenth of the size).
+      Script: scratchpad `step6/sigz.py`.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
