@@ -961,6 +961,22 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Submitted on cc 2026-11-23 (approved by the user): A1 from 2cf22c4, 64695485 to 64695496
     (`code/logs/v23_step6_e7_submit.txt` there); A2 and A8 from ac88f09 (colon separator, the comma was refused
     by xsh-submit), 64695508 to 64695531 (`code/logs/v23_step6_e7b_submit.txt`). Run code identical for A1.
+  - Result (2026-11-23, 36 of 36 completed in 9 to 18 min, scratchpad `step6/e7.py`; inputs read back:
+    chromaticity 1, emit_scale 0.01, detuning on, map_cuts as designed):
+    - y, r [m] at 1e9, 5e9, 1e10, minus lattice (limit): A1 69.31, 69.63, 69.95: +0.85 (0.61), +0.74 (0.32),
+      +0.86 (0.08), beyond at every N; A2 69.33, 69.50, 69.85: +0.87 (0.55), +0.62 (0.38), +0.76 (0.05), beyond at
+      every N; A8 68.81, 69.23, 69.24: +0.35 (0.59), +0.35 (0.31), +0.15 (0.05), within at 1e9 only.
+    - y minus map E5: A1 -0.85 (0.77), +0.11 (0.27), +0.01 (0.07); A2 -0.83 (0.73), -0.01 (0.33), -0.08 (0.02);
+      A8 -1.35 (0.76), -0.28 (0.25), -0.69 (0.02).
+    - Reading as designed (y): A1 as E5 at 5e9 and 1e10, so the kick point is not the cause; A2 as A1, so the
+      RF position is not either. A8 removes 59 to 83 % of the gap to the lattice (1e9 to 1e10) but stays beyond
+      the limit at 5e9 and 1e10. None of the three designed readings holds in full: lumping the chromatic phase
+      makes most of the y gap; a remainder of 0.15 to 0.35 m is not explained. Against the solver prediction
+      (68.57, 68.76, 69.04): A8 above by 0.24, 0.47, 0.20 m.
+    - Reported only, x, minus lattice: A1 -1.65 (2.12), +0.51 (0.66), +0.49 (0.43); A2 -1.03 (2.40), +0.56 (0.68),
+      +0.73 (0.42); A8 -0.21 (3.98), +0.41 (0.81), +0.14 (0.45). Minus E5: A1 -4.17 (1.88), -0.55 (0.22), -0.40
+      (0.23), beyond at every N. In x, moving the single map from the kick point to ip_1 already brings r to the
+      lattice at 1e9 and 5e9; cause not established (the lens test showed the same linear beta at the kick).
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
