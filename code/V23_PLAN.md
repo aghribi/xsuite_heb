@@ -958,6 +958,9 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Prediction: DELPHI and Sacherer give r(Q' = 2) = r(Q' = 0) (1 - 0.0015) in y. From E6, y 68.57, 68.76, 69.04 m
     at 1e9, 5e9, 1e10, against E4 lattice 68.46, 68.89, 69.09 and E5 map 70.16, 69.51, 69.93. The segmented
     map that reproduces the lattice chromatic response should give these values within the limits.
+  - Submitted on cc 2026-11-23 (approved by the user): A1 from 2cf22c4, 64695485 to 64695496
+    (`code/logs/v23_step6_e7_submit.txt` there); A2 and A8 from ac88f09 (colon separator, the comma was refused
+    by xsh-submit), 64695508 to 64695531 (`code/logs/v23_step6_e7b_submit.txt`). Run code identical for A1.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
