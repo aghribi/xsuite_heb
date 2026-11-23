@@ -748,6 +748,21 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Amendment, approved by the user 2026-11-22 before E5 was read: the model check compares the window drift
       Q(w) - Q(w0) per plane between map and lattice, same limit; the absolute offset is reported only. Recorded
       in KNOWN_ISSUES 20.
+  - Result (2026-11-23, 12 of 12 completed, inputs as E4: epsn 2e-7 / 2e-8, chromaticity 1, emit_scale 0.01):
+    - Model check met in both planes. Drift map - lattice [1e-5], windows 1 to 3 (limit): x +1.52 (3.24),
+      -1.25 (4.47), -5.74 (6.22); y +0.42 (0.58), +0.25 (0.41), +0.40 (0.86). Map x windows 0.22526, 0.22512,
+      0.22503, 0.22496; lattice 0.22534, 0.22518, 0.22512, 0.22510. Absolute offset (reported only):
+      x -8.9e-5, y -5.9e-5.
+    - r [m], map / lattice, mean +- seed std, at 1e9, 5e9, 1e10:
+      x 63.38 +- 0.77 / 60.85 +- 1.15, 56.17 +- 0.15 / 55.10 +- 0.56, 57.63 +- 0.07 / 56.75 +- 0.32;
+      y 70.16 +- 0.43 / 68.46 +- 0.11, 69.51 +- 0.19 / 68.89 +- 0.25, 69.93 +- 0.01 / 69.09 +- 0.04.
+    - Pass not met at any N in either plane: lattice - map x -2.53 (limit 1.60), -1.06 (0.66), -0.89 (0.38);
+      y -1.70 (0.52), -0.63 (0.36), -0.84 (0.05).
+    - Reading as designed: model check met, r still apart, a cause other than Q''.
+    - Reported only: with Q'' the map x r follows the lattice N dependence (E4 map x was flat at 59.0 to
+      59.3 m). The remaining gap has the same sign and a similar size in x and y at 5e9 and 1e10 (map above
+      lattice by 0.6 to 1.1 m). r / <beta> - 1 [%] at 1e9, 5e9, 1e10: map x 8.9, -3.5, -1.0, y 3.0, 2.1, 2.7;
+      lattice x 4.5, -5.4, -2.5, y 0.5, 1.2, 1.5.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
