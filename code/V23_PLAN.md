@@ -783,6 +783,24 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       within 1e-4 m on all three (inputs of run 64613064).
     - Excluded: beta placement and scaling of the wake kick. The gap is in the beam response, not the linear
       optics. Script: scratchpad `step6/optics/lens.py`.
+  - E5 follow-up, exploratory (2026-11-23): tune instrument. r per 256-turn window, X per window from the
+    window sigma_z (scratchpad `step6/rwin.py`).
+    - r is not stationary on either model: across the four windows x moves by up to 24 m at 1e9, 9 m at 5e9,
+      4 m at 1e10; y by up to 5.2 m. Both models follow the same pattern (y at 1e10: map 71.5, 70.2, 68.3, 68.3;
+      lattice 70.5, 68.4, 66.7, 67.7).
+    - y gap map - lattice positive in 12 of 12 windows (+0.2 to +2.0 m), beyond the window limit in 7.
+      x gap beyond the window limit in 3 of 12 (+0.5 to +0.9 m), within it elsewhere.
+    - Reading: the full-run NAFF does not make the y gap. One r over 1024 turns averages a response that
+      changes over the run on both models; this is reported, not used in a verdict.
+  - E5 follow-up (2026-11-23): map amplitude detuning, bound without runs.
+    - Geometric emittance at the E4 inputs: 5.11e-12 / 5.11e-13 m (epsn 2e-7 / 2e-8, gamma 39139).
+      Coefficients (`optics/detuning.py`): det_xx -3.14e5, det_yy -5.16e5, det_xy -6.55e5, det_yx -6.54e5.
+      Mean detuning |det| <J>: x 1.6e-6 + 0.3e-6, y 0.3e-6 + 3.3e-6 (total x 1.9e-6, y 3.6e-6).
+    - Gap in tune, (r_map - r_lat) X, with X at <beta> from bench_wake_beta: x 1.8e-5, 3.8e-5, 6.4e-5;
+      y 8.7e-6, 1.6e-5, 4.3e-5 at 1e9, 5e9, 1e10.
+    - The whole detuning shift is at most 0.41 of the y gap at 1e9, 0.23 at 5e9, 0.08 at 1e10, and at most
+      0.10 of the x gap; it is present with and without wake, so only its change enters dQ.
+    - Excluded as the cause of the gap at 5e9 and 1e10; at 1e9 it cannot account for more than 0.41 of it.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
