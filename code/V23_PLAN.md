@@ -969,7 +969,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - y minus map E5: A1 -0.85 (0.77), +0.11 (0.27), +0.01 (0.07); A2 -0.83 (0.73), -0.01 (0.33), -0.08 (0.02);
       A8 -1.35 (0.76), -0.28 (0.25), -0.69 (0.02).
     - Reading as designed (y): A1 as E5 at 5e9 and 1e10, so the kick point is not the cause; A2 as A1, so the
-      RF position is not either. A8 removes 59 to 83 % of the gap to the lattice (1e9 to 1e10) but stays beyond
+      RF position is not either. A8 removes 53 to 83 % of the gap to the lattice (59, 53, 83 % at 1e9, 5e9, 1e10) but stays beyond
       the limit at 5e9 and 1e10. None of the three designed readings holds in full: lumping the chromatic phase
       makes most of the y gap; a remainder of 0.15 to 0.35 m is not explained. Against the solver prediction
       (68.57, 68.76, 69.04): A8 above by 0.24, 0.47, 0.20 m.
