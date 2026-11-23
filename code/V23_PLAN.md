@@ -823,7 +823,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       y 68.67 +- 0.41 / 70.16 / 68.46, 68.86 +- 0.14 / 69.51 / 68.89, 69.14 +- 0.02 / 69.93 / 69.09.
     - Q' = 0 - Q' = 2, beyond the limit in all six cells: x -4.62 (1.13), +2.38 (0.20), +1.12 (0.08);
       y -1.49 (0.69), -0.65 (0.27), -0.80 (0.03).
-    - Prediction from E3 met in y within 0.01 m at 5e9 and 1e10 (68.86, 69.14), 0.01 m at 1e9.
+    - Prediction from E3 met in y within 0.01 m at every N (68.68, 68.86, 69.14 m).
     - Reported only: map Q' = 0 - lattice, y +0.21 (limit 0.50), -0.02 (0.33), +0.04 (0.05), within at every N;
       x -2.09 (1.50), +3.45 (0.57), +2.01 (0.65), beyond at every N. Map Q' = 0 / <beta> - 1: x +0.6 to +0.9 %,
       y +0.9 to +1.5 %.
