@@ -801,6 +801,20 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - The whole detuning shift is at most 0.41 of the y gap at 1e9, 0.23 at 5e9, 0.08 at 1e10, and at most
       0.10 of the x gap; it is present with and without wake, so only its change enters dQ.
     - Excluded as the cause of the gap at 5e9 and 1e10; at 1e9 it cannot account for more than 0.41 of it.
+  - Lattice chromaticity: CHROMA=0 zeroes the map orders only (`_set_line_param`); a lattice CHROMA=0 run tracks
+    at Q' = 2. A lattice test at Q' = 0 needs a sextupole rematch, which also moves Q'' and detuning; not done.
+- E6, map at Q' = 0 (approved by the user 2026-11-23, option a of the E5 follow-up):
+  - Question: does chromaticity change r on the map? If yes, the map excess over the lattice involves the
+    chromatic coupling of the lumped map, and a lattice Q' knob (option b) is worth its cost.
+  - Runs: the 12 E5 map runs with CHROMA=0 (all orders zeroed), same seeds, N 0 (wake off), 1e9, 5e9, 1e10,
+    emittances x 0.01 (`submit_wake_beta_bench.sh e6`).
+  - Metric: per plane and N, r_map(Q' = 0) - r_map(Q' = 2, E5), limit 2 sqrt(var_0 / 3 + var_2 / 3).
+  - Reading: beyond the limit and toward the lattice r: chromatic coupling on the map makes part of the gap;
+    option b next. Within the limit: chromaticity does not move map r, the gap is elsewhere, option b not run.
+  - Prediction, written before E6 runs, from E3 (map, Q' = 0, DETUNING=0, nominal emittance; not the same
+    configuration): y 68.68, 68.86, 69.14 m at 1e9, 5e9, 1e10, against E5 map 70.16, 69.51, 69.93 and E4
+    lattice 68.46, 68.89, 69.09. x 58.43, 58.50, 58.74 m.
+  - Reported only: r against <beta>, r per window, r_map(Q' = 0) - r_lat.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
