@@ -816,6 +816,21 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     lattice 68.46, 68.89, 69.09. x 58.43, 58.50, 58.74 m.
   - Reported only: r against <beta>, r per window, r_map(Q' = 0) - r_lat.
   - Submitted on cc 2026-11-23 from 38c6baa (`code/logs/v23_step6_e6_submit.txt` there): 64630608 to 64630619.
+  - Result (2026-11-23, 12 of 12 completed in 6 to 18 min, scratchpad `step6/e6.py`; inputs read back:
+    chromaticity 0, emit_scale 0.01):
+    - r [m], map Q' = 0 / map Q' = 2 (E5) / lattice (E4), at 1e9, 5e9, 1e10:
+      x 58.76 +- 0.60 / 63.38 / 60.85, 58.55 +- 0.09 / 56.17 / 55.10, 58.75 +- 0.02 / 57.63 / 56.75;
+      y 68.67 +- 0.41 / 70.16 / 68.46, 68.86 +- 0.14 / 69.51 / 68.89, 69.14 +- 0.02 / 69.93 / 69.09.
+    - Q' = 0 - Q' = 2, beyond the limit in all six cells: x -4.62 (1.13), +2.38 (0.20), +1.12 (0.08);
+      y -1.49 (0.69), -0.65 (0.27), -0.80 (0.03).
+    - Prediction from E3 met in y within 0.01 m at 5e9 and 1e10 (68.86, 69.14), 0.01 m at 1e9.
+    - Reported only: map Q' = 0 - lattice, y +0.21 (limit 0.50), -0.02 (0.33), +0.04 (0.05), within at every N;
+      x -2.09 (1.50), +3.45 (0.57), +2.01 (0.65), beyond at every N. Map Q' = 0 / <beta> - 1: x +0.6 to +0.9 %,
+      y +0.9 to +1.5 %.
+    - Reading as designed: y, chromaticity moves map r by 0.7 to 1.5 m, onto the lattice values; the y gap is
+      the chromatic response of the map, which the lattice at Q' = 2 does not show. x, Q' = 0 moves map r toward
+      the lattice at 1e9 only and away at 5e9 and 1e10; with Q'' on, the x gap is not a chromatic response of
+      the map alone.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
