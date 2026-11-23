@@ -775,6 +775,14 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       and 0.9 to 2.5 % (y).
     - Excluded: sigma_z and bunch shape as the cause of the r gap (wrong sign, at most a tenth of the size).
       Script: scratchpad `step6/sigz.py`.
+  - E5 follow-up, exploratory (2026-11-23): beta at the wake kick.
+    - Both origins apply the wake as one thin kick per turn, table times <beta> / beta_local, beta_local from
+      the same 6d twiss: the map kick point (64.81 / 31.31 m) or the lattice line end, ip_1 (77.06 / 71.25 m).
+    - Test: a thin quadrupole knl[1] = +-2e-5 at the wake element, tunes by twiss (lattice 6d with mean
+      radiation; map without excitation, 4d and 6d), beta_eff = 4 pi dQ / k. beta_eff equals the twiss beta
+      within 1e-4 m on all three (inputs of run 64613064).
+    - Excluded: beta placement and scaling of the wake kick. The gap is in the beam response, not the linear
+      optics. Script: scratchpad `step6/optics/lens.py`.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
