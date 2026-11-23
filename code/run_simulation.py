@@ -195,6 +195,10 @@ Examples:
                              'Use the matched value for the chosen --rf_freq to avoid a mismatched start.')
     parser.add_argument('--emit_scale', type=float, default=None,
                         help='Factor on the table injection emittances epsnx, epsny (default: 1).')
+    parser.add_argument('--map_cuts', type=str, default=None,
+                        help='Map origin: element names, comma-separated, in line order, the first '
+                             'at s = 0 (e.g. ip_1,ip_8). One LineSegmentMap between consecutive '
+                             'cuts; wake at the first cut. Default: one map at the kick point.')
 
     # Moments computation — default None → scenario default
     parser.add_argument('--chunk_size', type=int, default=100,
@@ -306,6 +310,7 @@ def build_config(args) -> dict:
         'rf_freq_override': args.rf_freq,
         'sigmaz_override': args.sigmaz,
         'emit_scale': args.emit_scale,
+        'map_cuts': args.map_cuts,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': args.chromaticity,  # 1=natural, 0=zero
@@ -430,6 +435,7 @@ def main():
         'rf_freq_override': config.get('rf_freq_override'),
         'sigmaz_override': config.get('sigmaz_override'),
         'emit_scale': config.get('emit_scale'),
+        'map_cuts': config.get('map_cuts'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=zero (pure TMCI baseline)

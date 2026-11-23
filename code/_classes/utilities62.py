@@ -186,6 +186,52 @@ def calculate_chunk_size(available_memory, n_particles, n_quantities=6):
     max_chunk_size = available_memory // memory_per_turn
     return max(1, int(max_chunk_size))  # Ensure at least 1 turn
 
+def segment_chromaticity(line, cuts):
+    """Cut indices (line end appended) and the phase-advance derivatives
+    d mu / d delta, d2 mu / d delta2 [tune units] at them, shape (2, cuts),
+    from a quartic fit of 4d twiss at delta0 in +-2e-3."""
+    names = list(line.element_names)
+    idx = [names.index(n) for n in cuts]
+    if line.get_s_position(names[idx[0]]) != 0 or idx != sorted(idx):
+        raise ValueError(f"map_cuts must start at s = 0 and follow the line order: {cuts}")
+    idx.append(len(names))
+    deltas = np.linspace(-2e-3, 2e-3, 9)
+    mu = np.array([[t.mux[idx], t.muy[idx]]
+                   for t in (line.twiss4d(delta0=d) for d in deltas)])
+    fit = np.polyfit(deltas, mu.reshape(len(deltas), -1), 4)
+    return idx, fit[-2].reshape(2, -1), 2 * fit[-3].reshape(2, -1)
+
+
+def map_segments(line, tw, idx, dmu1, dmu2, dispersion):
+    """LineSegmentMap parameters between the cuts idx, from the 6d twiss
+    with mean radiation tw and segment_chromaticity.
+
+    'share' is the segment energy loss on the closed orbit over U0; it
+    scales the ring damping, excitation and amplitude detuning. The one
+    segment holding the cavities carries the RF, applied at its end."""
+    cav = [i for i, e in enumerate(line.elements) if isinstance(e, xt.Cavity)]
+    rf_seg = set(np.searchsorted(idx, cav, side='right') - 1)
+    if len(rf_seg) != 1:
+        raise ValueError("map_cuts: all cavities must lie in one segment")
+    d = 1 if dispersion else 0
+    segs = []
+    for k, (a, b) in enumerate(zip(idx[:-1], idx[1:])):
+        chroma = [dmu1[:, k + 1] - dmu1[:, k], dmu2[:, k + 1] - dmu2[:, k]]
+        segs.append({
+            'length': tw.s[b] - tw.s[a],
+            'rf': k in rf_seg,
+            'dnqx': [tw.mux[b] - tw.mux[a], chroma[0][0], chroma[1][0]],
+            'dnqy': [tw.muy[b] - tw.muy[a], chroma[0][1], chroma[1][1]],
+            **{f: [tw[f][a], tw[f][b]] for f in ('betx', 'bety', 'alfx', 'alfy')},
+            **{f: [d * tw[f][a], d * tw[f][b]] for f in ('dx', 'dpx', 'dy', 'dpy')},
+            'de': (tw.ptau[b] - tw.ptau[a]) * tw.particle_on_co.p0c[0],
+        })
+    loss_out = -sum(s['de'] for s in segs if not s['rf'])
+    for s in segs:
+        s['share'] = (tw.eneloss_turn - loss_out if s['rf'] else -s['de']) / tw.eneloss_turn
+    return segs
+
+
 def make_unique(filename):
     '''
     Function to make a unique filename by adding a random string to the filename
@@ -600,6 +646,13 @@ class _collective_():
                           "frozen SC elements need the full ring to distribute kicks; "
                           "LineSegmentMap is incompatible")
 
+        # Segmented map: the ramp and the IBS kick are set up for one map at the kick point
+        if getattr(self, 'map_cuts', None):
+            if getattr(self, 'origin', None) != 'map':
+                errors.append("map_cuts requires origin='map'")
+            if getattr(self, 'ramp', False) or getattr(self, 'ibs', False):
+                errors.append("map_cuts is not available with ramp or ibs")
+
         # Validate bunch type
         if hasattr(self, 'bunch'):
             valid_bunch = ['matched', 'unmatched']
@@ -758,6 +811,9 @@ class _collective_():
             self.sigmaz_override = None
         if not hasattr(self, 'emit_scale'):
             self.emit_scale = None
+        # Map cut points, comma-separated element names (None = one map at the kick point)
+        if not hasattr(self, 'map_cuts'):
+            self.map_cuts = None
         # Longitudinal jitter (v60): coherent zeta offset at injection
         if not hasattr(self, 'jitter_l'):
             self.jitter_l = False
@@ -1052,9 +1108,15 @@ class _collective_():
                     physics_params.update({'det_xx': det_['det_xx'], 'det_yy': det_['det_yy'], 
                                          'det_xy': det_['det_xy'], 'det_yx': det_['det_yx']})
                 
+                if self.map_cuts:
+                    cut_chroma = segment_chromaticity(line_for_twiss, self.map_cuts.split(','))
+
                 # Radiation and Twiss
                 line_for_twiss.configure_radiation(model='mean')
                 tw = line_for_twiss.twiss(method="6d", eneloss_and_damping=True)
+                if self.map_cuts:
+                    physics_params['map_segments'] = map_segments(
+                        line_for_twiss, tw, *cut_chroma, self.dispersion)
                 
                 # Extract basic twiss results
                 physics_params.update({
@@ -1101,8 +1163,11 @@ class _collective_():
         self.dqx, self.dqy = physics_params['dqx'], physics_params['dqy']
         self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
         # Zero chromaticity override: all orders, for a TMCI baseline without Landau damping
+        self.map_segments = physics_params.get('map_segments')
         if not self._inputs.get('chromaticity', 1):
             self.dqx, self.dqy, self.ddqx, self.ddqy = 0.0, 0.0, 0.0, 0.0
+            for seg in self.map_segments or []:
+                seg['dnqx'][1:] = seg['dnqy'][1:] = [0.0, 0.0]
             if self.rank == 0:
                 print("   Chromaticity zeroed (dqx, dqy, ddqx, ddqy = 0): TMCI baseline mode")
         elif self.rank == 0:
@@ -1307,54 +1372,79 @@ class _collective_():
             try:
                 # 1. Create the Map segment
                 # All variables like self.C, self.qx, etc. are already synced!
-                self.map = xt.LineSegmentMap(
+                lag = 180 - np.rad2deg(np.arcsin(self.eneloss_turn / self.Vtot))
+                ring = dict(
                     length=self.C,
                     # dnq: a zero dqx with dqx, ddqx arguments would shift ddqx to first order
                     dnqx=[self.qx, self.dqx, self.ddqx],
                     dnqy=[self.qy, self.dqy, self.ddqy],
-                    momentum_compaction_factor=self.alpha,
-                    betx=self.betax,
-                    bety=self.betay,
-                    alfx=self.alphax,
-                    alfy=self.alphay,
-                    dx=self.dx,
-                    dpx=self.dpx,
-                    dy=self.dy,
-                    dpy=self.dpy,
-                    det_xx=self.det_xx,
-                    det_xy=self.det_xy,
-                    det_yx=self.det_yx,
-                    det_yy=self.det_yy,
-                    damping_rate_x=self.damping_rate_emit_h,
-                    damping_rate_y=self.damping_rate_emit_v,
-                    damping_rate_zeta=0,
-                    # Note: We use dc[2] logic from _set_line_param 
-                    damping_rate_pzeta=self.damping_rate_emit_zeta, 
-                    gauss_noise_ampl_px=self.gauss_noise_ampl_px,
-                    gauss_noise_ampl_py=self.gauss_noise_ampl_py,
-                    gauss_noise_ampl_pzeta=self.gauss_noise_ampl_delta,
-                    energy_increment=-1 * self.eneloss_turn,
-                    longitudinal_mode='nonlinear',
-                    voltage_rf=[self.Vtot],
-                    frequency_rf=[self.freq],
-                    lag_rf=[180 - np.rad2deg(np.arcsin(self.eneloss_turn/self.Vtot))],
+                    betx=self.betax, bety=self.betay,
+                    alfx=self.alphax, alfy=self.alphay,
+                    dx=self.dx, dpx=self.dpx, dy=self.dy, dpy=self.dpy,
+                    rf=True, share=1.0,
                 )
+                maps = []
+                for seg in self.map_segments or [ring]:
+                    share = seg['share']
+                    # Excitation amplitude: sqrt(rate / beta) at the segment exit
+                    beta_exit = np.ravel(seg['betx'])[-1], np.ravel(seg['bety'])[-1]
+                    maps.append(xt.LineSegmentMap(
+                        length=seg['length'],
+                        dnqx=seg['dnqx'],
+                        dnqy=seg['dnqy'],
+                        momentum_compaction_factor=self.alpha,
+                        **{f: seg[f] for f in ('betx', 'bety', 'alfx', 'alfy',
+                                               'dx', 'dpx', 'dy', 'dpy')},
+                        det_xx=self.det_xx * share,
+                        det_xy=self.det_xy * share,
+                        det_yx=self.det_yx * share,
+                        det_yy=self.det_yy * share,
+                        damping_rate_x=self.damping_rate_emit_h * share,
+                        damping_rate_y=self.damping_rate_emit_v * share,
+                        damping_rate_zeta=0,
+                        # Note: We use dc[2] logic from _set_line_param
+                        damping_rate_pzeta=self.damping_rate_emit_zeta * share,
+                        gauss_noise_ampl_px=self.gauss_noise_ampl_px
+                        * np.sqrt(share * self.betax / beta_exit[0]),
+                        gauss_noise_ampl_py=self.gauss_noise_ampl_py
+                        * np.sqrt(share * self.betay / beta_exit[1]),
+                        gauss_noise_ampl_pzeta=self.gauss_noise_ampl_delta * np.sqrt(share),
+                        energy_increment=-self.eneloss_turn * share,
+                        longitudinal_mode='nonlinear',
+                        voltage_rf=[self.Vtot if seg['rf'] else 0.0],
+                        frequency_rf=[self.freq],
+                        lag_rf=[lag],
+                    ))
+                if self.map_segments and self.rank == 0:
+                    for seg in self.map_segments:
+                        print(f"   Map segment: L {seg['length']:.2f} m, q {seg['dnqx'][0]:.4f} / "
+                              f"{seg['dnqy'][0]:.4f}, Q' {seg['dnqx'][1]:.4f} / {seg['dnqy'][1]:.4f}, "
+                              f"Q'' {seg['dnqx'][2]:.2f} / {seg['dnqy'][2]:.2f}, beta exit "
+                              f"{seg['betx'][1]:.2f} / {seg['bety'][1]:.2f} m, share {seg['share']:.4f}"
+                              f"{', RF' if seg['rf'] else ''}")
 
                 # 2. Environment Management
                 # Each rank manages its own local Environment/Line
-                ring_map_no_excit = self.map.copy()
-                self.env.elements['ring_map'] = self.map
-                ring_map_no_excit.gauss_noise_matrix = 0
-                
-                self.lring = xt.Line(elements=[ring_map_no_excit])
+                names = ['ring_map'] if len(maps) == 1 else [f'ring_map_{k}' for k in range(len(maps))]
+                no_excit = []
+                for name, m in zip(names, maps):
+                    self.env.elements[name] = m
+                    no_excit.append(m.copy())
+                    no_excit[-1].gauss_noise_matrix = 0
+
+                self.lring = xt.Line(elements=no_excit)
                 self.lring._needs_rng = True
                 self.lring.particle_ref = self.line.particle_ref.copy()
-                
+
                 # Twiss and Trajectory Correction (Local to each rank)
-                self.lring.correct_trajectory(twiss_table=self.lring.twiss4d())
-                
+                tw_map = self.lring.twiss4d()
+                self.lring.correct_trajectory(twiss_table=tw_map)
+                if self.rank == 0:
+                    print(f"   Map twiss: q {tw_map.qx:.5f} / {tw_map.qy:.5f}, Q' {tw_map.dqx:.4f} / "
+                          f"{tw_map.dqy:.4f}, beta start {tw_map.betx[0]:.2f} / {tw_map.bety[0]:.2f} m")
+
                 # 3. Final Line Definition
-                self.line_map = self.env.new_line(name='line_map', components=['ring_map'])
+                self.line_map = self.env.new_line(name='line_map', components=names)
                 self.line_map.particle_ref = self.line.particle_ref.copy()
 
                 # Build the tracker for the map on the appropriate hardware context
@@ -1683,8 +1773,9 @@ class _collective_():
                 wake_df = read_wake_table(self.wakefile)
                 # Table weighted to <beta>, kick at the wake element
                 # (KNOWN_ISSUES 12): the map kick point, or the end of
-                # the lattice line.
-                local = ((self.betax, self.betay) if self.origin == 'map'
+                # the lattice line and of a segmented map.
+                local = ((self.betax, self.betay)
+                         if self.origin == 'map' and not self.map_segments
                          else self.beta_end)
                 for col, avg, b in zip(WAKE_COLUMNS[1:], beta_avg(self.wakefile), local):
                     wake_df[col] *= avg / b

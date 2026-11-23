@@ -7,7 +7,7 @@
 #   CONTROL_CLONE=<checkout of the code before the fix> \
 #       bash submit_wake_beta_bench.sh control
 #   bash submit_wake_beta_bench.sh blowup
-#   bash submit_wake_beta_bench.sh e1 | e2 | e3 | e4 | e5 | e6
+#   bash submit_wake_beta_bench.sh e1 | e2 | e3 | e4 | e5 | e6 | e7
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # fixed: N 0 (wake off), 2.5e9, 5e9, 1e10; control: 1e10 from CONTROL_CLONE;
@@ -16,7 +16,8 @@
 # 1e9; e3: map, CHROMA=0, DETUNING=0, N 0, 1e8, 1e9, 2.5e9, 5e9, 1e10
 # e4: map and lattice, emittances x 0.01, N 0, 1e9, 5e9, 1e10; e5: the e4
 # map runs, read against the e4 lattice runs; e6: the e5 runs at CHROMA=0
-# (follow-up to the FAIL, V23_PLAN.md).
+# (follow-up to the FAIL, V23_PLAN.md); e7: the e5 runs on a segmented map,
+# cuts at ip_1; ip_1 and ip_8; all eight IPs.
 # Read with bench_wake_beta.py FIXED CONTROL.
 # ============================================================================
 set -euo pipefail
@@ -105,6 +106,15 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2|e3|e4|e5|
     for seed in $SEEDS; do
       for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10"; do
         submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
+      done
+    done
+    ;;
+  e7)
+    for cuts in ip_1 ip_1,ip_8 ip_1,ip_2,ip_3,ip_4,ip_5,ip_6,ip_7,ip_8; do
+      for seed in $SEEDS; do
+        for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10"; do
+          submit "$here" "$MAP_E" ORIGIN=map $RUN EMIT_SCALE=0.01 MAP_CUTS=$cuts $w SEED=$seed
+        done
       done
     done
     ;;

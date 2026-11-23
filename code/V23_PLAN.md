@@ -915,6 +915,49 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Against the runs (y): map E5 / E6 - 1 = +2.2, +0.9, +1.2 %; lattice E4 / map E6 - 1 = -0.3, 0.0, -0.1 %.
       Two solvers agree on the chromatic change; consistent with the lattice, contradicts the map in y. x is
       outside the solver model (Q'' 726 on the lattice and the E5 map).
+  - Track A implementation: `--map_cuts NAMES` (`MAP_CUTS=` in submit_tmci.sh), element names in line order,
+    the first at s = 0. One LineSegmentMap per pair of consecutive cuts, the last closing at s = C.
+    - Per segment, from the 6d twiss with mean radiation: phase advance, optics at both ends (beta, alpha,
+      dispersion), length. Q' and Q'' from the quartic fit of 4d twiss at delta0 in +-2e-3 at the cuts.
+    - share = segment energy loss on the radiating closed orbit over U0 (the RF segment: U0 minus the loss
+      elsewhere). It scales energy loss, damping, excitation and amplitude detuning; excitation amplitudes
+      use beta at the segment exit. With cuts at IPs the share is 1/8 per superperiod. Splitting the ring
+      detuning by share is an assumption (second-order sextupole terms are not additive); labelled, not
+      tested.
+    - RF: the segment that holds the cavity, applied at its end (LineSegmentMap order). Wake at s = 0, scaled
+      with beta there (beta_end, as the lattice). Default without the option: unchanged.
+    - Refused with ramp or IBS (both set up for one map at the kick point).
+  - Track A validation (2026-11-23, laptop, inputs of an E5 run, scratchpad `step6/optics/segmap.py`):
+    - Q'' by finite difference of the map tunes at delta0 +-1e-3: default 726.4 / 25.14; cuts ip_1
+      726.4 / 25.15; ip_1, ip_8 722.8 / 25.02; all eight IPs 719.8 / 24.92 (ring 726.4 / 25.14). The segment
+      inputs sum to 726.37 / 25.15, so the 0.5 to 0.9 % deficit with several segments comes from the map tracking,
+      not the fit; candidate: delta changes between segments (loss, RF) within the turn. Not tested.
+    - Fractional tunes 0.22500 / 0.29000 for the default, ip_1 and ip_1, ip_8; 0.22496 / 0.28996 with eight cuts
+      (static offset, cancels in dQ = Q(N) - Q(0); candidate: the sawtooth delta seen by each segment on top of
+      the 6d phase advance, not tested). Qs 0.033859 in all cases. Beta at s = 0: 77.06 / 71.25 m with cuts.
+    - Twiss dqx of any map with RF reads 2.035 / 2.031 (also the default map, E5). A bare LineSegmentMap with
+      dnqx 1.9892 / 1.9850 gives twiss dqx 1.9892 frozen and 2.0351 with RF, while the finite difference at
+      delta0 +-1e-4 gives 1.9892 / 1.9850 in both. xtrack takes the derivative against the mean delta of the
+      off-momentum orbit; the map chromaticity is the input value.
+- E7, segmented map (design, written before any run; awaiting approval):
+  - Question: is the y excess of the map r over the lattice (E5) made by lumping the chromatic phase and the
+    RF into one map at the kick point?
+  - Runs: the 12 E5 map runs (Q' = 2, Q'' on, detuning on, emittances x 0.01, N 0, 1e9, 5e9, 1e10, seeds 1 to 3)
+    for three cut sets: A1 `ip_1` (one map, at the lattice wake point); A2 `ip_1,ip_8` (RF at the cavity, 7/8 of
+    the chromatic phase before it); A8 all eight IPs. 36 jobs, `submit_wake_beta_bench.sh e7`, same resources
+    as E5 (E5: 6 to 18 min).
+  - Metric: per cut set, plane and N, r_A - r_lattice (E4), limit 2 sqrt(var_A / 3 + var_lat / 3); and r_A -
+    r_map (E5), same limit form.
+  - Reading (y):
+    - A1 within the limit of E4: the single map at the kick point makes the gap (optics of the point, wake
+      scaling there); A2, A8 then confirm.
+    - A1 as E5 and A8 within the limit of E4: lumping makes the gap; A2 says whether the RF position alone does.
+    - A8 as E5: segmentation at IPs is not the cause; the next candidates are the chromatic map model itself
+      (entry delta for the whole segment) against the lattice.
+    - x reported only (Q'' 726, no solver reference).
+  - Prediction: DELPHI and Sacherer give r(Q' = 2) = r(Q' = 0) (1 - 0.0015) in y. From E6, y 68.57, 68.76, 69.04 m
+    at 1e9, 5e9, 1e10, against E4 lattice 68.46, 68.89, 69.09 and E5 map 70.16, 69.51, 69.93. The segmented
+    map that reproduces the lattice chromatic response should give these values within the limits.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
