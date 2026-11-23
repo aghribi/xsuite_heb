@@ -894,6 +894,27 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       odd-even, held by the two-ended LineSegmentMap optics.
     - Per-segment parameters for k segments: the sums over the superperiods they hold; energy loss,
       damping and excitation 1/k of the ring values; RF in the segment holding ip_7 to ip_8, at its end.
+  - B2 result (2026-11-23, DELPHI 41432d3, scratchpad `step6/d1.py`, `d1grid.py`, `d1modes.py`; optics of run
+    64610676; smooth beta R/Q, no Q'', no damper, Gaussian bunch, sigma_z of the E6 runs):
+    - Input chain: kappa recomputed from the DELPHI impedance equals the table kappa within 1e-5; the d1 grid
+      with linear interpolation gives the dense-grid integral within 5e-5 (x, y).
+    - Check 1, rigid limit, N 1e8, Q' = 0: with one radial mode (lmax, nmax 0, 0) dQ / (-X R/Q) = 1.0000 (x, y).
+      With radial modes the l = 0 eigenvalues are y 1.021, 0.128, 0.036, 0.007; x 1.006, 0.073, 0.020, 0.004.
+      `tuneshiftm0` is the largest of them (`extract_between_bounds`), the dominant radial mode, 2.1 % (y) and
+      0.6 % (x) above the rigid shift. Converged: (4, 4) to (6, 6) moves it by at most 4e-5.
+    - Linear in N: the ratio moves from 1.0210 to 1.0216 (y) between 1e8 and 1e10 (|dQ| / Qs at most 0.08). No
+      mode coupling at these N; the B2 premise for 5e9 and 1e10 does not hold.
+    - r [m] at 1e9, 5e9, 1e10, Q' = 0: y 69.52, 69.53, 69.56; x 58.57, 58.59, 58.65. Q' = 2: y 69.42, 69.43, 69.46;
+      x 58.43, 58.45, 58.51.
+    - Check 2, against the E6 map runs at Q' = 0: y 68.67 +- 0.41, 68.86 +- 0.14, 69.14 +- 0.02, DELPHI above by
+      0.85, 0.67, 0.42 m; tracking lies between the rigid value (68.09 m) and the DELPHI mode 0. x 58.76 +- 0.60,
+      58.55 +- 0.09, 58.75 +- 0.02, DELPHI -0.19, +0.04, -0.10 m. Not met in y in absolute terms; cause not
+      established (candidates: NAFF on the centroid mixes radial modes; radiation; one kick against smooth beta).
+    - Chromatic change r(Q' = 2) / r(Q' = 0) - 1: y -0.15 %, x -0.24 % at every N; Sacherer (B1) -0.16 %, -0.24 %.
+      Growth Im dQ at 1e9: y +8.9e-6, x +1.3e-5 per turn (Sacherer +8.5e-6, +1.2e-5).
+    - Against the runs (y): map E5 / E6 - 1 = +2.2, +0.9, +1.2 %; lattice E4 / map E6 - 1 = -0.3, 0.0, -0.1 %.
+      Two solvers agree on the chromatic change; consistent with the lattice, contradicts the map in y. x is
+      outside the solver model (Q'' 726 on the lattice and the E5 map).
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
