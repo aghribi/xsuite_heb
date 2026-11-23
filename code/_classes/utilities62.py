@@ -586,12 +586,12 @@ class _collective_():
         """
         if not self._is_initialized:
             raise RuntimeError("Cannot track: simulation not initialized. Use context manager: with _collective_(...) as func:")
-        print(f"--- Acceleration Check ---")
+        print("--- Acceleration Check ---")
         print(f"Target Kernel: {self.kernel}")
         print(f"Active Context: {self.line._context}")
         if hasattr(self.line._context, 'device'):
             print(f"GPU Device detected: {self.line._context.device}")
-        print(f"--------------------------")
+        print("--------------------------")
         print('== tracking ==\n')
         self._track()
 
@@ -1739,7 +1739,7 @@ class _collective_():
                 plt.tight_layout()
                 plt.savefig(plot_file, dpi=300, bbox_inches='tight')
                 plt.close()
-                print(f'✓ Initial bunch synchronized and plot saved.')
+                print('✓ Initial bunch synchronized and plot saved.')
             except Exception as e:
                 print(f"⚠️ Warning: Plotting failed: {e}")
 

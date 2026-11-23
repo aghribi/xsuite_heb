@@ -31,7 +31,6 @@ Usage:
 import os
 import sys
 import argparse
-import datetime
 import secrets
 
 # ── Redirect cffi kernel compilation to logs/ ────────────────────────────────
@@ -387,8 +386,8 @@ def main():
         print(f"Ramp:                {config.get('ramp')}")
         jl = config.get('jitter_l'); jla = config.get('jitter_l_amplitude', 1.0)
         jt = config.get('jitter_t'); jta = config.get('jitter_t_amplitude', 1.0)
-        print(f"Long. jitter:        {jl}  (A={jla} σ_z)" if jl else f"Long. jitter:        off")
-        print(f"Trans. jitter:       {jt}  (A={jta} σ_x/y)" if jt else f"Trans. jitter:       off")
+        print(f"Long. jitter:        {jl}  (A={jla} σ_z)" if jl else "Long. jitter:        off")
+        print(f"Trans. jitter:       {jt}  (A={jta} σ_x/y)" if jt else "Trans. jitter:       off")
         print(f"Intensity (Np):      {np_str}")
         print(f"Compute moments:     {config.get('compute_moments')} (order 0..{config.get('max_mom_order')})")
         print(f"Macroparticles:      {config.get('n_macroparticles')}")
