@@ -811,7 +811,7 @@ class _collective_():
             self.sigmaz_override = None
         if not hasattr(self, 'emit_scale'):
             self.emit_scale = None
-        # Map cut points, comma-separated element names (None = one map at the kick point)
+        # Map cut points, colon-separated element names (None = one map at the kick point)
         if not hasattr(self, 'map_cuts'):
             self.map_cuts = None
         # Longitudinal jitter (v60): coherent zeta offset at injection
@@ -1109,7 +1109,7 @@ class _collective_():
                                          'det_xy': det_['det_xy'], 'det_yx': det_['det_yx']})
                 
                 if self.map_cuts:
-                    cut_chroma = segment_chromaticity(line_for_twiss, self.map_cuts.split(','))
+                    cut_chroma = segment_chromaticity(line_for_twiss, self.map_cuts.split(':'))
 
                 # Radiation and Twiss
                 line_for_twiss.configure_radiation(model='mean')

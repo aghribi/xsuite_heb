@@ -17,7 +17,7 @@
 # e4: map and lattice, emittances x 0.01, N 0, 1e9, 5e9, 1e10; e5: the e4
 # map runs, read against the e4 lattice runs; e6: the e5 runs at CHROMA=0
 # (follow-up to the FAIL, V23_PLAN.md); e7: the e5 runs on a segmented map,
-# cuts at ip_1; ip_1 and ip_8; all eight IPs.
+# cuts at ip_1; ip_1 and ip_8; all eight IPs (E7_CUTS= for a subset).
 # Read with bench_wake_beta.py FIXED CONTROL.
 # ============================================================================
 set -euo pipefail
@@ -110,7 +110,7 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2|e3|e4|e5|
     done
     ;;
   e7)
-    for cuts in ip_1 ip_1,ip_8 ip_1,ip_2,ip_3,ip_4,ip_5,ip_6,ip_7,ip_8; do
+    for cuts in ${E7_CUTS:-ip_1 ip_1:ip_8 ip_1:ip_2:ip_3:ip_4:ip_5:ip_6:ip_7:ip_8}; do
       for seed in $SEEDS; do
         for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10"; do
           submit "$here" "$MAP_E" ORIGIN=map $RUN EMIT_SCALE=0.01 MAP_CUTS=$cuts $w SEED=$seed

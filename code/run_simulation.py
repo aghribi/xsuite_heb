@@ -195,8 +195,8 @@ Examples:
     parser.add_argument('--emit_scale', type=float, default=None,
                         help='Factor on the table injection emittances epsnx, epsny (default: 1).')
     parser.add_argument('--map_cuts', type=str, default=None,
-                        help='Map origin: element names, comma-separated, in line order, the first '
-                             'at s = 0 (e.g. ip_1,ip_8). One LineSegmentMap between consecutive '
+                        help='Map origin: element names, colon-separated, in line order, the first '
+                             'at s = 0 (e.g. ip_1:ip_8). One LineSegmentMap between consecutive '
                              'cuts; wake at the first cut. Default: one map at the kick point.')
 
     # Moments computation — default None → scenario default

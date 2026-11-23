@@ -915,7 +915,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Against the runs (y): map E5 / E6 - 1 = +2.2, +0.9, +1.2 %; lattice E4 / map E6 - 1 = -0.3, 0.0, -0.1 %.
       Two solvers agree on the chromatic change; consistent with the lattice, contradicts the map in y. x is
       outside the solver model (Q'' 726 on the lattice and the E5 map).
-  - Track A implementation: `--map_cuts NAMES` (`MAP_CUTS=` in submit_tmci.sh), element names in line order,
+  - Track A implementation: `--map_cuts NAMES` (`MAP_CUTS=` in submit_tmci.sh), element names colon-separated in line order,
     the first at s = 0. One LineSegmentMap per pair of consecutive cuts, the last closing at s = C.
     - Per segment, from the 6d twiss with mean radiation: phase advance, optics at both ends (beta, alpha,
       dispersion), length. Q' and Q'' from the quartic fit of 4d twiss at delta0 in +-2e-3 at the cuts.
@@ -943,7 +943,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Question: is the y excess of the map r over the lattice (E5) made by lumping the chromatic phase and the
     RF into one map at the kick point?
   - Runs: the 12 E5 map runs (Q' = 2, Q'' on, detuning on, emittances x 0.01, N 0, 1e9, 5e9, 1e10, seeds 1 to 3)
-    for three cut sets: A1 `ip_1` (one map, at the lattice wake point); A2 `ip_1,ip_8` (RF at the cavity, 7/8 of
+    for three cut sets: A1 `ip_1` (one map, at the lattice wake point); A2 `ip_1:ip_8` (RF at the cavity, 7/8 of
     the chromatic phase before it); A8 all eight IPs. 36 jobs, `submit_wake_beta_bench.sh e7`, same resources
     as E5 (E5: 6 to 18 min).
   - Metric: per cut set, plane and N, r_A - r_lattice (E4), limit 2 sqrt(var_A / 3 + var_lat / 3); and r_A -

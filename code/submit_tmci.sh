@@ -48,7 +48,7 @@ JITTER_T=${JITTER_T:-0}        # 1 = coherent x/y offset at injection, JITTER_T_
 JITTER_T_AMPLITUDE=${JITTER_T_AMPLITUDE:-1.0}
 DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario default (tmci: 1)
 EMIT_SCALE=${EMIT_SCALE:-}     # factor on the table injection emittances; empty = 1
-MAP_CUTS=${MAP_CUTS:-}         # map cut elements, e.g. ip_1,ip_8; empty = one map at the kick point
+MAP_CUTS=${MAP_CUTS:-}         # map cut elements, colon-separated, e.g. ip_1:ip_8; empty = one map at the kick point
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
