@@ -831,6 +831,30 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       the chromatic response of the map, which the lattice at Q' = 2 does not show. x, Q' = 0 moves map r toward
       the lattice at 1e9 only and away at 5e9 and 1e10; with Q'' on, the x gap is not a chromatic response of
       the map alone.
+- E6 follow-up plan (approved by the user 2026-11-23): which chromatic response is right, map or lattice.
+  - Lattice layout (v26.1): 8 superperiods of 11330.6 m, ip_1 to ip_8 in dispersion-free straights of about
+    2 km; one RF cavity at s 79304.2 m, 10 m before ip_8. Lattice wake at ip_1; map kick point at s 78304.7 m.
+    Per turn the map applies the whole chromatic phase with the entry delta, then RF and energy loss, then the
+    wake; the lattice applies 7/8 of it before the cavity and 1/8 after, with the loss spread over the arcs.
+  - Track A, segmented map (E7): `--map_segments k`, k = 1, 2, 4, 8, cuts at the IPs, k = 1 at ip_1. Per
+    segment from the lattice 6d twiss: optics at both ends, phase advance, Q' and Q'' (twiss at +-delta), path
+    length, energy loss, damping and excitation from its share of the radiation integrals. RF at the cavity
+    (ip_8 boundary), wake at ip_1. Default stays the single map at the kick point. Validation before jobs:
+    twiss of the segmented map gives Q, Q', Q'', beta at the IPs and Qs; local wake-off run against E5. Runs:
+    the E5 set at Q' = 2 per k (36 map jobs). Metric: map y r against k, against the lattice r. Design and
+    prediction written here before submission.
+  - Track B1, Sacherer (`xwakes.wit.sacherer_formula`): mode 0, Hermite modes, impedance from the wake table
+    over the spectrum of the 0.4 mm Gaussian; check at Q' = 0 against X first; output r(Q' = 2) / r(Q' = 0)
+    at 1e9 (|dQ| / Qs about 0.01). No Q'': y only.
+  - Track B2, Vlasov solver with mode coupling, for 5e9 and 1e10.
+    - Xsuite has none (checked 2026-11-23): latest PyPI releases xsuite 0.69.2, xtrack 0.119.2, xwakes 0.2.13,
+      xfields 0.28.2, xpart 0.23.25 searched for vlasov, delphi, circulant, mode coupling, tmci, eigenmode;
+      only the Sacherer formula (identical to the installed xwakes 0.2.6) and DELPHI reference values in an
+      xwakes test. The xsuite GitHub organisation holds no solver repository.
+    - DELPHI (N. Mounet, N. Biancacci, D. Amorim; C++ and Python, CERN copyright): https://gitlab.cern.ch/IRIS/DELPHI,
+      reachable with the CERN GitLab key. ABP code page lists Python 2.7 as a prerequisite; to check against the
+      current repository. Other solvers named in the literature: NHTVS (A. Burov), GALACTIC; not yet located.
+    - Before use: install, then reproduce a published DELPHI or Laclare result before any HEB number.
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
