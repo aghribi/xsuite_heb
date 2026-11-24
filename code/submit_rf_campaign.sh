@@ -42,7 +42,7 @@ case "$STUDY" in
            "$(common 600e6),INTENSITY=2.5e10,WAKE=1,IBS=0,DAMPER=0,CHROMA=1,TURNS=200,PARTICLES=20000,MOMENTS=0,COMPUTE_TUNES=0,AUTO_RESUBMIT=0"
     ;;
   tmci)
-    # pure TMCI: wake only, zero chromaticity, no damper, no IBS (same settings as the v21 baseline)
+    # pure TMCI: wake only, Q' = 0 (Q'' kept), no damper, no IBS
     for f in "${FREQS[@]}"; do
       for np in 5e10 1e11 1.4e11 1.8e11 2.5e11 3.5e11; do
         for _ in $(seq "$REPEAT"); do submit "--name v22_tmci_${f%e6}" \

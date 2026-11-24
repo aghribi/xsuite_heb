@@ -59,6 +59,9 @@ TABLE_TWISS_TOL = 1e-3
 # Arc quadrupole families of the V26 HEB lattice that match the tunes after slicing
 # (KNOWN_ISSUES 22).
 TUNE_KNOBS = ('k1f1', 'k1d1')
+# Arc sextupole pairs of the V26 HEB lattice, each scaled by one factor to
+# match Q' = 0 (--chromaticity 0) with their ratio kept.
+CHROMA_PAIRS = {'chroma_f': ('k2f1', 'k2f2'), 'chroma_d': ('k2d1', 'k2d2')}
 # Kick point: Hx below this fraction of the ring average (V23_PLAN.md step 3).
 HX_FREE = 1e-3
 # Transverse damper gain per turn (xwakes): px -> (1 - gain) px gives
@@ -1044,6 +1047,8 @@ class _collective_():
                 line.build_tracker()
                 self._match_tunes(line)
                 self._check_table_vs_twiss(line)
+                if not self._inputs.get('chromaticity', 1):
+                    self._match_chromaticity(line)
 
                 line_dict = line.to_dict()
             except Exception as e:
@@ -1162,15 +1167,8 @@ class _collective_():
         self.C, self.qx, self.qy = physics_params['C'], physics_params['qx'], physics_params['qy']
         self.dqx, self.dqy = physics_params['dqx'], physics_params['dqy']
         self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
-        # Zero chromaticity override: all orders, for a TMCI baseline without Landau damping
         self.map_segments = physics_params.get('map_segments')
-        if not self._inputs.get('chromaticity', 1):
-            self.dqx, self.dqy, self.ddqx, self.ddqy = 0.0, 0.0, 0.0, 0.0
-            for seg in self.map_segments or []:
-                seg['dnqx'][1:] = seg['dnqy'][1:] = [0.0, 0.0]
-            if self.rank == 0:
-                print("   Chromaticity zeroed (dqx, dqy, ddqx, ddqy = 0): TMCI baseline mode")
-        elif self.rank == 0:
+        if self.rank == 0:
             print(f"   Map chromaticity: dqx {self.dqx:.4f}, dqy {self.dqy:.4f}, "
                   f"ddqx {self.ddqx:.2f}, ddqy {self.ddqy:.2f}")
         self.eneloss_turn = physics_params['eneloss_turn']
@@ -1327,6 +1325,24 @@ class _collective_():
                    targets=xt.TargetSet(qx=self.Qx, qy=self.Qy, tol=1e-6))
         print(f'   Tunes after slicing {q0.qx:.5f} {q0.qy:.5f}, matched to {self.Qx} {self.Qy} '
               f'with {TUNE_KNOBS}')
+
+    def _match_chromaticity(self, line):
+        """Q' = 0 on the lattice, tunes held: one factor per arc sextupole pair.
+
+        Q'' stays what the matched sextupoles give; the map takes Q' and Q''
+        from this line."""
+        for knob, pair in CHROMA_PAIRS.items():
+            line.vars[knob] = 1.0
+            for k in pair:
+                line.vars[k] = line.vars[k]._value * line.vars[knob]
+        q0 = line.twiss4d()
+        line.match(method='4d', vary=xt.VaryList([*CHROMA_PAIRS, *TUNE_KNOBS], step=1e-9),
+                   targets=[xt.TargetSet(dqx=0, dqy=0, tol=1e-4),
+                            xt.TargetSet(qx=self.Qx, qy=self.Qy, tol=1e-6)])
+        t = line.twiss4d()
+        print(f"   Chromaticity matched: Q' {q0.dqx:.4f} {q0.dqy:.4f} -> {t.dqx:.2e} {t.dqy:.2e}, "
+              f"Q'' {t.ddqx:.2f} {t.ddqy:.2f}, factors "
+              + ' '.join(f'{k} {line.vars[k]._value:.4f}' for k in CHROMA_PAIRS))
 
     def _check_table_vs_twiss(self, line):
         """Stop when the sliced, tune-matched lattice and the parameter table disagree.

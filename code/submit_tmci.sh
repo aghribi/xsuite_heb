@@ -27,7 +27,7 @@ source _job_env.sh || exit 3
 WAKE=${WAKE:-1}
 IBS=${IBS:-1}
 DAMPER=${DAMPER:-0}
-CHROMA=${CHROMA:-0}            # 1=natural chromaticity (default), 0=zero (pure baseline)
+CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=Q' matched to zero (Q'' kept)
 INTENSITY=${INTENSITY:-}       # e.g. 5e10; empty = default from param table
 PARTICLES=${PARTICLES:-1000000}
 TURNS=${TURNS:-60000}
