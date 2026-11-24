@@ -1140,6 +1140,30 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   cycle.
 - Benchmark: SR only lattice ramp, one particle and a bunch: stable zeta against (U0 + dE)/V of the turn;
   bunch inside the window over the cycle. Map vs lattice ramp agreement on emit_x, sigma_delta, sigma_z.
+- Design (2026-11-24, written before any change or run; awaiting the user's approval):
+  - Fix: on the lattice, the cavity lag follows the cycle with the lag program of the map (`_set_ramp`):
+    lag = 180 - arcsin((U0 (E / E_inj)^4 + dE per turn) / V) in degrees, U0 from the 6d twiss with mean
+    radiation at injection (E^4 checked to 1e-3 in the existing comment), one program computed once for both
+    origins. The wake window (fixed cuts from the injected bunch, +-50 % margin) is left as is unless B7b shows
+    the bunch leaving it.
+  - Not changed, reported: the cycle file phi_s at injection (1.82 deg) against arcsin((U0 + dE) / V)
+    (1.17 deg); both origins use the latter, from the lattice U0.
+  - B7a, laptop, one electron, `cycle_Z_v261_hold4s`, lattice, mean SR, no quantum noise, wake off, started
+    on the injection closed orbit: zeta per turn, stable zeta as the mean over each synchrotron period.
+    Control: the same with the lag fixed at injection (KNOWN_ISSUES 13: +38 mm at flat top, peak +41 mm).
+    Reference: the map with the same program. Pass: |stable zeta| below one wake slice width (window length /
+    500 slices: 78 mm / 500 = 0.16 mm for the window of +-39 mm in KNOWN_ISSUES 13) over the whole cycle: a shift below one slice does not
+    change the sliced wake. Cost: about 25000 lattice turns, one particle.
+  - B7b, cc, bunch, lattice and map on `cycle_Z_v261_hold4s`, SR with quantum noise, wake on, IBS off,
+    damper off, CHROMA=1, matched bunch, 20000 particles, N 2.5e10, seeds 1 to 3. N 2.5e10 keeps clear of the
+    horizontal blow-up seen at 1e11 with wake (open, step 10), which would confound the emittances.
+    - Window: |mean_z| + 4 sigma_z inside the wake window at every recorded turn (4 sigma holds 99.994 % of a
+      Gaussian), both origins.
+    - Flat top (last 1 s of the hold, as step 2): emit_x, sigma_delta, sigma_z, lattice minus map within
+      2 sqrt(var_lat / 3 + var_map / 3) (step 3 form).
+    - Cost: lattice about 2.7 s per turn on 4 x 28 cores without wake (step 1), so about 19 h or more per
+      seed with the wake; 3 lattice jobs, 3 map jobs. Wall time requested after a 300-turn lattice pilot
+      with wake.
 
 ### Step 8: analysis (19)
 
