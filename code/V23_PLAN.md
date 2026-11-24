@@ -1129,6 +1129,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     +0.86 m in y over the lattice (1.2 %), eight IP segments +0.35, +0.35, +0.15 m, sixteen +0.25, +0.30,
     +0.08 m; map chromatic response r(Q' = 2) - r(Q' = 0) of the opposite sign to the lattice and the solvers.
   - Analytic (DELPHI, Sacherer): reported, not in the verdict.
+  - Approved by the user 2026-11-24 with T = 2 % (both planes). Verdict: PASS. Step 6 passed (R-0016), tag
+    v23.6. The Q' = 2 map-lattice gap is carried to step 9.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
