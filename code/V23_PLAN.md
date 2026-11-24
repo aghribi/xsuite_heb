@@ -1064,6 +1064,39 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Map E9 minus E6 (Q'' kept against zeroed), y: +0.76 (0.67), +0.13 (0.24), +0.09 (0.03). The prediction
       (E9 map close to E6) fails at 1e9 and 1e10.
     - Reported only, x: map minus lattice +2.38 (4.06), +0.70 (0.52), +0.33 (0.26), beyond at 5e9 and 1e10.
+- T1, chromatic transport, map against lattice (laptop, design written before running; the user agreed
+  2026-11-24):
+  - Source read (xtrack 0.98.12, linesegmentmap.h): the map phase is 2 pi (q + sum dnq_i delta^i / i!) with the
+    delta at the segment entry; no path-length term goes with it. That term would be of order 2 pi Q' J, about
+    1e-11 m per turn at the E4 emittance: excluded by size. With the RF at one place, delta is constant over the
+    turn in the lattice too, so on paper A1 and the lattice give the same chromatic phase per turn.
+  - Test: no wake, no radiation, RF on. Lattice from `_set_line_param` (inputs of an E5 run, Q' = 2) and the
+    A1 map (cut ip_1, energy increment and damping set to zero), same lag. Particles with y = 1e-6 m and
+    (delta, zeta) = (0, 0), (1e-3, 0), (-1e-3, 0), 300 turns, observed at s = 0. Betatron phase per turn from
+    normalised (y, py) with the twiss beta, alpha at s = 0; chromatic phase = phase minus that of the delta = 0
+    particle. Same for x.
+  - Metric: per-turn chromatic phase, map minus lattice, rms and mean over the turns, against the chromatic
+    phase scale 2 pi Q' 1e-3 = 1.25e-2 rad. Also delta and zeta per turn, map minus lattice.
+  - Reading: below 1 % of the scale: the chromatic transport agrees; the Q' = 2 gap comes from how the wake
+    acts on the off-momentum particles (candidates: beta(delta) at the wake point, the z-delta correlation at
+    the kick). Above: the map chromatic transport differs from the lattice, located by the per-turn series.
+  - Result as designed (2026-11-24, scratchpad `step6/optics/t1.py`, `t1.log`): y map minus lattice mean
+    +6e-6 / -5e-6 rad per turn (0.04 % of the scale), rms 1.5e-3 rad (12 %): above 1 %. x not usable: the
+    script did not remove the off-momentum closed orbit (1 um amplitude against D delta).
+  - New analyses after that result (not designed; scratchpad `t1b.py`, `t1b.log`, fits on `t1b_out.npz`):
+    - Optics and closed orbit at each turn's delta (twiss4d grid): rms 1.2e-3 rad. Lattice beta at s = 0 moves
+      by +-0.1 % (y), +-0.35 % (x) per 1e-3: beta(delta) at the wake point is small.
+    - The delta0 = 0 particle is not synchronous (lag set for radiation, radiation off): delta rms 2.2e-4.
+      Fitting the chromatic phase on both particles' delta: map y Q' 1.9851, Q'' 25.1, residual 3e-8 rad (the
+      method recovers the map inputs); lattice y Q' 1.9826, Q'' 25.2, residual 8.1e-4 rad per turn (6 % of the
+      scale); x lattice Q' 1.983 / 1.991, map 1.989, residual 4e-3 rad on the lattice, 4e-4 on the map.
+    - Lattice, delta of turns k and k + 1 as regressors: Q' 1.77 and 0.21 (the cavity split, as A2 models);
+      residual 7.8e-4 rad. Adding zeta: unchanged. Residual spectrum peaks at 0.4548, near 2 Qx(delta = 1e-3)
+      = 0.4546; origin not established (candidate: x-y coupling through the sextupoles, both particles start
+      at x = 1 um).
+    - Reading: the A1 map reproduces the lattice chromatic tune per turn (Q' within 0.13 %, Q'' within 0.5 %);
+      the lattice carries a per-turn y phase ripple the map lacks. Whether that ripple, or anything here,
+      gives the opposite chromatic response of r (E9) is not shown.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
