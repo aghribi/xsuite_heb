@@ -1005,6 +1005,20 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - x reported only.
   - Prediction: no quantitative model. If the remainder scaled as 1/k from A8 it would be about 0.08 m at
     1e10, against a limit of about 0.05 m: 1e10 is the only N where the scaling can be told apart.
+  - Submitted on cc 2026-11-24 from 72de639, 64736482 to 64736493 (`code/logs/v23_step6_e8_submit.txt`).
+  - Result (2026-11-24, 12 of 12 completed in 8 to 22 min, scratchpad `step6/e8.py`; inputs read back as
+    designed):
+    - y, A16 r [m] at 1e9, 5e9, 1e10: 68.71, 69.18, 69.17. Minus lattice (limit): +0.25 (0.92), +0.30 (0.37),
+      +0.08 (0.07), beyond at 1e10 only. Minus A8: -0.09 (1.08), -0.05 (0.27), -0.07 (0.06), beyond at 1e10
+      only. Against the solver prediction: +0.14, +0.42, +0.13 m.
+    - At 5e9 A16 is within the lattice limit and A8 is not, with the same mean (-0.05 m): the wider A16 seed
+      spread (0.20 against 0.12 m) widens the limit. Not an improvement.
+    - Seed std at 1e10: A16 0.05 m, A8 0.01 m; cause not known.
+    - Reading as designed (y): at 1e9 and 5e9 A16 is within the limit of A8 (remainder not lumping); at 1e10
+      both differences exceed their limits by 0.01 m (partial). No designed reading holds cleanly. Going
+      from 8 to 16 cuts moves r by at most 0.07 m, against 0.39 to 0.71 m from 1 (A1) to 8 cuts. A remainder of
+      0.08 to 0.30 m over the lattice stays unexplained.
+    - Reported only, x: A16 within the limits of the lattice and of A8 at every N.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
