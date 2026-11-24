@@ -1049,6 +1049,21 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     map tracking by 0.4 to 0.9 m, so it does not fix the absolute value.
   - Submitted on cc 2026-11-24 from dd3566e (approved by the user), 64739096 to 64739120
     (`code/logs/v23_step6_e9_submit.txt` there).
+  - Result (2026-11-24, 24 of 24 completed, map 8 to 20 min, lattice 1 h 18 to 1 h 43; scratchpad `step6/e9.py`;
+    inputs read back: chromaticity 0, emit_scale 0.01 on all 24; lattice log 64739097: Q' -2.8e-5 / -2.6e-7,
+    Q'' 724.36 / 34.12):
+    - y, r [m] at 1e9, 5e9, 1e10: map 69.43, 68.99, 69.23; lattice 68.86, 69.23, 69.28. Map minus lattice
+      (limit): +0.57 (0.53), -0.23 (0.31), -0.05 (0.04); at Q' = 2 (E5 minus E4) it was +1.70, +0.63, +0.84.
+    - Reading as designed (y): within the limit at 5e9; beyond at 1e10 by 0.01 m, with a gap of 0.05 m against
+      0.84 m at Q' = 2. Neither designed reading holds strictly; at Q' = 0 the map-lattice gap is -0.23 and
+      -0.05 m at 5e9 and 1e10 (+0.63, +0.84 at Q' = 2), so most of the Q' = 2 gap goes with the chromaticity.
+    - Chromatic response, r(Q' = 2) - r(Q' = 0) in y at 1e9, 5e9, 1e10: lattice (E4 - E9) -0.40, -0.34, -0.19 m
+      (limits 0.28, 0.38, 0.06); map (E5 - E9) +0.73, +0.52, +0.70 m. Solvers (B2, Sacherer): -0.15 % of r, about
+      -0.10 m. The lattice has the solver sign, at twice the size at 1e10; the map has the opposite sign. Q''
+      differs between the Q' = 2 and Q' = 0 runs (726 / 25 against 724 / 34): not separated.
+    - Map E9 minus E6 (Q'' kept against zeroed), y: +0.76 (0.67), +0.13 (0.24), +0.09 (0.03). The prediction
+      (E9 map close to E6) fails at 1e9 and 1e10.
+    - Reported only, x: map minus lattice +2.38 (4.06), +0.70 (0.52), +0.33 (0.26), beyond at 5e9 and 1e10.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
