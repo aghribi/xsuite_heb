@@ -18,7 +18,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 9. Wake with N / (MPI ranks) | runs with wake or damper on more than one rank | f63bdf96 (v23.4) |
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
 | 11. Longitudinal wake sign inverted | runs with wake | 7bf0dad6 (v23.5) |
-| 12. Wake normalised to <beta>, applied at the local beta | runs with wake | not fixed (v23 step 6) |
+| 12. Wake normalised to <beta>, applied at the local beta | runs with wake | 40c6028 (v23.6) |
 | 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
 | 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
@@ -156,7 +156,11 @@ The dipolar wakes of the table are normalised to the average beta of the ring mo
 wake element, where beta is the local value: 39.07 / 59.30 m on the map (the IBS kick point, issue 16) and 77.04 /
 71.25 m at the start of the lattice line. With the smooth values C / (2 pi Q) = 39.18 / 50.93 m and ring averages
 58.4 / 68.2 m, the map kick is 0.67 / 0.87 of nominal and the lattice kick 1.97 / 1.20 times the map kick. The
-normalisation of the upstream model is to be confirmed with its author (K.H. Kim).
+normalisation of the upstream model is to be confirmed with its author (K.H. Kim). Checked in code/V23_PLAN.md
+step 6: <beta> 58.218 / 68.092 m at source; at Q' = 0 the map and lattice coherent tune shifts per unit kick
+agree in both planes at N 1e9 to 1e10 within the seed limit or 2 % (criterion approved after the results;
+x at 1e9 differs by 4 %, within its seed limit). At Q' = 2 one map at the kick point stays above the lattice
+in y by 0.9 to 2.5 % (step 9).
 
 ## 13. Lattice ramp: RF lag fixed at injection
 
@@ -246,6 +250,12 @@ The one-turn map has no dpx at the kick point (issue 16), no amplitude detuning 
 of the linear detuning at 1 sigma, 54 % at 3 sigma), no quadrupolar wakes, space charge computed once from the
 injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % of particles outside at N = 2e11 after
 1500 turns). The kick point of each effect also differs between origin map and lattice.
+
+The map also shifts the tune by Q' times the mean delta at its entry. `LineSegmentMap` applies the chromatic phase
+before the RF kick and the lumped energy loss, so the bunch enters at a mean delta of -U0 / (2 E): -3.3e-5 measured,
+-3.28e-5 from 1.312 MeV at 20.0 GeV. The 6d tune given to the map already holds the lattice closed-orbit delta, so the
+shift is not compensated: -6.5e-5 per plane at Q' = 2 (measured x -8.5e-5, y -6.5e-5 against -1.5e-5, +0.6e-5 at
+Q' = 0; V23_PLAN.md step 6, E4 follow-up). It cancels in tune shifts taken against a wake-off run of the same origin.
 
 ## 21. Minor items
 
