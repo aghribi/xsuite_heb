@@ -932,6 +932,12 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       726.4 / 25.15; ip_1, ip_8 722.8 / 25.02; all eight IPs 719.8 / 24.92 (ring 726.4 / 25.14). The segment
       inputs sum to 726.37 / 25.15, so the 0.5 to 0.9 % deficit with several segments comes from the map tracking,
       not the fit; candidate: delta changes between segments (loss, RF) within the turn. Not tested.
+    - Tested (2026-11-24, laptop, scratchpad `step6/optics/qdd.py`, Q'' by central difference at h = 1e-3
+      and 5e-4, same to 0.01): without energy increment, without damping, without both: unchanged (722.8 /
+      25.02 for ip_1, ip_8; 719.8 / 24.92 for eight cuts). With the RF voltage also zero: 726.37 / 25.146 for
+      both cut sets. Cause: twiss4d tracks the RF kick of the map; delta after the cavity segment depends on
+      delta0 through the path length, so the segments after it see a scaled delta. A twiss4d measurement
+      artifact, like the dqx reading above; the map chromatic inputs are exact.
     - Fractional tunes 0.22500 / 0.29000 for the default, ip_1 and ip_1, ip_8; 0.22496 / 0.28996 with eight cuts
       (static offset, cancels in dQ = Q(N) - Q(0); candidate: the sawtooth delta seen by each segment on top of
       the 6d phase advance, not tested). Qs 0.033859 in all cases. Beta at s = 0: 77.06 / 71.25 m with cuts.
@@ -978,6 +984,27 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       (0.23), beyond at every N. In x, moving the single map from the kick point to ip_1 already brings r to the
       lattice at 1e9 and 5e9; cause not established (the lens test showed the same linear beta at the kick).
   - The step 6 verdict stays FAIL until a new criterion is approved on these results.
+- E8, 16 segments (design, written before any run; the user approved the next steps on 2026-11-24):
+  - Question: does the y remainder of A8 over the lattice (+0.35, +0.35, +0.15 m) shrink with finer cuts?
+  - Cuts: the eight IPs and, in each superperiod, the thin element nearest its midpoint (qts.a1.156,
+    qts.a2.148, ..., qts.a8.148, 12.6 to 13.2 m from the midpoint), in line order. Laptop validation
+    (`step6/optics/segmap.py`, 2026-11-24): fractional tunes 0.22495 / 0.28996 (as eight cuts), Qs 0.033859,
+    beta at s = 0 77.06 / 71.25 m, Q'' 719.5 / 24.91 (the twiss4d RF artifact above). Per half superperiod
+    Q' is x +1.05 / -0.80, y +2.03 / -1.78: the eight-cut map sees only their sum (0.25), so it lumps a
+    chromatic phase excursion about eight times the net in y.
+  - Runs: the 12 E5 map runs as in E7 (Q' = 2, Q'' on, detuning on, emittances x 0.01, N 0, 1e9, 5e9, 1e10,
+    seeds 1 to 3), `E7_CUTS=<the 16 cuts> submit_wake_beta_bench.sh e7`; no code change.
+  - Metric: as E7, r_A16 - r_lattice (E4) and r_A16 - r_A8, limit 2 sqrt(var_1 / 3 + var_2 / 3).
+  - Reading (y):
+    - A16 within the limit of E4 at 5e9 and 1e10: lumping the chromatic phase explains the gap; the map
+      needs cuts at least at the half superperiods for the wake study.
+    - A16 below A8 beyond the limit but still beyond the limit of E4: lumping explains part of the remainder;
+      the convergence in k stays open.
+    - A16 within the limit of A8: the remainder is not lumping; next candidates are the chromatic map model
+      (entry delta for the whole segment) and the wake point.
+    - x reported only.
+  - Prediction: no quantitative model. If the remainder scaled as 1/k from A8 it would be about 0.08 m at
+    1e10, against a limit of about 0.05 m: 1e10 is the only N where the scaling can be told apart.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
