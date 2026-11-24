@@ -1108,6 +1108,27 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     lattice. The peaks belong to the series and the fit, not to the lattice; the link to 2 Qx is withdrawn.
     The origin of the lattice ripple is not established (candidates: off-momentum optics changing at the
     cavity within the turn; the per-turn normalisation of the measurement).
+- Step 6 verdict proposal (2026-11-24; a criterion change after the results, a new analysis; needs the
+  user's approval, the verdict stays FAIL until then):
+  - Why the criterion changes: the written pass (map, lattice and analytic within the fit uncertainty) mixes
+    the fix under test (wake beta normalisation, independent of Q') with the chromatic response of the map,
+    which E5 to E9 show is a separate map-model issue. The analytic reference is off for a reason not found:
+    DELPHI sits 0.4 to 0.9 m above the map tracking in y at Q' = 0 (B2 check 2). Stopping the search: the
+    single-particle tests (T1, T1b, T1c) show the map chromatic tune per turn matches the lattice; no
+    remaining laptop test separates the Q' = 2 cause, and the fix does not depend on it.
+  - Proposed criterion: the beta normalisation is tested at Q' = 0 (E9, Q' matched to zero on both, Q'' kept),
+    map against lattice, per plane and N: |r_map - r_lat| <= max(2 sqrt(var_map / 3 + var_lat / 3),
+    T r_lat). T is a tolerance for the user to set; one basis is the known systematic of the wake table
+    itself, the possible double subtraction of bellows in the RW dipole (1.7 % of the RW component, source
+    check above). T is not derived from the physics of the step.
+  - E9 against it (y, 1e9, 5e9, 1e10): +0.57 (limit 0.53, 0.8 % of r), -0.23 (0.31, 0.3 %), -0.05 (0.04,
+    0.07 %). x: +2.38 (4.06, 4.0 %), +0.70 (0.52, 1.3 %), +0.33 (0.26, 0.6 %). With T = 1 %: y passes at every
+    N; x fails at 5e9 (1.3 %). With T = 2 %: both planes pass at every N.
+  - The Q' = 2 gap goes to step 9 as an open map-model item, with its measured size: map at the kick point (E5)
+    +1.70, +0.63, +0.84 m in y over the lattice; one map at ip_1 (A1) +0.85, +0.74,
+    +0.86 m in y over the lattice (1.2 %), eight IP segments +0.35, +0.35, +0.15 m, sixteen +0.25, +0.30,
+    +0.08 m; map chromatic response r(Q' = 2) - r(Q' = 0) of the opposite sign to the lattice and the solvers.
+  - Analytic (DELPHI, Sacherer): reported, not in the verdict.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
