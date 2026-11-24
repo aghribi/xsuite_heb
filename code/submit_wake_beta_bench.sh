@@ -7,7 +7,7 @@
 #   CONTROL_CLONE=<checkout of the code before the fix> \
 #       bash submit_wake_beta_bench.sh control
 #   bash submit_wake_beta_bench.sh blowup
-#   bash submit_wake_beta_bench.sh e1 | e2 | e3 | e4 | e5 | e6 | e7
+#   bash submit_wake_beta_bench.sh e1 | e2 | e3 | e4 | e5 | e6 | e7 | e9
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # fixed: N 0 (wake off), 2.5e9, 5e9, 1e10; control: 1e10 from CONTROL_CLONE;
@@ -18,6 +18,7 @@
 # map runs, read against the e4 lattice runs; e6: the e5 runs at CHROMA=0
 # (follow-up to the FAIL, V23_PLAN.md); e7: the e5 runs on a segmented map,
 # cuts at ip_1; ip_1 and ip_8; all eight IPs (E7_CUTS= for a subset).
+# e9: the e4 runs, map and lattice, at CHROMA=0 (Q' matched to zero).
 # Read with bench_wake_beta.py FIXED CONTROL.
 # ============================================================================
 set -euo pipefail
@@ -43,7 +44,7 @@ both() {     # $1 = checkout, then job parameters
 }
 
 here="$(cd .. && pwd)"
-case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2|e3|e4|e5|e6}" in
+case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9}" in
   fixed)
     for seed in $SEEDS; do
       both "$here" $RUN WAKE=0 INTENSITY=1e10 SEED=$seed
@@ -92,6 +93,14 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|e2|e3|e4|e5|
       for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10"; do
         submit "$here" "$MAP_E" ORIGIN=map $RUN EMIT_SCALE=0.01 $w SEED=$seed
         submit "$here" "$LATTICE" ORIGIN=lattice $RUN EMIT_SCALE=0.01 $w SEED=$seed
+      done
+    done
+    ;;
+  e9)
+    for seed in $SEEDS; do
+      for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10"; do
+        submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
+        submit "$here" "$LATTICE" ORIGIN=lattice ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
       done
     done
     ;;

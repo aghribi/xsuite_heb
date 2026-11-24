@@ -1019,6 +1019,34 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       from 8 to 16 cuts moves r by at most 0.07 m, against 0.39 to 0.71 m from 1 (A1) to 8 cuts. A remainder of
       0.08 to 0.30 m over the lattice stays unexplained.
     - Reported only, x: A16 within the limits of the lattice and of A8 at every N.
+- Found while designing E9 (2026-11-24): `--chromaticity 0` acted on the map only (all orders zeroed); a
+  lattice run tracked at natural chromaticity while its inputs said 0, and `submit_tmci.sh` defaulted to
+  CHROMA=0 against its own comment. No stored lattice run has chromaticity 0 (folder names on cc: 79
+  lattice runs, none `_c0_`; run index of 2026-11-09, all sites: none).
+  - Fix (user choice, 2026-11-24): chromaticity 0 matches Q' = 0 on the lattice with one factor per arc
+    sextupole pair (k2f1, k2f2; k2d1, k2d2), tunes held; the map takes Q' and Q'' from the matched lattice.
+    CHROMA defaults to 1. Changes results: map runs at chromaticity 0 now keep the matched Q'' (E1, E3, E6
+    and the v22 tmci campaign had all orders zeroed; their code versions record it).
+  - Laptop check (scratchpad `step6/optics/chroma0.py`, inputs of an E5 run): Q' 1.989 / 1.985 to -5e-5 /
+    5e-6, tunes 368.22500 / 283.29000, factors 0.9956 / 0.9949, Q'' 724.4 / 34.1 (natural 726.4 / 25.1). Map:
+    Q' -4e-5 / 3e-5, Q'' 724.4 / 34.2 by central difference with RF off.
+- E9, map and lattice at Q' = 0 (design, written before any run; the user chose this test 2026-11-24):
+  - Question: do map and lattice agree when Q' = 0? The y gap at Q' = 2 (E5, A8, A16) would then sit in the
+    chromatic model of the map; if they disagree, the cause is not chromatic (wake point, smooth beta).
+  - Runs: the E4 set at CHROMA=0 (Q' matched to zero, Q'' kept on both), default map at the kick point and
+    lattice, emittances x 0.01, N 0, 1e9, 5e9, 1e10, seeds 1 to 3: 12 map jobs (1 x 4 CPUs, 1 h), 12 lattice
+    jobs (4 x 28 CPUs, 3 h 30; E4 lattice took 1 h 48 to 2 h 26). `submit_wake_beta_bench.sh e9`.
+  - Metric: per plane and N, r_map - r_lattice, limit 2 sqrt(var_map / 3 + var_lat / 3). Also reported:
+    E9 map against E6 (Q'' zeroed), E9 lattice against E4 (Q' = 2).
+  - Reading (y):
+    - Within the limit at 5e9 and 1e10: the y gap at Q' = 2 comes from the chromatic model of the map
+      (next: test it, e.g. entry delta for a whole segment).
+    - Beyond the limit: a cause independent of Q'; next candidates the wake point and the smooth-beta
+      scaling.
+    - x reported only (Q'' 724 on both).
+  - Prediction: E9 map close to E6 (68.67, 68.86, 69.14 m in y; Q''y 34 gives a tune spread Q''y sigma_delta^2 / 2
+    of order 1e-5). No prediction for the lattice at Q' = 0; DELPHI at Q' = 0 (69.52 to 69.56 m) sits above the
+    map tracking by 0.4 to 0.9 m, so it does not fix the absolute value.
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
