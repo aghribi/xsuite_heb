@@ -1097,6 +1097,17 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Reading: the A1 map reproduces the lattice chromatic tune per turn (Q' within 0.13 %, Q'' within 0.5 %);
       the lattice carries a per-turn y phase ripple the map lacks. Whether that ripple, or anything here,
       gives the opposite chromatic response of r (E9) is not shown.
+- T1c, origin of the lattice y ripple (laptop, design written before running; the user agreed 2026-11-24):
+  T1b with x = px = 0 for all particles (y = 1e-6 m as before); y only. Metric: residual rms of the lattice y
+  chromatic phase per turn, fitted on both particles' delta (as T1b). Reading: below 10 % of 7.8e-4 rad, the
+  ripple comes from the x motion (x-y coupling); about unchanged, it does not.
+  - Result (2026-11-24, `t1c.py`, `t1c.log`, fit `t1fit.py`): lattice y residual 8.05e-4 / 8.10e-4 rad (T1b
+    8.06e-4 / 8.10e-4), Q' 1.9826 / 1.9828, Q'' 25.2 / 25.3. Unchanged: the ripple does not come from the x
+    betatron motion.
+  - Correction to T1b: the map residual (3e-8 rad) shows the same spectral peaks (0.4548, 0.3846) as the
+    lattice. The peaks belong to the series and the fit, not to the lattice; the link to 2 Qx is withdrawn.
+    The origin of the lattice ripple is not established (candidates: off-momentum optics changing at the
+    cavity within the turn; the per-turn normalisation of the measurement).
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
