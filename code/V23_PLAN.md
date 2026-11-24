@@ -1047,6 +1047,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Prediction: E9 map close to E6 (68.67, 68.86, 69.14 m in y; Q''y 34 gives a tune spread Q''y sigma_delta^2 / 2
     of order 1e-5). No prediction for the lattice at Q' = 0; DELPHI at Q' = 0 (69.52 to 69.56 m) sits above the
     map tracking by 0.4 to 0.9 m, so it does not fix the absolute value.
+  - Submitted on cc 2026-11-24 from dd3566e (approved by the user), 64739096 to 64739120
+    (`code/logs/v23_step6_e9_submit.txt` there).
   - Also seen: initial centroid amplitude in x is 51 um on the map, 24 um on the lattice, for the same 0.1 sigma
     offset. To explain before any map-lattice comparison of amplitudes.
 
