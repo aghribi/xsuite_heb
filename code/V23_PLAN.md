@@ -1196,6 +1196,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   0.16 mm. Lattice minus map: up to 0.19 mm. The map stable phase sits about one wake slice from the lattice
   one at flat top, where the energy gain is zero, so the offset is not from the ramp term of the lag
   program. Open, not part of KNOWN_ISSUES 13 (lattice); cause to find before B7b compares the two origins.
+- B7c, map offset (design 2026-11-25, approved by the user, written before the run): the map of B7a frozen
+  at t = 0 (injection) and t = 7.0 s (flat top, energy constant), time-dependent vars off, noise off; one
+  CRIANN job, scratchpad `step7/b7c.py`. Printed: map V, lag, energy increment, damping diagonal;
+  V sin(lag) + dE (zero by construction of the lag program); one particle, 20000 turns, mean zeta of the
+  last 5000 turns, damping on, then off.
+  - Reading: frozen flat top at -0.2 mm with damping on: the map RF or SR model at fixed energy
+    (hypotheses: energy increment and RF on different references, RF phase convention). Near 0: the
+    offset comes from the ramp handling (time-dependent update). Damping off moves the value: the damping
+    term shifts the equilibrium.
 
 ### Step 8: analysis (19)
 
