@@ -1270,6 +1270,19 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     4800 (injection plateau). The map has no aperture: an unstable particle grows until its x overflows.
     The statistics before the stop were not written (checkpoint at turn 0 only; `_write_turns` is
     collective and the check raises on one rank), so the output holds no turns.
+  - Fix (approved by the user 2026-11-25, `b60eedd`): the non-finite check is decided on all ranks and
+    the turns before the chunk are written first. 1e11 map reruns, full cycle requested (jobs 3403318,
+    3403319, 3403320, same seeds): all stopped in turns 4700 to 4800 with 4700 turns written (fix works).
+  - 1e11 map, three seeds: the bunch leaves the window at turn 8 or 9 (mean_z + 4 sigma_z above the head
+    cut; mean_z +9.8 mm at turn 10) and is outside on 64 to 77 % of the 4700 turns; emit_x doubles at turns
+    64 to 80, x 10 at 79 to 96; overflow at turn 4700 to 4800. Same sequence as the lattice pilot.
+    The bunch leaves the window before the horizontal blow-up starts: of the two explanations (the
+    longitudinal wake shift alone pushes the bunch against a window set on the unshifted bunch; the
+    instability drives it out), the order of events supports the first. It does not decide whether the
+    blow-up is physical or an artefact of the wake missing for the particles outside the window.
+    Discriminating run (proposal): the same 1e11 map runs with a window covering the shifted bunch. Blow-up
+    gone: artefact of the window; blow-up unchanged: physics for step 10. Per the step 7 design, the bunch
+    leaving the window at 1e11 calls for the window fix (KNOWN_ISSUES 13, second half).
 
 ### Step 8: analysis (19)
 
@@ -1328,6 +1341,27 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - B8c: count of indexed runs with mixed commits on cc, first against last commit.
   - Consequence for step 10: each scan group includes a wake-off run (one extra run per group) and at
     least 3 seeds, which fixes 2 and 3 need.
+  - Approved by the user 2026-11-25, with the three proposed choices: growth verdict at 3 standard errors
+    above zero in every seed; sigma_delta and emittance onset at 1 + 3 seed standard deviations; a wake-off
+    run and at least 3 seeds per scan group in step 10.
+  - Change of fix 1 before B8a (2026-11-25, before any benchmark run): the approved window (from e times
+    the initial level to the last block before the maximum) fails on development signals (logistic
+    envelope, g 3e-4 and 3e-3 /turn, not the B8a values; scratchpad `step8/dev_growth.py`): up to 88 %
+    error, the window runs into the saturation bend. The window from 10 times the initial level to the
+    first block at 0.1 of the maximum gives -1.8 to -3.2 % (the logistic bend). Fix 1 uses this window.
+    It needs the envelope to span a factor 100; a case spanning less has no measurable growth phase and is
+    out of the method's domain in B8a: listed, not scored. Without a growth phase the rate is fitted over
+    the whole run and flagged, so noise-only and damped runs still give a rate and a standard error.
+- B8a first run (2026-11-25, `tests/analysis/synthetic.py`, laptop): 8 failures.
+  - Growth: g 1e-3 at 50 % and 100 %: 4.1 % and 2.5 % (PASS). g 1e-4 (all) and 1e-3 at 20 %: out of domain.
+    g 1e-2 (all three saturation times): FAIL, no growth phase found: at 1e-2 /turn the envelope grows by e
+    per 100-turn block and the window holds fewer than 4 blocks. A limit of the method (block length), not
+    of the code; a change needs the user's decision. Noise only: PASS (3 seeds, phase 0, |g| < 3 errors).
+  - Modes: ratio 0.1: shift PASS (0.0014 Q_s, bin 0.0033), merge FAIL (step 6, true 11); ratios 1 and 10:
+    shift FAIL (0.30, 0.40 Q_s), merge FAIL (step 6). Cause: the code takes the strongest line within
+    +-0.5 Q_s of the previous position, so when the modes are less than 0.5 Q_s apart a tracker jumps to the
+    other mode. The approved design says the nearest line: an implementation error, fixed to the design.
+  - Ratios: onsets 5e9 and 2e10 found at the true step (PASS).
 
 ### Step 9: map model limits (20, rest of 21)
 

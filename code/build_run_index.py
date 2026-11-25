@@ -104,6 +104,10 @@ def last_with(history, key):
     return next((h for h in reversed(history) if key in h), {})
 
 
+def first_with(history, key):
+    return next((h for h in history if key in h), {})
+
+
 def run(*args):
     return subprocess.run(args, capture_output=True, text=True, timeout=120, check=True).stdout
 
@@ -383,7 +387,7 @@ def managed_rows(problems, live, write, stale, records):
                    "path": os.path.join(PBS_BASE, exp_id)}
             continue
         history = m.get("job_history", [])
-        code = last_with(history, "code_commit")
+        code = first_with(history, "code_commit")   # the code the run was tracked with (KNOWN_ISSUES 19)
         inputs = last_with(history, "input_files").get("input_files", {})
         env = last_with(history, "env_hash")
         sps_dir = os.path.realpath(m.get("output_paths", {}).get("sps_dir") or os.devnull)
@@ -396,6 +400,7 @@ def managed_rows(problems, live, write, stale, records):
             "status": m.get("status") if inside else "invalid_output_path",
             "code_branch": code.get("code_branch"), "code_version": code.get("code_version"),
             "code_commit": code.get("code_commit"),
+            "code_commits_mixed": len({h["code_commit"] for h in history if "code_commit" in h}) > 1,
             "slurm_job_id": m.get("slurm_job_id"), "n_jobs": len({h.get("job_id") for h in history}),
             "mpi_size": m.get("mpi_size"),
             "created_at": local_time(m.get("created_at")), "completed_at": local_time(m.get("completed_at")),

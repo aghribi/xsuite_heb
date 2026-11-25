@@ -3,7 +3,8 @@
 Per run, on the HDF5 data (runio.load_run), computed once by summarise.py and stored in the run summary:
   centroid_spectrum  |FFT| of the order-0 head-tail moment (centroid) on a 5-smooth length
   headtail_spectrum  amplitude-preserving head-tail spectrum, sum over moment orders
-  growth_rate        exponential growth of a centroid envelope [1/turn], fit over the second half of the run
+  growth_rate        exponential growth of a centroid envelope [1/turn] and its standard error, fit over the
+                     growth phase (whole run when there is none)
   centroid_amp       2 sigma of the centroid over the last 5000 turns [m]
   end_start          emittance at the end (last 20 % of turns) over its first-turn value
 Per scan, on run summaries (summarise.summary / read_summary):
@@ -11,7 +12,8 @@ Per scan, on run summaries (summarise.summary / read_summary):
                   nominal tune (moments/Q_x, Q_y are input values, offset from the tracked tune). The window
                   matters: <x> also carries a line at Q_s (dispersion at the monitor) that a global FFT
                   maximum picks up (R-0004).
-  mode0_shift     shift of the dominant order-0 line from the betatron line, in Q_s
+  follow_modes    mode 0 and mode -1 lines followed by continuity along the scan, and their merging
+  mode0_shift     shift of the followed mode-0 line from the betatron line, in Q_s
   waterfall       head-tail spectrum on the calibrated (f - f_beta)/Q_s axis
   tail_ratio      sigma(N)/sigma(N_ref) turn by turn, averaged over the last 20 % of turns (microwave)
   crossing        scan value where a metric first reaches a level, from either side
@@ -26,6 +28,9 @@ import numpy as np
 SEARCH_QS = 4.0      # half-width of the mode-0 search window [Q_s]
 AMP_TURNS = 5000     # turns at the end of the run for the centroid amplitude
 TAIL = 0.2           # fraction of turns at the end for tail averages
+GROWTH_START = 10.0  # growth phase starts above this factor times the initial envelope
+GROWTH_END = 0.1     # and ends at this fraction of the envelope maximum
+FOLLOW_QS = 0.5      # half-width of the step from one scan run to the next when following a mode [Q_s]
 
 
 def hamming_length(n: int) -> int:
@@ -63,16 +68,26 @@ def headtail_spectrum(mom: np.ndarray, max_order: int = 10, normalise: bool = Fa
     return s, np.fft.rfftfreq(n)
 
 
-def growth_rate(envelope_source: np.ndarray, block: int = 100) -> float:
-    """Growth rate [1/turn] of the block maximum of |u|, linear fit of its log over the second half."""
+def growth_rate(envelope_source: np.ndarray, block: int = 100) -> tuple[float, float, float]:
+    """Growth rate [1/turn] of the block maximum of |u|, its standard error, and 1.0 when a growth phase was
+    found (0.0 when not).
+
+    Growth phase: from the first block above GROWTH_START times the initial level (first 3 blocks) to the first
+    block at GROWTH_END of the maximum, at least 4 blocks (the standard error needs 4) (V23_PLAN.md step 8: the bend before saturation biases
+    a fit up to the maximum). Without one the fit spans the whole run (noise-only or damped runs).
+    """
     amp = np.abs(envelope_source)
     nb = len(amp) // block
     if nb < 6:
-        return np.nan
-    env = amp[: nb * block].reshape(nb, block).max(axis=1)
+        return np.nan, np.nan, 0.0
+    env = np.maximum(amp[: nb * block].reshape(nb, block).max(axis=1), 1e-30)
     t = (np.arange(nb) + 0.5) * block
-    sel = slice(nb // 2, nb)
-    return float(np.polyfit(t[sel], np.log(np.maximum(env[sel], 1e-30)), 1)[0])
+    start = np.flatnonzero(env > GROWTH_START * env[:3].mean())
+    end = int(np.argmax(env >= GROWTH_END * env.max()))
+    phase = len(start) > 0 and end - start[0] >= 4
+    sel = slice(start[0], end) if phase else slice(0, nb)
+    p, cov = np.polyfit(t[sel], np.log(env[sel]), 1, cov=True)
+    return float(p[0]), float(np.sqrt(cov[0, 0])), float(phase)
 
 
 def centroid_amp(centroid: np.ndarray) -> float:
@@ -104,8 +119,26 @@ def betatron_line(ref: dict, plane: str) -> float:
     return _line(ref, plane, nominal_frac(ref, plane))
 
 
-def mode0_shift(s: dict, plane: str, line: float) -> float:
-    return (_line(s, plane, line) - line) / s["Qs"]
+def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOLLOW_QS) -> list[tuple]:
+    """Mode 0 and mode -1 lines [1/turn] along runs ordered by the scan value, and whether they merged.
+
+    Each mode starts at its unperturbed line (line, line - Q_s) and takes, run after run, the strongest line
+    within +-step_Qs * Q_s of its previous position: the mode is followed by continuity, not taken as the
+    strongest line of a wide window. The modes merge when their lines are within one frequency bin; a merge
+    stays merged. Returns [(mode 0, mode -1, merged)] per run.
+    """
+    out, f0, f1, merged = [], line, line - runs[0]["Qs"] if runs else line, False
+    for s in runs:
+        f0 = _line(s, plane, f0, step_Qs)
+        f1 = f0 if merged else _line(s, plane, f1, step_Qs)
+        merged = merged or abs(f0 - f1) <= 1.0 / s["nfft"]
+        out.append((f0, f1, merged))
+    return out
+
+
+def mode0_shift(f0: float, line: float, Qs: float) -> float:
+    """Shift of the mode-0 line from the betatron line [Q_s]."""
+    return (f0 - line) / Qs
 
 
 def waterfall(runs: list[dict], plane: str, line: float, window: float = 3.0, points: int = 600):

@@ -50,7 +50,7 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 9          # bump when the summary content changes: every run is summarised again
+VERSION = 10         # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
@@ -76,8 +76,13 @@ SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_
 SCALARS = {  # name: unit
     "amp_x": "m", "amp_y": "m",                                   # from the moments
     "growth_rate_x": "1/turn", "growth_rate_y": "1/turn",         # from the moments (order 0)
+    "growth_rate_err_x": "1/turn", "growth_rate_err_y": "1/turn",  # standard error of the fit
+    "growth_phase_x": "1", "growth_phase_y": "1",                 # 1: fit over a growth phase, 0: whole run
     "growth_rate_mean_x": "1/turn", "growth_rate_mean_y": "1/turn",   # from bunch/mean_x, mean_y
+    "growth_rate_mean_err_x": "1/turn", "growth_rate_mean_err_y": "1/turn",
+    "growth_phase_mean_x": "1", "growth_phase_mean_y": "1",
     "emit_x_ratio": "1", "emit_y_ratio": "1",                     # emit_nx, emit_ny end / start
+    "emit_x_tail": "m", "emit_y_tail": "m",                       # emit_nx, emit_ny, last 20 % of turns
     "sigma_e_tail": "1", "sigma_z_tail": "m",                     # mean over the last 20 % of turns
 }
 UNITS = {"Qs": "1/turn", "Qx": "1", "Qy": "1", "turns": "turn", **SCALARS,
@@ -130,11 +135,14 @@ def summary(run: dict, bg=None) -> dict:
             s[f"c0_{pl}"] = mt.centroid_spectrum(mom[0])
             s[f"ht_{pl}"] = mt.headtail_spectrum(mom)[0]
             s[f"amp_{pl}"] = mt.centroid_amp(mom[0])
-            s[f"growth_rate_{pl}"] = mt.growth_rate(mom[0])
+            (s[f"growth_rate_{pl}"], s[f"growth_rate_err_{pl}"],
+             s[f"growth_phase_{pl}"]) = mt.growth_rate(mom[0])
         if f"mean_{pl}" in b:
-            s[f"growth_rate_mean_{pl}"] = mt.growth_rate(b[f"mean_{pl}"])
+            (s[f"growth_rate_mean_{pl}"], s[f"growth_rate_mean_err_{pl}"],
+             s[f"growth_phase_mean_{pl}"]) = mt.growth_rate(b[f"mean_{pl}"])
         if f"emit_n{pl}" in b:
             s[f"emit_{pl}_ratio"] = float(mt.end_start(b[f"emit_n{pl}"]))
+            s[f"emit_{pl}_tail"] = mt.tail_mean(b[f"emit_n{pl}"])
     for k in ("sigma_e", "sigma_z"):
         if k in b:
             s[k] = b[k]
@@ -249,6 +257,8 @@ def known_issues(row, run: dict) -> str:
         out.append("20: map model omissions")
     if flag(row, "damper") and not has_code(row, DAMPER_GAIN_FIX):
         out.append("21: damper amplitude damping time 619 turns, 310 intended")
+    if flag(row, "code_commits_mixed"):
+        out.append("19: jobs of the run ran different code commits (the first is indexed)")
     if not has_code(row, TUNE_FIX):
         out.append("22: tunes lowered by the lattice slicing")
     return "; ".join(out)

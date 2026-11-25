@@ -13,12 +13,16 @@ ibs, damper, jitter_l, code_version, env_hash, ...); several queries are combine
 on the x axis; one curve per combination of the grouping columns.
 
 Per run (definitions in metrics.py):
-  transverse    per plane: mode-0 shift from the betatron line of the lowest-scan run of the group [Q_s],
-                centroid growth rate [1/turn] and amplitude [m] (from the head-tail moments when the run
-                has them, else bunch/mean_*), emittance end/start; TMCI waterfall per group and plane
-  longitudinal  sigma_delta and sigma_z over the last 20 % of turns, relative to the lowest-scan run of
-                the group (microwave and potential-well metric)
-Thresholds are analysis only: per group, the scan value where a metric first reaches its level.
+  reference     per group, its wake-off runs when the selection has wake-on runs too, else its lowest
+                scan value (column reference)
+  transverse    per plane: mode-0 shift from the betatron line of the reference [Q_s], mode 0 followed
+                along the scan, merging with mode -1; centroid growth rate [1/turn], its significance and
+                amplitude [m] (from the head-tail moments when the run has them, else bunch/mean_*),
+                emittance end/start and excess over the reference; TMCI waterfall per group and plane
+  longitudinal  sigma_delta and sigma_z over the last 20 % of turns, relative to the reference, and their
+                excess in reference seed spreads (microwave and potential-well metric)
+Thresholds: per group, the scan value where a metric first reaches its level. Verdict levels are
+derived (V23_PLAN.md step 8): growth_sig 3, modes_merged 0.5, *_excess 3.
 Several runs at the same group and scan value (seeds) are replicas 0, 1, ... (ordered by seed): each
 replica is its own curve and threshold, and the thresholds are summarised as mean and std over replicas.
 
@@ -68,12 +72,20 @@ METRICS = {
     "dQy_Qs": "ΔQy mode 0 [Qs]",
     "growth_rate_x": "x centroid growth rate [1/turn]",
     "growth_rate_y": "y centroid growth rate [1/turn]",
+    "growth_sig_x": "x growth rate / its standard error",
+    "growth_sig_y": "y growth rate / its standard error",
+    "modes_merged_x": "x modes 0 and -1 merged (1) or apart (0)",
+    "modes_merged_y": "y modes 0 and -1 merged (1) or apart (0)",
     "amp_x": "x centroid 2σ, last 5000 turns [m]",
     "amp_y": "y centroid 2σ, last 5000 turns [m]",
     "emit_x_ratio": "εx end / start",
     "emit_y_ratio": "εy end / start",
-    "sigma_e_ratio": "σδ / σδ(lowest scan value), last 20 %",
-    "sigma_z_ratio": "σz / σz(lowest scan value), last 20 %",
+    "emit_x_excess": "εx tail over reference, in reference seed spreads",
+    "emit_y_excess": "εy tail over reference, in reference seed spreads",
+    "sigma_e_ratio": "σδ / σδ(reference), last 20 %",
+    "sigma_z_ratio": "σz / σz(reference), last 20 %",
+    "sigma_e_excess": "σδ tail over reference, in reference seed spreads",
+    "sigma_z_excess": "σz tail over reference, in reference seed spreads",
 }
 UNITS = {"growth_rate_x": "1/turn", "growth_rate_y": "1/turn", "dQx_Qs": "Q_s", "dQy_Qs": "Q_s",
          "amp_x": "m", "amp_y": "m", "np_override": "particles per bunch",
@@ -111,45 +123,84 @@ def replicas(sel: pd.DataFrame, scan: str, by: list[str]) -> pd.DataFrame:
 
 
 def threshold_stats(th: pd.DataFrame, scan: str, by: list[str]) -> pd.DataFrame:
-    """Thresholds over replicas, per group and metric: replicas, crossings, mean, std."""
+    """Thresholds over replicas, per group and metric: replicas, crossings, mean, std, and max (the scan value
+    from which every replica that crossed has crossed: the verdict needs crossed == replicas)."""
     col = f"{scan}_threshold"
     return (th.groupby([*by, "metric", "level"], dropna=False)[col]
-            .agg(replicas="size", crossed="count", mean="mean", std="std").reset_index())
+            .agg(replicas="size", crossed="count", mean="mean", std="std", max="max").reset_index())
 
 
-def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str]) -> tuple[pd.DataFrame, dict]:
-    """Metric columns per run, and the TMCI waterfall per group and plane: {(group no, label, plane): (grid, Z, runs)}."""
+def references(sel: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(scan runs, reference runs): the wake-off runs are the references when the selection also has wake-on
+    runs (V23_PLAN.md step 8); otherwise no reference runs and each group uses its lowest scan value."""
+    if "wake" not in sel:
+        return sel, sel.iloc[:0]
+    off = sel["wake"].astype(float) == 0
+    return (sel[~off], sel[off]) if off.any() and (~off).any() else (sel, sel.iloc[:0])
+
+
+def _excess(x: float, ref: list[float]) -> float:
+    """(x / mean(ref) - 1) in units of the relative seed spread of ref; NaN with fewer than 2 references."""
+    ref = np.asarray([r for r in ref if np.isfinite(r)], float)
+    if len(ref) < 2 or ref.std(ddof=1) == 0:
+        return np.nan
+    return (x / ref.mean() - 1) / (ref.std(ddof=1) / ref.mean())
+
+
+def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str],
+            refs: pd.DataFrame | None = None) -> tuple[pd.DataFrame, dict]:
+    """Metric columns per run, and the TMCI waterfall per group and plane: {(group no, label, plane): (grid, Z, runs)}.
+
+    Reference of a group: its wake-off runs (refs, all replicas) when there are any, else its lowest scan value
+    (column `reference`). Verdict columns, read against the study levels: growth_sig (growth rate over its
+    standard error), modes_merged (mode 0 and mode -1 within one bin), *_excess (ratio to the reference in units
+    of the reference seed spread).
+    """
     out = runs.copy()
     for c in METRICS:
         out[c] = np.nan
+    out["reference"] = ""
     out["turns_done"] = [data[e]["turns"] if data[e] else 0 for e in out.exp_id]
+    refs = refs if refs is not None else runs.iloc[:0]
+    base = [b for b in by if b != "replica"]
     falls = {}
     for gi, (_, g) in enumerate(groups(out, by)):
         g = g[g.turns_done > 0].sort_values(scan)
         if g.empty:
             continue
-        ref = data[g.exp_id.iloc[0]]
+        r = refs
+        for b in base:
+            r = r[r[b] == g[b].iloc[0]] if pd.notna(g[b].iloc[0]) else r[r[b].isna()]
+        rd = [data[e] for e in r.sort_values([c for c in ("seed", "created_at") if c in r]).exp_id if data.get(e)]
+        ref_runs = rd or [data[g.exp_id.iloc[0]]]
+        out.loc[g.index, "reference"] = "wake off" if rd else "lowest scan value"
+        ref = ref_runs[0]
         for pl in "xy":
-            moments = all(f"c0_{pl}" in data[e] and data[e]["Qs"] > 0 for e in g.exp_id)
-            line = mt.betatron_line(ref, pl) if moments else None
-            for i, r in g.iterrows():
-                s = data[r.exp_id]
-                if moments:
-                    out.loc[i, f"dQ{pl}_Qs"] = mt.mode0_shift(s, pl, line)
-                    out.loc[i, f"amp_{pl}"] = s[f"amp_{pl}"]
-                    out.loc[i, f"growth_rate_{pl}"] = s[f"growth_rate_{pl}"]
-                else:
-                    out.loc[i, f"growth_rate_{pl}"] = s[f"growth_rate_mean_{pl}"]
+            moments = all(f"c0_{pl}" in d and d["Qs"] > 0 for d in [ref, *(data[e] for e in g.exp_id)])
+            src = "" if moments else "mean_"
+            for i, e in zip(g.index, g.exp_id):
+                s = data[e]
+                out.loc[i, f"growth_rate_{pl}"] = s[f"growth_rate_{src}{pl}"]
+                out.loc[i, f"growth_sig_{pl}"] = s[f"growth_rate_{src}{pl}"] / s[f"growth_rate_{src}err_{pl}"]
             if moments:
-                grid, Z = mt.waterfall([data[e] for e in g.exp_id], pl, line)
+                line = mt.betatron_line(ref, pl)
+                runs_g = [data[e] for e in g.exp_id]
+                for i, s, (f0, _, merged) in zip(g.index, runs_g, mt.follow_modes(runs_g, pl, line)):
+                    out.loc[i, f"dQ{pl}_Qs"] = mt.mode0_shift(f0, line, s["Qs"])
+                    out.loc[i, f"modes_merged_{pl}"] = float(merged)
+                    out.loc[i, f"amp_{pl}"] = s[f"amp_{pl}"]
+                grid, Z = mt.waterfall(runs_g, pl, line)
                 falls[(gi, group_label(g.iloc[0], by), pl)] = (grid, Z, g)
-        for i, r in g.iterrows():
-            s = data[r.exp_id]
+        for i, e in zip(g.index, g.exp_id):
+            s = data[e]
             for pl in "xy":
                 out.loc[i, f"emit_{pl}_ratio"] = s[f"emit_{pl}_ratio"]
+                out.loc[i, f"emit_{pl}_excess"] = _excess(s.get(f"emit_{pl}_tail", np.nan),
+                                                          [d.get(f"emit_{pl}_tail", np.nan) for d in rd])
             for k in ("sigma_e", "sigma_z"):
                 if k in s and k in ref:
                     out.loc[i, f"{k}_ratio"] = mt.tail_ratio(s[k], ref[k])
+                    out.loc[i, f"{k}_excess"] = _excess(s[f"{k}_tail"], [d.get(f"{k}_tail", np.nan) for d in rd])
     return out, falls
 
 
@@ -417,12 +468,14 @@ def analyse(roots: Path | list[Path], where: list[str], scan: str, by: list[str]
     index = pd.concat([pd.read_parquet(r / "summaries" / "runs.parquet").assign(store=r.name) for r in roots],
                       ignore_index=True)
     sel = pd.concat([index.query(q) for q in where]).drop_duplicates("exp_id")
+    sel, refs = references(sel)
     if sel.duplicated([*by, scan]).any():
         sel, by = replicas(sel, scan, by), [*by, "replica"]
     store = dict(zip(index.exp_id, index.store))
-    files = {e: next(r for r in roots if r.name == store[e]) / "summaries" / "runs" / f"{e}.h5" for e in sel.exp_id}
+    files = {e: next(r for r in roots if r.name == store[e]) / "summaries" / "runs" / f"{e}.h5"
+             for e in [*sel.exp_id, *refs.exp_id]}
     data = {e: read_summary(p) if p.exists() else None for e, p in files.items()}
-    m, falls = metrics(sel, data, scan, by)
+    m, falls = metrics(sel, data, scan, by, refs)
     th = thresholds(m[m.turns_done > 0], levels, scan, by)
     return sel, data, m, falls, th, by
 

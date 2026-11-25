@@ -4,5 +4,5 @@ select:
   - "scenario=='tmci' and n_turns==10000 and status=='completed' and seed != seed"   # the unseeded 2026-10-15 runs (R-0002, R-0005); seeded runs: *_seeds
 scan: np_override
 by: [rf_freq_override_hz]
-thresholds:
-  sigma_e_ratio: 1.05   # sigma_delta / sigma_delta(lowest N of the group), last 20 % of turns
+thresholds:   # derived levels (V23_PLAN.md step 8)
+  sigma_e_excess: 3        # sigma_delta tail 3 reference seed spreads above the wake-off reference

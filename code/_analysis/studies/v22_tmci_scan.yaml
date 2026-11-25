@@ -4,10 +4,10 @@ select:
   - "scenario=='tmci' and n_turns==15000 and status=='completed' and seed != seed"   # the unseeded 2026-10-15 runs (R-0002, R-0005); seeded runs: *_seeds
 scan: np_override
 by: [rf_freq_override_hz]
-thresholds:
-  growth_rate_x: 2.0e-4   # 1/turn: e-folding in 5 000 turns; noise-driven runs below threshold sit at ~0
-  growth_rate_y: 2.0e-4
-  dQx_Qs: -1.0            # mode 0 reaches mode -1 (mode coupling)
-  dQy_Qs: -1.0
-  emit_x_ratio: 1.0       # emittance ends above its injected value despite radiation damping (stable runs end
-  emit_y_ratio: 1.0       #   at 0.4 to 0.6); set 2026-10-24 after R-0004, revisit with the active-learning scans
+thresholds:   # derived levels (V23_PLAN.md step 8)
+  growth_sig_x: 3          # growth rate 3 standard errors above zero (net of radiation damping)
+  growth_sig_y: 3
+  modes_merged_x: 0.5      # modes 0 and -1 within one frequency bin
+  modes_merged_y: 0.5
+  emit_x_excess: 3         # emittance tail 3 reference seed spreads above the wake-off reference
+  emit_y_excess: 3
