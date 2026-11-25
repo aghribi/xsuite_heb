@@ -1180,6 +1180,17 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     ramp path since v22.37, under investigation on CRIANN (profile, then v22.37 against HEAD). The B7a
     map script also zeroed the noise by a direct write that the ramp expressions overwrite each turn;
     to fix before the map run.
+  - A/B on CRIANN (2026-11-25, `submit_ramp.sh`, map, `cycle_Z_v261_hold4s`, 1000 particles, 300 turns,
+    same node and image): v22.37 job 3396063 and v23 `de30bab` job 3396064 both took 31.4 s for turns 0
+    to 100 with the kernel compilation; total 6 min 26 s and 10 min 36 s, the difference in setup (tune
+    matching, twiss check, map from the 6d twiss). No regression of the production map ramp path. The
+    B7a script slowness on the laptop is not explained and not pursued: B7b runs `run_simulation.py`.
+- B7a map reference, changed design (approved by the user 2026-11-25, written before the run): production
+  path on CRIANN instead of the script. Map, `cycle_Z_v261_hold4s`, 25286 turns, 1000 particles, quantum
+  noise off (`GAUSSIAN_NOISE=0`, amplitudes zero at the source), mean SR. Reference value: bunch mean zeta
+  per turn, 100-turn running mean, read as the lattice. Without noise the bunch filaments around the
+  synchronous phase, so its mean follows the stable zeta. Same pass threshold, 0.16 mm, reported as a
+  reference for the map lag program.
 
 ### Step 8: analysis (19)
 

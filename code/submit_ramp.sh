@@ -45,6 +45,7 @@ CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; window [100,128]: >=100 for tu
 COMPUTE_TUNES=${COMPUTE_TUNES:-0}  # ramp: per-particle NAFF tunes off by default (expensive)
 KERNEL=${KERNEL:-omp}
 RESUME=${RESUME:-}
+GAUSSIAN_NOISE=${GAUSSIAN_NOISE:-1}  # SR quantum noise 1/0 (0: mean radiation only)
 SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
@@ -78,6 +79,7 @@ else
         $ORIGIN_FLAG $RAMP_FILE_FLAG $INTENSITY_FLAG \
         --particles $PARTICLES --turns $TURNS \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
+        --gaussian_noise $GAUSSIAN_NOISE \
         --mode $MODE --kernel $KERNEL --comp $XSH_SITE ${SEED:+--seed $SEED} \
         --checkpoint-interval $CHECKPOINT_INTERVAL &
 fi
