@@ -1291,6 +1291,12 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     500, unchanged); the margin attribute existed but the code used a literal 0.5. Read: turn where
     emit_x doubles, and whether the bunch stays inside. Blow-up gone or delayed past 4700 turns: window
     artefact, the window fix goes into step 7. Doubling at turns 64 to 80 as before: physics, step 10.
+  - B7d result (CRIANN jobs 3403401 to 3403403, `c7bed89`, 12 min each): windows [-45.5, +45.3],
+    [-51.4, +52.9], [-46.3, +46.1] mm, 750 slices. The bunch stays inside (mean_z + 4 sigma_z at most
+    35.6 mm, mean_z - 4 sigma_z at least -21.8 mm). emit_x doubles at turns 64, 80, 72 and x 10 at 79, 96,
+    86: the same turns as with the default window (seed by seed); overflow again before turn 4800. By the
+    criterion written before the run: the blow-up is physics, step 10. The default window cuts only the 4
+    sigma tails at 1e11, which leaves the dynamics unchanged to the turn.
 
 ### Step 8: analysis (19)
 
