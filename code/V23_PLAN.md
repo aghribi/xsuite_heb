@@ -1402,6 +1402,21 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   v22.10 level read from the reference tag) and reports the changed ones old against new (followed mode-0
   shift, growth rate). On cc: `tools/site.sh cc index`, `summarise` (VERSION 10), `check-analysis`, then the
   B8c count of `code_commits_mixed`; on the user's go.
+- B8b result (cc, `a5265f9`, 2026-11-25; index, summarise VERSION 10, check-analysis):
+  - Unchanged metrics: 0 failures, all bit-equal to v22.10 (betatron line, mode-0 shift as the strongest
+    line, centroid amplitude, waterfall, sigma tail ratios, microwave threshold at 1.05), 3 RF groups.
+  - Growth rate: no v22 TMCI run has a growth phase (block 0 in all 36 run-planes); the whole-run fit gives
+    the highest-N runs a positive rate many standard errors above zero (e.g. 600 MHz x: 1.02e-4 +- 4.7e-6).
+  - Followed mode-0 shift: equal to the strongest line in 34 of 36 values. 600 MHz y, run 2: +0.123 Q_s
+    against -0.194 (strongest); 800 MHz x, last run: -0.829 against -1.044. The first is a defect: real
+    spectra have broad noisy lines (reference run, mode-0 peak: local maxima at -0.009 to -0.048 Q_s at 70
+    to 80 % of the maximum), above both the 5-bin rule and the sidelobe bound, so the mode -1 tracker takes
+    a bump of the mode-0 peak in the first run and the assignment then flips. B8a used pure lines and did not
+    cover this. No merge is found in any group. The followed shift and the merge are not usable as they are.
+  - Summaries: 710 written, 135 unreadable (HDF5 'bad version number for layout message', runs of
+    2026-11-25 under `fcc_ee_booster_pywit_model/xsuite_heb_v22/`, written by another HDF5 version), 70 no
+    turns, 16 no output. Not part of step 8; reported.
+- B8c result: 0 of 824 managed runs on cc have jobs with different commits (582 recorded a commit).
 
 ### Step 9: map model limits (20, rest of 21)
 
