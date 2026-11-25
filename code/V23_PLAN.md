@@ -1140,7 +1140,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   cycle.
 - Benchmark: SR only lattice ramp, one particle and a bunch: stable zeta against (U0 + dE)/V of the turn;
   bunch inside the window over the cycle. Map vs lattice ramp agreement on emit_x, sigma_delta, sigma_z.
-- Design (2026-11-24, written before any change or run; awaiting the user's approval):
+- Design (2026-11-24, written before any change or run; approved by the user 2026-11-24 with N 2.5e10 and
+  1e11 in B7b):
   - Fix: on the lattice, the cavity lag follows the cycle with the lag program of the map (`_set_ramp`):
     lag = 180 - arcsin((U0 (E / E_inj)^4 + dE per turn) / V) in degrees, U0 from the 6d twiss with mean
     radiation at injection (E^4 checked to 1e-3 in the existing comment), one program computed once for both
@@ -1155,15 +1156,30 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     500 slices: 78 mm / 500 = 0.16 mm for the window of +-39 mm in KNOWN_ISSUES 13) over the whole cycle: a shift below one slice does not
     change the sliced wake. Cost: about 25000 lattice turns, one particle.
   - B7b, cc, bunch, lattice and map on `cycle_Z_v261_hold4s`, SR with quantum noise, wake on, IBS off,
-    damper off, CHROMA=1, matched bunch, 20000 particles, N 2.5e10, seeds 1 to 3. N 2.5e10 keeps clear of the
-    horizontal blow-up seen at 1e11 with wake (open, step 10), which would confound the emittances.
+    damper off, CHROMA=1, matched bunch, 20000 particles, N 2.5e10 and 1e11, seeds 1 to 3. At 1e11 the
+    horizontal blow-up seen with wake (open, step 10) may move emit_x on both origins; it is read with the
+    same criterion and reported as such if it fails there only.
     - Window: |mean_z| + 4 sigma_z inside the wake window at every recorded turn (4 sigma holds 99.994 % of a
       Gaussian), both origins.
     - Flat top (last 1 s of the hold, as step 2): emit_x, sigma_delta, sigma_z, lattice minus map within
       2 sqrt(var_lat / 3 + var_map / 3) (step 3 form).
     - Cost: lattice about 2.7 s per turn on 4 x 28 cores without wake (step 1), so about 19 h or more per
-      seed with the wake; 3 lattice jobs, 3 map jobs. Wall time requested after a 300-turn lattice pilot
+      seed with the wake; 6 lattice jobs, 6 map jobs. Wall time requested after a 300-turn lattice pilot
       with wake.
+- B7a result, lattice (2026-11-25, laptop, scratchpad `step7/b7a.py`, inputs of E5 run 64613064):
+  - Started at zeta = delta = 0 (not the closed orbit); stable zeta read as the 100-turn running mean
+    (several synchrotron periods over the cycle). Final p0c 45.60 GeV in both runs: the ramp ran.
+  - A first pass without `enable_time_dependent_vars` (script bug, the production `_track` sets it) did
+    not ramp: both runs stayed within 12 um. Discarded.
+  - Fix: max |stable zeta| 75 um (t = 3.5 s, end of the energy rise), -31 um at flat top. Below 0.16 mm:
+    PASS.
+  - Control (lag fixed at 178.830 deg): +40.3 mm peak (t = 3.5 s), +38.2 mm at flat top. KNOWN_ISSUES 13
+    reproduced.
+  - Map reference not obtained: the map with the ramp did not reach turn 1000 in 95 CPU min, against
+    about 23 min for 200k particles over 25286 turns at v22.37 on cc (73 runs). A regression of the map
+    ramp path since v22.37, under investigation on CRIANN (profile, then v22.37 against HEAD). The B7a
+    map script also zeroed the noise by a direct write that the ramp expressions overwrite each turn;
+    to fix before the map run.
 
 ### Step 8: analysis (19)
 

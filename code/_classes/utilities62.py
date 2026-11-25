@@ -1267,28 +1267,25 @@ class _collective_():
             self.ramp_t_s = t_s
             self.ramp_scale = scale = energy / float(ref.energy0[0])
             follow = partial(self._follow, active_line)
+            eneloss_arr = self.eneloss_turn * scale**4
+            # xtrack convention: energy_gain = V * sin(lag_rf * pi/180). The RF supplies
+            # the energy loss and the energy gain of the turn (KNOWN_ISSUES 13).
+            ratio = np.clip((eneloss_arr + np.gradient(energy)) / np.array(V_ramp), -1.0, 1.0)
+            lag_rf_arr = 180.0 - np.rad2deg(np.arcsin(ratio))
 
             if self.origin == 'lattice':
-                # Get all cavity elements
-                cavities_result = active_line.get_elements_of_type(xt.Cavity)[1]
-                n_cavities = len(cavities_result)
-
-                if n_cavities > 0:
-                    for cavity in cavities_result:
-                        active_line[cavity].voltage = voltage_expr / n_cavities
+                cavities = active_line.get_elements_of_type(xt.Cavity)[1]
+                lag_expr = follow('fun_lag_rf', lag_rf_arr)
+                for cavity in cavities:
+                    active_line[cavity].voltage = voltage_expr / len(cavities)
+                    active_line[cavity].lag = lag_expr
                 active_line['t_turn_s'] = 0
-                
+
                 if self.rank == 0:
-                    print(f'✓ RF ramp applied to {n_cavities} cavities')
+                    print(f'✓ RF voltage and lag follow the cycle on {len(cavities)} cavities '
+                          f'(V0={V_ramp[0]/1e6:.2f} MV, lag0={lag_rf_arr[0]:.4f}°)')
 
             elif self.origin == 'map':
-                eneloss_arr = self.eneloss_turn * scale**4
-
-                # xtrack convention: energy_gain = V * sin(lag_rf * pi/180). The RF supplies
-                # the energy loss and the energy gain of the turn.
-                ratio = np.clip((eneloss_arr + np.gradient(energy)) / np.array(V_ramp), -1.0, 1.0)
-                lag_rf_arr = 180.0 - np.rad2deg(np.arcsin(ratio))
-
                 ring_map = self.env.elements['ring_map']
                 ring_map.voltage_rf[0] = voltage_expr
                 ring_map.lag_rf[0] = follow('fun_lag_rf', lag_rf_arr)
