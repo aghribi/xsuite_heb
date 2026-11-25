@@ -60,7 +60,7 @@ MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's mon
 # Fix commits of KNOWN_ISSUES 9, 11 to 17 and 20 (V23_PLAN.md); None while not fixed.
 WAKE_RANKS_FIX = "f63bdf96"  # simulation commit from which wake and damper see the bunch on all ranks
 WAKE_SIGN_FIX = "7bf0dad6"   # simulation commit from which the longitudinal wake has the xwakes sign (loss positive)
-WAKE_BETA_FIX = None
+WAKE_BETA_FIX = "40c6028"     # simulation commit from which the wake is normalised at the local beta
 LATTICE_LAG_FIX = None
 RESUME_FIX = "af60346d"      # simulation commit from which a resume continues from the checkpoint turn
 IBS_POINT_FIX = "44a683b4"   # simulation commit from which the IBS kick sits at Hx ~ 0 and keeps the betatron coordinates
