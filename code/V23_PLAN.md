@@ -1276,6 +1276,58 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
 - Mode-0 reference, saturated-growth fit, `output_live.h5`, `has_code` over all jobs, `VERSION` rule.
 - Levels: derived (Sacherer, TMCI condition, microwave criterion) or labelled and kept out of verdicts.
 - Benchmark: `check-analysis` on stored runs; synthetic signals with known growth and saturation.
+- Design (2026-11-25, written before any change; for the user's approval):
+  - State at `b60eedd`, from the code:
+    - Mode-0 reference: the betatron line of each group is measured on its lowest-N run
+      (`views.py` `metrics`), then each run takes the strongest line within +-4 Q_s (`metrics._line`).
+      A lowest-N run already shifted, or a mode -1 line stronger than mode 0 near the crossing, moves the
+      result; which of the two causes R-0004's high reading is not known.
+    - Growth rate: linear fit of the log of the 100-turn block maximum over the second half of the run
+      (`metrics.growth_rate`). A run that saturates before mid-run gets the slope of its plateau.
+    - Levels in `studies/v22_*.yaml`: growth 2e-4 /turn (not derived), mode-0 shift -1.0 Q_s (mode 0
+      reaching the unperturbed mode -1; approximate, mode -1 moves too), emittance ratio 1.0 (set after
+      R-0004), sigma_delta ratio 1.05 (not derived).
+    - `output_live.h5`: no longer written since step 1 (turns appended to `output_combined.h5`);
+      `runio.output_file` reads the larger of the two for older runs. Nothing to change; checked in B8b.
+    - `VERSION` bumped at each summary change since step 0 (7, 8, 9). `has_code` reads the last job's
+      commit (`build_run_index.py` `last_with`); since step 1 a resume with another commit is refused, so
+      only runs before v23 can mix commits.
+  - Fixes:
+    1. Growth rate: fit over the exponential phase only, from the turn where the envelope first exceeds
+       e times its initial level to the last block before its maximum; at least 3 blocks, else NaN with
+       the reason. The fit also returns its standard error.
+    2. Mode 0: reference line from the wake-off run of the group when there is one, else the lowest-N
+       run with the column labelled so. The mode is followed by continuity from low to high N (nearest
+       line to the previous run's, within 0.5 Q_s), not as the strongest line in +-4 Q_s.
+    3. Levels: only derived levels decide.
+       - Growth: unstable when the net growth rate (radiation damping is in the tracking) is above zero by
+         3 standard errors, in every seed. 2e-4 /turn removed.
+       - Mode coupling: mode 0 and mode -1 lines within one frequency bin, from the spectrum, in place of
+         the -1.0 Q_s level.
+       - sigma_delta and emittance: ratio to the wake-off run of the group above 1 + 3 seed standard
+         deviations. 1.05 and 1.0 removed.
+       - Analytic references (Sacherer head-tail rate, TMCI threshold, Keil-Schnell microwave criterion)
+         drawn as labelled lines only, never in a verdict; each formula checked in a primary source
+         before it enters the code.
+    4. Run index: `code_commit` is the first job's commit (the code the run was tracked with); runs whose
+       jobs recorded different commits get `code_commits_mixed` and the KNOWN_ISSUES 19 tag.
+       `summarise.py` `VERSION` 10.
+  - B8, benchmark (laptop, then one `tools/site.sh cc check-analysis` on the user's go):
+    - B8a synthetic growth: envelope = noise floor + logistic growth, g 1e-4, 1e-3, 1e-2 /turn,
+      saturation at 20 %, 50 %, 100 % of 15000 turns, 3 noise seeds. Pass: |g_fit / g - 1| < 5 % in every
+      case; pure noise (no growth): g within 3 standard errors of 0.
+    - B8a synthetic modes: two lines, mode 0 moving from 0 to -1.2 Q_s, mode -1 from -1 Q_s towards it,
+      amplitude ratio swept 0.1 to 10. Pass: measured mode-0 shift within one frequency bin of the true one
+      until the lines merge; merging detected within one N step of the true one.
+    - B8a synthetic ratios: sigma_delta ratios with a known onset N and seed noise. Pass: onset found
+      within one scan step.
+    - B8b stored runs: the unchanged metrics (spectra, centroid amplitude, ratios) equal the v22.10
+      reference code (`check-analysis`, as now). The changed ones listed old against new per run for the
+      v22 TMCI and microwave groups. No verdict re-issued: R-0002 to R-0009 stay withdrawn, redone in step 10.
+      One resumed run from before v23 read through `output_live.h5`.
+    - B8c: count of indexed runs with mixed commits on cc, first against last commit.
+  - Consequence for step 10: each scan group includes a wake-off run (one extra run per group) and at
+    least 3 seeds, which fixes 2 and 3 need.
 
 ### Step 9: map model limits (20, rest of 21)
 
