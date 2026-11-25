@@ -1243,6 +1243,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   natural, unmatched) so B7b runs matched. One lattice job, B7b parameters, N 1e11, seed 1, 300 turns,
   4 x 28 CPUs, 64G, 1 h 30. Read: setup time and seconds per turn with the wake, MaxRSS; they size the 12
   B7b jobs (wall time about 1.5 times 25286 turns at the measured rate). No physics read.
+- B7b pilot result (CRIANN job 3402914, `97a4ed8`, 32 min, one seed, one job: an observation):
+  - Cost: setup 10 min, tracking about 4.3 s per turn on 4 x 28 cores with the wake (300 turns in 21 min,
+    kernel compilation included). 25286 turns: about 30 h; 1.5 times gives 45 h, inside the 48 h of
+    CRIANN `court`. MaxRSS not reported by CRIANN sacct (as on 2026-11-02).
+  - Not read as physics, recorded because it bears on the B7b design at 1e11: rank 0 kept 2775 of 5000
+    particles at turn 300. emit_x grew from 5.1e-10 to 1.8e-8 m by turn 100 (x 35), emit_y unchanged;
+    mean_z moved to +10 mm in 10 turns and oscillates (+-1.4 to +10 mm). |mean_z| + 4 sigma_z stays
+    below 35 mm, inside the +-39 mm window, over the 300 turns. The horizontal blow-up is the open step 10
+    item, here on the lattice with losses.
 
 ### Step 8: analysis (19)
 
