@@ -6,6 +6,7 @@
 #   bash submit_ramp_window_bench.sh n25     # 2.5e10, lattice and map
 #   bash submit_ramp_window_bench.sh n100map # 1e11, map only
 #   bash submit_ramp_window_bench.sh n100lat # 1e11, lattice (after review)
+#   bash submit_ramp_window_bench.sh b7d     # 1e11, map, wider window, 4700 turns
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -29,7 +30,7 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d}" in
   n25)
     for seed in $SEEDS; do
       submit "$LATTICE" ORIGIN=lattice $RUN INTENSITY=2.5e10 SEED=$seed
@@ -39,6 +40,12 @@ case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat}" in
   n100map)
     for seed in $SEEDS; do
       submit "$MAP" ORIGIN=map $RUN INTENSITY=1e11 SEED=$seed
+    done
+    ;;
+  b7d)
+    for seed in $SEEDS; do
+      submit "$MAP" ORIGIN=map ${RUN/TURNS=25286/TURNS=4700} INTENSITY=1e11 \
+             WAKE_MARGIN=1.0 WAKE_SLICES=750 SEED=$seed
     done
     ;;
   n100lat)

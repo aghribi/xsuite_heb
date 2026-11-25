@@ -1283,6 +1283,14 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     Discriminating run (proposal): the same 1e11 map runs with a window covering the shifted bunch. Blow-up
     gone: artefact of the window; blow-up unchanged: physics for step 10. Per the step 7 design, the bunch
     leaving the window at 1e11 calls for the window fix (KNOWN_ISSUES 13, second half).
+  - B7d, window test (approved by the user 2026-11-25; written before the run): the three 1e11 map runs
+    (same seeds, `submit_ramp_window_bench.sh` parameters, 4700 turns) with the window margin 1.0 instead of
+    0.5 and 750 slices instead of 500 (same slice width: the window scales as 1 + 2 margin). Window about
+    [-44, +45] mm; the 1e11 bunch reaches +33.8 / -20.3 mm before the blow-up (turns 0 to 59). New
+    parameters `--wake_margin`, `--wake_slices` (`submit_ramp.sh` WAKE_MARGIN, WAKE_SLICES; defaults 0.5 and
+    500, unchanged); the margin attribute existed but the code used a literal 0.5. Read: turn where
+    emit_x doubles, and whether the bunch stays inside. Blow-up gone or delayed past 4700 turns: window
+    artefact, the window fix goes into step 7. Doubling at turns 64 to 80 as before: physics, step 10.
 
 ### Step 8: analysis (19)
 

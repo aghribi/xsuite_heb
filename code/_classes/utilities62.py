@@ -1775,8 +1775,8 @@ class _collective_():
             self.initial_cut_head_z = global_max_z
         elif self.slicing_mode == 'fixed_cuts':
             z_range = global_max_z - global_min_z
-            self.initial_cut_tail_z = global_min_z - 0.5 * z_range
-            self.initial_cut_head_z = global_max_z + 0.5 * z_range
+            self.initial_cut_tail_z = global_min_z - self.fixed_cuts_perc_min_max * z_range
+            self.initial_cut_head_z = global_max_z + self.fixed_cuts_perc_min_max * z_range
 
         if self.wake:
             if self.rank == 0:
@@ -1818,7 +1818,9 @@ class _collective_():
                 l.build_tracker(_context=context)
 
             if self.rank == 0:
-                print(f'✓ Wake field configured ({self.n_slices_wake} slices, summed over {self.size} ranks)')
+                print(f'✓ Wake field configured ({self.n_slices_wake} slices over '
+                      f'[{self.initial_cut_tail_z * 1e3:.2f}, {self.initial_cut_head_z * 1e3:.2f}] mm, '
+                      f'summed over {self.size} ranks)')
         else:
             if self.rank == 0: print('No wake field')
 
