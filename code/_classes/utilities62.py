@@ -2143,8 +2143,10 @@ class _collective_():
         At each checkpoint the turns tracked since the last one go to the
         output file, then the checkpoint is written. A resume cuts the file
         back to its checkpoint turn. On a timeout (exp_manager) the run
-        checkpoints and stops at the end of the chunk. An error on any rank
-        propagates: run_simulation then aborts all ranks.
+        checkpoints and stops at the end of the chunk. Non-finite
+        coordinates on any rank stop all ranks after the turns before the
+        chunk are written. Any other error on a rank propagates:
+        run_simulation then aborts all ranks.
         """
         tracking_context = self.context2 if self.kernel != 'cpu' else self.context
         active_line = self.line_map if self.origin == 'map' else self.line
@@ -2236,8 +2238,16 @@ class _collective_():
                 pbar.update(1)
                 sys.stdout.flush()
 
-            if not np.all(np.isfinite(particles_local.x[particles_local.state > 0])):
-                raise RuntimeError(f"NaN detected on Rank {self.rank} at turn {t2}")
+            # Decided on all ranks: the turns before this chunk are written
+            # (collective), so a run that blows up keeps its history.
+            alive = particles_local.state > 0
+            finite = bool(np.all(np.isfinite(particles_local.x[alive])))
+            if not MPI.COMM_WORLD.allreduce(finite, op=MPI.LAND):
+                self._write_turns(pending, pending_ps, written, current_turn)
+                raise RuntimeError(
+                    f"Non-finite coordinates in turns {t1}-{t2} "
+                    f"(this rank: {not finite}); turns up to "
+                    f"{current_turn} written")
 
             # Statistics on the CPU
             if tracking_context != self.context:
