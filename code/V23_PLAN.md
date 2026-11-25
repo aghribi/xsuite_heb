@@ -1237,6 +1237,12 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     error shifts the synchronous phase by 0.035 deg. The step 7 pass criterion stays on the lattice
     (PASS); the map stable zeta is recorded with this explanation. The damping term (damp around the
     local delta of the lumped loss) goes to the step 9 list of map-model limits.
+  - Reading approved by the user 2026-11-25.
+- B7b pilot (2026-11-25, written before the run): CRIANN instead of cc (4 x 28 cores start at once on
+  `tcourt`; cc `htc` takes one node per job). `submit_ramp.sh` gains CHROMA and BUNCH (defaults unchanged:
+  natural, unmatched) so B7b runs matched. One lattice job, B7b parameters, N 1e11, seed 1, 300 turns,
+  4 x 28 CPUs, 64G, 1 h 30. Read: setup time and seconds per turn with the wake, MaxRSS; they size the 12
+  B7b jobs (wall time about 1.5 times 25286 turns at the measured rate). No physics read.
 
 ### Step 8: analysis (19)
 
