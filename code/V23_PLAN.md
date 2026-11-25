@@ -1191,6 +1191,11 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   per turn, 100-turn running mean, read as the lattice. Without noise the bunch filaments around the
   synchronous phase, so its mean follows the stable zeta. Same pass threshold, 0.16 mm, reported as a
   reference for the map lag program.
+- B7a map result (CRIANN job 3397662, `2183d23`, 11 min; noise off confirmed: sigma_z and sigma_e damp to
+  2e-8 m and 3e-9 at flat top): max |stable mean_z| 0.233 mm (t = 3.5 s), -0.199 mm at flat top. Above
+  0.16 mm. Lattice minus map: up to 0.19 mm. The map stable phase sits about one wake slice from the lattice
+  one at flat top, where the energy gain is zero, so the offset is not from the ramp term of the lag
+  program. Open, not part of KNOWN_ISSUES 13 (lattice); cause to find before B7b compares the two origins.
 
 ### Step 8: analysis (19)
 
