@@ -142,8 +142,9 @@ def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOL
     """Mode 0 and mode -1 lines [1/turn] along runs ordered by the scan value, and whether they merged.
 
     The modes start at their unperturbed lines (line, line - Q_s). In each run the two strongest lines at
-    least MERGE_BINS apart within +-step_Qs * Q_s of the previous positions are taken (closer local maxima
-    are the sidelobes of the unwindowed spectrum), and each mode takes the one nearest its previous position.
+    least MERGE_BINS apart within +-step_Qs * Q_s of the previous positions are taken, the second only above
+    twice the sidelobe envelope of the first at its distance, 2 A1 / (pi d) for d bins (the rectangular
+    window of the unwindowed spectrum); each mode takes the one nearest its previous position.
     The modes have merged when only one such line is left; a merge stays merged. Returns [(mode 0, mode -1,
     merged)] per run.
     """
@@ -157,8 +158,9 @@ def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOL
         else:
             f, a = _peaks(s, plane, min(f0, f1) - w, max(f0, f1) + w)
             order = np.argsort(a)[::-1]
-            first = f[order[0]] if len(f) else f0
-            second = next((f[i] for i in order[1:] if abs(f[i] - first) >= MERGE_BINS * b), None)
+            first, a1 = (f[order[0]], a[order[0]]) if len(f) else (f0, 0.0)
+            second = next((f[i] for i in order[1:] if (d := abs(f[i] - first) / b) >= MERGE_BINS
+                           and a[i] > 2 * a1 / (np.pi * d)), None)
             if second is None:
                 merged, f0, f1 = True, float(first), float(first)
             elif abs(first - f0) + abs(second - f1) <= abs(first - f1) + abs(second - f0):

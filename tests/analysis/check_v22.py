@@ -12,10 +12,13 @@ the studies v22_tmci_scan (transverse) and v22_microwave_scan (longitudinal) on 
 
 The reference runs on the HDF5 files; the metrics under test read <results root>/summaries/runs/*.h5.
 Compared per frequency group:
-  transverse    betatron line, mode-0 shift [Q_s], centroid amplitude, waterfall Z (calibrated_tmci);
-                growth rate per plane on <u> (v22_rf_campaign.growth_rate)
-  longitudinal  sigma_delta and sigma_z tail ratios, microwave threshold (v22_rf_campaign)
-Reported, not compared: ΔQx/Qs of views at v22.10 (global FFT maximum, R-0004) against the calibrated one.
+  transverse    betatron line, mode-0 shift as the strongest line in +-4 Q_s [Q_s], centroid amplitude,
+                waterfall Z (calibrated_tmci)
+  longitudinal  sigma_delta and sigma_z tail ratios, microwave threshold at the reference tag's level
+                (v22_rf_campaign)
+Reported, not compared (changed in V23 step 8): ΔQx/Qs of views at v22.10 (global FFT maximum, R-0004)
+against the calibrated one; the mode-0 shift followed along the scan; the growth rate over the second
+half (v22_rf_campaign.growth_rate) against the growth-phase fit.
 Exit code 1 on any mismatch.
 """
 from __future__ import annotations
@@ -33,6 +36,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+import yaml  # noqa: E402
 
 ANALYSIS = Path(__file__).resolve().parents[2] / "code" / "_analysis"
 sys.path.insert(0, str(ANALYSIS))
@@ -99,21 +103,28 @@ def transverse(runs: pd.DataFrame, nb: dict, ref):
             line = mt.betatron_line(data[0], pl)
             tag = f"{f_hz / 1e6:.0f} MHz {pl}"
             check(f"{tag} betatron line", line, res["ref_line"])
-            check(f"{tag} mode-0 shift", [mt.mode0_shift(d, pl, line) for d in data], res["shift_Qs"])
+            strongest = [(mt._line(d, pl, line) - line) / d["Qs"] for d in data]
+            check(f"{tag} mode-0 shift, strongest line", strongest, res["shift_Qs"])
+            followed = [mt.mode0_shift(f0, line, d["Qs"]) for d, (f0, _, _) in
+                        zip(data, mt.follow_modes(data, pl, line))]
+            print(f"  info  {tag} mode-0 shift strongest {np.round(strongest, 3)} -> followed {np.round(followed, 3)}")
             check(f"{tag} centroid amplitude", [d[f"amp_{pl}"] for d in data], res["amp"])
             check(f"{tag} waterfall", mt.waterfall(data, pl, line)[1], Z_ref)
             if pl == "x":
                 q0 = ref.centroid_tune(raw[0]["bunch"]["mean_x"])
                 old = [(ref.centroid_tune(d["bunch"]["mean_x"]) - q0) / d["Qs"] for d in raw]
-                new = [mt.mode0_shift(d, "x", line) for d in data]
-                print(f"  info  {tag} ΔQx/Qs views v22.10 {np.round(old, 2)} -> calibrated {np.round(new, 2)}")
-            check(f"{tag} growth rate on <{pl}>", [d[f"growth_rate_mean_{pl}"] for d in data],
-                  [ref.growth_rate(d["bunch"][f"mean_{pl}"], d["bunch"][f"mean_{pl}"]) for d in raw])
+                print(f"  info  {tag} ΔQx/Qs views v22.10 {np.round(old, 2)} -> calibrated {np.round(strongest, 2)}")
+            old_g = [ref.growth_rate(d["bunch"][f"mean_{pl}"], d["bunch"][f"mean_{pl}"]) for d in raw]
+            print(f"  info  {tag} growth rate on <{pl}> second half {np.array(old_g)}")
+            print(f"        -> growth phase {np.array([d[f'growth_rate_mean_{pl}'] for d in data])}"
+                  f" +- {np.array([d[f'growth_rate_mean_err_{pl}'] for d in data])},"
+                  f" block {[int(d[f'growth_phase_mean_{pl}']) for d in data]}")
 
 
-def longitudinal(runs: pd.DataFrame, ref):
+def longitudinal(runs: pd.DataFrame, ref, ref_dir: Path):
     print("longitudinal (v22_microwave_scan)")
-    level = load_study("v22_microwave_scan")["thresholds"]["sigma_e_ratio"]
+    study = ref_dir / "studies" / "v22_microwave_scan.yaml"   # the level of the reference tag
+    level = yaml.safe_load(study.read_text())["thresholds"]["sigma_e_ratio"]
     for f_hz, g in runs.groupby("rf_freq_override_hz"):
         data = summaries(g)
         old = [ref.load_run(Path(p)) for p in g.path]
@@ -139,7 +150,7 @@ def main():
     nb = notebook_functions(Path(a.ref_dir) / "analysis_tmci.ipynb")
     index = pd.read_parquet(Path(os.environ["XSH_RESULTS"]).parent / "run_index.parquet")
     transverse(selection(index, "v22_tmci_scan"), nb, ref)
-    longitudinal(selection(index, "v22_microwave_scan"), ref)
+    longitudinal(selection(index, "v22_microwave_scan"), ref, Path(a.ref_dir))
     print(f"{len(failures)} failure(s)" + (": " + ", ".join(failures) if failures else ""))
     sys.exit(1 if failures else 0)
 

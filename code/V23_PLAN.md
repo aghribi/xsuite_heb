@@ -1386,6 +1386,16 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Ratios: PASS.
   - Proposal (for the user, before any third run): a second line counts only above twice the sidelobe
     envelope of the first at its distance, 2 A1 / (pi d) (rectangular-window bound, derived, no tuning).
+  - Approved by the user 2026-11-25; implemented before the third run.
+- B8a third run (2026-11-25): 0 failures. Growth as in the second run; modes: shift 0.0014 Q_s (bin
+  0.0033), merge at step 10 for the three ratios against a labelled true step 11. The label is off by the
+  test's rounding: linspace gives x_10 = 0.7142857... equal to 1 / 1.4 to the last digit, the lines coincide
+  at step 10, and `x >= x_merge` falls one step late. Ratios PASS. B8a PASS.
+- B8b preparation: `tests/analysis/check_v22.py` keeps the checks of the unchanged metrics (betatron line,
+  mode-0 shift as the strongest line, centroid amplitude, waterfall, tail ratios, microwave threshold at the
+  v22.10 level read from the reference tag) and reports the changed ones old against new (followed mode-0
+  shift, growth rate). On cc: `tools/site.sh cc index`, `summarise` (VERSION 10), `check-analysis`, then the
+  B8c count of `code_commits_mixed`; on the user's go.
 
 ### Step 9: map model limits (20, rest of 21)
 

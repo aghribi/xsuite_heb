@@ -9,9 +9,8 @@ growth   logistic envelope over a noise floor, g 1e-4, 1e-3, 1e-2 /turn, saturat
          15000 turns, 3 noise seeds; pass |g_fit / g - 1| < 5 % where the envelope spans a factor 100
          (others listed, out of domain); noise only: g within 3 standard errors of 0
 modes    mode 0 moving from 0 to -1.2 Q_s, mode -1 from -1 Q_s towards it, merging; amplitude ratio
-         mode -1 / mode 0 of 0.1, 1, 10; pass: mode-0 shift within one bin until the merge (lines within
-         metrics.MERGE_BINS bins), merge found
-         within one scan step
+         mode -1 / mode 0 of 0.1, 1, 10; pass: mode-0 shift within one bin until the merge, merge (one
+         line left, metrics.follow_modes) found within one scan step
 ratios   sigma_delta tails of 3 wake-off seeds and a scan with a known onset; pass: onset within one step
 Exit code 1 on any failure.
 """
