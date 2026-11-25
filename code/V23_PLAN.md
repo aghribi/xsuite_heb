@@ -1205,6 +1205,14 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     (hypotheses: energy increment and RF on different references, RF phase convention). Near 0: the
     offset comes from the ramp handling (time-dependent update). Damping off moves the value: the damping
     term shifts the equilibrium.
+  - Prediction (derived from the xtrack 0.98.12 kernel `linesegmentmap.h`, written while B7c ran, before
+    its output): the map applies half slip, RF kick, half slip, then the energy increment, then the
+    damping p -> (1 - r) p with r = damping_factors[5, 5] offset from 1. The fixed point needs zero net slip
+    (delta after the RF = -delta before) and delta back after the damping. Solving: V sin(phi) = U0 2 (1 - r)
+    / (2 - r), about U0 (1 - r / 2). The damping acts on the delta offset that the lumped loss leaves at the
+    map exit and takes r U0 / 2 per turn, which the RF does not supply at the lag of the program. So: damping
+    on, frozen flat top, the offset of B7a; damping off, about zero. Offset size: dzeta = (U0 r / 2) /
+    (V |cos phi| 2 pi f / c), to compare with B7c from its printed V, lag, U0, r.
 
 ### Step 8: analysis (19)
 
