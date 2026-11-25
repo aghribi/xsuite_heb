@@ -1250,12 +1250,26 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Not read as physics, recorded because it bears on the B7b design at 1e11: rank 0 kept 2775 of 5000
     particles at turn 300. emit_x grew from 5.1e-10 to 1.8e-8 m by turn 100 (x 35), emit_y unchanged;
     mean_z moved to +10 mm in 10 turns and oscillates (+-1.4 to +10 mm). |mean_z| + 4 sigma_z stays
-    below 35 mm, inside the +-39 mm window, over the 300 turns. The horizontal blow-up is the open step 10
+    below 35 mm, inside the +-39 mm window, over the 300 turns. Correction (2026-11-25, B7b map read):
+    the window of this run is not +-39 mm. The code cuts at the initial bunch extremes -+ 50 % of their
+    span (`fixed_cuts`, utilities62.py:1776); from the first recorded turn (5000 of 20000 particles, so
+    slightly narrow) it is [-28.0, +29.7] mm. mean_z + 4 sigma_z reaches 37.9 mm (turn 134) and is
+    outside on 47 % of the 300 turns: the pilot bunch leaves the window at 1e11. The horizontal blow-up is the open step 10
     item, here on the lattice with losses.
 - B7b, changed design (approved by the user 2026-11-25, after the pilot, before any B7b run): CRIANN.
   2.5e10 as designed, 3 lattice and 3 map jobs: the step 7 read. 1e11: the 3 map jobs first; the 3 lattice
   jobs decided after the user reviews them. Same parameters and criteria. `submit_ramp_window_bench.sh`
   n25, n100map (n100lat held). Lattice 4 x 28 CPUs, 64G, 45 h; map 1 x 4 CPUs, 16G, 4 h.
+- B7b map results (CRIANN, `ae016de`):
+  - Window: the actual window per run (as in the pilot correction) is about [-28, +30] mm, so the slice
+    width is 0.11 to 0.12 mm, not 0.16 mm; the B7a lattice maximum (75 um) stays below it.
+  - 2.5e10, jobs 3403223, 3403225, 3403227 (18 min each, 25286 turns): mean_z + 4 sigma_z at most
+    20.3 mm, mean_z - 4 sigma_z at least -16.4 mm (turns 354 to 428, the injection transient); inside the
+    window on every turn, all three seeds. Flat-top values wait for the lattice jobs.
+  - 1e11, jobs 3403228, 3403229, 3403230: all three stopped by the NaN check of `_track` in turns 4700 to
+    4800 (injection plateau). The map has no aperture: an unstable particle grows until its x overflows.
+    The statistics before the stop were not written (checkpoint at turn 0 only; `_write_turns` is
+    collective and the check raises on one rank), so the output holds no turns.
 
 ### Step 8: analysis (19)
 
