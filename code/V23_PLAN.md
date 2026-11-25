@@ -1213,6 +1213,30 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     map exit and takes r U0 / 2 per turn, which the RF does not supply at the lag of the program. So: damping
     on, frozen flat top, the offset of B7a; damping off, about zero. Offset size: dzeta = (U0 r / 2) /
     (V |cos phi| 2 pi f / c), to compare with B7c from its printed V, lag, U0, r.
+- B7c result (CRIANN job 3397970, 20 min):
+  - Map values as intended: V sin(lag) + dE = 1e-8 eV at both times; noise zero.
+  - Frozen flat top (45.60 GeV, V 57.715 MV, lag 142.098 deg, U0 35.455 MeV, r 1.556e-3), damping on:
+    -0.1988 mm, the B7a value (-0.199 mm). Frozen injection: -13.9 um. The offset exists at fixed energy:
+    not the ramp handling.
+  - Damping off: -0.133 mm mean of an undamped oscillation of 5.5 mm peak to peak (started at delta = 0,
+    away from the fixed point); the mean of a nonlinear oscillation is biased, so this run does not read.
+  - The prediction above was incomplete: the damping term alone gives -36 um at flat top. A 1D emulation
+    of the kernel order (half slip, RF, half slip, loss, damping) with the run alpha_p 9.2375e-6 and C
+    90644.84 m gives -0.1984 mm at flat top and -13.2 um at injection (B7c -0.1988 mm, -13.9 um). Two
+    first-order terms add to -0.1989 mm and -13.8 um:
+    - Observation point (-0.163 mm at flat top): the lumped loss leaves delta = +U0 / (2 E) between the
+      RF kick and the loss; the half slip after the RF moves the zeta read at the map exit by
+      -eta L U0 / (4 E) from the zeta at the RF. The lattice has the same kind of term from its delta
+      sawtooth, -eta L (U0 / E) x (1 - x) / 2 for a linear sawtooth with the RF at a fraction x of the
+      ring from s = 0; its -31 um would need x about 0.1 (consistent, cavity position not checked).
+    - Damping (-36 um): the map damps p towards 0 after the lumped loss, so it acts on the +-U0 / (2 E)
+      offset and takes U0 r / 2 per turn (0.08 % of U0) that the lag program does not supply. RF phase
+      error 0.035 deg at flat top.
+  - Reading (proposal for the user): the map offset is explained to 0.2 % by the lumped model. Neither
+    term moves the bunch relative to the wake window (+-39 mm) by more than 0.2 mm; the energy balance
+    error shifts the synchronous phase by 0.035 deg. The step 7 pass criterion stays on the lattice
+    (PASS); the map stable zeta is recorded with this explanation. The damping term (damp around the
+    local delta of the lumped loss) goes to the step 9 list of map-model limits.
 
 ### Step 8: analysis (19)
 
