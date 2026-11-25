@@ -1,0 +1,49 @@
+#!/bin/bash
+# ============================================================================
+# V23 step 7 benchmark B7b (V23_PLAN.md) on a compute site: bunch through
+# the hold4s cycle with the wake, lattice and map, wake window and flat top.
+#
+#   bash submit_ramp_window_bench.sh n25     # 2.5e10, lattice and map
+#   bash submit_ramp_window_bench.sh n100map # 1e11, map only
+#   bash submit_ramp_window_bench.sh n100lat # 1e11, lattice (after review)
+#   DRY_RUN=1 ... prints the submit commands only
+#
+# Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
+# cores, about 30 h for the cycle; requested 1.5 times that. Map: step 6
+# map runs (50000 particles, 1024 turns, 12 to 15 min on 1 x 4) scaled to
+# 20000 particles and the cycle, about 2.5 h; requested 4 h.
+# ============================================================================
+set -euo pipefail
+cd "$(dirname "$0")"
+
+here="$(cd .. && pwd)"
+SEEDS="1 2 3"
+RUN="RAMP_FILE=_inputs/cycle_Z_v261_hold4s.pickle TURNS=25286 WAKE=1 IBS=0 \
+DAMPER=0 CHROMA=1 BUNCH=matched PARTICLES=20000 GAUSSIAN_NOISE=1"
+MAP="--ntasks 1 --cpus 4 --mem 16G --time 04:00:00 --name v23_b7b_map"
+LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 1-21:00:00 --name v23_b7b_lat"
+
+submit() {   # $1 = xsh-submit options, then job parameters
+    local cmd="$here/tools/xsh-submit $1 $here/code/submit_ramp.sh ${*:2}"
+    echo "$cmd"
+    if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
+}
+
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat}" in
+  n25)
+    for seed in $SEEDS; do
+      submit "$LATTICE" ORIGIN=lattice $RUN INTENSITY=2.5e10 SEED=$seed
+      submit "$MAP" ORIGIN=map $RUN INTENSITY=2.5e10 SEED=$seed
+    done
+    ;;
+  n100map)
+    for seed in $SEEDS; do
+      submit "$MAP" ORIGIN=map $RUN INTENSITY=1e11 SEED=$seed
+    done
+    ;;
+  n100lat)
+    for seed in $SEEDS; do
+      submit "$LATTICE" ORIGIN=lattice $RUN INTENSITY=1e11 SEED=$seed
+    done
+    ;;
+esac

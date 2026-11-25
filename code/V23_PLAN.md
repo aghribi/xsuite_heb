@@ -1252,6 +1252,10 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     mean_z moved to +10 mm in 10 turns and oscillates (+-1.4 to +10 mm). |mean_z| + 4 sigma_z stays
     below 35 mm, inside the +-39 mm window, over the 300 turns. The horizontal blow-up is the open step 10
     item, here on the lattice with losses.
+- B7b, changed design (approved by the user 2026-11-25, after the pilot, before any B7b run): CRIANN.
+  2.5e10 as designed, 3 lattice and 3 map jobs: the step 7 read. 1e11: the 3 map jobs first; the 3 lattice
+  jobs decided after the user reviews them. Same parameters and criteria. `submit_ramp_window_bench.sh`
+  n25, n100map (n100lat held). Lattice 4 x 28 CPUs, 64G, 45 h; map 1 x 4 CPUs, 16G, 4 h.
 
 ### Step 8: analysis (19)
 
