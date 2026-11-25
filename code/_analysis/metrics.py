@@ -31,6 +31,8 @@ TAIL = 0.2           # fraction of turns at the end for tail averages
 GROWTH_START = 10.0  # growth phase starts above this factor times the initial envelope
 GROWTH_END = 0.1     # and ends at this fraction of the envelope maximum
 FOLLOW_QS = 0.5      # half-width of the step from one scan run to the next when following a mode [Q_s]
+MERGE_BINS = 5       # lines closer than this [frequency bins] are one line (sidelobes of the unwindowed FFT)
+GROWTH_BLOCKS = (100, 10)   # block lengths [turns] of the growth-rate envelope, tried in order
 
 
 def hamming_length(n: int) -> int:
@@ -68,26 +70,34 @@ def headtail_spectrum(mom: np.ndarray, max_order: int = 10, normalise: bool = Fa
     return s, np.fft.rfftfreq(n)
 
 
-def growth_rate(envelope_source: np.ndarray, block: int = 100) -> tuple[float, float, float]:
-    """Growth rate [1/turn] of the block maximum of |u|, its standard error, and 1.0 when a growth phase was
-    found (0.0 when not).
+def growth_rate(envelope_source: np.ndarray) -> tuple[float, float, float]:
+    """Growth rate [1/turn] of the block maximum of |u|, its standard error, and the block length [turns] of
+    the growth phase fitted (0 when none was found).
 
     Growth phase: from the first block above GROWTH_START times the initial level (first 3 blocks) to the first
-    block at GROWTH_END of the maximum, at least 4 blocks (the standard error needs 4) (V23_PLAN.md step 8: the bend before saturation biases
-    a fit up to the maximum). Without one the fit spans the whole run (noise-only or damped runs).
+    block at GROWTH_END of the maximum, at least 4 blocks (the standard error needs 4); V23_PLAN.md step 8.
+    Blocks of 100 turns, then of 10 turns when the growth is too fast for 4 blocks of 100. Without a growth
+    phase the fit spans the whole run in blocks of 100 (noise-only or damped runs).
     """
     amp = np.abs(envelope_source)
-    nb = len(amp) // block
-    if nb < 6:
+    whole = None
+    for block in GROWTH_BLOCKS:
+        nb = len(amp) // block
+        if nb < 6:
+            break
+        env = np.maximum(amp[: nb * block].reshape(nb, block).max(axis=1), 1e-30)
+        t = (np.arange(nb) + 0.5) * block
+        start = np.flatnonzero(env > GROWTH_START * env[:3].mean())
+        end = int(np.argmax(env >= GROWTH_END * env.max()))
+        if len(start) and end - start[0] >= 4:
+            p, cov = np.polyfit(t[start[0]:end], np.log(env[start[0]:end]), 1, cov=True)
+            return float(p[0]), float(np.sqrt(cov[0, 0])), float(block)
+        if whole is None:
+            whole = (t, env)
+    if whole is None:
         return np.nan, np.nan, 0.0
-    env = np.maximum(amp[: nb * block].reshape(nb, block).max(axis=1), 1e-30)
-    t = (np.arange(nb) + 0.5) * block
-    start = np.flatnonzero(env > GROWTH_START * env[:3].mean())
-    end = int(np.argmax(env >= GROWTH_END * env.max()))
-    phase = len(start) > 0 and end - start[0] >= 4
-    sel = slice(start[0], end) if phase else slice(0, nb)
-    p, cov = np.polyfit(t[sel], np.log(env[sel]), 1, cov=True)
-    return float(p[0]), float(np.sqrt(cov[0, 0])), float(phase)
+    p, cov = np.polyfit(whole[0], np.log(whole[1]), 1, cov=True)
+    return float(p[0]), float(np.sqrt(cov[0, 0])), 0.0
 
 
 def centroid_amp(centroid: np.ndarray) -> float:
@@ -119,19 +129,42 @@ def betatron_line(ref: dict, plane: str) -> float:
     return _line(ref, plane, nominal_frac(ref, plane))
 
 
+def _peaks(s: dict, plane: str, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray]:
+    """Local maxima of the centroid spectrum in [lo, hi] [1/turn]: (frequencies, amplitudes)."""
+    amp = s[f"c0_{plane}"]
+    freq = np.fft.rfftfreq(s["nfft"])
+    k = np.flatnonzero((amp[1:-1] >= amp[:-2]) & (amp[1:-1] >= amp[2:])) + 1
+    k = k[(freq[k] >= lo) & (freq[k] <= hi)]
+    return freq[k], amp[k]
+
+
 def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOLLOW_QS) -> list[tuple]:
     """Mode 0 and mode -1 lines [1/turn] along runs ordered by the scan value, and whether they merged.
 
-    Each mode starts at its unperturbed line (line, line - Q_s) and takes, run after run, the strongest line
-    within +-step_Qs * Q_s of its previous position: the mode is followed by continuity, not taken as the
-    strongest line of a wide window. The modes merge when their lines are within one frequency bin; a merge
-    stays merged. Returns [(mode 0, mode -1, merged)] per run.
+    The modes start at their unperturbed lines (line, line - Q_s). In each run the two strongest lines at
+    least MERGE_BINS apart within +-step_Qs * Q_s of the previous positions are taken (closer local maxima
+    are the sidelobes of the unwindowed spectrum), and each mode takes the one nearest its previous position.
+    The modes have merged when only one such line is left; a merge stays merged. Returns [(mode 0, mode -1,
+    merged)] per run.
     """
-    out, f0, f1, merged = [], line, line - runs[0]["Qs"] if runs else line, False
+    out, merged = [], False
+    f0, f1 = line, line - (runs[0]["Qs"] if runs else 0.0)
     for s in runs:
-        f0 = _line(s, plane, f0, step_Qs)
-        f1 = f0 if merged else _line(s, plane, f1, step_Qs)
-        merged = merged or abs(f0 - f1) <= 1.0 / s["nfft"]
+        w, b = step_Qs * s["Qs"], 1.0 / s["nfft"]
+        if merged:
+            f, a = _peaks(s, plane, f0 - w, f0 + w)
+            f0 = f1 = float(f[np.argmax(a)]) if len(f) else f0
+        else:
+            f, a = _peaks(s, plane, min(f0, f1) - w, max(f0, f1) + w)
+            order = np.argsort(a)[::-1]
+            first = f[order[0]] if len(f) else f0
+            second = next((f[i] for i in order[1:] if abs(f[i] - first) >= MERGE_BINS * b), None)
+            if second is None:
+                merged, f0, f1 = True, float(first), float(first)
+            elif abs(first - f0) + abs(second - f1) <= abs(first - f1) + abs(second - f0):
+                f0, f1 = float(first), float(second)
+            else:
+                f0, f1 = float(second), float(first)
         out.append((f0, f1, merged))
     return out
 

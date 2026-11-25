@@ -1370,6 +1370,22 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     +-0.5 Q_s of the previous position, so when the modes are less than 0.5 Q_s apart a tracker jumps to the
     other mode. The approved design says the nearest line: an implementation error, fixed to the design.
   - Ratios: onsets 5e9 and 2e10 found at the true step (PASS).
+- Changes after the B8a first run (approved by the user 2026-11-25, before the second run):
+  - Growth: blocks of 100 turns, then of 10 turns when no growth phase of 4 blocks of 100 is found; the
+    block length used is stored (`growth_phase_*`, 0 when the fit spans the whole run).
+  - Modes: in each run the two strongest lines at least 5 bins apart (closer local maxima are sidelobes of
+    the unwindowed spectrum) within +-0.5 Q_s of the previous positions; each mode takes the nearest. The
+    modes have merged when one line is left, so the merge criterion is 5 bins (0.017 Q_s for 15000 turns at
+    Q_s 0.02) instead of one bin.
+- B8a second run (2026-11-25): 2 failures.
+  - Growth: all in-domain cases PASS (g 1e-3: 4.1 %, 2.5 %; g 1e-2: 2.3 to 2.6 %, 10-turn blocks); noise
+    only PASS.
+  - Modes: mode-0 shift PASS at the three ratios (0.0014 Q_s). Merge: ratio 10 PASS (step 10, true 11);
+    ratios 0.1 and 1 FAIL (no merge found). After the merge the single line keeps local maxima beyond 5 bins
+    (sidelobes of the unwindowed FFT, envelope A / (pi d) at d bins), which count as a second line.
+  - Ratios: PASS.
+  - Proposal (for the user, before any third run): a second line counts only above twice the sidelobe
+    envelope of the first at its distance, 2 A1 / (pi d) (rectangular-window bound, derived, no tuning).
 
 ### Step 9: map model limits (20, rest of 21)
 

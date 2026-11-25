@@ -77,10 +77,10 @@ SCALARS = {  # name: unit
     "amp_x": "m", "amp_y": "m",                                   # from the moments
     "growth_rate_x": "1/turn", "growth_rate_y": "1/turn",         # from the moments (order 0)
     "growth_rate_err_x": "1/turn", "growth_rate_err_y": "1/turn",  # standard error of the fit
-    "growth_phase_x": "1", "growth_phase_y": "1",                 # 1: fit over a growth phase, 0: whole run
+    "growth_phase_x": "turn", "growth_phase_y": "turn",           # block length of the growth phase fit, 0: whole run
     "growth_rate_mean_x": "1/turn", "growth_rate_mean_y": "1/turn",   # from bunch/mean_x, mean_y
     "growth_rate_mean_err_x": "1/turn", "growth_rate_mean_err_y": "1/turn",
-    "growth_phase_mean_x": "1", "growth_phase_mean_y": "1",
+    "growth_phase_mean_x": "turn", "growth_phase_mean_y": "turn",
     "emit_x_ratio": "1", "emit_y_ratio": "1",                     # emit_nx, emit_ny end / start
     "emit_x_tail": "m", "emit_y_tail": "m",                       # emit_nx, emit_ny, last 20 % of turns
     "sigma_e_tail": "1", "sigma_z_tail": "m",                     # mean over the last 20 % of turns
