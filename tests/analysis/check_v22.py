@@ -106,7 +106,7 @@ def transverse(runs: pd.DataFrame, nb: dict, ref):
             strongest = [(mt._line(d, pl, line) - line) / d["Qs"] for d in data]
             check(f"{tag} mode-0 shift, strongest line", strongest, res["shift_Qs"])
             followed = [mt.mode0_shift(f0, line, d["Qs"]) for d, (f0, _, _) in
-                        zip(data, mt.follow_modes(data, pl, line))]
+                        zip(data, mt.follow_modes(data, pl, line, g.np_override.values))]
             print(f"  info  {tag} mode-0 shift strongest {np.round(strongest, 3)} -> followed {np.round(followed, 3)}")
             check(f"{tag} centroid amplitude", [d[f"amp_{pl}"] for d in data], res["amp"])
             check(f"{tag} waterfall", mt.waterfall(data, pl, line)[1], Z_ref)

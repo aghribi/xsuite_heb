@@ -186,7 +186,7 @@ def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str],
             if moments:
                 line = mt.betatron_line(ref, pl)
                 runs_g = [data[e] for e in g.exp_id]
-                for i, s, (f0, _, merged) in zip(g.index, runs_g, mt.follow_modes(runs_g, pl, line)):
+                for i, s, (f0, _, merged) in zip(g.index, runs_g, mt.follow_modes(runs_g, pl, line, g[scan].values)):
                     out.loc[i, f"dQ{pl}_Qs"] = mt.mode0_shift(f0, line, s["Qs"])
                     out.loc[i, f"modes_merged_{pl}"] = float(merged)
                     out.loc[i, f"amp_{pl}"] = s[f"amp_{pl}"]

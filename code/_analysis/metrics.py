@@ -158,20 +158,27 @@ def _lines(s: dict, plane: str, lo: float, hi: float) -> tuple[np.ndarray, np.nd
     return k[(freq[k] >= lo) & (freq[k] <= hi)], freq, p
 
 
-def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOLLOW_QS) -> list[tuple]:
+def follow_modes(runs: list[dict], plane: str, line: float, scan=None,
+                 step_Qs: float = FOLLOW_QS) -> list[tuple]:
     """Mode 0 and mode -1 lines [1/turn] along runs ordered by the scan value, and whether they merged.
 
     On the Welch spectra (w0_<plane>, nwelch, w0_err_<plane> of the summaries). The modes start at their
-    unperturbed lines (line, line - Q_s). In each run the strongest line within +-step_Qs * Q_s of the
-    previous positions is taken, then the strongest other line at least 2 bins away (the Hann main-lobe
-    half-width) that stands above the lowest point V between the two by LINE_SIG standard errors,
-    P - V > LINE_SIG r sqrt(P^2 + V^2); each mode takes the one nearest its previous position. The modes
-    have merged when no second line is left; a merge stays merged. Returns [(mode 0, mode -1, merged)]
-    per run.
+    unperturbed lines (line, line - Q_s); from the third run on, each is predicted by linear extrapolation
+    along the scan values (`scan`, run index when None) from its last two positions. The strongest line
+    within +-step_Qs * Q_s of the predictions goes to the mode predicted nearer; the other mode takes the
+    strongest line within +-step_Qs * Q_s of its own prediction, at least 2 bins away (the Hann main-lobe
+    half-width) and standing above the lowest point V between the two by LINE_SIG standard errors,
+    P - V > LINE_SIG r sqrt(P^2 + V^2). The modes have merged when no such line is left; a merge stays
+    merged. Returns [(mode 0, mode -1, merged)] per run.
     """
+    scan = np.arange(len(runs), dtype=float) if scan is None else np.asarray(scan, float)
     out, merged = [], False
     f0, f1 = line, line - (runs[0]["Qs"] if runs else 0.0)
-    for s in runs:
+    for i, s in enumerate(runs):
+        if len(out) >= 2:
+            (a0, a1, _), (b0, b1, _) = out[-2], out[-1]
+            c = (scan[i] - scan[i - 1]) / (scan[i - 1] - scan[i - 2])
+            f0, f1 = b0 + c * (b0 - a0), b1 + c * (b1 - a1)
         w, r = step_Qs * s["Qs"], s[f"w0_err_{plane}"]
         if merged:
             k, freq, p = _lines(s, plane, f0 - w, f0 + w)
@@ -179,18 +186,20 @@ def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOL
         else:
             k, freq, p = _lines(s, plane, min(f0, f1) - w, max(f0, f1) + w)
             k = k[np.argsort(p[k])[::-1]]
-            first = freq[k[0]] if len(k) else f0
-
-            def stands(j):
-                v = p[min(j, k[0]):max(j, k[0]) + 1].min()
-                return abs(j - k[0]) >= 2 and p[j] - v > LINE_SIG * r * np.hypot(p[j], v)
-            second = next((freq[j] for j in k[1:] if stands(j)), None)
-            if second is None:
-                merged, f0, f1 = True, float(first), float(first)
-            elif abs(first - f0) + abs(second - f1) <= abs(first - f1) + abs(second - f0):
-                f0, f1 = float(first), float(second)
-            else:
-                f0, f1 = float(second), float(first)
+            if len(k):
+                j0, first = k[0], float(freq[k[0]])
+                to0 = abs(first - f0) <= abs(first - f1)
+                other = f1 if to0 else f0
+                second = next((float(freq[j]) for j in k[1:]
+                               if abs(j - j0) >= 2 and abs(freq[j] - other) <= w
+                               and p[j] - (v := p[min(j, j0):max(j, j0) + 1].min())
+                               > LINE_SIG * r * np.hypot(p[j], v)), None)
+                if second is None:
+                    merged, f0, f1 = True, first, first
+                elif to0:
+                    f0, f1 = first, second
+                else:
+                    f0, f1 = second, first
         out.append((f0, f1, merged))
     return out
 

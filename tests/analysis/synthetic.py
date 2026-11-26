@@ -108,7 +108,7 @@ def modes():
                     p, n, r = mt.welch_spectrum(u)
                     runs.append({"w0_x": p, "nwelch": n, "w0_err_x": r, "Qs": qs, "Qx": 0.0})
                     true0.append((f0 - line) / qs)
-                got = mt.follow_modes(runs, "x", line)
+                got = mt.follow_modes(runs, "x", line, x)
                 k_got = next((k for k, (_, _, m) in enumerate(got) if m), None)
                 before = range(min(k_true, steps if k_got is None else k_got))
                 err = max(abs(mt.mode0_shift(got[k][0], line, qs) - true0[k]) for k in before)
