@@ -1448,9 +1448,7 @@ class _collective_():
                 self.lring._needs_rng = True
                 self.lring.particle_ref = self.line.particle_ref.copy()
 
-                # Twiss and Trajectory Correction (Local to each rank)
                 tw_map = self.lring.twiss4d()
-                self.lring.correct_trajectory(twiss_table=tw_map)
                 if self.rank == 0:
                     print(f"   Map twiss: q {tw_map.qx:.5f} / {tw_map.qy:.5f}, Q' {tw_map.dqx:.4f} / "
                           f"{tw_map.dqy:.4f}, beta start {tw_map.betx[0]:.2f} / {tw_map.bety[0]:.2f} m")
@@ -1911,21 +1909,26 @@ class _collective_():
         # as full arrays spikes memory by O(n_part x chunk) on top of the ~38-field monitor
         # and OOMs the node at chunk>=100 with wake+IBS. All per-rank stats below are derived
         # from these length-chunk sums; the MPI combine re-pools the same sums exactly.
-        n = float(n_part)
-        ein = lambda a, b: np.einsum('ij,ij->j', a, b)
-        S1x, S1px = mx.sum(axis=0), mpx.sum(axis=0)
-        S1y, S1py = my.sum(axis=0), mpy.sum(axis=0)
-        S1z, S1d  = mz.sum(axis=0), md.sum(axis=0)
+        # Lost particles leave the sums: the monitor keeps rows for them (state 0).
+        alive_t = np.asarray(monitor.state[:, :chunk_size]) > 0
+        w = alive_t.astype(float)
+        n = w.sum(axis=0)
+        s1 = lambda a: np.einsum('ij,ij->j', a, w)
+        ein = lambda a, b: np.einsum('ij,ij,ij->j', a, b, w)
+        S1x, S1px = s1(mx), s1(mpx)
+        S1y, S1py = s1(my), s1(mpy)
+        S1z, S1d  = s1(mz), s1(md)
         S2x, S2px, Sxpx = ein(mx, mx), ein(mpx, mpx), ein(mx, mpx)
         S2y, S2py, Sypy = ein(my, my), ein(mpy, mpy), ein(my, mpy)
         S2z, S2d        = ein(mz, mz), ein(md, md)
 
-        mean_x, mean_px = S1x / n, S1px / n
-        mean_y, mean_py = S1y / n, S1py / n
-        mean_z, mean_d  = S1z / n, S1d / n
-        cov_xx, cov_pp, cov_xp = S2x / n - mean_x**2, S2px / n - mean_px**2, Sxpx / n - mean_x * mean_px
-        cov_yy, cov_qq, cov_yq = S2y / n - mean_y**2, S2py / n - mean_py**2, Sypy / n - mean_y * mean_py
-        cov_zz, cov_dd  = S2z / n - mean_z**2, S2d / n - mean_d**2
+        with np.errstate(invalid='ignore', divide='ignore'):   # NaN on turns with no particle left
+            mean_x, mean_px = S1x / n, S1px / n
+            mean_y, mean_py = S1y / n, S1py / n
+            mean_z, mean_d  = S1z / n, S1d / n
+            cov_xx, cov_pp, cov_xp = S2x / n - mean_x**2, S2px / n - mean_px**2, Sxpx / n - mean_x * mean_px
+            cov_yy, cov_qq, cov_yq = S2y / n - mean_y**2, S2py / n - mean_py**2, Sypy / n - mean_y * mean_py
+            cov_zz, cov_dd  = S2z / n - mean_z**2, S2d / n - mean_d**2
         clip = lambda a: np.sqrt(np.clip(a, 0.0, None))
         emit_x = clip(cov_xx * cov_pp - cov_xp**2)
         emit_y = clip(cov_yy * cov_qq - cov_yq**2)
@@ -1943,7 +1946,7 @@ class _collective_():
             "emit_nx": emit_x * np.where(np.isnan(bg), self.gamma, bg),
             "emit_ny": emit_y * np.where(np.isnan(bg), self.gamma, bg),
             "_bg": bg,
-            "emit_s": 0.5 * (S2z / n / self.beta_s + self.beta_s * S2d / n),
+            "emit_s": 0.5 * (cov_zz / self.beta_s + self.beta_s * cov_dd),
         }
 
         # Per-particle tunes (NAFF) — optional and expensive: one get_tune() call per
@@ -1968,8 +1971,8 @@ class _collective_():
         # MPI pooling accumulators: the raw per-turn moment sums above. _combine_statistics
         # sums these across ranks to reconstruct the EXACT global sigmas/emittances/means,
         # instead of averaging per-rank RMS values (only approximate; collapses to
-        # raw/num_ranks if any rank is empty). _acc_n is a scalar (constant across chunks ->
-        # kept by _merge_chunk_stats); the Σ arrays are 1-D per-turn series.
+        # raw/num_ranks if any rank is empty). _acc_n (particles alive) and the Σ arrays
+        # are 1-D per-turn series.
         stats.update({
             '_acc_n':    n,
             '_acc_S1x':  S1x,  '_acc_S2x':  S2x,
@@ -1986,10 +1989,13 @@ class _collective_():
             max_order = self.max_mom_order
             mom_x_chunk = np.zeros((chunk_size, max_order + 1))
             mom_y_chunk = np.zeros((chunk_size, max_order + 1))
-            for t in range(chunk_size):
-                x_t = mx[:, t]
-                y_t = my[:, t]
-                z_t = mz[:, t]
+            for t in range(chunk_size):   # rows stay 0 when no particle is left (weight 0)
+                a = alive_t[:, t]
+                if not a.any():
+                    continue
+                x_t = mx[a, t]
+                y_t = my[a, t]
+                z_t = mz[a, t]
                 z_c = z_t - np.mean(z_t)
                 mom_x_chunk[t, 0] = np.mean(x_t)
                 mom_y_chunk[t, 0] = np.mean(y_t)
@@ -2047,8 +2053,9 @@ class _collective_():
                 if name in ('qx', 'qy', 'mom_x', 'mom_y'):
                     continue
                 units = '[m]' if any(x in name for x in ["mean", "sigma", "eps", "delta"]) else 'N/A'
+                extra = {'beta_s': self.beta_s} if name == 'emit_s' else {}
                 append(bunch, name, np.atleast_1d(data).astype('f4'), 0,
-                       Units=units, Description=name.replace('_', ' ').capitalize())
+                       Units=units, Description=name.replace('_', ' ').capitalize(), **extra)
             for name in ('qx', 'qy'):   # (n_sample, turns)
                 if name in stats:
                     append(f.require_group("tunes"), name, np.atleast_2d(stats[name]).astype('f4'), 1)
@@ -2382,14 +2389,16 @@ class _collective_():
             if q in all_stats[0]:
                 combined[q] = np.concatenate([s[q] for s in all_stats], axis=0)
 
-        # Transverse cross-moments -> average across equal-N rank sub-samples
+        # Transverse cross-moments -> mean over ranks weighted by the particles alive
         for m in ('mom_x', 'mom_y'):
             if m in all_stats[0]:
-                combined[m] = np.mean([s[m] for s in all_stats], axis=0)
+                with np.errstate(invalid='ignore', divide='ignore'):
+                    combined[m] = (sum(s[m] * s['_acc_n'][:, None] for s in all_stats)
+                                   / sum(s['_acc_n'] for s in all_stats)[:, None])
 
         if '_acc_n' in all_stats[0]:
             # --- Exact pooling from raw moment sums ---
-            N = sum(float(s['_acc_n']) for s in all_stats)
+            N = sum(s['_acc_n'] for s in all_stats)   # particles alive, per turn
             S = lambda key: sum(s[key] for s in all_stats)  # per-turn sum over ranks
 
             mean_x  = S('_acc_S1x')  / N
@@ -2408,9 +2417,6 @@ class _collective_():
             cov_zz = S('_acc_S2z')  / N - mean_z * mean_z
             cov_dd = S('_acc_S2d')  / N - mean_d * mean_d
 
-            m2_z = S('_acc_S2z') / N   # <z^2> about zero (matches original emit_s definition)
-            m2_d = S('_acc_S2d') / N   # <delta^2> about zero
-
             clip = lambda a: np.sqrt(np.clip(a, 0.0, None))
             emit_x = clip(cov_xx * cov_pp - cov_xp * cov_xp)
             emit_y = clip(cov_yy * cov_qq - cov_yq * cov_yq)
@@ -2426,7 +2432,8 @@ class _collective_():
                 'sigma_z': clip(cov_zz), 'sigma_e': clip(cov_dd),
                 'emit_x':  emit_x,            'emit_y':  emit_y,
                 'emit_nx': emit_x * bg, 'emit_ny': emit_y * bg,
-                'emit_s':  0.5 * (m2_z / self.beta_s + self.beta_s * m2_d),
+                'emit_s':  0.5 * (cov_zz / self.beta_s + self.beta_s * cov_dd),
+                'n_alive': N,
             })
         else:
             # Fallback for legacy stats without accumulators: average per-rank values.
