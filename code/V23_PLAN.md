@@ -1561,6 +1561,35 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       `NORM_EMITTANCE_Y_EXTRACTION`; `correct_trajectory` no-op (`:1453`, map line `lring`).
     - Proposal: fix emit_s centring and the lost-particle statistics (both change results on ramps and
       at high N; summarise.py rule each); remove the `correct_trajectory` call; document the rest.
+- Proposals 9.1 to 9.11 approved by the user 2026-11-26. 9.10 needs one choice (jitter in normalised
+  coordinates, or the map cut at ip_1); 9.7 runs only if step 10 uses the 16-cut map; 9.5 runs with the
+  step 10 TMCI grid (its highest N).
+- 9.11 change: moments over the particles alive at each turn (monitor state > 0), `n_alive` per turn in
+  the output (`bunch/n_alive`); cross-moments combined over ranks weighted by `n_alive` (was the
+  unweighted mean, exact only for equal counts); emit_s from the centred covariances; the
+  `correct_trajectory` call removed. Without an aperture a particle is lost only beyond |x| or |y| =
+  1 m (`XTRACK_GLOBAL_XY_LIMIT`, xtrack 0.98.12 `line.py:131`). emit_s enters no analysis metric
+  (not in `summarise.SERIES`).
+- B9 benchmark (written before running; laptop, unit scale):
+  - B9a, no losses: map, wake on, 1e10, seed 1, 5000 particles, 256 turns, moments on, 2 MPI ranks, at
+    35748d5 and at the fix. Pass: every `bunch` dataset other than emit_s and every `moments` dataset
+    equal within 1 float32 ulp of the larger value (storage precision); emit_s of the fix equal to
+    0.5 (sigma_z^2 / beta_s + beta_s sigma_e^2) from the same file within 1e-6 relative; `n_alive` 5000
+    at every turn.
+  - B9b, losses: `_compute_statistics` and `_combine_statistics` on monitor-shaped arrays with state 0
+    for 30 % of the particles on one rank and 0 % on the other, from turn 10. Pass: means, sigmas,
+    emittances, emit_s and mom_x / mom_y within 1e-12 relative of numpy on the alive particles pooled.
+  - Instrument added before reading B9a: beta_s (twiss bets0) was not in the output, and fitting it back
+    from emit_s is ill-conditioned at the matched point (0.5 % spread); 3011f940 stores it as the
+    `beta_s` attribute of `bunch/emit_s`. Criterion unchanged.
+  - Result (2026-11-26, laptop, 2 ranks; scratchpad `step9/b9a.py`; `tests/test_stats_losses.py`):
+    - B9a PASS: all 13 `bunch` datasets and the 5 `moments` datasets bit-equal to 35748d5; emit_s within
+      1.6e-7 relative of 0.5 (sigma_z^2 / beta_s + beta_s sigma_e^2), beta_s 3.945834 m; `n_alive` 5000.
+      Old minus new emit_s 3.1e-7 m, of which 0.5 <z>^2 / beta_s is 3.0e-7 m.
+    - B9b PASS: all quantities within 5e-15 relative, `n_alive` 8000 then 6800. The same test on 35748d5
+      fails (emittances 15 %, mom_x 110 % off): it discriminates.
+  - Summaries: `n_alive` series, VERSION 12; known_issues rule "21: emit_s about zero; particles lost
+    beyond 1 m kept in the moments" for runs before 3011f940.
 
 ### Step 10: redo
 
