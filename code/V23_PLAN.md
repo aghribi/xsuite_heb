@@ -1495,6 +1495,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   in 650 x (-0.709 against -0.587), 800 x (-0.854 against -1.044), 800 y (-1.052 against -0.909, merged), where
   two or three lines within 0.2 Q_s carry 77 to 99 % of the maximum power. B8b PASS (design: unchanged metrics
   bit-equal; changed metrics listed). B8c PASS (0 mixed).
+- Step 8 approved by the user 2026-11-26: KNOWN_ISSUES 19 fixed in `8b451ed`, tag `v23.8` (before `v23.7`: step 7 waits
+  on the 2.5e10 lattice jobs).
 - Short-run TMCI test, design for step 10 (approved in principle by the user 2026-11-26; details below for
   approval before any submission):
   - Question: does a kicked 2000-turn run give the same mode-0 shift and growth-rate sign as an unkicked
