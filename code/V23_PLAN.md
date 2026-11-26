@@ -1486,6 +1486,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     600 x, 600 y, 650 y agree, 650 x (-0.709 against -0.587), 800 x (-0.854 against -1.044) and 800 y (-1.052
     against -0.909, merged) do not: two or three lines within 0.2 Q_s at 77 to 99 % of the maximum power, which
     a following rule cannot decide.
+- Predicted per-mode assignment approved by the user 2026-11-26 and implemented (`8b451ed`,
+  `metrics.follow_modes(runs, plane, line, scan)`; views and check_v22 pass the scan values).
+- B8a sixth run (2026-11-26): 0 failures (growth, modes pure and broad, Welch error, ratios). B8a PASS.
+- B8b third result (cc, `8b451ed`, check-analysis on the VERSION 11 summaries): unchanged metrics 0 failures,
+  bit-equal to v22.10. Followed mode-0 shift as the prototype: within one Welch bin (0.015 Q_s) of the
+  strongest line for 5e10 to 2.5e11 in all 6 group-planes; at 3.5e11 equal in 600 x, 600 y, 650 y, different
+  in 650 x (-0.709 against -0.587), 800 x (-0.854 against -1.044), 800 y (-1.052 against -0.909, merged), where
+  two or three lines within 0.2 Q_s carry 77 to 99 % of the maximum power. B8b PASS (design: unchanged metrics
+  bit-equal; changed metrics listed). B8c PASS (0 mixed).
 - Short-run TMCI test, design for step 10 (approved in principle by the user 2026-11-26; details below for
   approval before any submission):
   - Question: does a kicked 2000-turn run give the same mode-0 shift and growth-rate sign as an unkicked
