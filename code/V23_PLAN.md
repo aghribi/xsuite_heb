@@ -1515,6 +1515,52 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
 ### Step 9: map model limits (20, rest of 21)
 
 - Per item: include, or document the limit with its measured size. Decision per item before work.
+- Item list (written 2026-11-26 from issues 20, 21 and the items carried from steps 6 and 7; code read at
+  35748d5). Each line: state, measured size, proposal. Decisions are the user's.
+  - 9.1 dpx at the kick point: fixed in step 3 (f57934a, v23.3). Proposal: close.
+  - 9.2 "ddQ" of issue 20: it is second-order chromaticity (Q''x 726, Q''y 25), not amplitude detuning; on
+    the map since E5 (step 6). Amplitude detuning is on the map (DETUNING), bounded in the E5 follow-up.
+    Proposal: close; correct the issue 20 text.
+  - 9.3 Quadrupolar wakes: the wake table (`_inputs/heb_wake_total.csv`) holds time, longitudinal,
+    dipole_x, dipole_y only, so map and lattice both omit them. For an axisymmetric chamber the
+    quadrupolar wake vanishes by symmetry (Yokoya form factors [UNVERIFIED reference, recalled: K. Yokoya,
+    Part. Accel. 41 (1993) 221]). Size unknown for non-round elements (bellows, BPMs). Proposal: document
+    as a limit of the table, not of the map; ask K.H. Kim with the open <beta> and sign questions whether
+    the components are round and whether quadrupolar terms exist.
+  - 9.4 Space charge: lattice only (the map refuses it, `utilities62.py:646`), frozen at the injected
+    beam (dQy -7.6e-3 at injection). The issue 20 text says map; to correct. Proposal: document; the step
+    10 study designs state SC on or off, and with SC on report sigma_x sigma_y at the end over the
+    injected value (the frozen kick scales with it).
+  - 9.5 Wake window fixed at the first turn (`fixed_cuts`, `utilities62.py:1775`), 2.9 % of particles
+    outside at 2e11 after 1500 turns. Proposal: a convergence check, not a new model: the highest N of
+    the step 10 TMCI grid with the window widened by 2 at the same slice width, 3 seeds; pass if growth
+    rate and mode-0 shift agree with the default within 2 sqrt(var_1 / 3 + var_2 / 3). Fail: widen by
+    default.
+  - 9.6 Q' = 2 map-lattice gap (step 6): y r over the lattice +0.84 m at 1e10 for one map at the kick
+    point, +0.86 m for one map at ip_1, +0.15 m for 8 IP segments, +0.08 m for 16; map chromatic response
+    of the opposite sign to the lattice and the solvers; cause not found. Proposal: document as a limit;
+    step 10 runs at Q' != 0 on the lattice or the 16-cut map, map runs at Q' = 0 as validated in E9.
+  - 9.7 Segmented map: amplitude detuning split by energy-loss share, labelled, not tested (step 6).
+    Needed only if 9.6 uses the 16-cut map. Proposal: laptop check, detuning of the 16-cut map against
+    lattice tracking (NAFF, small amplitudes, no RF), against `optics/detuning.py`.
+  - 9.8 Damping around the local delta of the lumped loss (step 7): map stable zeta -36 um from the
+    damping term at flat top (-0.163 mm in all, explained to 0.2 %), below the 0.16 mm slice-width
+    threshold of step 7. Proposal: document.
+  - 9.9 Mean entry delta -U0 / (2 E): tune shift -6.5e-5 per plane at Q' = 2, cancels against a wake-off
+    run of the same origin (issue 20). Proposal: document; step 10 tune shifts taken against wake-off
+    runs of the same origin.
+  - 9.10 Kick point differs between origins (map at alfx -2.64, lattice at ip_1): initial centroid
+    action 7.9 times larger on the map for the same jitter (step 6). Issue 21 lists 1.98; to reconcile.
+    Proposal: jitter defined in normalised coordinates at the observation point, or the map cut at ip_1
+    (`MAP_CUTS=ip_1`) for wake studies; one choice for step 10.
+  - 9.11 Rest of issue 21, by state at 35748d5:
+    - Fixed in v23, issue text not updated: `chromaticity=0` on the lattice (513ee30, v23.6).
+    - Open: emit_s about zero, not the centroid (`utilities62.py:1946`, `:2429`); lost particles in the
+      statistics (the moment sums run over all monitor rows, `:1916`, n = all particles); 511 keV kinetic
+      at turn 0 (below 1e-4); PA31 V[0] 9 %; 800 MHz reference wake 1 %; table
+      `NORM_EMITTANCE_Y_EXTRACTION`; `correct_trajectory` no-op (`:1453`, map line `lring`).
+    - Proposal: fix emit_s centring and the lost-particle statistics (both change results on ramps and
+      at high N; summarise.py rule each); remove the `correct_trajectory` call; document the rest.
 
 ### Step 10: redo
 
