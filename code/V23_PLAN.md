@@ -1465,6 +1465,27 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   (true separation 0.1 Q_s; ratio 1, 3 seeds; ratio 0.1, seed 1) or step 8 (0.2 Q_s; ratio 10, 3 seeds; ratio
   0.1, seeds 0 and 2). Measured resolution of the merge: 0.1 to 0.2 Q_s for these lines. Welch error, growth,
   ratios PASS. B8a PASS.
+- B8b second result (cc, `873873b`, 2026-11-26; summarise --force at VERSION 11, check-analysis):
+  - Summaries: 710 written, 135 unreadable, 70 no turns, 16 no output (as before).
+  - Unchanged metrics: 0 failures, bit-equal to v22.10, 3 RF groups.
+  - Followed mode-0 shift: worse than the first result. At the reference run of 600 x, 650 x, 800 x and 800 y
+    it reads +0.09 to +0.12 Q_s against 0 for the strongest line, and keeps that offset along the scan.
+  - Cause (laptop, pulled summaries, scratchpad `step8/real.py`): the Welch maximum agrees with the strongest c0
+    line in 34 of 36 runs, so the spectrum is not at fault. The second line taken is a spur at +0.09 Q_s (1 % of
+    the power) and the summed-distance assignment gives it to mode 0 (0.99 + 0.09 < 0.01 + 1.09); mode -1 sits
+    near -0.98 at 0.1 % of the power.
+- Proposed change of the assignment (exploratory prototype, scratchpad `step8/proto.py`; for the user's
+  approval):
+  - The strongest line goes to the mode whose predicted position is nearer; the other mode takes the strongest
+    line within +-0.5 Q_s of its own predicted position, at least 2 bins away and standing by 3 standard errors.
+  - Predicted position: linear extrapolation along the scan value from the last two runs (the previous position
+    for the first two runs). Nearest-previous-position fails when one mode moves fast: in B8a, pure lines,
+    step 9, mode 0 moves 0.086 Q_s per step and its new line is equidistant from both previous positions.
+  - Prototype on B8a modes: 0 failures (pure and broad, all ratios and seeds). On the v22 TMCI runs: runs 1 to
+    5 of the scan (5e10 to 2.5e11) within one Welch bin of the strongest line in all 6 group-planes; at 3.5e11,
+    600 x, 600 y, 650 y agree, 650 x (-0.709 against -0.587), 800 x (-0.854 against -1.044) and 800 y (-1.052
+    against -0.909, merged) do not: two or three lines within 0.2 Q_s at 77 to 99 % of the maximum power, which
+    a following rule cannot decide.
 - Short-run TMCI test, design for step 10 (approved in principle by the user 2026-11-26; details below for
   approval before any submission):
   - Question: does a kicked 2000-turn run give the same mode-0 shift and growth-rate sign as an unkicked
