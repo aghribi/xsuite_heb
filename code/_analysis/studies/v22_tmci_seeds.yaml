@@ -7,7 +7,6 @@ by: [rf_freq_override_hz]
 thresholds:   # derived levels (V23_PLAN.md step 8)
   growth_sig_x: 3          # growth rate 3 standard errors above zero (net of radiation damping)
   growth_sig_y: 3
-  modes_merged_x: 0.5      # modes 0 and -1 within one frequency bin
-  modes_merged_y: 0.5
+  # modes_merged_x/y: reported, no verdict (merge = not resolved at 3 standard errors; V23_PLAN.md B8a)
   emit_x_excess: 3         # emittance tail 3 reference seed spreads above the wake-off reference
   emit_y_excess: 3

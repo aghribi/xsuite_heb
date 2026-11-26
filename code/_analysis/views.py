@@ -74,8 +74,8 @@ METRICS = {
     "growth_rate_y": "y centroid growth rate [1/turn]",
     "growth_sig_x": "x growth rate / its standard error",
     "growth_sig_y": "y growth rate / its standard error",
-    "modes_merged_x": "x modes 0 and -1 merged (1) or apart (0)",
-    "modes_merged_y": "y modes 0 and -1 merged (1) or apart (0)",
+    "modes_merged_x": "x modes 0 and -1 not resolved (1) or apart (0)",
+    "modes_merged_y": "y modes 0 and -1 not resolved (1) or apart (0)",
     "amp_x": "x centroid 2σ, last 5000 turns [m]",
     "amp_y": "y centroid 2σ, last 5000 turns [m]",
     "emit_x_ratio": "εx end / start",
@@ -153,8 +153,9 @@ def metrics(runs: pd.DataFrame, data: dict, scan: str, by: list[str],
 
     Reference of a group: its wake-off runs (refs, all replicas) when there are any, else its lowest scan value
     (column `reference`). Verdict columns, read against the study levels: growth_sig (growth rate over its
-    standard error), modes_merged (mode 0 and mode -1 within one bin), *_excess (ratio to the reference in units
-    of the reference seed spread).
+    standard error), *_excess (ratio to the reference in units of the reference seed spread). modes_merged
+    (mode 0 and mode -1 not resolved at 3 standard errors, metrics.follow_modes) is reported, not a verdict:
+    it comes early, at a separation set by the line width (V23_PLAN.md step 8, B8a).
     """
     out = runs.copy()
     for c in METRICS:

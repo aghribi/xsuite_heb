@@ -1453,6 +1453,18 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Mode-0 shift: the errors above one bin (0.10 to 0.19 Q_s) are at the steps after the early merge, where
     mode 0 takes the stronger line. Seven cases fail at exactly one bin (0.0250 against 0.0250): the test
     compares floats without a tolerance.
+- Changes after the B8a fourth run (approved by the user 2026-11-26, before the fifth run):
+  1. One-bin comparison with a float tolerance; the true merge step taken with the same tolerance (step 10,
+     where the lines coincide; the third run's label 11 was the rounding).
+  2. Merge scored as found no later than one step after the true one; the true separation at the declared
+     merge is listed as the measured resolution. Mode-0 shift scored up to the declared merge when earlier.
+  3. TMCI verdict on the growth rate only (growth_sig >= 3). `modes_merged` reported (not resolved at 3
+     standard errors), no level in `studies/v22_tmci_{scan,seeds}.yaml`.
+- B8a fifth run (2026-11-26): 0 failures. Pure lines: shift within 0.0107 Q_s, merge at the true step 10.
+  Broad lines (0.03 Q_s rms, Q_s 0.02, 2000-turn segments): shift within one bin (0.025 Q_s); merge at step 9
+  (true separation 0.1 Q_s; ratio 1, 3 seeds; ratio 0.1, seed 1) or step 8 (0.2 Q_s; ratio 10, 3 seeds; ratio
+  0.1, seeds 0 and 2). Measured resolution of the merge: 0.1 to 0.2 Q_s for these lines. Welch error, growth,
+  ratios PASS. B8a PASS.
 - Short-run TMCI test, design for step 10 (approved in principle by the user 2026-11-26; details below for
   approval before any submission):
   - Question: does a kicked 2000-turn run give the same mode-0 shift and growth-rate sign as an unkicked
