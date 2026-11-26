@@ -25,7 +25,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | 44a683b4 (v23.3) |
 | 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | 70a9c0cc (v23.2) |
 | 18. One failing MPI rank desynchronises the others | runs on more than one rank | af60346d (v23.1) |
-| 19. Analysis metrics and levels | views and results R-0002 to R-0009 | not fixed (v23 step 8) |
+| 19. Analysis metrics and levels | views and results R-0002 to R-0009 | 8b451ed (v23.8) |
 | 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
 | 21. Minor items | see entry | not fixed (v23 steps 1 to 9) |
 | 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23.3) |
