@@ -23,7 +23,6 @@ Exit 0 = clean, 139 = segfault (what we hunt).
 import argparse
 import faulthandler
 import os
-import sys
 
 faulthandler.enable()
 

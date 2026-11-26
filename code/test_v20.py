@@ -135,7 +135,6 @@ def run_static_checks():
 # ─── Stage 2: runtime HDF5 validation ────────────────────────────────────────
 
 def run_runtime_checks(h5_wake, h5_nowake):
-    import numpy as np
     try:
         import h5py
     except ImportError:

@@ -5,7 +5,7 @@ Patch all analysis notebooks to use _plot_style:
   - Update figsize for the key presentation figures.
 Run once from code/_analysis/:  python _apply_style.py
 """
-import json, re, copy
+import json, re
 from pathlib import Path
 
 HERE = Path(__file__).parent

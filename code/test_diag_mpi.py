@@ -3,7 +3,7 @@ Minimal MPI diagnostic: 1 chunk (10 turns), no lattice loading.
 Checks what sigma_z _compute_statistics gives vs the phase-space std.
 Run as: mpirun -n 4 python3 test_diag_mpi.py
 """
-import sys, os, json
+import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '_classes'))
 
 from mpi4py import MPI

@@ -32,7 +32,6 @@ import xtrack as xt
 import xpart as xp
 import xfields as xf
 import xobjects as xo
-import xcoll as xc
 import xwakes as xw
 import h5py
 import nafflib as nl

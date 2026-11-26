@@ -18,7 +18,6 @@ import json
 from datetime import datetime, timezone
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import panel as pn
 from bokeh.models.widgets.tables import ScientificFormatter

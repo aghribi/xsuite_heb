@@ -196,9 +196,8 @@ def run_static_checks():
 def run_runtime_checks(h5_path, scenario):
     try:
         import h5py
-        import numpy as np
     except ImportError:
-        print("h5py or numpy not available — skipping runtime checks")
+        print("h5py not available: skipping runtime checks")
         sys.exit(0)
 
     print(f"\n--- Stage 2: Runtime HDF5 validation ({scenario}) ---")

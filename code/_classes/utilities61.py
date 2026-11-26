@@ -15,7 +15,6 @@ Version: v61 (v20 branch)
 '''
 
 ## Import the necessary packages
-from copyreg import pickle
 import pickle
 import json, sys, os, warnings, random, string, shutil
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
@@ -30,7 +29,6 @@ import xtrack as xt
 import xpart as xp
 import xfields as xf
 import xobjects as xo
-import xcoll as xc
 import xwakes as xw
 import h5py
 import nafflib as nl

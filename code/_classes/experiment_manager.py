@@ -581,7 +581,7 @@ class ExperimentManager:
         # Create new status file (empty file, status is in filename)
         status_file = os.path.join(self.data_dir, f'.{status}')
         try:
-            with open(status_file, 'w') as f:
+            with open(status_file, 'w'):
                 pass  # Empty file
         except Exception as e:
             print(f"Warning: Could not write status file: {e}")
