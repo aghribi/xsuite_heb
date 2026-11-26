@@ -11,6 +11,8 @@ Writes <results root>/summaries/:
                               summariser (code branch, version, commit)
                      c0_x/y   |FFT| of the centroid (order-0 moment), frequencies np.fft.rfftfreq(nfft)  [m]
                      ht_x/y   head-tail spectrum, same axis                                             [a.u.]
+                     w0_x/y   Welch spectrum of the centroid, frequencies np.fft.rfftfreq(nwelch)  [m^2 turn];
+                              attrs nwelch, w0_err_x/y (relative standard error)
                      sigma_e, sigma_z   every turn, file dtype (scan ratios are taken turn by turn)
                      series/turn        sampled turns: every turn up to HEAD_TURNS, then at most MAX_POINTS
                      series/<name>      values at series/turn; centroids as |<u>| maxima over the turns up to
@@ -50,7 +52,7 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 10         # bump when the summary content changes: every run is summarised again
+VERSION = 11         # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
@@ -86,7 +88,8 @@ SCALARS = {  # name: unit
     "sigma_e_tail": "1", "sigma_z_tail": "m",                     # mean over the last 20 % of turns
 }
 UNITS = {"Qs": "1/turn", "Qx": "1", "Qy": "1", "turns": "turn", **SCALARS,
-         "c0_x": "m", "c0_y": "m", "ht_x": "a.u.", "ht_y": "a.u.", **SERIES}
+         "c0_x": "m", "c0_y": "m", "ht_x": "a.u.", "ht_y": "a.u.", "w0_x": "m^2 turn", "w0_y": "m^2 turn",
+         "nwelch": "turn", "w0_err_x": "1", "w0_err_y": "1", **SERIES}
 
 
 def sample_turns(n: int) -> np.ndarray:
@@ -133,6 +136,7 @@ def summary(run: dict, bg=None) -> dict:
         if mom is not None and mom.shape[1]:
             s["nfft"] = mt.hamming_length(mom.shape[1])
             s[f"c0_{pl}"] = mt.centroid_spectrum(mom[0])
+            s[f"w0_{pl}"], s["nwelch"], s[f"w0_err_{pl}"] = mt.welch_spectrum(mom[0])
             s[f"ht_{pl}"] = mt.headtail_spectrum(mom)[0]
             s[f"amp_{pl}"] = mt.centroid_amp(mom[0])
             (s[f"growth_rate_{pl}"], s[f"growth_rate_err_{pl}"],
@@ -159,11 +163,10 @@ def write_summary(path: Path, s: dict, attrs: dict):
     with h5py.File(tmp, "w") as f:
         f.attrs.update({**attrs, "version": VERSION, "units": json.dumps(UNITS)})
         f.attrs.update({k: s[k] for k in ("turns", "Qs", "Qx", "Qy", *SCALARS)})
-        if "nfft" in s:
-            f.attrs["nfft"] = s["nfft"]
+        f.attrs.update({k: s[k] for k in ("nfft", "nwelch", "w0_err_x", "w0_err_y") if k in s})
         f.attrs["emit_n_method"] = s["emit_n_method"]
         f.attrs["known_issues"] = s.get("known_issues", "")
-        for k in ("c0_x", "c0_y", "ht_x", "ht_y", "sigma_e", "sigma_z"):
+        for k in ("c0_x", "c0_y", "ht_x", "ht_y", "w0_x", "w0_y", "sigma_e", "sigma_z"):
             if k in s:
                 f.create_dataset(k, data=s[k], compression="gzip", shuffle=True)
         if s["series"]:
@@ -176,7 +179,7 @@ def write_summary(path: Path, s: dict, attrs: dict):
 def read_summary(path: str | Path) -> dict:
     with h5py.File(path, "r") as f:
         s = {k: (v.item() if hasattr(v, "item") else v) for k, v in f.attrs.items()}
-        for k in ("c0_x", "c0_y", "ht_x", "ht_y", "sigma_e", "sigma_z"):
+        for k in ("c0_x", "c0_y", "ht_x", "ht_y", "w0_x", "w0_y", "sigma_e", "sigma_z"):
             if k in f:
                 s[k] = f[k][()]
         g = f["series"] if "series" in f else {}

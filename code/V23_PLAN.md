@@ -1417,6 +1417,56 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     2026-11-25 under `fcc_ee_booster_pywit_model/xsuite_heb_v22/`, written by another HDF5 version), 70 no
     turns, 16 no output. Not part of step 8; reported.
 - B8c result: 0 of 824 managed runs on cc have jobs with different commits (582 recorded a commit).
+- Cause of the B8b defect (2026-11-26, exploratory, scratchpad `step8/schottky.py`): the v22 TMCI runs
+  have no transverse kick (`JITTER_T=0`), so the centroid is driven by macroparticle noise. The per-bin scatter
+  of a single periodogram does not fall with the record length. An unkicked beam of 20000 oscillators with
+  random phases and a Gaussian tune spread of 0.01 or 0.03 Q_s, 15000 turns, 3 seeds: 1 to 9 local maxima above
+  70 % of the line maximum in the unwindowed spectrum; 1 in all 6 cases in the Welch spectrum (Hann segments of
+  1000 or 2000 turns, 50 % overlap; Welch 1967, doi:10.1109/TAU.1967.1161901).
+- Change of fix 2 (approved by the user 2026-11-26, in place of a line width taken from the reference run):
+  - Summary: Welch spectrum of the centroid `w0_x/y` (`scipy.signal.welch`, Hann, segments of
+    WELCH_TURNS = 2000 turns or the whole run when shorter, 50 % overlap, constant detrend per segment), segment
+    length in `nwelch`. VERSION 11. `c0_x/y` unchanged, so the unchanged metrics stay bit-equal to v22.10.
+  - Mode following on `w0`: lines are local maxima of the Welch spectrum. A second line counts when it is at
+    least 2 bins of the segment (2 / L, the Hann main-lobe half-width; 0.029 Q_s at Q_s 0.034) from the first and
+    stands above the lowest point between the two by 3 standard errors: P2 - V > 3 r sqrt(P2^2 + V^2), r the
+    relative standard error of the Welch estimate, r = sqrt((1 + 2 rho^2) / K) for K segments, rho the
+    correlation of two Hann windows overlapping by half (derived, checked on white noise in B8a). The sidelobe
+    bound 2 A1 / (pi d) and MERGE_BINS go (rectangular window). Merged when no second line is left.
+  - B8a modes, rescored: pass when the mode-0 shift is within one Welch bin (1 / L) of the true one until the
+    merge and the merge is found within one step. Cases: the pure lines as before, and broad noise-driven lines
+    (each mode a sum of 2000 oscillators with random phases and a Gaussian tune spread of 0.03 Q_s about the mode
+    frequency, same ratios and steps, 3 seeds). Check of r: relative standard deviation of the Welch estimate on
+    white noise (15000 turns, 200 realisations) within 10 % of r.
+  - B8b again on cc (`summarise --force` for VERSION 11, `check-analysis`), on the user's go: unchanged metrics
+    bit-equal; followed mode-0 shift and merges listed old against new.
+- B8a fourth run (2026-11-26, Welch mode following, laptop): 18 failures, all in the broad-line cases.
+  - Growth, ratios: as in the third run, PASS. Welch error: measured 0.2723 against r = 0.2746 (PASS).
+  - Pure lines: mode-0 shift within 0.0107 Q_s (Welch bin 0.025 Q_s), merge at step 10 (lines coincide at
+    step 10, see the third run): PASS at the three ratios.
+  - Broad lines: merge declared at step 9 (ratio 1, 3 seeds; ratio 0.1, seed 1) or step 8 (ratio 10, 3 seeds;
+    ratio 0.1, seeds 0 and 2), against 10. True separation at step 9: 0.1 Q_s (4 Welch bins), at step 8:
+    0.2 Q_s. Ratio 1, step 9: peaks about 600, valley 239 (V / P 0.4), a dip of about 2 standard errors at
+    r = 0.27, below the 3 required. Ratio 10, step 8: mode 0 at 1 % of the power of mode -1, valley 97 against
+    560 (V / P 0.17), on the 3 standard error limit. The lines are not resolved at 3 standard errors there:
+    the line width (0.03 Q_s rms) and the scatter of 14 segments set the resolution, not 2 / L.
+  - Mode-0 shift: the errors above one bin (0.10 to 0.19 Q_s) are at the steps after the early merge, where
+    mode 0 takes the stronger line. Seven cases fail at exactly one bin (0.0250 against 0.0250): the test
+    compares floats without a tolerance.
+- Short-run TMCI test, design for step 10 (approved in principle by the user 2026-11-26; details below for
+  approval before any submission):
+  - Question: does a kicked 2000-turn run give the same mode-0 shift and growth-rate sign as an unkicked
+    15000-turn run?
+  - Main configuration: one RF group of the step 10 TMCI scan, v23 code, the scan settings of step 10;
+    3 intensities (below, near and above the threshold found by that group's 15000-turn scan), 3 seeds each.
+    Kicked: `JITTER_T=1 JITTER_T_AMPLITUDE=0.1` (x and y offset by 0.1 sigma), 2000 turns. Reference: the
+    15000-turn runs of the same group and seeds (unkicked, part of the step 10 scan; the v22 runs are not
+    comparable, older wake sign and beta).
+  - Metrics: followed mode-0 shift (Welch, metrics.follow_modes), growth rate and its standard error.
+  - Pass: at each intensity the mode-0 shift of the kicked runs within the 3-seed spread of the reference
+    (2 sqrt(var_kicked / 3 + var_ref / 3)), and the same verdict of growth_sig >= 3.
+  - Cost: 2000 / 15000 = 13 % of the turns of a run.
+  - Open: decoherence time of the kicked bunch, read from the kicked runs before scoring.
 
 ### Step 9: map model limits (20, rest of 21)
 

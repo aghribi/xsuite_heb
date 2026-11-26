@@ -9,8 +9,12 @@ growth   logistic envelope over a noise floor, g 1e-4, 1e-3, 1e-2 /turn, saturat
          15000 turns, 3 noise seeds; pass |g_fit / g - 1| < 5 % where the envelope spans a factor 100
          (others listed, out of domain); noise only: g within 3 standard errors of 0
 modes    mode 0 moving from 0 to -1.2 Q_s, mode -1 from -1 Q_s towards it, merging; amplitude ratio
-         mode -1 / mode 0 of 0.1, 1, 10; pass: mode-0 shift within one bin until the merge, merge (one
-         line left, metrics.follow_modes) found within one scan step
+         mode -1 / mode 0 of 0.1, 1, 10; pure lines, and broad noise-driven lines (each mode a sum of
+         2000 oscillators, random phases, Gaussian tune spread 0.03 Q_s, 3 seeds); pass: mode-0 shift
+         within one Welch bin until the merge, merge (no second line, metrics.follow_modes) found within
+         one scan step
+welch    relative standard deviation of the Welch spectrum of white noise (200 realisations) within 10 %
+         of metrics.welch_spectrum's r
 ratios   sigma_delta tails of 3 wake-off seeds and a scan with a known onset; pass: onset within one step
 Exit code 1 on any failure.
 """
@@ -69,33 +73,61 @@ def growth():
                f"g {rate:.2e} +- {err:.1e}, phase {phase:.0f}")
 
 
+def broad(f, spread, rng, m=2000):
+    """Centroid of m oscillators with random phases and a Gaussian tune spread about f."""
+    t = np.arange(TURNS)
+    q = f + spread * rng.standard_normal(m)
+    ph = rng.uniform(0, 2 * np.pi, m)
+    return sum(np.cos(2 * np.pi * np.outer(t, q[i:i + 500]) + ph[i:i + 500]).sum(1)
+               for i in range(0, m, 500)) / np.sqrt(m / 2)
+
+
 def modes():
     print("modes")
     qs, line, steps = 0.02, 0.225, 15
-    nfft = mt.hamming_length(TURNS)
-    bin_qs = 1.0 / nfft / qs
+    bin_qs = 1.0 / mt.WELCH_TURNS / qs
     x = np.linspace(0, 1, steps)
     x_merge = 1 / 1.4   # -1.2 x = -1 + 0.2 x
-    for ratio in (0.1, 1.0, 10.0):
-        runs, true0 = [], []
-        for k, xk in enumerate(x):
-            merged = xk >= x_merge
-            f0 = line + qs * (-1.2 * min(xk, x_merge))
-            f1 = f0 if merged else line + qs * (-1 + 0.2 * xk)
-            t = np.arange(TURNS)
-            u = np.cos(2 * np.pi * f0 * t) + (0 if merged else ratio) * np.cos(2 * np.pi * f1 * t)
-            u += 1e-3 * np.random.default_rng(k).standard_normal(TURNS)
-            runs.append({"c0_x": mt.centroid_spectrum(u), "nfft": nfft, "Qs": qs, "Qx": 0.0})
-            true0.append((f0 - line) / qs)
-        got = mt.follow_modes(runs, "x", line)
-        before = [k for k in range(steps) if x[k] < x_merge]
-        err = max(abs(mt.mode0_shift(got[k][0], line, qs) - true0[k]) for k in before)
-        report(f"ratio {ratio:g}: mode-0 shift before the merge", err <= bin_qs,
-               f"max error {err:.4f} Q_s, bin {bin_qs:.4f} Q_s")
-        k_true = int(np.argmax(x >= x_merge))
-        k_got = next((k for k, (_, _, m) in enumerate(got) if m), None)
-        report(f"ratio {ratio:g}: merge step", k_got is not None and abs(k_got - k_true) <= 1,
-               f"found {k_got}, true {k_true}")
+    k_true = int(np.argmax(x >= x_merge))
+    t = np.arange(TURNS)
+    for kind, seeds in (("pure", [0]), ("broad", [0, 1, 2])):
+        for ratio in (0.1, 1.0, 10.0):
+            for seed in seeds:
+                runs, true0 = [], []
+                for k, xk in enumerate(x):
+                    rng = np.random.default_rng(1000 * seed + k)
+                    merged = xk >= x_merge
+                    f0 = line + qs * (-1.2 * min(xk, x_merge))
+                    f1 = line + qs * (-1 + 0.2 * xk)
+                    if kind == "pure":
+                        u = np.cos(2 * np.pi * f0 * t) + (0 if merged else ratio) * np.cos(2 * np.pi * f1 * t)
+                    else:
+                        u = broad(f0, 0.03 * qs, rng) + (0 if merged else ratio * broad(f1, 0.03 * qs, rng))
+                    u += 1e-3 * rng.standard_normal(TURNS)
+                    p, n, r = mt.welch_spectrum(u)
+                    runs.append({"w0_x": p, "nwelch": n, "w0_err_x": r, "Qs": qs, "Qx": 0.0})
+                    true0.append((f0 - line) / qs)
+                got = mt.follow_modes(runs, "x", line)
+                before = [k for k in range(steps) if x[k] < x_merge]
+                err = max(abs(mt.mode0_shift(got[k][0], line, qs) - true0[k]) for k in before)
+                name = f"{kind}, ratio {ratio:g}, seed {seed}"
+                report(f"{name}: mode-0 shift before the merge", err <= bin_qs,
+                       f"max error {err:.4f} Q_s, bin {bin_qs:.4f} Q_s")
+                k_got = next((k for k, (_, _, m) in enumerate(got) if m), None)
+                report(f"{name}: merge step", k_got is not None and abs(k_got - k_true) <= 1,
+                       f"found {k_got}, true {k_true}")
+
+
+def welch_error():
+    print("welch")
+    rng = np.random.default_rng(0)
+    ps = []
+    for _ in range(200):
+        p, _, r = mt.welch_spectrum(rng.standard_normal(TURNS))
+        ps.append(p[1:-1])
+    ps = np.array(ps)
+    got = float(np.mean(ps.std(axis=0) / ps.mean(axis=0)))
+    report("relative error of the Welch spectrum", abs(got / r - 1) < 0.1, f"measured {got:.4f}, r {r:.4f}")
 
 
 def ratios():
@@ -118,6 +150,7 @@ def ratios():
 if __name__ == "__main__":
     growth()
     modes()
+    welch_error()
     ratios()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)

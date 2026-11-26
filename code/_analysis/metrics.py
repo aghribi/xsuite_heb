@@ -2,6 +2,7 @@
 
 Per run, on the HDF5 data (runio.load_run), computed once by summarise.py and stored in the run summary:
   centroid_spectrum  |FFT| of the order-0 head-tail moment (centroid) on a 5-smooth length
+  welch_spectrum     Welch spectrum of the centroid (Hann segments, 50 % overlap) and its relative error
   headtail_spectrum  amplitude-preserving head-tail spectrum, sum over moment orders
   growth_rate        exponential growth of a centroid envelope [1/turn] and its standard error, fit over the
                      growth phase (whole run when there is none)
@@ -12,7 +13,8 @@ Per scan, on run summaries (summarise.summary / read_summary):
                   nominal tune (moments/Q_x, Q_y are input values, offset from the tracked tune). The window
                   matters: <x> also carries a line at Q_s (dispersion at the monitor) that a global FFT
                   maximum picks up (R-0004).
-  follow_modes    mode 0 and mode -1 lines followed by continuity along the scan, and their merging
+  follow_modes    mode 0 and mode -1 lines followed by continuity along the scan on the Welch spectra, and
+                  their merging
   mode0_shift     shift of the followed mode-0 line from the betatron line, in Q_s
   waterfall       head-tail spectrum on the calibrated (f - f_beta)/Q_s axis
   tail_ratio      sigma(N)/sigma(N_ref) turn by turn, averaged over the last 20 % of turns (microwave)
@@ -24,6 +26,7 @@ v22_rf_campaign.py at v22.10 (tests/analysis/check_v22.py).
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import get_window, welch
 
 SEARCH_QS = 4.0      # half-width of the mode-0 search window [Q_s]
 AMP_TURNS = 5000     # turns at the end of the run for the centroid amplitude
@@ -31,7 +34,8 @@ TAIL = 0.2           # fraction of turns at the end for tail averages
 GROWTH_START = 10.0  # growth phase starts above this factor times the initial envelope
 GROWTH_END = 0.1     # and ends at this fraction of the envelope maximum
 FOLLOW_QS = 0.5      # half-width of the step from one scan run to the next when following a mode [Q_s]
-MERGE_BINS = 5       # lines closer than this [frequency bins] are one line (sidelobes of the unwindowed FFT)
+WELCH_TURNS = 2000   # Welch segment length [turns]; Hann main-lobe half-width 2 / WELCH_TURNS
+LINE_SIG = 3.0       # a second line stands above the valley to the first by this many standard errors
 GROWTH_BLOCKS = (100, 10)   # block lengths [turns] of the growth-rate envelope, tried in order
 
 
@@ -51,6 +55,22 @@ def centroid_spectrum(centroid: np.ndarray) -> np.ndarray:
     """|FFT| of the mean-subtracted centroid on hamming_length(len) turns; frequencies np.fft.rfftfreq(that length)."""
     n = hamming_length(len(centroid))
     return np.abs(np.fft.rfft(centroid[:n] - centroid[:n].mean()))
+
+
+def welch_spectrum(centroid: np.ndarray) -> tuple[np.ndarray, int, float]:
+    """Welch spectrum of the centroid: Hann segments of WELCH_TURNS turns (the whole record when shorter),
+    50 % overlap, constant detrend per segment. Returns (spectrum [m^2 turn] on np.fft.rfftfreq(segment
+    length), segment length, relative standard error r of the estimate).
+
+    r = sqrt((1 + 2 rho^2) / K) for K segments, rho the correlation of two Hann windows overlapping by
+    half (Welch 1967, doi:10.1109/TAU.1967.1161901; checked on white noise in tests/analysis/synthetic.py).
+    """
+    n = min(WELCH_TURNS, len(centroid))
+    _, p = welch(centroid, window="hann", nperseg=n, noverlap=n // 2)
+    w = get_window("hann", n)
+    rho = np.sum(w[n // 2:] * w[: n - n // 2]) / np.sum(w ** 2)
+    k = (len(centroid) - n) // (n - n // 2) + 1
+    return p, n, float(np.sqrt((1 + 2 * rho ** 2) / k))
 
 
 def headtail_spectrum(mom: np.ndarray, max_order: int = 10, normalise: bool = False):
@@ -129,38 +149,42 @@ def betatron_line(ref: dict, plane: str) -> float:
     return _line(ref, plane, nominal_frac(ref, plane))
 
 
-def _peaks(s: dict, plane: str, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray]:
-    """Local maxima of the centroid spectrum in [lo, hi] [1/turn]: (frequencies, amplitudes)."""
-    amp = s[f"c0_{plane}"]
-    freq = np.fft.rfftfreq(s["nfft"])
-    k = np.flatnonzero((amp[1:-1] >= amp[:-2]) & (amp[1:-1] >= amp[2:])) + 1
-    k = k[(freq[k] >= lo) & (freq[k] <= hi)]
-    return freq[k], amp[k]
+def _lines(s: dict, plane: str, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Local maxima of the Welch spectrum with a bin in [lo, hi] [1/turn]: (bin indices, frequencies,
+    spectrum on the segment's frequency axis)."""
+    p = s[f"w0_{plane}"]
+    freq = np.fft.rfftfreq(s["nwelch"])
+    k = np.flatnonzero((p[1:-1] >= p[:-2]) & (p[1:-1] >= p[2:])) + 1
+    return k[(freq[k] >= lo) & (freq[k] <= hi)], freq, p
 
 
 def follow_modes(runs: list[dict], plane: str, line: float, step_Qs: float = FOLLOW_QS) -> list[tuple]:
     """Mode 0 and mode -1 lines [1/turn] along runs ordered by the scan value, and whether they merged.
 
-    The modes start at their unperturbed lines (line, line - Q_s). In each run the two strongest lines at
-    least MERGE_BINS apart within +-step_Qs * Q_s of the previous positions are taken, the second only above
-    twice the sidelobe envelope of the first at its distance, 2 A1 / (pi d) for d bins (the rectangular
-    window of the unwindowed spectrum); each mode takes the one nearest its previous position.
-    The modes have merged when only one such line is left; a merge stays merged. Returns [(mode 0, mode -1,
-    merged)] per run.
+    On the Welch spectra (w0_<plane>, nwelch, w0_err_<plane> of the summaries). The modes start at their
+    unperturbed lines (line, line - Q_s). In each run the strongest line within +-step_Qs * Q_s of the
+    previous positions is taken, then the strongest other line at least 2 bins away (the Hann main-lobe
+    half-width) that stands above the lowest point V between the two by LINE_SIG standard errors,
+    P - V > LINE_SIG r sqrt(P^2 + V^2); each mode takes the one nearest its previous position. The modes
+    have merged when no second line is left; a merge stays merged. Returns [(mode 0, mode -1, merged)]
+    per run.
     """
     out, merged = [], False
     f0, f1 = line, line - (runs[0]["Qs"] if runs else 0.0)
     for s in runs:
-        w, b = step_Qs * s["Qs"], 1.0 / s["nfft"]
+        w, r = step_Qs * s["Qs"], s[f"w0_err_{plane}"]
         if merged:
-            f, a = _peaks(s, plane, f0 - w, f0 + w)
-            f0 = f1 = float(f[np.argmax(a)]) if len(f) else f0
+            k, freq, p = _lines(s, plane, f0 - w, f0 + w)
+            f0 = f1 = float(freq[k[np.argmax(p[k])]]) if len(k) else f0
         else:
-            f, a = _peaks(s, plane, min(f0, f1) - w, max(f0, f1) + w)
-            order = np.argsort(a)[::-1]
-            first, a1 = (f[order[0]], a[order[0]]) if len(f) else (f0, 0.0)
-            second = next((f[i] for i in order[1:] if (d := abs(f[i] - first) / b) >= MERGE_BINS
-                           and a[i] > 2 * a1 / (np.pi * d)), None)
+            k, freq, p = _lines(s, plane, min(f0, f1) - w, max(f0, f1) + w)
+            k = k[np.argsort(p[k])[::-1]]
+            first = freq[k[0]] if len(k) else f0
+
+            def stands(j):
+                v = p[min(j, k[0]):max(j, k[0]) + 1].min()
+                return abs(j - k[0]) >= 2 and p[j] - v > LINE_SIG * r * np.hypot(p[j], v)
+            second = next((freq[j] for j in k[1:] if stands(j)), None)
             if second is None:
                 merged, f0, f1 = True, float(first), float(first)
             elif abs(first - f0) + abs(second - f1) <= abs(first - f1) + abs(second - f0):
