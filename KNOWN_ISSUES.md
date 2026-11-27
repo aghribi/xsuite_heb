@@ -246,10 +246,23 @@ R-0002 to R-0009 depend on these and on issues 9, 10, 11, 12, 17.
 
 ## 20. Map model omissions
 
-The one-turn map has no dpx at the kick point (issue 16), no amplitude detuning of second order (ddQx = 726: 18 %
-of the linear detuning at 1 sigma, 54 % at 3 sigma), no quadrupolar wakes, space charge computed once from the
-injected beam (dQy = -7.6e-3), and a wake window fixed at [-40, +41] mm (2.9 % of particles outside at N = 2e11 after
-1500 turns). The kick point of each effect also differs between origin map and lattice.
+Found as listed by the audit, corrected after reading the code (V23_PLAN.md step 9):
+
+- dpx at the kick point: fixed with issue 16 (44a683b4, v23.3).
+- Second-order chromaticity (Q''x = 726, Q''y = 25; the audit called it amplitude detuning, "ddQ"): 18 % of the
+  linear chromatic shift at 1 sigma_delta, 54 % at 3 sigma. On the map from de40478 (v23.6). Amplitude detuning
+  is on the map (`detuning`).
+- Quadrupolar wakes: the wake table holds the longitudinal and dipolar components only, so map and lattice both
+  omit them. For an axisymmetric chamber they vanish by symmetry; their size for the other elements is not known.
+- Space charge: lattice only (the map refuses it), computed once from the injected beam (dQy = -7.6e-3).
+- Wake window fixed at the first turn, [-40, +41] mm: 2.9 % of particles outside at N = 2e11 after 1500 turns.
+- Kick point: the map kicks at alfx = -2.64, the lattice at ip_1 (alfx about 0); see issue 21, jitter.
+- At Q' = 2 the map y tune shift with wake lies above the lattice by 0.9 to 2.5 % (one map at the kick point;
+  0.1 to 0.4 % with 16 segments, `--map_cuts`), and its chromatic response has the opposite sign to the
+  lattice and to two solvers (DELPHI, Sacherer). Cause not found. At Q' = 0 map and lattice agree within 0.8 %
+  (V23_PLAN.md step 6).
+- The map applies damping around the local delta that the lumped energy loss leaves: the stable zeta moves by
+  -36 um at the 45.6 GeV flat top (-0.163 mm in all from the lumped model, explained to 0.2 %; step 7).
 
 The map also shifts the tune by Q' times the mean delta at its entry. `LineSegmentMap` applies the chromatic phase
 before the RF kick and the lumped energy loss, so the bunch enters at a mean delta of -U0 / (2 E): -3.3e-5 measured,
@@ -259,17 +272,23 @@ Q' = 0; V23_PLAN.md step 6, E4 follow-up). It cancels in tune shifts taken again
 
 ## 21. Minor items
 
-- emit_s is computed about zero, not about the centroid; on ramps the centroid moves.
+- emit_s is computed about zero, not about the centroid; on ramps the centroid moves. Fixed in 3011f940 (v23.9),
+  which also stores beta_s on `bunch/emit_s`.
 - PA31 cycle V[0] differs by 9 % from the table voltage at injection.
 - Turn 0 uses 511 keV as kinetic energy where total energy is meant (effect below 1e-4).
-- Transverse jitter is 1.98 times stronger in action on the map than on the lattice.
-- `correct_trajectory` does nothing; `chromaticity=0` is ignored on the lattice.
+- Transverse jitter: offset A std(x) at the generation point gives an action (1 + alpha^2) A^2 eps / 2; on the
+  map (alfx -2.63, alfy +1.19) 8.1 times (x) and 2.4 times (y) that of the lattice (measured, V23_PLAN.md B9c; was
+  listed as 1.98). Fixed in ab26ab4e (v23.9): offset A in normalised coordinates, the same action on both origins.
+- `correct_trajectory` does nothing: call removed in 3011f940 (v23.9). `chromaticity=0` is ignored on the lattice:
+  fixed in 513ee30 (v23.6), Q' matched to zero with the arc sextupoles.
 - Damper gain 1/310 gives an amplitude damping time of 619 turns; the 310 turns set after the coupled-bunch
   studies are an amplitude damping time (user, 2026-11-19). Fixed in aa85ff4a (v23.4): gain 1 - exp(-2 / 310).
 - The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`.
 - IBS uses `numpy.random.default_rng()` without the run seed: IBS runs are not reproducible from their seed. Fixed
   in af60346d (v23.1).
-- Lost particles stay in the statistics with their last monitor values.
+- Lost particles stay in the moments (monitor rows of zeros). Without an aperture a particle is lost only beyond
+  |x| or |y| = 1 m (xtrack global limit), so only runs that blew up are affected. Fixed in 3011f940 (v23.9): moments
+  over the particles alive, `bunch/n_alive` per turn.
 - Parameter table, Z: `NORM_EMITTANCE_Y_EXTRACTION` = 3.7e-11 does not follow from `EQ_EMITTANCE_Y_EXTRACTION`.
 
 ## 22. Tunes lowered by the lattice slicing
