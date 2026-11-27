@@ -29,8 +29,10 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 20. Map model omissions | runs with origin map | dpx 44a683b4 (v23.3), Q'' de40478 (v23.6); others limits, measured (v23.9) |
 | 21. Minor items | see entry | per item: af60346d (v23.1), aa85ff4a (v23.4), 513ee30 (v23.6), 3011f940 and ab26ab4e (v23.9); rest open, listed |
 | 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23.3) |
+| 23. Matched bunch longitudinally mismatched on the lattice | runs with bunch matched, origin lattice | not fixed (v23 step 7, B7f) |
 
-Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
+issue 23 in v23 step 7 (2026-11-27). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -300,3 +302,18 @@ dQx = -0.0070, dQy = -0.0023. Radiation does not change them. Map and lattice ru
 
 Fixed in 44a683b4 (v23.3): after slicing the tunes are matched to the table with the arc families `k1f1`, `k1d1`; the start
 check runs on the matched line.
+
+## 23. Matched bunch longitudinally mismatched on the lattice
+
+`bunch = 'matched'` used xpart linear matching: an upright (zeta, delta) ellipse with sigma_delta = sigma_z / |bets0|
+at the start of the generating line. With one RF cavity the matched ellipse is upright only at the synchrotron waist,
+half a turn of slip from the cavity. The map exit sits there; the lattice starts at ip_1, 33982 m of slip before it,
+where alpha_s = eta d / beta* = 0.080 at 20 GeV, 0.035 at 45.6 GeV. Lattice runs start with a longitudinal quadrupole
+oscillation: sigma_z +-4.3 % at 20 GeV (map +-0.6 %), damped in a few longitudinal damping times. Turn-averaged
+sigma_z lattice / map - 1 = +0.45 % at 20 GeV without wake or ramp, of which 0.32 % is the observation point (both
+measured on the step 6 E9 runs, V23_PLAN.md step 7).
+
+Physical injection: the injected bunch is the linac bunch after the transfer lines, unmatched to the booster
+(`bunch = 'unmatched'`). The injection point and the transfer-line optics are not modelled. `matched` is an
+idealised start.
+

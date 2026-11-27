@@ -1403,6 +1403,111 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Consequence: every lattice run starts with a longitudinal quadrupole oscillation (+-4 % at 20 GeV,
     +-1.8 % at 45.6 GeV), damped in a few tau_s. Map runs are not affected. Fix (to decide): generate
     with the lattice alpha_s at the start point, or start the lattice line at the waist.
+- Matched generation fix, B7f (user go 2026-11-27, "check and correct so that we have the same
+  behaviour between map and lattice"; written before any run):
+  - Fix: `_set_bunch`, bunch 'matched': `build_particles` with x, y, zeta normalised coordinates and the
+    6d W matrix of the generating line (xpart linear matching built an upright ellipse with sigma_delta
+    = sigma_z / |bets0|). gemitt_zeta = sigma_z^2 gamma_s, gamma_s = W[5,4]^2 + W[5,5]^2 at the start:
+    sigma_z is the length at the synchrotron waist, same emittance on both origins; at the map exit
+    (alpha_s = 0) it equals the old emittance. zeta and delta normals drawn once per seed for both
+    origins. 'unmatched' unchanged (same draws, same numbers).
+  - Tag (user, 2026-11-27): the physical injected bunch is the linac bunch after the transfer lines,
+    unmatched to the booster. 'matched' is an idealised start. The injection point and the transfer-line
+    optics are not modelled. In the code (`_set_bunch`), KNOWN_ISSUES 23.
+  - Limit of the claim (user): matching both origins removes the start-up mismatch at fixed energy; it
+    does not show that this mismatch is the cause of the ramp sigma_z gap (B7b). That needs the ramp
+    repeat after the fix.
+  - Check 1, generation (laptop, no tracking): from the generated particles, alpha_s, beta_s, gemitt
+    against the W matrix of each line: lattice alpha_s = 0.0795 +- 3 % (derived a), map |alpha_s| below
+    0.005; gemitt equal on both origins within 2 / sqrt(N) (sampling); beta_s gamma_s - alpha_s^2 = 1
+    within 1e-6 from W.
+  - Check 2, benchmark (CRIANN, as E9: `submit_tmci.sh`, 20 GeV, CHROMA=0, EMIT_SCALE=0.01, jitter
+    0.1, 50000 particles, 1024 turns, WAKE=0, seeds 1 to 3, lattice and map; 6 jobs, lattice 4 x 28,
+    3 h 30, map 1 x 4, 1 h): pass if (a) lattice sigma_z swing over the first 100 turns at most 1.5 times
+    the map swing (E9: 7.3 times); (b) turn-averaged corr(z, delta) on the lattice within 0.01 of a
+    (matched: the ellipse stays tilted at a, now from turn 0), map within 0.01 of 0; (c) turn-averaged
+    sigma_z lattice / map - 1 within a^2/2 = 0.32 % +- 2 seed sigma, sigma_delta within 0 +- 2 seed sigma.
+  - Check 1 result (laptop, 200000 particles, seed 1, tmci scenario, 20 GeV; scratchpad
+    `step7/b7f/check1.py`): PASS. W matrix: lattice alpha_s -0.0801 (a 0.0795, +0.75 %), map -0.0003;
+    beta gamma - alpha^2 - 1 below 1e-12. Generated bunch: lattice alpha -0.0773 (-2.7 %, 1.3 sampling
+    sigma from W), map +0.0026; gemitt lattice / map - 1 = +2.3e-4 (limit 4.5e-3). Also: matched beta at
+    the lattice start 3.9454 m = beta* (1 + a^2) with beta* 3.9210 m at the map exit (3.946 derived);
+    gamma_s equal (0.25508 / 0.25504). Map run on the single-map code (before B).
+  - Check 2 on hold (2026-11-27): it tests the matched bunch only, with map and lattice starting at
+    different points. Replaced by the ladder below.
+- Same reference point and fast debugging lattice (user, 2026-11-27: "same behaviour with the same
+  input, seed and bunch between lattice and map, first at fixed energy, matched and unmatched, then with
+  the ramp"; a faster lattice for debugging before the booster; order B then A, go):
+  - Cause: the map starts at the kick point transversely (min Hx, alfx -2.64) and at the synchrotron
+    waist longitudinally (LineSegmentMap: half slip, RF, half slip); the lattice starts at ip_1. An
+    unmatched (upright) bunch is a different mismatch on each origin.
+  - B, fix: the map is always segmented from the lattice start, cut at the kick point and around the
+    cavity (FCC: one Cavity element, `ac800_5`, index 33667), so the RF kick, the IBS kick and the
+    observation point sit where they sit on the lattice. User cuts (`--map_cuts`) are added to these.
+    The ramp follows the cycle on every segment (energy loss, damping, noise by share; RF on the RF
+    segment); the IBS kick goes between the segments at the kick point; the map_cuts guard against ramp
+    and IBS goes. alpha_p of the map from the 6d twiss of the lattice (was the table ALPHA_P). Changes
+    every map run: flagged in KNOWN_ISSUES 23 and the summaries.
+  - A, toy ring: `_inputs/make_toy_ring.py` builds an xtrack ring (FODO arcs with bends, one cavity,
+    two sextupole families) and writes its lattice JSON and a parameter table JSON with the keys of
+    `Booster_parameter_table.json` (mode 'toy'), every value from its own 6d twiss and radiation.
+    New flags `--optics_file`, `--param_file` (default the booster files). Targets, dimensionless, from
+    the booster at injection: Qs 0.034; lattice start 0.125 C after the cavity (a = 2 pi Qs d / C =
+    0.080); sigma_z / lambda_RF 0.011; U0 / V as the booster; fractional tunes 0.22 / 0.29. Chosen for
+    speed: longitudinal damping time 200 to 500 turns. A debugging tool: never decides a physics verdict.
+  - B smoke (laptop, booster, map, 4 turns, 2000 particles): fixed energy with IBS and wake, and the
+    hold4s ramp with wake, both run, 2000 of 2000. Segments: start to kick point (78304.7 m, share 0.875),
+    kick point to cavity (999.5 m, share 0), cavity alone (RF), cavity to end (11340.6 m, share 0.125).
+    Map fractional tunes equal the lattice. Open: the segment Q' sum to the lattice 1.989 / 1.985, the 4d
+    twiss of the assembled map gives 2.053 / 2.084; to measure on the toy (tracked chromatic tune).
+  - A built (`_inputs/make_toy_ring.py`, laptop): C 2894 m, rho 315.2 m, h 3861 (399.97 MHz), V 149.7 MV,
+    U0 45.0 MeV, sin phi_s 0.3004, Qs 0.03386, slip fraction cavity to start 0.1250 (booster 0.1251),
+    Q 66.216 / 66.286, Q' 1.95 / 1.93, alpha_p 2.603e-4; amplitude damping 1091 turns (x), 407 (s);
+    equilibrium gemitt x 2.55e-8 m, sigma_delta 9.2e-4. Sliced: 20882 elements (booster about 180000).
+    Differences from the booster, stated: matched beta_s at the start 3.55 m against sigma_z / sigma_delta
+    = 4.0 m of the table bunch (booster 3.95 m), so the unmatched bunch is also mismatched in beta by
+    13 %; injected emittance 50 times below the toy equilibrium (booster 22 times above). Hitting beta_s
+    4.0 m too needs alpha_p 13 % higher, which the achromat cell counts (multiples of 32) do not give.
+  - Toy smoke found three map/lattice differences, each fixed (exploratory, generation only, laptop,
+    200000 particles, matched bunch; scratchpad `step7/toygen*`):
+    1. Matched lattice bunch centred on the closed orbit without radiation: zeta -1.22 mm on the
+       booster (check 1 dump; the xpart path gave -7e-6 m, E9), about 3.6 cm on the toy. A regression of
+       the W-matrix generation, missed by check 1 (no centroid criterion). Fix: lattice closed orbit and
+       W from the 6d twiss with mean radiation of `_set_line_param`.
+    2. Slip spread with the length on the map: the toy straights have no slip, so the cavity-to-start
+       segment had 0.157 of it against 0.125. Fix: `slippage_length` per segment from d zeta / d delta of
+       the 4d twiss (`segment_chromaticity`). Map alpha_s -0.0732 -> -0.0801 (lattice -0.0800).
+    3. Energy loss lumped at the segment end: closed-orbit delta of the map lower by about share / 2 U0 / E
+       (toy 1.7e-4 against 8.4e-4; on the booster the -36 um of KNOWN_ISSUES 20). Fix: loss after half
+       the segment slip (a longitudinal-only map element before each segment). Map delta 8.39e-4, lattice
+       8.36e-4.
+    After the fixes, map / lattice at the start: alpha_s -0.0801 / -0.0800, beta_s 3.5508 / 3.5506 m,
+    gamma_s 0.28343 / 0.28345, gemitt 4.528 / 4.519e-6 (sampling 0.3 %), zeta -86 / -42 um (open).
+    Also: the table check compared 6d radiating tunes with the 4d tunes `_match_tunes` matches; toy
+    sawtooth shifts them by 4e-3. Check now on the 4d tunes.
+  - Ladder, each rung with criteria written before it runs:
+    1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
+    2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
+       times as the booster).
+    3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
+    4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
+  - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
+    |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
+    mean_z and the turn-averaged corr(z, delta) equal within 2 seed sigma; equilibrium sigma_delta and
+    emit_x within 2 seed sigma of the twiss equilibrium on both origins. The breathing of the unmatched
+    bunch (amplitude and phase) equal on both origins within 2 seed sigma.
+  - B implemented (2026-11-27, not yet committed): `map_cut_indices` (start, kick point, cavity
+    alone), map always segmented, ramp per segment, IBS kick inserted before the kick-point segment,
+    wake beta at the line end on both origins, alpha_p from twiss. Smoke on the booster map running.
+  - A, targets inconsistent as written (found while sizing the toy, before any run). Linear synchrotron
+    motion gives V cos phi_s = E Qs sigma_delta / (sigma_z / lambda_RF), so the energy loss per turn is
+    U0 / E = tan phi_s Qs sigma_delta / (sigma_z / lambda_RF) and the longitudinal amplitude damping
+    time tau_s = 2 / (J_s U0 / E) turns depends on these numbers only, not on the ring size or energy.
+    Booster at injection: tan phi_s 0.0204, Qs 0.0338, sigma_delta 1e-3, sigma_z / lambda 0.0107 give
+    U0 = 1.29 MeV (table 1.312) and tau_s 15500 turns (run inputs 15250). A toy with the same Qs,
+    U0 / V, sigma_delta and sigma_z / lambda damps as slowly as the booster. Damping 30 times faster
+    needs one of them changed. Open for the user; proposal: keep Qs and the start point (they set the
+    tilt a), raise sin phi_s to 0.3 and lower f_RF to 400 MHz: U0 / E = 2.0e-3, tau_s about 500 turns.
 
 ### Step 8: analysis (19)
 
