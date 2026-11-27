@@ -8,6 +8,8 @@
 #   bash submit_ramp_window_bench.sh n100lat # 1e11, lattice (after review)
 #   bash submit_ramp_window_bench.sh b7d     # 1e11, map, wider window, 4700 turns
 #   bash submit_ramp_window_bench.sh b7e     # SR only (no wake), quantum on and off
+#   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice, 200 turns, short queue
+#   TOY_TIME=01:30:00 bash submit_ramp_window_bench.sh toy_r1  # rung 1 lattice runs
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -25,13 +27,26 @@ DAMPER=0 CHROMA=1 BUNCH=matched PARTICLES=20000 GAUSSIAN_NOISE=1"
 MAP="--ntasks 1 --cpus 4 --mem 16G --time 04:00:00 --name v23_b7b_map"
 LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 1-21:00:00 --name v23_b7b_lat"
 
+TOY="OPTICS_FILE=_inputs/toy_ring.json PARAM_FILE=_inputs/toy_parameter_table.json MODE=toy \
+WAKE=0 IBS=0 DAMPER=0 CHROMA=1 MOMENTS=0 COMPUTE_TUNES=0 PARTICLES=20000 CHUNK_SIZE=100 \
+AUTO_RESUBMIT=0"
+TOY_LAT="--ntasks 4 --cpus 28 --mem 64G --name v23_toy_lat"
+
 submit() {   # $1 = xsh-submit options, then job parameters
-    local cmd="$here/tools/xsh-submit $1 $here/code/submit_ramp.sh ${*:2}"
+    local cmd="$here/tools/xsh-submit $1 $here/code/${JOB:-submit_ramp.sh} ${*:2}"
     echo "$cmd"
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|toy_pilot|toy_r1}" in
+  toy_pilot)
+    JOB=submit_tmci.sh submit "$TOY_LAT --test --time 00:30:00" ORIGIN=lattice $TOY BUNCH=unmatched TURNS=200 SEED=1
+    ;;
+  toy_r1)
+    for b in matched unmatched; do for seed in 1 2 3 4 5; do
+      JOB=submit_tmci.sh submit "$TOY_LAT --time ${TOY_TIME:?set from the pilot}" ORIGIN=lattice $TOY BUNCH=$b TURNS=5500 SEED=$seed
+    done; done
+    ;;
   n25)
     for seed in $SEEDS; do
       submit "$LATTICE" ORIGIN=lattice $RUN INTENSITY=2.5e10 SEED=$seed

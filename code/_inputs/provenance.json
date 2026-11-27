@@ -270,5 +270,18 @@
     "extracted_files": [],
     "fetched_at": "2026-10-26T22:33:24.150993Z",
     "note": "git clone --depth 20 --branch Energy_ramps (anonymous HTTPS), copied unchanged"
+  },
+  "toy/make_toy_ring.py": {
+    "source_name": "toy",
+    "repo": "https://gitlab.cern.ch/fcc-ee_collective_effects/heb/single_bunch_instabilities/xsuite_heb.git",
+    "branch": "v23",
+    "commit": "generated",
+    "remote_path": "code/_inputs/make_toy_ring.py",
+    "local_path": "_inputs/make_toy_ring.py",
+    "extracted_files": [
+      "_inputs/toy_ring.json",
+      "_inputs/toy_parameter_table.json"
+    ],
+    "note": "toy ring for debugging, written by make_toy_ring.py; the run's code_commit pins it"
   }
 }

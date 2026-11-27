@@ -48,7 +48,9 @@ JITTER_T=${JITTER_T:-0}        # 1 = coherent x/y offset at injection, JITTER_T_
 JITTER_T_AMPLITUDE=${JITTER_T_AMPLITUDE:-1.0}
 DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario default (tmci: 1)
 EMIT_SCALE=${EMIT_SCALE:-}     # factor on the table injection emittances; empty = 1
-MAP_CUTS=${MAP_CUTS:-}         # map cut elements, colon-separated, e.g. ip_1:ip_8; empty = one map at the kick point
+MAP_CUTS=${MAP_CUTS:-}         # extra map cut elements, colon-separated, e.g. ip_8
+OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
+PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
@@ -79,6 +81,8 @@ else
     [ -n "$DETUNING" ] && V22_FLAGS="$V22_FLAGS --detuning $DETUNING"
     [ -n "$EMIT_SCALE" ] && V22_FLAGS="$V22_FLAGS --emit_scale $EMIT_SCALE"
     [ -n "$MAP_CUTS" ] && V22_FLAGS="$V22_FLAGS --map_cuts $MAP_CUTS"
+    [ -n "$OPTICS_FILE" ] && V22_FLAGS="$V22_FLAGS --optics_file $OPTICS_FILE"
+    [ -n "$PARAM_FILE" ] && V22_FLAGS="$V22_FLAGS --param_file $PARAM_FILE"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario tmci \
