@@ -1373,6 +1373,10 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     the observation-point factor only. Quantum off: sigma_delta and emit_x follow the radiation-only
     damping model (board entry "step7-equilibrium") on both origins.
   - Figures on the V23 Evidence Board: the B7b panels (cycle, flat top, ratios) for each quantum setting.
+  - Smoke (laptop, 4 turns, quantum off): map and lattice log `Radiation configured (model=mean)`, 2000 of
+    2000 particles. Submitted on CRIANN 2026-11-27 from dfb520c (go: the user's request): jobs 3406668 to
+    3406679, in pairs lattice / map; quantum on seeds 1 to 3 (3406668 to 3406673), off (3406674 to
+    3406679).
 
 ### Step 8: analysis (19)
 
