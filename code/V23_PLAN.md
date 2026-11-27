@@ -1297,6 +1297,23 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     86: the same turns as with the default window (seed by seed); overflow again before turn 4800. By the
     criterion written before the run: the blow-up is physics, step 10. The default window cuts only the 4
     sigma tails at 1e11, which leaves the dynamics unchanged to the turn.
+- B7b lattice results, 2.5e10 (CRIANN jobs 3403222, 3403224, 3403226, `ae016de`, 35 to 36 h, 25286 turns,
+  5000 of 5000 particles per rank kept; scratchpad `step7/b7b.py`; windows rebuilt from the turn-0
+  phase-space sample as in the map read):
+  - Window: lattice [-28.0, +29.7], [-29.0, +26.6], [-29.2, +29.0] mm; mean_z + 4 sigma_z at most +20.5 mm,
+    mean_z - 4 sigma_z at least -16.6 mm; inside on every turn, all seeds, both origins: PASS.
+  - Flat top (last 3307 turns, 1 s), lattice minus map (limit):
+    - emit_x 1.19040e-10 against 1.19789e-10 m: -0.63 %, -7.5e-13 (9.96e-13): PASS.
+    - sigma_delta 3.77418e-4 against 3.77092e-4: +0.09 %, +3.3e-7 (6.6e-7): PASS.
+    - sigma_z 3.37663 against 3.37133 mm: +0.16 %, +5.3 um (2.6 um): FAIL.
+  - Step 7 verdict as written: FAIL (sigma_z).
+  - Exploratory reading (not part of the criterion): flat-top mean_z lattice +3.190 mm, map +3.016 to
+    +3.021 mm: the map sits 0.17 mm behind, the lumped-loss offset of B7c (item 9.8, -0.163 mm). In RF
+    phase that is +2.85 mrad at 800 MHz, further from the crest above transition (phi_s 142.1 deg), so the
+    map sees a steeper RF slope: sigma_z scales as (V |cos phi_s|)^-1/2, predicted map shorter by
+    0.5 tan(37.9 deg) 2.85e-3 = 0.11 %, observed 0.16 %; same sign. sigma_z / sigma_delta: lattice 8.9467 m
+    (seed std 0.0004), map 8.940 m (0.008): +0.07 %, inside its seed limit. The lattice lag fix itself
+    (B7a, stable zeta 75 um at most) predicts no sigma_z change above 2e-4.
 
 ### Step 8: analysis (19)
 
