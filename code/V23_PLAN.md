@@ -1314,6 +1314,22 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     0.5 tan(37.9 deg) 2.85e-3 = 0.11 %, observed 0.16 %; same sign. sigma_z / sigma_delta: lattice 8.9467 m
     (seed std 0.0004), map 8.940 m (0.008): +0.07 %, inside its seed limit. The lattice lag fix itself
     (B7a, stable zeta 75 um at most) predicts no sigma_z change above 2e-4.
+  - Correction (2026-11-27, before any run): the RF-phase reading above is withdrawn. A lag offset moves
+    the bunch in zeta at the same RF phase (the energy balance fixes the phase), so the proposed lag test
+    could not discriminate; and B7c attributes most of the map offset to the observation point (half slip
+    after the RF), only -36 um (damping term) to a phase shift: 0.02 % on sigma_z. Not run.
+  - Option A, observation point (approved by the user 2026-11-27; exploratory, scratchpad
+    `step7/b7b_obs.py`): the map exit is half a turn of slip from its RF (xtrack 0.98.12
+    `linesegmentmap.h:229-265`: half slip, RF, half slip), the synchrotron waist; the lattice monitor at
+    ip_1 is 11340.6 m after the cavity. With one RF kick per turn, beta_s(s) = beta* + (eta (s - C/2))^2 /
+    beta*: sigma_z at the lattice monitor is 1 + 6.16e-4 times that at the waist (eta 9.2375e-6, beta*
+    8.9403 m from the map, uniform slip per unit length assumed).
+    - At the same point: sigma_z / sigma_delta lattice 8.9411 m, map 8.9403 m (1e-4 apart): the bunch
+      shapes agree. sigma_z lattice minus map 3.22 um (+0.096 %), limit 2.56 um: still beyond. The
+      remainder equals the sigma_delta difference (+0.086 %), which passes its own limit (0.18 %).
+    - The sigma_z limit is tighter than the sigma_delta one because the 1 s means of sigma_z scatter less
+      over seeds (map 0.06 %) than those of sigma_delta (0.15 %); cause not examined.
+  - Step 7 verdict as written stays FAIL until the user decides.
 
 ### Step 8: analysis (19)
 
