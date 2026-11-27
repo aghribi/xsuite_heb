@@ -1350,6 +1350,29 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     plateau is a damping transient. emit_x follows a radiation + adiabatic model within 1.5 % at 2.75 s;
     sigma_delta 4 % above a radiation-only model (not attributed). Flat top (tau_s 0.39 s, about 10
     damping times): sigma_delta / table equilibrium 1.0036 lattice, 1.0027 map; emit_x 0.998, 1.005.
+- Found while designing B7e (2026-11-27): `--gaussian_noise 0` did not reach the lattice. `_set_radiation`
+  and the IBS setup always set `configure_radiation(model='quantum')`; the flag only zeroed the map noise
+  and the lattice coupling-noise element. Fix: the lattice radiation model is 'quantum' with
+  gaussian_noise, 'mean' without. No indexed lattice run has gaussian_noise 0 (run index of
+  2026-11-09): no stored result changes.
+- B7e, SR only (requested by the user 2026-11-27; written before any run):
+  - Question: without the wake, do lattice and map agree at flat top, with quantum excitation on and off?
+    Does the B7b flat-top sigma_z gap (+0.16 %, with wake) remain without it?
+  - Runs: CRIANN, as B7b (hold4s cycle, matched bunch, 20000 particles, CHROMA=1, IBS, damper off, seeds
+    1 to 3) with WAKE=0, GAUSSIAN_NOISE 1 and 0; lattice and map: 12 jobs. `submit_ramp_window_bench.sh
+    b7e`. Lattice 4 x 28 CPUs, 64G, 1-05:00:00 (2.7 s per turn without wake, step 1: about 19 h);
+    map 1 x 4 CPUs, 16G, 4 h. N stays 2.5e10 (no effect without wake).
+  - Quantum on: flat top (last 1 s), lattice minus map within 2 sqrt(var_lat / 3 + var_map / 3) for
+    emit_x, sigma_delta, sigma_z (the B7b criterion). Reported: values over the table equilibrium.
+  - Quantum off: no equilibrium; the beam damps all through. Metric: sigma_z lattice / map and
+    sigma_z / sigma_delta per origin over the flat top. Without quantum noise the seed scatter is that
+    of the initial bunch only, so the observation-point factor is measured with little noise.
+  - Predictions: without the wake the stable zeta of both origins is near 0 (B7a), no injection offset.
+    Observation point (derived): sigma_z lattice / map - 1 = +6.2e-4 at flat top for both quantum
+    settings, sigma_delta equal. Quantum on: if the B7b remainder (+0.1 %) came from the wake, the gap is
+    the observation-point factor only. Quantum off: sigma_delta and emit_x follow the radiation-only
+    damping model (board entry "step7-equilibrium") on both origins.
+  - Figures on the V23 Evidence Board: the B7b panels (cycle, flat top, ratios) for each quantum setting.
 
 ### Step 8: analysis (19)
 

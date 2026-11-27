@@ -7,6 +7,7 @@
 #   bash submit_ramp_window_bench.sh n100map # 1e11, map only
 #   bash submit_ramp_window_bench.sh n100lat # 1e11, lattice (after review)
 #   bash submit_ramp_window_bench.sh b7d     # 1e11, map, wider window, 4700 turns
+#   bash submit_ramp_window_bench.sh b7e     # SR only (no wake), quantum on and off
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -30,7 +31,7 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e}" in
   n25)
     for seed in $SEEDS; do
       submit "$LATTICE" ORIGIN=lattice $RUN INTENSITY=2.5e10 SEED=$seed
@@ -46,6 +47,21 @@ case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d}" in
     for seed in $SEEDS; do
       submit "$MAP" ORIGIN=map ${RUN/TURNS=25286/TURNS=4700} INTENSITY=1e11 \
              WAKE_MARGIN=1.0 WAKE_SLICES=750 SEED=$seed
+    done
+    ;;
+  b7e)
+    # Lattice without wake: 2.7 s per turn on 4 x 28 cores (step 1), about
+    # 19 h for the cycle; requested 1.5 times that.
+    sr="${RUN/WAKE=1/WAKE=0}"
+    sr="${sr/GAUSSIAN_NOISE=1/}"
+    lat="${LATTICE/1-21:00:00/1-05:00:00}"
+    for q in 1 0; do
+      for seed in $SEEDS; do
+        submit "${lat/v23_b7b_lat/v23_b7e_lat}" ORIGIN=lattice $sr GAUSSIAN_NOISE=$q \
+               INTENSITY=2.5e10 SEED=$seed
+        submit "${MAP/v23_b7b_map/v23_b7e_map}" ORIGIN=map $sr GAUSSIAN_NOISE=$q \
+               INTENSITY=2.5e10 SEED=$seed
+      done
     done
     ;;
   n100lat)
