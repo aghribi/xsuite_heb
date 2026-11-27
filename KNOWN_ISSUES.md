@@ -26,8 +26,8 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 17. Vertical coupling of the parameter table ignored | all runs (radiation is always on) | 70a9c0cc (v23.2) |
 | 18. One failing MPI rank desynchronises the others | runs on more than one rank | af60346d (v23.1) |
 | 19. Analysis metrics and levels | views and results R-0002 to R-0009 | 8b451ed (v23.8) |
-| 20. Map model omissions | runs with origin map | not fixed (v23 step 9) |
-| 21. Minor items | see entry | not fixed (v23 steps 1 to 9) |
+| 20. Map model omissions | runs with origin map | dpx 44a683b4 (v23.3), Q'' de40478 (v23.6); others limits, measured (v23.9) |
+| 21. Minor items | see entry | per item: af60346d (v23.1), aa85ff4a (v23.4), 513ee30 (v23.6), 3011f940 and ab26ab4e (v23.9); rest open, listed |
 | 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23.3) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12). Fixes, benchmarks and order: `code/V23_PLAN.md`.
