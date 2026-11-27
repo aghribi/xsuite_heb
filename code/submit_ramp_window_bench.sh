@@ -9,7 +9,7 @@
 #   bash submit_ramp_window_bench.sh b7d     # 1e11, map, wider window, 4700 turns
 #   bash submit_ramp_window_bench.sh b7e     # SR only (no wake), quantum on and off
 #   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice, 200 turns, short queue
-#   TOY_TIME=01:30:00 bash submit_ramp_window_bench.sh toy_r1  # rung 1 lattice runs
+#   TOY_TIME=01:30:00 bash submit_ramp_window_bench.sh toy_r1  # rung 1, lattice and map
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -31,6 +31,7 @@ TOY="OPTICS_FILE=_inputs/toy_ring.json PARAM_FILE=_inputs/toy_parameter_table.js
 WAKE=0 IBS=0 DAMPER=0 CHROMA=1 MOMENTS=0 COMPUTE_TUNES=0 PARTICLES=20000 CHUNK_SIZE=100 \
 AUTO_RESUBMIT=0"
 TOY_LAT="--ntasks 4 --cpus 28 --mem 64G --name v23_toy_lat"
+TOY_MAP="--ntasks 1 --cpus 4 --mem 16G --time 01:30:00 --name v23_toy_map"   # step 6 map: 50000 x 1024 turns in 8 to 20 min
 
 submit() {   # $1 = xsh-submit options, then job parameters
     local cmd="$here/tools/xsh-submit $1 $here/code/${JOB:-submit_ramp.sh} ${*:2}"
@@ -45,6 +46,7 @@ case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|toy_pi
   toy_r1)
     for b in matched unmatched; do for seed in 1 2 3 4 5; do
       JOB=submit_tmci.sh submit "$TOY_LAT --time ${TOY_TIME:?set from the pilot}" ORIGIN=lattice $TOY BUNCH=$b TURNS=5500 SEED=$seed
+      JOB=submit_tmci.sh submit "$TOY_MAP" ORIGIN=map $TOY BUNCH=$b TURNS=5500 SEED=$seed
     done; done
     ;;
   n25)
