@@ -1590,6 +1590,33 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       fails (emittances 15 %, mom_x 110 % off): it discriminates.
   - Summaries: `n_alive` series, VERSION 12; known_issues rule "21: emit_s about zero; particles lost
     beyond 1 m kept in the moments" for runs before 3011f940.
+- 9.10 choice (user, 2026-11-27): jitter in normalised coordinates. Change: the transverse jitter offset
+  is the coordinates of a particle at x_norm = y_norm = A (px_norm = py_norm = 0) built by the generation
+  line, minus those at 0: x by A sqrt(beta eps), px by -alpha / beta times that, at the generation point
+  of either origin. Was x by A std(x), px unchanged.
+- B9c benchmark (written before running; laptop, unit scale):
+  - Question: is the initial centroid action the same on map and lattice, A^2 eps / 2?
+  - Instrument, independent of the jitter code: at turn 0 the offset d = (mean_x, mean_px) of a jitter
+    run minus the run without jitter (same seed), and the bunch covariance S of x, px from the run
+    without jitter; ratio = d' S^-1 d / A^2 (equals J / (A^2 eps / 2), with no optics input). Same for y.
+    The generation point of the map has Hx about 1e-10 (the IBS kick point) and ip_1 has dx 2.9e-5 m, so
+    S holds the betatron part only. Turn 0 needs the monitor before the first element; checked on the
+    output (turn 0 means of the jitter-off run against the generated bunch).
+  - Runs: map and lattice, jitter A = 0.1 and jitter off, wake off, seed 1, 1e5 particles, 2 turns, at
+    2753f6d and at the fix. 8 runs.
+  - Pass (fix): ratio within 1 +- 3 sqrt(2 / N) (1.3 %, the sampling error of S) on both origins and
+    planes. Expected at 2753f6d: about 1 + alpha^2 on the map (7.9 in x at alfx -2.64), about 1 on the
+    lattice; this measures the issue 21 figure (1.98 as written).
+  - Amendment before reading any ratio (2026-11-27): the output holds sigma_x and emit_x but not the
+    x-px covariance, so S comes from the 5000-particle phase-space sample at turn 0 (`phase_space`), d
+    from the full-bunch means. Limit 3 sqrt(2 / 5000) = 6.0 %. The map/lattice contrast expected at
+    2753f6d (about 7.9 against 1) stays far outside it.
+  - Result (2026-11-27, laptop, 8 runs, scratchpad `step9c/b9c.py`), ratio map / lattice per plane:
+    - 2753f6d: map x 8.080, y 2.448; lattice x 1.016, y 0.992. alpha from S at the map point -2.627 (x),
+      +1.187 (y): 1 + alpha^2 = 7.903, 2.408, as expected. The issue 21 figure 1.98 was wrong.
+    - Fix ab26ab4e: map x 1.027, y 1.015; lattice x 1.016, y 0.999. All within 1 +- 0.060: PASS.
+  - Summaries: rule "21: transverse jitter action 8.1x (x), 2.4x (y) that of the lattice" for map runs
+    with jitter_t before ab26ab4e.
 
 ### Step 10: redo
 

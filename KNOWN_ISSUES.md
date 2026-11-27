@@ -276,7 +276,9 @@ Q' = 0; V23_PLAN.md step 6, E4 follow-up). It cancels in tune shifts taken again
   which also stores beta_s on `bunch/emit_s`.
 - PA31 cycle V[0] differs by 9 % from the table voltage at injection.
 - Turn 0 uses 511 keV as kinetic energy where total energy is meant (effect below 1e-4).
-- Transverse jitter is 1.98 times stronger in action on the map than on the lattice.
+- Transverse jitter: offset A std(x) at the generation point gives an action (1 + alpha^2) A^2 eps / 2; on the
+  map (alfx -2.63, alfy +1.19) 8.1 times (x) and 2.4 times (y) that of the lattice (measured, V23_PLAN.md B9c; was
+  listed as 1.98). Fixed in ab26ab4e (v23.9): offset A in normalised coordinates, the same action on both origins.
 - `correct_trajectory` does nothing: call removed in 3011f940 (v23.9). `chromaticity=0` is ignored on the lattice:
   fixed in 513ee30 (v23.6), Q' matched to zero with the arc sextupoles.
 - Damper gain 1/310 gives an amplitude damping time of 619 turns; the 310 turns set after the coupled-bunch

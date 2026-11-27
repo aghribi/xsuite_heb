@@ -71,6 +71,7 @@ MAP_MODEL_FIX = None
 TUNE_FIX = "44a683b4"        # simulation commit from which the sliced line has the table tunes
 DAMPER_GAIN_FIX = "aa85ff4a"  # simulation commit from which the damper damps the amplitude in 310 turns
 STATS_LOSS_FIX = "3011f940"  # simulation commit from which lost particles leave the moments and emit_s is centred
+JITTER_FIX = "ab26ab4e"      # simulation commit from which the transverse jitter is A in normalised coordinates
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -263,6 +264,8 @@ def known_issues(row, run: dict) -> str:
         out.append("21: damper amplitude damping time 619 turns, 310 intended")
     if not has_code(row, STATS_LOSS_FIX):
         out.append("21: emit_s about zero; particles lost beyond 1 m kept in the moments")
+    if origin == "map" and flag(row, "jitter_t") and not has_code(row, JITTER_FIX):
+        out.append("21: transverse jitter action 8.1x (x), 2.4x (y) that of the lattice")
     if flag(row, "code_commits_mixed"):
         out.append("19: jobs of the run ran different code commits (the first is indexed)")
     if not has_code(row, TUNE_FIX):
