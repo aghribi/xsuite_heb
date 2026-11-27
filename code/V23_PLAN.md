@@ -1617,6 +1617,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Fix ab26ab4e: map x 1.027, y 1.015; lattice x 1.016, y 0.999. All within 1 +- 0.060: PASS.
   - Summaries: rule "21: transverse jitter action 8.1x (x), 2.4x (y) that of the lattice" for map runs
     with jitter_t before ab26ab4e.
+- Step 9 approved by the user 2026-11-27 (journal R-0018): tag v23.9. 9.5 and 9.7 run with step 10.
 
 ### Step 10: redo
 
