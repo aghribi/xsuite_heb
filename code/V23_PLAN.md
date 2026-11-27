@@ -1377,6 +1377,12 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     2000 particles. Submitted on CRIANN 2026-11-27 from dfb520c (go: the user's request): jobs 3406668 to
     3406679, in pairs lattice / map; quantum on seeds 1 to 3 (3406668 to 3406673), off (3406674 to
     3406679).
+  - Wall time (2026-11-27 21:00): maps done in 14 to 16 min. Lattice wrote 2800 turns in 3 h 56 after
+    setup, about 5.1 s per turn, the B7b rate (35 to 36 h): the wake was not the cost, and the 19 h
+    estimate above was wrong (the pilot 3402914 gave 4.3 s per turn). The 1-05:00:00 limit ends near
+    turn 20500, before the flat top (from turn 21979). `submit_ramp.sh` checkpoints on USR1 300 s
+    before the limit and resubmits with the same request (resume checked in step 1, B1): one second
+    segment of about 7 h per lattice job.
 
 ### Step 8: analysis (19)
 
