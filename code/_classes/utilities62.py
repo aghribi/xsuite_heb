@@ -1532,8 +1532,7 @@ class _collective_():
                 index=self.index,
                 update_every=1
             )
-            # Re-enable radiation
-            self.line.configure_radiation(model='quantum')
+            self.line.configure_radiation(model=self._radiation_model())
 
             if self.rank == 0:
                 print(f'✓ IBS configured with lattice (formalism: {self.ibs_formalism})')
@@ -1862,6 +1861,10 @@ class _collective_():
         except Exception as e:
             raise RuntimeError(f"❌ Failed to configure transverse damper on Rank {self.rank}\n   Error: {e}")
 
+    def _radiation_model(self):
+        """Radiation model of the lattice: quantum excitation only with gaussian_noise."""
+        return 'quantum' if self.gaussian_noise else 'mean'
+
     #@timeit
     def _set_radiation(self):
         """
@@ -1881,12 +1884,13 @@ class _collective_():
                     print(f"Building tracker for radiation on {self.kernel.upper()}...")
                 active_line.build_tracker(_context=context)
 
-            # Step 3: Configure Radiation
-            # This must happen on ALL ranks so every particle experiences quantum fluctuations
-            active_line.configure_radiation(model='quantum')
+            # On all ranks; quantum only with gaussian_noise (the map's noise is
+            # its gauss_noise_matrix, set from the same flag)
+            model = self._radiation_model()
+            active_line.configure_radiation(model=model)
 
             if self.rank == 0:
-                print(f'✓ Radiation configured (model=quantum) for {self.origin} origin')
+                print(f'✓ Radiation configured (model={model}) for {self.origin} origin')
 
         except AttributeError as e:
             raise RuntimeError(f"❌ Failed to configure radiation: {self.origin} line not initialized\n Error: {e}") from e
