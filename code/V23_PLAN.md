@@ -1330,6 +1330,19 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - The sigma_z limit is tighter than the sigma_delta one because the 1 s means of sigma_z scatter less
       over seeds (map 0.06 %) than those of sigma_delta (0.15 %); cause not examined.
   - Step 7 verdict as written stays FAIL until the user decides.
+  - Whole cycle, bunch generation (2026-11-27, user question; exploratory, scratchpad
+    `step7/b7b_cycle.py`, V23 Evidence Board entry "step7-injection"):
+    - Source (xpart 0.23.7, `generate_longitudinal.py`): lattice and map take the same linear matching
+      (sigma_z below 0.03 lambda_RF), centred at zeta = 0; collective elements, the wake included, are
+      ignored. Turn-0 moments equal the inputs on both origins.
+    - The bunch starts 1.84 mm off its equilibrium on both origins: mean_z oscillates about +1.84 mm
+      (Haissinski +1.838 mm at 2.5e10, R-0015), 3.7 mm peak. sigma_z and sigma_delta breathe +-5 %, more on
+      the lattice (3.93 to 4.38 mm against 3.95 to 4.26 mm), out of phase with the map. No equilibrium on
+      the 20 GeV plateau.
+    - sigma_z lattice / map - 1: about 0.8 % on the plateau (outside the seed band; observation point
+      derived 0.3 %), 0 to 0.45 % at flat top.
+    - Not shown: that the plateau gap comes from the generation, and that the injection offset leaves no
+      trace at flat top. Proposed P3: the 2.5e10 map runs generated at mean_z +1.84 mm, same seeds.
 
 ### Step 8: analysis (19)
 
