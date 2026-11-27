@@ -1383,6 +1383,26 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     turn 20500, before the flat top (from turn 21979). `submit_ramp.sh` checkpoints on USR1 300 s
     before the limit and resubmits with the same request (resume checked in step 1, B1): one second
     segment of about 7 h per lattice job.
+- Fixed energy, exploratory (2026-11-27, user question "does the lattice/map gap show only with the
+  ramp?"; step 6 E9 data, cc 64739096 to 64739120, 20 GeV, ramp off, 1024 turns; scratchpad
+  `step7/e9_fixed.py`, board entry "step7-fixed-energy"):
+  - The gap exists without the ramp and without the wake: sigma_z lattice / map - 1 = +0.45 %, +0.44 %
+    (N 0, seeds 1, 2, last 256 turns), sigma_delta +0.11 %.
+  - Lattice sigma_z breathes at 2 Qs by +-4.3 %, map +-0.6 %. Same Qs (0.03381 / 0.03377), same
+    generated beta = sigma_z / sigma_delta (3.948 / 3.947 m), both upright at turn 0 (corr 0.010 /
+    -0.011).
+  - Model (derived): one RF kick per turn, the matched ellipse is upright only at the waist (map exit).
+    The lattice starts and observes at ip_1, d = 33982 m before the waist: alpha_s = a = eta d / beta* =
+    0.0795. The upright generated bunch is mismatched on the lattice: swing +-a/2 = 4.0 %, turn-averaged
+    corr(z, delta) a, sigma_z gap 3a^2/4 = 0.47 % (a^2/2 observation point, a^2/4 mismatch), sigma_delta
+    gap a^2/4 = 0.16 %.
+  - Measured against it: corr(z, delta) over 200 phase-space samples +0.0799 +- 0.0035 (lattice),
+    +0.0010 (map); sigma_z gaps 0.36 to 0.45 % (all N, seeds 1, 2), sigma_delta 0.06 to 0.15 %.
+  - Open: seed 3 generates a 1.0 % longer bunch on the lattice than on the map (turn 0); sigma_delta
+    gaps 0.01 to 0.10 % below a^2/4; the B7b plateau gap beyond 0.47 % (about 0.3 %, wake on).
+  - Consequence: every lattice run starts with a longitudinal quadrupole oscillation (+-4 % at 20 GeV,
+    +-1.8 % at 45.6 GeV), damped in a few tau_s. Map runs are not affected. Fix (to decide): generate
+    with the lattice alpha_s at the start point, or start the lattice line at the waist.
 
 ### Step 8: analysis (19)
 
