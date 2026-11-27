@@ -317,8 +317,8 @@ class beam_param:
             return {}
 
         # Header layout: Keyword(0) | Parameter(1) | Unit(2) | Z(3) | W(4) | ZH(5) | ttbar(6)
-        mode_col = {'z': 3, 'w': 4, 'zh': 5, 'ttbar': 6}  # 0-based column index
-        col_idx = mode_col.get(mode, 3)
+        mode_col = {'z': 3, 'w': 4, 'h': 5, 't': 6}  # 0-based column index
+        col_idx = mode_col[mode]
 
         result = {}
         for sheet in wb.worksheets:
@@ -622,7 +622,7 @@ class _collective_():
 
         # Validate mode
         if hasattr(self, 'mode'):
-            valid_modes = ['z', 'w', 'zh', 'ttbar']
+            valid_modes = ['z', 'w', 'h', 't']
             if self.mode not in valid_modes:
                 errors.append(f"mode must be one of {valid_modes}, got '{self.mode}'")
 
