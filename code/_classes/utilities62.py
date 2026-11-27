@@ -1716,10 +1716,16 @@ class _collective_():
                 if self.jitter_l or self.jitter:
                     amp = self.jitter_l_amplitude if self.jitter_l_amplitude else self.jitter_amplitude
                     self.particles.zeta += amp * np.std(self.particles.zeta)
-                # 1.5 Transverse jitter (v62): coherent x/y offset = A * sigma_x/y
+                # 1.5 Transverse jitter: centroid at x_norm = y_norm = A, the
+                # same action A^2 eps / 2 on map and lattice (KNOWN_ISSUES 21)
                 if self.jitter_t:
-                    self.particles.x += self.jitter_t_amplitude * np.std(self.particles.x)
-                    self.particles.y += self.jitter_t_amplitude * np.std(self.particles.y)
+                    ref, off = (gen_line.build_particles(
+                        _context=self.context, particle_ref=gen_line.particle_ref,
+                        x_norm=a, px_norm=0.0, y_norm=a, py_norm=0.0,
+                        nemitt_x=self.epsnx, nemitt_y=self.epsny)
+                        for a in (0.0, self.jitter_t_amplitude))
+                    for k in ('x', 'px', 'y', 'py'):
+                        getattr(self.particles, k)[:] += getattr(off, k)[0] - getattr(ref, k)[0]
 
             except Exception as e:
                 raise RuntimeError(f"❌ Failed to generate bunch on Rank 0: {e}")
