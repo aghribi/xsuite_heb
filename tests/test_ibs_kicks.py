@@ -61,7 +61,8 @@ def stock(formalism):
 
 def configured(energy, corrected, formalism="nagaitsev"):
     line = ring(energy)
-    kick = make_kick(formalism, 50) if corrected else stock(formalism)
+    kick = (make_kick(formalism, 50, np.random.default_rng(0)) if corrected
+            else stock(formalism))
     line.build_tracker()
     line.configure_intrabeam_scattering(
         element=kick, name="ibs", index=0, update_every=1)
