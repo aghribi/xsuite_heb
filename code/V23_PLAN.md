@@ -1343,6 +1343,13 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       derived 0.3 %), 0 to 0.45 % at flat top.
     - Not shown: that the plateau gap comes from the generation, and that the injection offset leaves no
       trace at flat top. Proposed P3: the 2.5e10 map runs generated at mean_z +1.84 mm, same seeds.
+  - Equilibrium (2026-11-27, user question; scratchpad `step7/b7b_equil.py`, board entry
+    "step7-equilibrium"): settings read from the outputs (wake, SR with quantum excitation; IBS, SC,
+    damper off). Time axis 25286 x 302.36 us = 7.65 s. Injected sigma_delta 1e-3 and emit_x 5.1e-10 m are
+    6 and 22 times the 20 GeV equilibrium; tau_s 4.61 s, tau_x 9.22 s (amplitude, run inputs): the 2.8 s
+    plateau is a damping transient. emit_x follows a radiation + adiabatic model within 1.5 % at 2.75 s;
+    sigma_delta 4 % above a radiation-only model (not attributed). Flat top (tau_s 0.39 s, about 10
+    damping times): sigma_delta / table equilibrium 1.0036 lattice, 1.0027 map; emit_x 0.998, 1.005.
 
 ### Step 8: analysis (19)
 
