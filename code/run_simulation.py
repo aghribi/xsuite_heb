@@ -195,9 +195,13 @@ Examples:
     parser.add_argument('--emit_scale', type=float, default=None,
                         help='Factor on the table injection emittances epsnx, epsny (default: 1).')
     parser.add_argument('--map_cuts', type=str, default=None,
-                        help='Map origin: element names, colon-separated, in line order, the first '
-                             'at s = 0 (e.g. ip_1:ip_8). One LineSegmentMap between consecutive '
-                             'cuts; wake at the first cut. Default: one map at the kick point.')
+                        help='Map origin: element names, colon-separated, where the map is cut in '
+                             'addition to the line start, the kick point and the cavities.')
+    parser.add_argument('--optics_file', type=str, default=None,
+                        help='Lattice JSON (default: _inputs/heb_ring_z_v261.json).')
+    parser.add_argument('--param_file', type=str, default=None,
+                        help='Parameter table JSON (default: _inputs/Booster_parameter_table.json '
+                             'with its xlsx).')
 
     # Moments computation — default None → scenario default
     parser.add_argument('--chunk_size', type=int, default=100,
@@ -226,7 +230,7 @@ Examples:
 
     # Tracking — these have fixed defaults (not scenario-dispatched)
     parser.add_argument('--particles', type=int, default=1000000)
-    parser.add_argument('--mode', type=str, default='z', choices=['z', 'w', 'h', 't'])
+    parser.add_argument('--mode', type=str, default='z', choices=['z', 'w', 'h', 't', 'toy'])
     parser.add_argument('--kernel', type=str, default='omp', choices=['cpu', 'gpu', 'omp'])
     parser.add_argument('--comp', type=str, default=os.environ.get('XSH_SITE', 'local'),
                         help='site name (sites/<comp>.env); default $XSH_SITE')
@@ -314,6 +318,8 @@ def build_config(args) -> dict:
         'sigmaz_override': args.sigmaz,
         'emit_scale': args.emit_scale,
         'map_cuts': args.map_cuts,
+        'optics_file': args.optics_file,
+        'param_file': args.param_file,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': args.chromaticity,  # 1=natural, 0=Q' matched to zero
@@ -441,6 +447,8 @@ def main():
         'sigmaz_override': config.get('sigmaz_override'),
         'emit_scale': config.get('emit_scale'),
         'map_cuts': config.get('map_cuts'),
+        'optics_file': config.get('optics_file'),
+        'param_file': config.get('param_file'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=Q' matched to zero

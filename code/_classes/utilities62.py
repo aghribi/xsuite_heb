@@ -55,6 +55,13 @@ size = comm.Get_size()  # Total number of processes
 # (_check_table_vs_twiss): relative, absolute for the tunes. A gate against mismatched
 # input files, not a physics level.
 TABLE_TWISS_TOL = 1e-3
+# Slicing of the thick lattice elements (tunes lowered: KNOWN_ISSUES 22)
+SLICING = [
+    xt.Strategy(slicing=xt.Teapot(2)),
+    xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Bend),
+    xt.Strategy(slicing=xt.Teapot(5), element_type=xt.Quadrupole),
+    xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Sextupole),
+]
 # Arc quadrupole families of the V26 HEB lattice that match the tunes after slicing
 # (KNOWN_ISSUES 22).
 TUNE_KNOBS = ('k1f1', 'k1d1')
@@ -188,29 +195,47 @@ def calculate_chunk_size(available_memory, n_particles, n_quantities=6):
     max_chunk_size = available_memory // memory_per_turn
     return max(1, int(max_chunk_size))  # Ensure at least 1 turn
 
-def segment_chromaticity(line, cuts):
-    """Cut indices (line end appended) and the phase-advance derivatives
-    d mu / d delta, d2 mu / d delta2 [tune units] at them, shape (2, cuts),
-    from a quartic fit of 4d twiss at delta0 in +-2e-3."""
+def map_cut_indices(line, kick, user_cuts):
+    """Element indices where the map is cut: the line start, the kick
+    point, around the cavities (one segment holds them alone) and the
+    user cuts (names joined by ':'). The map then starts, kicks, and
+    applies the RF where the lattice does."""
     names = list(line.element_names)
-    idx = [names.index(n) for n in cuts]
-    if line.get_s_position(names[idx[0]]) != 0 or idx != sorted(idx):
-        raise ValueError(f"map_cuts must start at s = 0 and follow the line order: {cuts}")
-    idx.append(len(names))
+    cav = [i for i, e in enumerate(line.elements) if isinstance(e, xt.Cavity)]
+    idx = {0, kick, cav[0], cav[-1] + 1}
+    if user_cuts:
+        idx |= {names.index(n) for n in user_cuts.split(':')}
+    idx.discard(len(names))
+    return sorted(idx)
+
+
+def segment_chromaticity(line, idx):
+    """Cut indices (line end appended), the phase-advance derivatives
+    d mu / d delta, d2 mu / d delta2 [tune units] at them, shape (2, cuts),
+    and d zeta / d delta [m] at them, from a quartic fit of 4d twiss at
+    delta0 in +-2e-3."""
+    names = list(line.element_names)
+    idx = list(idx) + [len(names)]
     deltas = np.linspace(-2e-3, 2e-3, 9)
-    mu = np.array([[t.mux[idx], t.muy[idx]]
-                   for t in (line.twiss4d(delta0=d) for d in deltas)])
+    tws = [line.twiss4d(delta0=d) for d in deltas]
+    mu = np.array([[t.mux[idx], t.muy[idx]] for t in tws])
     fit = np.polyfit(deltas, mu.reshape(len(deltas), -1), 4)
-    return idx, fit[-2].reshape(2, -1), 2 * fit[-3].reshape(2, -1)
+    dzeta = np.polyfit(deltas, np.array([t.zeta[idx] for t in tws]), 4)[-2]
+    return idx, fit[-2].reshape(2, -1), 2 * fit[-3].reshape(2, -1), dzeta
 
 
-def map_segments(line, tw, idx, dmu1, dmu2, dispersion):
+def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     """LineSegmentMap parameters between the cuts idx, from the 6d twiss
     with mean radiation tw and segment_chromaticity.
 
     'share' is the segment energy loss on the closed orbit over U0; it
     scales the ring damping, excitation and amplitude detuning. The one
-    segment holding the cavities carries the RF, applied at its end."""
+    segment holding the cavities, and nothing else, carries the RF.
+    'slippage_length' gives each segment the slip of the lattice there
+    (zeta -= eta slippage_length delta, eta of the ring): the slip is
+    not spread with the length where straights have no dispersion."""
+    gamma0 = tw.particle_on_co.gamma0[0]
+    eta = tw.momentum_compaction_factor - 1 / gamma0**2
     cav = [i for i, e in enumerate(line.elements) if isinstance(e, xt.Cavity)]
     rf_seg = set(np.searchsorted(idx, cav, side='right') - 1)
     if len(rf_seg) != 1:
@@ -227,6 +252,7 @@ def map_segments(line, tw, idx, dmu1, dmu2, dispersion):
             **{f: [tw[f][a], tw[f][b]] for f in ('betx', 'bety', 'alfx', 'alfy')},
             **{f: [d * tw[f][a], d * tw[f][b]] for f in ('dx', 'dpx', 'dy', 'dpy')},
             'de': (tw.ptau[b] - tw.ptau[a]) * tw.particle_on_co.p0c[0],
+            'slippage_length': -(dzeta[k + 1] - dzeta[k]) / eta,
         })
     loss_out = -sum(s['de'] for s in segs if not s['rf'])
     for s in segs:
@@ -258,19 +284,20 @@ class beam_param:
     """
     
     #@timeit
-    def __init__(self, mode, **kw):
+    def __init__(self, mode, param_file=None, **kw):
         if mode == None:
             print('No mode entered -> default = z')
             mode = 'z'
-        self.filename()
+        self.filename(param_file)
         self.read_param(mode)
         self.set_param()
     
     #@timeit
-    def filename(self):
+    def filename(self, param_file=None):
+        """Parameter table JSON; the xlsx only with the default table."""
         input_dir = '_inputs/'
-        self.filename     = input_dir + 'Booster_parameter_table.json'
-        self.xlsx_filename = input_dir + 'Booster_parameter_table.xlsx'
+        self.filename = param_file or input_dir + 'Booster_parameter_table.json'
+        self.xlsx_filename = '' if param_file else input_dir + 'Booster_parameter_table.xlsx'
 
     @staticmethod
     def _unit_to_si(val, unit_str):
@@ -622,7 +649,7 @@ class _collective_():
 
         # Validate mode
         if hasattr(self, 'mode'):
-            valid_modes = ['z', 'w', 'h', 't']
+            valid_modes = ['z', 'w', 'h', 't', 'toy']
             if self.mode not in valid_modes:
                 errors.append(f"mode must be one of {valid_modes}, got '{self.mode}'")
 
@@ -648,12 +675,8 @@ class _collective_():
                           "frozen SC elements need the full ring to distribute kicks; "
                           "LineSegmentMap is incompatible")
 
-        # Segmented map: the ramp and the IBS kick are set up for one map at the kick point
-        if getattr(self, 'map_cuts', None):
-            if getattr(self, 'origin', None) != 'map':
-                errors.append("map_cuts requires origin='map'")
-            if getattr(self, 'ramp', False) or getattr(self, 'ibs', False):
-                errors.append("map_cuts is not available with ramp or ibs")
+        if getattr(self, 'map_cuts', None) and getattr(self, 'origin', None) != 'map':
+            errors.append("map_cuts requires origin='map'")
 
         # Validate bunch type
         if hasattr(self, 'bunch'):
@@ -745,8 +768,10 @@ class _collective_():
         # Only set defaults if not already provided by user
         if not hasattr(self, 'input_dir'):
             self.input_dir = '_inputs/'
-        if not hasattr(self, 'optics_file'):
+        if getattr(self, 'optics_file', None) is None:
             self.optics_file = self.input_dir + 'heb_ring_z_v261.json' # v26.1 lattice
+        if not hasattr(self, 'param_file'):
+            self.param_file = None
         if not hasattr(self, 'mass'):
             self.mass = xp.ELECTRON_MASS_EV # mass of the particle
         if not hasattr(self, 'q0'):
@@ -843,7 +868,7 @@ class _collective_():
         Sets up parameters and writes inputs to the HDF5 file.
         Modified for MPI: Only Rank 0 writes to HDF5.
         """
-        self.param = beam_param(self.mode)
+        self.param = beam_param(self.mode, self.param_file)
         self._check_input_versions()
         for key, value in self.param.__dict__.items():
             setattr(self, key, value)
@@ -1037,12 +1062,7 @@ class _collective_():
                 print(f'   Lattice RF set from run parameters: f = {line[cav].frequency/1e6:.3f} MHz, '
                       f'V = {line[cav].voltage/1e6:.2f} MV, lag = {line[cav].lag:.3f}°')
 
-                line.slice_thick_elements(slicing_strategies=[
-                    xt.Strategy(slicing=xt.Teapot(2)),
-                    xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Bend),
-                    xt.Strategy(slicing=xt.Teapot(5), element_type=xt.Quadrupole),
-                    xt.Strategy(slicing=xt.Teapot(3), element_type=xt.Sextupole),
-                ])
+                line.slice_thick_elements(slicing_strategies=SLICING)
                 line.build_tracker()
                 self._match_tunes(line)
                 self._check_table_vs_twiss(line)
@@ -1112,15 +1132,9 @@ class _collective_():
                     physics_params.update({'det_xx': det_['det_xx'], 'det_yy': det_['det_yy'], 
                                          'det_xy': det_['det_xy'], 'det_yx': det_['det_yx']})
                 
-                if self.map_cuts:
-                    cut_chroma = segment_chromaticity(line_for_twiss, self.map_cuts.split(':'))
-
                 # Radiation and Twiss
                 line_for_twiss.configure_radiation(model='mean')
                 tw = line_for_twiss.twiss(method="6d", eneloss_and_damping=True)
-                if self.map_cuts:
-                    physics_params['map_segments'] = map_segments(
-                        line_for_twiss, tw, *cut_chroma, self.dispersion)
                 
                 # Extract basic twiss results
                 physics_params.update({
@@ -1149,8 +1163,20 @@ class _collective_():
                     'dy': d * tw.dy[idx], 'dpy': d * tw.dpy[idx],
                     'damping_constants': tw.damping_constants_turns,
                     'beta_end': (tw.betx[-1], tw.bety[-1]),
-                    'eq_gemitt': [tw.eq_gemitt_x, tw.eq_gemitt_y, tw.eq_gemitt_zeta]
+                    'eq_gemitt': [tw.eq_gemitt_x, tw.eq_gemitt_y, tw.eq_gemitt_zeta],
+                    'alpha_p': tw.momentum_compaction_factor,
+                    'co_rad': tw.particle_on_co.to_dict(),
+                    'W_rad': tw.W_matrix[0],
                 })
+                if self.origin == 'map':
+                    # Chromatic phase without radiation, as the 4d twiss needs
+                    line_for_twiss.configure_radiation(model=None)
+                    cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
+                    physics_params['map_segments'] = map_segments(
+                        line_for_twiss, tw,
+                        *segment_chromaticity(line_for_twiss, cuts),
+                        self.dispersion)
+                    physics_params['map_kick_segment'] = cuts.index(idx)
 
             except Exception as e:
                 raise RuntimeError(f"❌ Physics analysis failed on Rank 0: {e}")
@@ -1167,6 +1193,10 @@ class _collective_():
         self.dqx, self.dqy = physics_params['dqx'], physics_params['dqy']
         self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
         self.map_segments = physics_params.get('map_segments')
+        self.map_kick_segment = physics_params.get('map_kick_segment')
+        self.alpha = physics_params['alpha_p']
+        self.co_rad = physics_params['co_rad']
+        self.W_rad = physics_params['W_rad']
         if self.rank == 0:
             print(f"   Map chromaticity: dqx {self.dqx:.4f}, dqy {self.dqy:.4f}, "
                   f"ddqx {self.ddqx:.2f}, ddqy {self.ddqy:.2f}")
@@ -1285,18 +1315,25 @@ class _collective_():
                           f'(V0={V_ramp[0]/1e6:.2f} MV, lag0={lag_rf_arr[0]:.4f}°)')
 
             elif self.origin == 'map':
-                ring_map = self.env.elements['ring_map']
-                ring_map.voltage_rf[0] = voltage_expr
-                ring_map.lag_rf[0] = follow('fun_lag_rf', lag_rf_arr)
-                ring_map.energy_increment = follow('fun_energy_increment', -eneloss_arr)
-                for i, rate in ((0, self.damping_rate_emit_h),
-                                (2, self.damping_rate_emit_v),
-                                (5, self.damping_rate_emit_zeta)):
-                    ring_map.damping_factors[i, i] = follow(f'fun_damping_{i}', 1 - rate * scale**3)
-                for i, ampl in ((1, self.gauss_noise_ampl_px),
-                                (3, self.gauss_noise_ampl_py),
-                                (5, self.gauss_noise_ampl_delta)):
-                    ring_map.gauss_noise_matrix[i, i] = follow(f'fun_noise_{i}', ampl * scale**2.5)
+                lag_expr = follow('fun_lag_rf', lag_rf_arr)
+                for k, (name, seg) in enumerate(zip(self.map_names, self.map_segments)):
+                    m = self.env.elements[name]
+                    share = seg['share']
+                    if seg['rf']:
+                        m.voltage_rf[0] = voltage_expr
+                        m.lag_rf[0] = lag_expr
+                    self.env.elements[self.map_loss[k]].energy_increment = follow(
+                        f'fun_energy_increment_{k}', -eneloss_arr * share)
+                    for i, rate in ((0, self.damping_rate_emit_h),
+                                    (2, self.damping_rate_emit_v),
+                                    (5, self.damping_rate_emit_zeta)):
+                        m.damping_factors[i, i] = follow(
+                            f'fun_damping_{i}_{k}', 1 - rate * share * scale**3)
+                    # Static amplitudes of _set_map (share and beta at the exit
+                    # included), scaled as E^2.5
+                    for i in (1, 3, 5):
+                        m.gauss_noise_matrix[i, i] = follow(
+                            f'fun_noise_{i}_{k}', m.gauss_noise_matrix[i, i] * scale**2.5)
                 active_line['t_turn_s'] = 0
 
                 if self.rank == 0:
@@ -1348,14 +1385,15 @@ class _collective_():
         """
         check = line.copy()
         check.build_tracker()
+        t4 = check.twiss4d()   # the tunes _match_tunes matched
         check.configure_radiation(model='mean')
         tw = check.twiss(method='6d', eneloss_and_damping=True)
         # Twiss at the line energy, scaled E^2 to the extraction energy of the table
         scale = (self.E_ext / check.particle_ref.energy0[0]) ** 2
         diff = {
             'CIRCUMFERENCE': tw.circumference / self.C - 1,
-            'QX': tw.qx - self.Qx,
-            'QY': tw.qy - self.Qy,
+            'QX': t4.qx - self.Qx,
+            'QY': t4.qy - self.Qy,
             'ALPHA_P': tw.momentum_compaction_factor / self.alpha - 1,
             'EQ_EMITTANCE_X_EXTRACTION': tw.eq_gemitt_x * scale / self.eq_emit_x_ext - 1,
         }
@@ -1385,26 +1423,32 @@ class _collective_():
                 # 1. Create the Map segment
                 # All variables like self.C, self.qx, etc. are already synced!
                 lag = 180 - np.rad2deg(np.arcsin(self.eneloss_turn / self.Vtot))
-                ring = dict(
-                    length=self.C,
-                    # dnq: a zero dqx with dqx, ddqx arguments would shift ddqx to first order
-                    dnqx=[self.qx, self.dqx, self.ddqx],
-                    dnqy=[self.qy, self.dqy, self.ddqy],
-                    betx=self.betax, bety=self.betay,
-                    alfx=self.alphax, alfy=self.alphay,
-                    dx=self.dx, dpx=self.dpx, dy=self.dy, dpy=self.dpy,
-                    rf=True, share=1.0,
-                )
-                maps = []
-                for seg in self.map_segments or [ring]:
+                maps, names, self.map_first, self.map_loss = [], [], [], []
+                longitudinal = dict(longitudinal_mode='nonlinear', frequency_rf=[self.freq],
+                                    lag_rf=[lag], momentum_compaction_factor=self.alpha)
+                for k, seg in enumerate(self.map_segments):
                     share = seg['share']
+                    loss = -self.eneloss_turn * share
+                    slip = seg['slippage_length'] if seg['rf'] else seg['slippage_length'] / 2
+                    name = f'ring_map_{k}'
+                    if not seg['rf']:
+                        # Energy loss after half the slip: on the lattice it is
+                        # spread along the segment. Lumped at the end, it lowers
+                        # the closed-orbit delta by about share / 2 U0 / E.
+                        maps.append(xt.LineSegmentMap(
+                            length=0, qx=0, qy=0, betx=seg['betx'][0], bety=seg['bety'][0],
+                            slippage_length=slip, energy_increment=loss, voltage_rf=[0.0],
+                            **longitudinal))
+                        names.append(f'{name}_loss')
+                    self.map_first.append(names[-1] if not seg['rf'] else name)
+                    self.map_loss.append(names[-1] if not seg['rf'] else name)
                     # Excitation amplitude: sqrt(rate / beta) at the segment exit
                     beta_exit = np.ravel(seg['betx'])[-1], np.ravel(seg['bety'])[-1]
                     maps.append(xt.LineSegmentMap(
                         length=seg['length'],
+                        slippage_length=slip,
                         dnqx=seg['dnqx'],
                         dnqy=seg['dnqy'],
-                        momentum_compaction_factor=self.alpha,
                         **{f: seg[f] for f in ('betx', 'bety', 'alfx', 'alfy',
                                                'dx', 'dpx', 'dy', 'dpy')},
                         det_xx=self.det_xx * share,
@@ -1421,28 +1465,31 @@ class _collective_():
                         gauss_noise_ampl_py=self.gauss_noise_ampl_py
                         * np.sqrt(share * self.betay / beta_exit[1]),
                         gauss_noise_ampl_pzeta=self.gauss_noise_ampl_delta * np.sqrt(share),
-                        energy_increment=-self.eneloss_turn * share,
-                        longitudinal_mode='nonlinear',
+                        energy_increment=loss if seg['rf'] else 0.0,
                         voltage_rf=[self.Vtot if seg['rf'] else 0.0],
-                        frequency_rf=[self.freq],
-                        lag_rf=[lag],
+                        **longitudinal,
                     ))
-                if self.map_segments and self.rank == 0:
+                    names.append(name)
+                if self.rank == 0:
                     for seg in self.map_segments:
                         print(f"   Map segment: L {seg['length']:.2f} m, q {seg['dnqx'][0]:.4f} / "
                               f"{seg['dnqy'][0]:.4f}, Q' {seg['dnqx'][1]:.4f} / {seg['dnqy'][1]:.4f}, "
-                              f"Q'' {seg['dnqx'][2]:.2f} / {seg['dnqy'][2]:.2f}, beta exit "
+                              f"Q'' {seg['dnqx'][2]:.2f} / {seg['dnqy'][2]:.2f}, slip length "
+                              f"{seg['slippage_length']:.2f} m, beta exit "
                               f"{seg['betx'][1]:.2f} / {seg['bety'][1]:.2f} m, share {seg['share']:.4f}"
                               f"{', RF' if seg['rf'] else ''}")
 
                 # 2. Environment Management
                 # Each rank manages its own local Environment/Line
-                names = ['ring_map'] if len(maps) == 1 else [f'ring_map_{k}' for k in range(len(maps))]
+                self.map_names = [f'ring_map_{k}' for k in range(len(self.map_segments))]
                 no_excit = []
                 for name, m in zip(names, maps):
                     self.env.elements[name] = m
+                    # Optics for twiss and bunch generation: RF and energy
+                    # loss kept (closed orbit), no damping, no excitation
                     no_excit.append(m.copy())
                     no_excit[-1].gauss_noise_matrix = 0
+                    no_excit[-1].damping_factors = np.eye(6)
 
                 self.lring = xt.Line(elements=no_excit)
                 self.lring._needs_rng = True
@@ -1540,8 +1587,10 @@ class _collective_():
             # --- Step 2: Map Mode IBS ---
             if self.origin == 'map':
                 # The map holds the kick configured above: only that one has the lattice Twiss.
+                # Between the segments at the kick point, as on the lattice
                 self.line_map.discard_tracker()
-                self.line_map.append('ibskick')
+                self.line_map.insert('ibskick', at=0.0, from_anchor='start',
+                                     from_=self.map_first[self.map_kick_segment])
 
                 self.line_map.particle_ref = self.line.particle_ref.copy()
                 
@@ -1683,28 +1732,53 @@ class _collective_():
                 px_norm = rng.randn(self.n_macroparticles)
                 y_norm = rng.randn(self.n_macroparticles)
                 py_norm = rng.randn(self.n_macroparticles)
-                zeta = self.sigmaz * (rng.randn(self.n_macroparticles))
-                delta = self.sigmae * (rng.randn(self.n_macroparticles))
+                zeta_norm = rng.randn(self.n_macroparticles)
+                delta_norm = rng.randn(self.n_macroparticles)
 
                 # 1.2 Select line for generation
                 gen_line = self.lring if (self.origin == 'map' and hasattr(self, 'lring')) else self.line
-                
-                # 1.3 Generate matched or unmatched bunch
+
+                # 1.3 Generate matched or unmatched bunch. The physical
+                # injected bunch is the linac bunch after the transfer
+                # lines, unmatched to the booster ('unmatched'; the
+                # injection point and transfer-line optics are not
+                # modelled). 'matched' is the idealised start.
                 if self.bunch == 'matched':
-                    self.particles = xp.generate_matched_gaussian_bunch(
-                        num_particles=self.n_macroparticles,
-                        nemitt_x=self.epsnx,
-                        nemitt_y=self.epsny,
-                        sigma_z=self.sigmaz,
-                        total_intensity_particles=self.Np,
-                        line=gen_line,
-                        _context=self.context, # Always generate on CPU for broadcasting
+                    # Matched at the line start with the 6d W matrix,
+                    # alpha_s included (xpart linear matching builds an
+                    # upright ellipse, mismatched where alpha_s != 0, as
+                    # at the lattice start). sigma_z is the bunch length
+                    # at the synchrotron waist: gemitt = sigma_z^2 gamma_s,
+                    # the same on every origin. The lattice has no radiation
+                    # yet: its closed orbit and W (RF phase at phi_s) come
+                    # from the twiss with mean radiation.
+                    if self.origin == 'lattice':
+                        W = self.W_rad
+                        co = xt.Particles.from_dict(self.co_rad)
+                    else:
+                        tw = gen_line.twiss()
+                        W = tw.W_matrix[0]
+                        co = tw.particle_on_co.copy()
+                    gemitt_zeta = self.sigmaz**2 * (W[5, 4]**2 + W[5, 5]**2)
+                    ref = gen_line.particle_ref
+                    self.particles = gen_line.build_particles(
+                        _context=self.context,
+                        particle_on_co=co,
+                        W_matrix=W,
+                        x_norm=x_norm, px_norm=px_norm,
+                        y_norm=y_norm, py_norm=py_norm,
+                        zeta_norm=zeta_norm, pzeta_norm=delta_norm,
+                        nemitt_x=self.epsnx, nemitt_y=self.epsny,
+                        nemitt_zeta=(gemitt_zeta * ref.beta0[0]
+                                     * ref.gamma0[0]),
+                        weight=self.Np / self.n_macroparticles
                     )
                 else:
                     self.particles = gen_line.build_particles(
                         _context=self.context,
                         particle_ref=gen_line.particle_ref,
-                        zeta=zeta, delta=delta,
+                        zeta=self.sigmaz * zeta_norm,
+                        delta=self.sigmae * delta_norm,
                         x_norm=x_norm, px_norm=px_norm,
                         y_norm=y_norm, py_norm=py_norm,
                         nemitt_x=self.epsnx, nemitt_y=self.epsny,
@@ -1787,12 +1861,8 @@ class _collective_():
                 print(f'Loading wake field from {os.path.basename(self.wakefile)}')
                 wake_df = read_wake_table(self.wakefile)
                 # Table weighted to <beta>, kick at the wake element
-                # (KNOWN_ISSUES 12): the map kick point, or the end of
-                # the lattice line and of a segmented map.
-                local = ((self.betax, self.betay)
-                         if self.origin == 'map' and not self.map_segments
-                         else self.beta_end)
-                for col, avg, b in zip(WAKE_COLUMNS[1:], beta_avg(self.wakefile), local):
+                # (KNOWN_ISSUES 12): the line end on both origins.
+                for col, avg, b in zip(WAKE_COLUMNS[1:], beta_avg(self.wakefile), self.beta_end):
                     wake_df[col] *= avg / b
                     print(f'   {col}: <beta> {avg:.3f} m, local beta {b:.3f} m, '
                           f'factor {avg / b:.4f}')
