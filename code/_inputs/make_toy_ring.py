@@ -2,9 +2,9 @@
 
 A ring with the booster's synchrotron tune, the booster's slip fraction
 between the cavity and the line start (so the same longitudinal tilt
-there), and its injected bunch (sigma_z, sigma_delta, emittances, N),
-but damping in about 500 turns: sin(phi_s) 0.3 and 400 MHz (user
-choice, 2026-11-27). Never used for a physics verdict.
+there), and its injected bunch (sigma_z, sigma_delta, normalised
+emittances, N), at 5 GeV, damping in about 1500 turns. Never used for a
+physics verdict.
 
 The lattice is tapered (TAPER): magnets scaled to the local energy,
 which the fast damping needs (U0 / E 2.3e-3 per turn).
@@ -38,16 +38,23 @@ BOOSTER_LATTICE = '_inputs/heb_ring_z_v261.json'
 OUT_LATTICE = '_inputs/toy_ring.json'
 OUT_TABLE = '_inputs/toy_parameter_table.json'
 
-SIN_PHI_S = 0.3        # user choice, 2026-11-27
+# The toy energy is free: Qs, the tilt a, sigma_z / lambda and sigma_delta
+# do not depend on it, while the damping per turn U0 / E ~ E^3 / rho
+# does. At 20 GeV fast damping needed rho 315 m and Q 66 (natural Q'
+# -222, dynamic aperture below 2 sigma, V23 plan); at 5 GeV the same
+# damping comes with a ring of a few hundred metres.
+E_TOY = 5e9            # eV
+SIN_PHI_S = 0.1        # tau_s about 1500 turns at 400 MHz
 F_RF = 400e6           # Hz, user choice, 2026-11-27
-N_ARC = 256            # arc cells in total; sets alpha_p with the radius
-N_STRAIGHT = 12        # cells per straight
+N_ARC = 96             # arc cells; alpha_p C near 2 pi Qs sigma_z / sigma_delta
+N_STRAIGHT = 4         # cells per straight (short: less natural Q')
+NON_INTERLEAVED = False  # sextupoles only in cells 4j + 1, 4j + 3
 # Fractional tunes, from the straight cells. The booster 0.225 / 0.290,
 # lowered 0.004 by the toy sawtooth, put 2 Qx + 2 Qy on 265 (y blow-up
 # with quantum excitation, pilot 3407686): away from lines to 4th order.
-Q_FRAC = (0.12, 0.27)
+Q_FRAC = (0.16, 0.20)
 DQ = 2.0               # Q' of the booster lattice (V23_PLAN.md step 6)
-LQ, LS, LD = 0.5, 0.2, 0.3   # m: quadrupole, sextupole, drift
+LQ, LS = 0.5, 0.2      # m: quadrupole, sextupole; the arc drift is solved
 K1_ARC = 4 * np.sin(np.pi / 8)  # thin-lens 90 degrees, start of the match
 C_GAMMA = 8.846e-5     # m / GeV^3
 
@@ -61,14 +68,15 @@ def booster_slip_fraction():
     return 1 - s_cav / line.get_length()
 
 
-def build(rho, n_arc2, energy):
-    """Ring with bending radius rho [m], n_arc2 cells in arc 2."""
+def build(rho, n_arc2, energy, ld):
+    """Ring with bending radius rho [m], n_arc2 cells in arc 2, cell
+    drifts ld [m]."""
     env = xt.Environment()
     env.particle_ref = xt.Particles(mass0=xt.ELECTRON_MASS_EV, q0=-1,
                                     energy0=energy)
     theta = 2 * np.pi / (2 * N_ARC)
     lb = rho * theta
-    lc = 2 * (LQ + LS + 2 * LD + lb)
+    lc = 2 * (LQ + LS + 2 * ld + lb)
     v = env.vars
     v['k1f1'] = K1_ARC / (LQ * lc)
     v['k1d1'] = -K1_ARC / (LQ * lc)
@@ -82,7 +90,7 @@ def build(rho, n_arc2, energy):
     v['rf_lag'] = 0.5
     env.new('mb', xt.Bend, length=lb, angle=theta, k0=theta / lb)
     env.new('db', xt.Drift, length=lb)
-    env.new('d', xt.Drift, length=LD)
+    env.new('d', xt.Drift, length=ld)
     env.new('ds', xt.Drift, length=LS)
     env.new('qf', xt.Quadrupole, length=LQ, k1='k1f1')
     env.new('qd', xt.Quadrupole, length=LQ, k1='k1d1')
@@ -94,15 +102,21 @@ def build(rho, n_arc2, energy):
             voltage='rf_voltage * 1e6', lag='rf_lag * 360')
     env.new('start', xt.Marker)
 
-    def arc_cell(fam):
-        return ['qf', f'sf{fam}', 'd', 'mb', 'd', 'qd', f'sd{fam}', 'd',
-                'mb', 'd']
+    def arc_cell(k):
+        """Cell k of an arc. Interleaved: sextupoles in every cell, the
+        families alternating (pairs n, n + 2 at 180 degrees, one family).
+        Non-interleaved: only cells 4j + 1 (f1) and 4j + 3 (f2)."""
+        if NON_INTERLEAVED and k % 2 == 0:
+            sf = sd = 'ds'
+        else:
+            fam = 1 + (k // 2 if NON_INTERLEAVED else k) % 2
+            sf, sd = f'sf{fam}', f'sd{fam}'
+        return ['qf', sf, 'd', 'mb', 'd', 'qd', sd, 'd', 'mb', 'd']
 
     straight = ['qfs', 'ds', 'd', 'db', 'd', 'qds', 'ds', 'd', 'db', 'd']
     half = N_STRAIGHT // 2
-    arc1 = [e for k in range(N_ARC - n_arc2)
-            for e in arc_cell(1 + k % 2)]
-    arc2 = [e for k in range(n_arc2) for e in arc_cell(1 + k % 2)]
+    arc1 = [e for k in range(N_ARC - n_arc2) for e in arc_cell(k)]
+    arc2 = [e for k in range(n_arc2) for e in arc_cell(k)]
     comps = (['start'] + straight * half + arc1 + straight * half
              + ['cavity'] + straight * half + arc2 + straight * half)
     cell = env.new_line(name='cell', components=arc_cell(1))
@@ -118,9 +132,12 @@ def build(rho, n_arc2, energy):
 
 def tune_and_chroma(line):
     """Fractional tunes from the straight quads, Q' from the sextupoles
-    (f1 = f2, d1 = d2)."""
+    (f1 = f2, d1 = d2; in periodic cells the two families see the same
+    optics, so a Q'' = 0 match with four families has no solution)."""
     t = line.twiss4d()
-    targets = (int(t.qx) + Q_FRAC[0], int(t.qy) + Q_FRAC[1])
+    # Nearest tune with the wanted fraction: the straight quads move
+    # the least, so the straight betas stay close to the arc ones
+    targets = tuple(round(q - f) + f for q, f in zip((t.qx, t.qy), Q_FRAC))
     line.match(method='4d', vary=xt.VaryList(['k1fs', 'k1ds'], step=1e-8),
                targets=xt.TargetSet(qx=targets[0], qy=targets[1],
                                     tol=1e-6))
@@ -151,27 +168,39 @@ def set_rf(line, qs, energy):
 
 def main():
     table = json.load(open(BOOSTER_TABLE))['z']
-    e_inj = table['ENERGY_INJECTION']
+    e_inj = E_TOY
     qs = table['QS_INJECTION']
     frac = booster_slip_fraction()
     n_arc2 = 4 * round(frac * N_ARC / 4)
     print(f'Booster slip fraction cavity -> start {frac:.4f}; toy '
           f'{n_arc2 / N_ARC:.4f} ({n_arc2} of {N_ARC} arc cells)')
 
-    rho = 300.0
-    for it in range(30):
-        line = build(rho, n_arc2, e_inj)
+    # Solve rho (U0 = sin(phi_s) V) and the cell drift (beta_s at the
+    # start = sigma_z / sigma_delta of the linac bunch; beta_s ~ alpha_p C
+    # ~ cell length): the injected bunch then matches in beta_s.
+    beta_target = (table['BUNCH_LENGTH_INJECTION']
+                   / table['ENERGY_SPREAD_INJECTION'])
+    rho, ld = 20.0, 0.3
+    for it in range(60):
+        line = build(rho, n_arc2, e_inj, ld)
         line.build_tracker()
         volt = set_rf(line, qs, e_inj)
         u0 = SIN_PHI_S * volt
         rho_new = C_GAMMA * (e_inj / 1e9)**4 / (u0 / 1e9)
-        print(f'  iteration {it}: rho {rho:.3f} m -> {rho_new:.3f} m, '
+        bets = abs(line.twiss(method='6d').bets0)
+        lb = rho * 2 * np.pi / (2 * N_ARC)
+        lc = 2 * (LQ + LS + 2 * ld + lb) * beta_target / bets
+        ld_new = (lc / 2 - LQ - LS - lb) / 2
+        print(f'  iteration {it}: rho {rho:.3f} -> {rho_new:.3f} m, drift '
+              f'{ld:.4f} -> {ld_new:.4f} m, beta_s {bets:.4f} m, '
               f'V {volt / 1e6:.3f} MV')
-        if abs(rho_new / rho - 1) < 1e-6:
+        if abs(rho_new / rho - 1) < 1e-6 and abs(bets / beta_target - 1) < 1e-3:
             break
-        rho = rho_new
+        if ld_new <= 0:
+            raise RuntimeError('beta_s target needs a negative drift')
+        rho, ld = rho_new, ld_new
     else:
-        raise RuntimeError('bending radius did not converge')
+        raise RuntimeError('rho and drift did not converge')
     tune_and_chroma(line)
     volt = set_rf(line, qs, e_inj)
 
@@ -191,7 +220,7 @@ def main():
     acc = np.sqrt(2 * tw.eneloss_turn / (np.pi * tw.momentum_compaction_factor
                   * line.vars['harmonic_number']._value * e_inj)
                   * 2 * (np.sqrt(q**2 - 1) - np.arccos(1 / q)))
-    e_ext = table['ENERGY_EXTRACTION']
+    e_ext = E_TOY * table['ENERGY_EXTRACTION'] / table['ENERGY_INJECTION']
     toy = {
         'CIRCUMFERENCE': tw.circumference,
         'NUMBER_BUNCHES': table['NUMBER_BUNCHES'],

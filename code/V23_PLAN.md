@@ -1536,6 +1536,60 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     per turn for 1000 particles on the laptop. Open: damping slower than the 1500-turn target, and
     beta_s at the start 8.4 m against sigma_z / sigma_delta 4.0 m of the linac bunch (alpha_p C 1.79 m,
     0.86 m needed): more arc cells and a larger sin phi_s, each moving the aperture.
+  - Toy improvement loop (user, 2026-11-28: analyse the issues, list the options, three agents vote on
+    the direction, continue until a stable version). Each iteration: build, evaluate with
+    scratchpad `step7/toy/toy_eval.py` (laptop), analyse, options, vote, change. Stable version, all of
+    (written before the loop):
+    T1 damping partition (tapered) Jx in [0.9, 1.1], Js in [1.9, 2.1];
+    T2 tau_s in [300, 2000] turns and tau_x at most 2.5 tau_s;
+    T3 Qs within 2 % of the booster 0.0338; slip fraction cavity -> start within 0.005 of the booster;
+    T4 beta_s at the start within 10 % of sigma_z / sigma_delta of the linac bunch (4.0 m);
+    T5 dynamic aperture, 1000 turns, mean radiation: at least 6 sigma (equilibrium) in x and in y at
+       delta = delta_co and at delta_co +- 3 sigma_delta (equilibrium);
+    T6 1000 particles from the linac bunch (unmatched), quantum radiation, 5 tau_s turns: none lost,
+       emit_x and sigma_delta within 15 % of the equilibrium over the last tau_s if 5 tau_x fit in the run;
+    T7 at most 10000 sliced elements.
+  - Loop iteration 1 (v3: 96 arc cells, 5 GeV, sin phi_s 0.1): C 418 m, rho 13.45 m, Q 26.10 / 26.26,
+    natural Q' -94 / -82, tau_x 2452, tau_s 1212 (T2 pass), beta_s at start 3.10 m (T4 fail), ~6000
+    elements (T7 pass). Dynamic aperture about 2 mm, 2 sigma (T5 fail): with the sextupoles on, a particle
+    at 8 mm blows up in x within one turn at delta 0; sextupoles off and longitudinal frozen, 30 mm
+    survives. Earlier aperture tests built particles with xt.Particles and started off the closed orbit
+    (no-radiation closed orbit at zeta -12 mm): their numbers are withdrawn. Options O1 (phase advance
+    135 deg), O2 (sextupole scheme), O3 (higher energy, more cells), O4 (relax T2), O5 (no sextupoles);
+    vote by three agents (lattice design, debugging purpose, xsuite numerics).
+  - Vote 1: O2 unanimous (designer, pragmatist, numerics). The straights already had no sextupoles and the
+    equal sextupoles of the 90-degree arcs were already -I pairs; the lever kept: longer arc cells
+    (dispersion up, sextupoles down), straights 4 cells. Builder solves the cell drift for beta_s 4.0 m;
+    tune target the nearest tune with the wanted fraction (the first v4 build pushed the straights to
+    beta 241 m and failed). Q' +2 kept (2 votes of 3). Evaluation gains a doubled-slicing aperture.
+  - Loop iteration 2 (v4): drift 0.497 m, rho 17.4 m, C 471 m, Q 25.12 / 25.27, Q' 1.9, emittance
+    4.2e-8 m, tau_x 3171, tau_s 1567, beta_s 4.010 m, 7794 elements. T1, T2, T3, T4, T6 (0 lost in 7835
+    turns, emit_x 0.98, sigma_delta 1.00 of equilibrium), T7 pass; T5 fail: 5 sigma at delta_co, 4 sigma at
+    +-3 sigma_delta, 6 sigma with doubled slicing. Options A (120 deg cells), B (four sextupole families
+    for aperture), C (Q' 0), D (relax T5, a criterion change after results); vote 2.
+  - Vote 2: B (four families) unanimous; two of three asked first for E, the aperture against slicing.
+    Aperture metric made strict (largest amplitude with all smaller ones alive, 0.5 sigma grid): the
+    earlier 5 / 6 sigma were the largest survivor. E result (v4): production 3.5 / 4.0 / 4.0 sigma (delta_co,
+    +-3 sigma_delta), each type doubled 3.5 to 4.5, all x2 4.5 / 4.5 / 4.0, all x4 4.5 / 4.0 / 4.0: converged
+    at about 4 to 4.5 sigma. Sextupoles off: 7 sigma on momentum, 0 off momentum. B infeasible: no solution
+    for Q' 2 and Q'' 0 with four families (alternate cells of a periodic FODO see the same optics).
+    Options F (128 arc cells), E (gradient bends, Jx to 2), C (Q' 0), D (relax T5), H (sextupole
+    placement); vote 3.
+  - Vote 3: designer H (non-interleaved -I sextupoles in cells 4k+1, 4k+3) after a diagnostic (tune move to
+    Qy about 0.20); pragmatist F + C; numerics working-point scan + C (F breaks T7). Taken: the cheap,
+    layout-free step two voters asked for: scan of the fractional tunes (Qx 0.12, 0.16, 0.20, 0.225; Qy
+    0.20, 0.27) at Q' +2 and 0 on the v4 geometry (scratchpad `step7/toy/wp_scan.py`). If no point
+    reaches 6 sigma, the limit is the sextupole strength: H or F next.
+  - Loop iteration 4 (working-point scan, v4 geometry; min aperture over delta_co, +-3 sigma_delta): best
+    4.5 sigma at Qx / Qy frac 0.16 / 0.20 with Q' 0 (5.0 / 5.5 / 4.5); most points 3.5 to 4.5; 0.225 / 0.27
+    2 to 2.5; Q' 0 about +0.5 sigma over +2; k2 about +24 / -42 m^-3 throughout. No point reaches 6 sigma:
+    the limit is the sextupole strength. Vote 4: H (non-interleaved -I pairs) against F (128 cells).
+  - Vote 4: H unanimous (numerics, pragmatist; designer asks for the full 8-cell version, SF pairs 8k+1 /
+    8k+3, SD pairs 8k+5 / 8k+7, which needs arcs in multiples of 8: N 128 for the slip fraction).
+    Loop iteration 5 (v5: sextupoles in cells 4j+1, 4j+3 only, Qx / Qy frac 0.16 / 0.20): k2 +39 to 41 /
+    -83 to -87, Q'' -7300 to -8100 (x), -5000 to -5400 (y); aperture 3.0 sigma on momentum, 0 to 2 off.
+    Worse than v4. Builder back to interleaved; files back to v4. Best so far: v4 at 0.16 / 0.20, Q' 0,
+    min 4.5 sigma.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
