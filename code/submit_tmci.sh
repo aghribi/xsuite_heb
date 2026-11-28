@@ -44,6 +44,7 @@ SIGMAZ=${SIGMAZ:-}             # v22: initial sigma_z [m]; empty = table
 BUNCH=${BUNCH:-unmatched}      # matched | unmatched
 ORIGIN=${ORIGIN:-}             # empty = scenario default (map); lattice to override
 SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
+GAUSSIAN_NOISE=${GAUSSIAN_NOISE:-1}  # SR quantum noise 1/0 (0: mean radiation only)
 JITTER_T=${JITTER_T:-0}        # 1 = coherent x/y offset at injection, JITTER_T_AMPLITUDE sigma
 JITTER_T_AMPLITUDE=${JITTER_T_AMPLITUDE:-1.0}
 DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario default (tmci: 1)
@@ -90,6 +91,7 @@ else
         --scenario tmci \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --chromaticity $CHROMA \
+        --gaussian_noise $GAUSSIAN_NOISE \
         $INTENSITY_FLAG $V22_FLAGS \
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \

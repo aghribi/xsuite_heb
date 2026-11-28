@@ -1414,6 +1414,10 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
   - Tag (user, 2026-11-27): the physical injected bunch is the linac bunch after the transfer lines,
     unmatched to the booster. 'matched' is an idealised start. The injection point and the transfer-line
     optics are not modelled. In the code (`_set_bunch`), KNOWN_ISSUES 23.
+  - Centring (deliberate): 'unmatched' sits on the reference (zeta 0, delta 0), the linac bunch at
+    nominal energy and timing; 'matched' sits on the radiating closed orbit. Without taper the unmatched
+    bunch starts delta_co off and oscillates at Qs with amplitude beta_s delta_co (rung F: 2.9e-4,
+    1.97 mm), part of the physical injection.
   - Limit of the claim (user): matching both origins removes the start-up mismatch at fixed energy; it
     does not show that this mismatch is the cause of the ramp sigma_z gap (B7b). That needs the ramp
     repeat after the fix.
@@ -1529,6 +1533,62 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Submitted 2026-11-28 from the step-7 worktree at `4597c09` (B7e keeps `dfb520c`): CRIANN
       3408615 to 3408626, pairs lattice / map; matched seeds 1 to 3: 3408615 to 3408620; unmatched:
       3408621 to 3408626.
+    - Result (2026-11-28, scratchpad `step7/rungF_fig.py`, `rungF_eneloss.py`): FAIL as written on two
+      criteria. Pass: last 1000 turns sigma_z -0.26 / -0.13 % (matched / unmatched, band 0.34 / 0.37 %),
+      sigma_delta -0.29 / -0.16 % (band 0.34 / 0.37 %); corr(z, delta) -0.0002 / -0.0001 (band 0.0006 /
+      0.0007); unmatched breathing amplitude +0.0001 (band 0.004), phase -0.17 rad (band 0.36); equilibrium
+      sigma_delta and emit_x within +0.01 to +0.3 % of the table on both origins; no particle lost.
+      Unmatched Qs dipole (kept apart): 1.95 to 1.99 mm on both origins against beta_s delta_co 2.00 mm
+      (fit with the damping tau_s 1286 turns), lattice - map +2 um (band 30).
+    - Fail 1, per turn: sigma_z and sigma_delta gaps outside the band on 15 to 18 % of turns. With 3 seeds
+      per origin the null rate is 11.6 % (Monte Carlo; t(4)), and the gap is correlated over hundreds of
+      turns: not separated from noise. Hypothesis: the origins draw different quantum-noise streams for
+      the same seed (matched and unmatched gaps follow the same path). Discriminator: quantum off, or a
+      shared noise stream.
+    - Fail 2, mean_z: lattice - map +19.9 / +20.5 um (band 1.6 / 2.2), stationary over 4000 turns, all
+      six pairs; mean delta equal within 4e-7. Lattice +8.27 +- 0.50 um, map -10.95 +- 0.48 um. H1 (lattice
+      lag from the table U0, map lag from the twiss loss) out: twiss eneloss_turn 35454018.7 eV against
+      the table 35452740.9 (+3.6e-5), shift 1.5 um. Both origins use a sinusoidal RF (map nonlinear mode):
+      the bunch centroid moves by lambda / 2 pi (asin(sin phi_s exp(sigma_phi^2 / 2)) - phi_s) = 39.0 /
+      39.1 um. Implied point-particle closed orbit: lattice -30.7 um (twiss -34.06 um, 3.3 um left), map
+      -50.1 um. The offset sits in the closed orbit of the map: consistent with H2, the residual of the
+      lumped energy loss after half the segment slip (KNOWN_ISSUES 20: -36 um before that fix). Direct
+      test: map single particle, mean radiation, closed orbit at the start against -34.06 um.
+    - Map closed orbit (laptop, 2026-11-28, user go; scratchpad `step7/mapco_fig.py`): run code, map,
+      45.6 GeV, `--gaussian_noise 0`, matched, seed 1, 1000 particles, 15000 turns (11.7 tau_s; sigma_z
+      2.65 mm to 22 nm, none lost). Mean zeta over the last 1000 turns -51.133 +- 0.001 um; lattice 6d
+      twiss -34.06 um: lattice - map +17.1 um, inside the 16 to 20 um written before the run. The mean_z
+      offset of rung F is in the closed orbit of the map. H2 supported, its mechanism not yet shown.
+    - Same seed, different bunch (found preparing the quantum-off rerun): turn-0 sigma_z lattice / map - 1
+      is +0.74, +0.04, -1.58 % for seeds 1 to 3 (equal matched and unmatched), per-particle correlation
+      about 0.01: two independent draws (spread sqrt(2 / 2N) = 0.71 %). Cause (trace of numpy's global
+      generator, laptop, both origins, 1 turn): xtrack draws from it before `_set_bunch`, 6 to 7 calls at
+      tracker build (`internal_record.py:100`) and, on the map only, 86 calls at the map twiss (particle
+      RNG seeds, `particles.py:1423`). The quantum-on criteria use the seed spread and stay valid; a
+      quantum-off rerun would keep a constant sampling gap (linear damping keeps the ratio of two samples)
+      and could not separate the hypotheses. Rerun held.
+    - Fix (user go 2026-11-28, not committed): `_set_bunch` draws the bunch normals from its own generator,
+      `default_rng([seed, 0, 2])` (IBS uses `[seed, rank, 1]`). Changes results: the initial bunch of a
+      seed differs from runs before this fix. Check (laptop, seed 1, 2000 particles, 1 turn, both origins,
+      quantum off): unmatched sigma_z and sigma_delta lattice / map - 1 = 0 exactly, matched -1.8e-7 /
+      +1.2e-7 (W matrix and closed orbit of each origin); per-particle correlation 1.000000 in x, px, y,
+      zeta, delta for both bunches.
+  - Rung F-q0, quantum excitation off, same bunch (design written before any run):
+    - Questions: is the rung F per-turn excess the different quantum-noise streams of the origins, or a
+      model difference? Do both closed orbits hold when tracked?
+    - Runs: as rung F with `GAUSSIAN_NOISE=0` (`submit_ramp_window_bench.sh ext_f_q0`, `submit_tmci.sh`
+      passes it), code with the same-bunch fix: 12 jobs, CRIANN, step-7 worktree.
+    - Expectation (derived): same initial bunch per seed, no noise, so the paired gap g_s(t) =
+      X_lat,s / X_map,s - 1 (X = sigma_z, sigma_delta) is a model difference only. Quantum-on baseline
+      (rung F, paired, scratchpad `step7/rungF_paired.py`): rms over turns of the 3-seed mean 0.37 to
+      0.46 %, seed scatter 0.49 to 0.52 %.
+    - Reading: noise streams supported if the 3-seed mean of g stays below the quantum-on rms on every
+      turn, matched and unmatched. Model difference if it reaches that level with the same sign in all
+      seeds. Anything between is reported as is.
+    - mean_z, last 1000 turns (sigma_z damped by e^-2.3 to e^-3.1, curvature shift below 0.4 um,
+      derived): map against -51.13 um (laptop tracking), lattice against -34.06 um (twiss) and -30.7 um
+      (rung F implied); the lattice value decides the 3.3 um left open.
+    - No equilibrium criterion (no quantum excitation). Lattice 4 x 28, 9 h; map 1 x 4, 1 h 30.
   - Toy v2 (laptop, not committed): 5 GeV (the toy energy is free; U0 / E ~ E^3 / rho), 400 MHz,
     sin phi_s 0.1, 64 arc cells, tapered. C 544 m, rho 36.5 m, Q 18.12 / 18.27, Q' 1.5 / 1.8, 5906 sliced
     elements, partition 0.99 / 1 / 2.01, tau_x 6658, tau_s 3290 turns, delta sawtooth +-1.7e-4. Dynamic
@@ -1590,6 +1650,19 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     -83 to -87, Q'' -7300 to -8100 (x), -5000 to -5400 (y); aperture 3.0 sigma on momentum, 0 to 2 off.
     Worse than v4. Builder back to interleaved; files back to v4. Best so far: v4 at 0.16 / 0.20, Q' 0,
     min 4.5 sigma.
+  - Vote 5, three-way split: designer F8 (128 arc cells, non-interleaved SF 8k+1 / 8k+3, SD 8k+5 /
+    8k+7, Qx / Qy 0.16 / 0.20, Q' 0; T7 by coarser slicing); numerics G (3 GeV, same builder: sigma x0.6
+    expected, aperture about 7.5 sigma; 3.5 GeV if sigma_delta eq > 1.2e-3); pragmatist D' (direct test,
+    20000 particles, 5 tau_s, no loss and max amplitude below 4 sigma: a criterion change after results).
+    Numerics estimates about 40 losses in production at a 4.5 sigma aperture, against D'.
+  - G tested (scratchpad `step7/toy/make_toy_G*.py`, `wp_scan.py` with LATTICE, `fig_vote5.py`): the
+    builder keeps tau_s, Qs and beta_s, so rho goes as E^3 (17.4 / 5.97 / 3.76 m at 5 / 3.5 / 3 GeV).
+    sigma_delta eq 1.024e-3 / 1.218e-3 / 1.311e-3 (E^-1/2 gives 1.322e-3 at 3 GeV): above 1.2e-3 at
+    3.5 GeV too. Emittance eq 4.20e-8 / 5.86e-8 / 6.84e-8 m: up, not down (premise of G refuted). Strict
+    aperture at 0.16 / 0.20 (delta_co, +3, -3 sigma_delta): 3 GeV Q' 0 4.0 / 5.0 / 3.5, Q' 2 3.5 / 4.0 /
+    3.5; v4 repeated with the same script 5.0 / 5.5 / 4.5 and 5.0 / 4.5 / 4.0 (iteration 4 reproduced).
+    G is worse than v4 by about 1 sigma: dropped. Open for the user: F8 (H, the same sextupole density,
+    gave Q'' -8000) or D' (criterion change), or T5 itself.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping

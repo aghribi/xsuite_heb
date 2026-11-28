@@ -11,6 +11,7 @@
 #   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice, 200 turns, short queue
 #   TOY_TIME=01:30:00 bash submit_ramp_window_bench.sh toy_r1  # rung 1, lattice and map
 #   bash submit_ramp_window_bench.sh ext_f   # rung F: booster at 45.6 GeV fixed, wake off
+#   bash submit_ramp_window_bench.sh ext_f_q0  # rung F with quantum excitation off
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -42,11 +43,12 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|toy_pilot|toy_r1}" in
-  ext_f)
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1}" in
+  ext_f|ext_f_q0)
+    q=1; [ "$1" = ext_f_q0 ] && q=0
     for b in matched unmatched; do for seed in $SEEDS; do
-      JOB=submit_tmci.sh submit "--ntasks 4 --cpus 28 --mem 64G --time 09:00:00 --name v23_extf_lat" ORIGIN=lattice $EXT BUNCH=$b SEED=$seed
-      JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:30:00 --name v23_extf_map" ORIGIN=map $EXT BUNCH=$b SEED=$seed
+      JOB=submit_tmci.sh submit "--ntasks 4 --cpus 28 --mem 64G --time 09:00:00 --name v23_${1/_/}_lat" ORIGIN=lattice $EXT GAUSSIAN_NOISE=$q BUNCH=$b SEED=$seed
+      JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:30:00 --name v23_${1/_/}_map" ORIGIN=map $EXT GAUSSIAN_NOISE=$q BUNCH=$b SEED=$seed
     done; done
     ;;
   toy_pilot)
