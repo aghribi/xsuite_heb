@@ -1529,6 +1529,13 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     - Submitted 2026-11-28 from the step-7 worktree at `4597c09` (B7e keeps `dfb520c`): CRIANN
       3408615 to 3408626, pairs lattice / map; matched seeds 1 to 3: 3408615 to 3408620; unmatched:
       3408621 to 3408626.
+  - Toy v2 (laptop, not committed): 5 GeV (the toy energy is free; U0 / E ~ E^3 / rho), 400 MHz,
+    sin phi_s 0.1, 64 arc cells, tapered. C 544 m, rho 36.5 m, Q 18.12 / 18.27, Q' 1.5 / 1.8, 5906 sliced
+    elements, partition 0.99 / 1 / 2.01, tau_x 6658, tau_s 3290 turns, delta sawtooth +-1.7e-4. Dynamic
+    aperture 3 to 5 sigma (also at delta +-3e-3); 1000 particles, 3000 turns, quantum: none lost. 137 ms
+    per turn for 1000 particles on the laptop. Open: damping slower than the 1500-turn target, and
+    beta_s at the start 8.4 m against sigma_z / sigma_delta 4.0 m of the linac bunch (alpha_p C 1.79 m,
+    0.86 m needed): more arc cells and a larger sin phi_s, each moving the aperture.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
