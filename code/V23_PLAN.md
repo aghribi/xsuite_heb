@@ -1524,6 +1524,11 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       corr(z, delta) (phase-space samples, first 200 turns) equal within the same band; unmatched: breathing
       amplitude and phase over the first 200 turns equal within the band; last 1000 turns sigma_delta and
       emit_x within the band of the table equilibrium (3.761e-4, 1.192e-10 m) on both origins.
+    - Smoke (laptop, 4 turns, both origins): RF 60.98 MV, lag 144.45 deg, table check passes, map in
+      four segments (the 45.6 GeV kick point lies 21.6 km before the cavity), 2000 of 2000.
+    - Submitted 2026-11-28 from the step-7 worktree at `4597c09` (B7e keeps `dfb520c`): CRIANN
+      3408615 to 3408626, pairs lattice / map; matched seeds 1 to 3: 3408615 to 3408620; unmatched:
+      3408621 to 3408626.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
