@@ -1485,6 +1485,45 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     gamma_s 0.28343 / 0.28345, gemitt 4.528 / 4.519e-6 (sampling 0.3 %), zeta -86 / -42 um (open).
     Also: the table check compared 6d radiating tunes with the 4d tunes `_match_tunes` matches; toy
     sawtooth shifts them by 4e-3. Check now on the 4d tunes.
+  - Toy pilot (CRIANN 3407686, `e6066f8`, lattice, unmatched, 200 turns, 20000 particles, 4 x 28;
+    worktree `xsuite_heb.v23-step7`, B7e keeps `dfb520c`): 8 min 27 s with setup. sigma_y grew 13 times
+    and emit_x passed the equilibrium in 200 turns. Laptop test (1000 particles, 300 turns): stable and
+    damping with mean radiation; with quantum radiation emit_y 5.1e-11 -> 1.1e-8 m and 19 lost. The
+    radiating tunes 66.212 / 66.287 put 2 Qx + 2 Qy on 265 (sextupoles, 4th order), reached once
+    quantum excitation enlarges x. The booster fractional tunes (target of the design) were the cause.
+    Change of a toy target before any rung 1 run: fractional tunes 0.12 / 0.27 (lines to 4th order and
+    Qy - Qx = 2 Qs avoided). Rebuild and repeat the laptop test before a new pilot.
+  - Rebuild at 0.12 / 0.27: Jx -0.27 (antidamped), equilibrium emittance negative. Cause: the fast
+    damping needs U0 / E 2.3e-3 per turn; the sawtooth (closed-orbit delta +-1.13e-3) gives a radiating
+    orbit of +-2.6 mm (1.5 mm in the straight quads), and the orbit in the quadrupoles shifts the damping
+    partition with the working point (0.82 at the old tunes). Booster: U0 / E 35 times smaller.
+    Tapered (xtrack compensate_radiation_energy_loss): orbit 3e-12 m, partition 1 / 1 / 2, tau_x 891,
+    tau_s 445 turns, delta sawtooth kept (+-1.1e-3). User choice 2026-11-28: taper the toy. `TAPER` key in
+    the toy table; the code tapers the sliced lattice after tune and Q' matching when it is set (booster
+    path unchanged); table check on the radiating tunes when tapered. Limits: the map applies the
+    chromaticity to the full delta, sawtooth included (tune error about Q' <delta_co>); for rung 2 the
+    taper must follow the ramp energy (E^4), to build then.
+  - Tapered toy, laptop (1000 particles, 1000 turns, quantum): y and delta damp, but 123 of 1000 lost,
+    emit_x overshoots the equilibrium. Dynamic aperture below 2 sigma_x (equilibrium) with and without
+    sextupoles (natural Q' -222 / -204; particles at delta +-2e-3 lost at 1 sigma). At 450 turns of
+    damping the toy is an extreme ring. User choice 2026-11-28: both, the booster at 45.6 GeV fixed now
+    (rung F below) and a slower toy redesigned on the laptop in parallel. Tapering code not committed.
+  - Rung F, booster at the extraction energy, fixed (design written before any run):
+    - Code: `--energy_point extraction` (`ENERGY_POINT`): table JSON values ENERGY, RF_VOLTAGE,
+      BUNCH_LENGTH, ENERGY_SPREAD, QS, DAMPING_TIME_*, RF_ENERGY_ACCEPTANCE at EXTRACTION; transverse
+      start at EQ_EMITTANCE_*_EXTRACTION x gamma (table NORM_EMITTANCE_*_EXTRACTION are not normalised
+      emittances, KNOWN_ISSUES 21). Refused with a ramp.
+    - Runs: CRIANN, `submit_tmci.sh` from the step-7 worktree, 45.6 GeV, WAKE=0, IBS=0, DAMPER=0,
+      CHROMA=1, SR with quantum excitation, 20000 particles, 4000 turns (3.1 tau_s, tau_s 1286 turns
+      from the table 0.389 s), seeds 1 to 3, bunch matched and unmatched, lattice and map: 12 jobs.
+      Lattice 4 x 28, 9 h (5.1 s/turn, B7b and B7e); map 1 x 4, 1 h 30.
+    - Expectation: map and lattice start, kick and observe at the same point with the same bunch, so the
+      ratios have no observation-point term: expected lattice / map - 1 = 0 for every quantity.
+    - Criteria (per turn and over the last 1000 turns): |sigma_z lattice / map - 1| and
+      |sigma_delta lattice / map - 1| within 2 sqrt(var_lat / 3 + var_map / 3) of 0; mean_z and
+      corr(z, delta) (phase-space samples, first 200 turns) equal within the same band; unmatched: breathing
+      amplitude and phase over the first 200 turns equal within the band; last 1000 turns sigma_delta and
+      emit_x within the band of the table equilibrium (3.761e-4, 1.192e-10 m) on both origins.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
