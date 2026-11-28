@@ -6,6 +6,9 @@ there), and its injected bunch (sigma_z, sigma_delta, emittances, N),
 but damping in about 500 turns: sin(phi_s) 0.3 and 400 MHz (user
 choice, 2026-11-27). Never used for a physics verdict.
 
+The lattice is tapered (TAPER): magnets scaled to the local energy,
+which the fast damping needs (U0 / E 2.3e-3 per turn).
+
 Layout: straight A (line start at its centre), arc 1, straight B (the
 cavity at its centre), arc 2. Arcs are 90 degree FODO cells, a multiple
 of four per arc, so each arc is a first-order achromat and the
@@ -39,7 +42,10 @@ SIN_PHI_S = 0.3        # user choice, 2026-11-27
 F_RF = 400e6           # Hz, user choice, 2026-11-27
 N_ARC = 256            # arc cells in total; sets alpha_p with the radius
 N_STRAIGHT = 12        # cells per straight
-Q_FRAC = (0.22, 0.29)  # fractional tunes, from the straight cells
+# Fractional tunes, from the straight cells. The booster 0.225 / 0.290,
+# lowered 0.004 by the toy sawtooth, put 2 Qx + 2 Qy on 265 (y blow-up
+# with quantum excitation, pilot 3407686): away from lines to 4th order.
+Q_FRAC = (0.12, 0.27)
 DQ = 2.0               # Q' of the booster lattice (V23_PLAN.md step 6)
 LQ, LS, LD = 0.5, 0.2, 0.3   # m: quadrupole, sextupole, drift
 K1_ARC = 4 * np.sin(np.pi / 8)  # thin-lens 90 degrees, start of the match
@@ -171,9 +177,13 @@ def main():
 
     sliced = line.copy()
     sliced.slice_thick_elements(slicing_strategies=SLICING)
+    sliced.replace_all_repeated_elements()
     sliced.build_tracker()
     t4 = sliced.twiss4d(radiation_integrals=True)
+    # Tapered as the simulation tapers it (TAPER): without it the
+    # sawtooth orbit (U0 / E 2e-3) drives Jx below zero
     sliced.configure_radiation(model='mean')
+    sliced.compensate_radiation_energy_loss()
     tw = sliced.twiss(method='6d', eneloss_and_damping=True)
     t_rev = tw.circumference / (cons.c * line.particle_ref.beta0[0])
     jx, _, js = tw.partition_numbers
@@ -204,6 +214,7 @@ def main():
         'RF_VOLTAGE_INJECTION': volt,
         'QS_INJECTION': tw.qs,
         'COUPLING': table['COUPLING'],
+        'TAPER': 1,
     }
     toy = {k: float(v) for k, v in toy.items()}
     meta = {'description': 'Toy ring for fast debugging, from '
