@@ -571,8 +571,8 @@ class _collective_():
                 setattr(self, key, value)
         else:
             raise ValueError('Input parameters are missing')
-        # One seed per run and rank, before any draw: the initial bunch (xpart, rank 0) and the
-        # per-particle RNG of xtrack (np.random.randint at first tracking) use numpy's global generator.
+        # One seed per run and rank, before any draw: the per-particle RNG of xtrack
+        # (np.random.randint at first tracking) uses numpy's global generator.
         self.seed = getattr(self, 'seed', None)
         if self.seed is not None:
             np.random.seed(np.random.SeedSequence([self.seed, self.rank]).generate_state(1)[0])
@@ -1754,14 +1754,18 @@ class _collective_():
         # Step 1: Generate particles on Rank 0
         if self.rank == 0:
             try:
-                # 1.1 Generate random distributions locally
-                rng = np.random   # seeded in _initialize from the run seed
-                x_norm = rng.randn(self.n_macroparticles)
-                px_norm = rng.randn(self.n_macroparticles)
-                y_norm = rng.randn(self.n_macroparticles)
-                py_norm = rng.randn(self.n_macroparticles)
-                zeta_norm = rng.randn(self.n_macroparticles)
-                delta_norm = rng.randn(self.n_macroparticles)
+                # 1.1 Generate random distributions locally. Own stream:
+                # xtrack draws from the global one during setup, a
+                # different number of times per origin, so the same
+                # seed must not depend on it to give the same bunch.
+                rng = np.random.default_rng(
+                    None if self.seed is None else [self.seed, 0, 2])
+                x_norm = rng.standard_normal(self.n_macroparticles)
+                px_norm = rng.standard_normal(self.n_macroparticles)
+                y_norm = rng.standard_normal(self.n_macroparticles)
+                py_norm = rng.standard_normal(self.n_macroparticles)
+                zeta_norm = rng.standard_normal(self.n_macroparticles)
+                delta_norm = rng.standard_normal(self.n_macroparticles)
 
                 # 1.2 Select line for generation
                 gen_line = self.lring if (self.origin == 'map' and hasattr(self, 'lring')) else self.line
