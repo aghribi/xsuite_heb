@@ -284,12 +284,12 @@ class beam_param:
     """
     
     #@timeit
-    def __init__(self, mode, param_file=None, **kw):
+    def __init__(self, mode, param_file=None, energy_point='injection', **kw):
         if mode == None:
             print('No mode entered -> default = z')
             mode = 'z'
         self.filename(param_file)
-        self.read_param(mode)
+        self.read_param(mode, energy_point)
         self.set_param()
     
     #@timeit
@@ -373,7 +373,7 @@ class beam_param:
         return result
 
     #@timeit
-    def read_param(self, mode):
+    def read_param(self, mode, energy_point='injection'):
         """Load beam parameters.
 
         Beam-physics injection inputs (emittances, bunch length, population, energy) are
@@ -425,6 +425,18 @@ class beam_param:
                 self.sigmaz = p['BUNCH_LENGTH_INJECTION']             # m
                 self.sigmae = p['ENERGY_SPREAD_INJECTION']
 
+            # --- Run at the extraction energy: JSON values of the table. The
+            # table NORM_EMITTANCE_*_EXTRACTION are not normalised emittances
+            # (KNOWN_ISSUES 21): start at the table equilibrium. ---
+            pt = energy_point.upper()
+            if pt == 'EXTRACTION':
+                self.Etot   = p['ENERGY_EXTRACTION']                  # eV
+                self.sigmaz = p['BUNCH_LENGTH_EXTRACTION']            # m
+                self.sigmae = p['ENERGY_SPREAD_EXTRACTION']
+                gamma = self.Etot / 510998.9499961642
+                self.epsnx  = p['EQ_EMITTANCE_X_EXTRACTION'] * gamma  # m
+                self.epsny  = p['EQ_EMITTANCE_Y_EXTRACTION'] * gamma  # m
+
             # --- Extraction energy (JSON only — lattice version specific) ---
             self.E_ext  = p['ENERGY_EXTRACTION']                      # eV
             self.eq_emit_x_ext = p['EQ_EMITTANCE_X_EXTRACTION']       # m, checked against Twiss
@@ -442,13 +454,16 @@ class beam_param:
             self.I6     = 0
 
             # --- RF & synchrotron — JSON (V26.1 lattice) ---
-            self.dpt    = p['RF_ENERGY_ACCEPTANCE_INJECTION']
-            self.damp_xy = p['DAMPING_TIME_X_INJECTION']              # s
-            self.damp_s  = p['DAMPING_TIME_LONG_INJECTION']           # s
+            self.dpt    = p[f'RF_ENERGY_ACCEPTANCE_{pt}']
+            self.damp_xy = p[f'DAMPING_TIME_X_{pt}']                  # s
+            self.damp_s  = p[f'DAMPING_TIME_LONG_{pt}']               # s
             self.freq   = p['RF_FREQUENCY']                           # Hz
-            self.Vtot   = p['RF_VOLTAGE_INJECTION']                   # V
-            self.Qs     = p['QS_INJECTION']
+            self.Vtot   = p[f'RF_VOLTAGE_{pt}']                       # V
+            self.Qs     = p[f'QS_{pt}']
             self.coupling = p['COUPLING']                             # emit_y,eq / emit_x,eq
+            # Magnets scaled to the local energy (toy ring: its sawtooth
+            # orbit otherwise drives Jx below zero); absent = untapered
+            self.taper = bool(p.get('TAPER', 0))
 
             # --- Physical constants / placeholders ---
             self.Cq     = 3.8319e-13
@@ -677,6 +692,8 @@ class _collective_():
 
         if getattr(self, 'map_cuts', None) and getattr(self, 'origin', None) != 'map':
             errors.append("map_cuts requires origin='map'")
+        if getattr(self, 'ramp', False) and getattr(self, 'energy_point', 'injection') != 'injection':
+            errors.append("a ramp starts at injection: energy_point must be 'injection'")
 
         # Validate bunch type
         if hasattr(self, 'bunch'):
@@ -772,6 +789,8 @@ class _collective_():
             self.optics_file = self.input_dir + 'heb_ring_z_v261.json' # v26.1 lattice
         if not hasattr(self, 'param_file'):
             self.param_file = None
+        if getattr(self, 'energy_point', None) is None:
+            self.energy_point = 'injection'
         if not hasattr(self, 'mass'):
             self.mass = xp.ELECTRON_MASS_EV # mass of the particle
         if not hasattr(self, 'q0'):
@@ -868,7 +887,7 @@ class _collective_():
         Sets up parameters and writes inputs to the HDF5 file.
         Modified for MPI: Only Rank 0 writes to HDF5.
         """
-        self.param = beam_param(self.mode, self.param_file)
+        self.param = beam_param(self.mode, self.param_file, self.energy_point)
         self._check_input_versions()
         for key, value in self.param.__dict__.items():
             setattr(self, key, value)
@@ -1065,9 +1084,15 @@ class _collective_():
                 line.slice_thick_elements(slicing_strategies=SLICING)
                 line.build_tracker()
                 self._match_tunes(line)
-                self._check_table_vs_twiss(line)
                 if not self._inputs.get('chromaticity', 1):
                     self._match_chromaticity(line)
+                if self.taper:
+                    line.replace_all_repeated_elements()
+                    line.configure_radiation(model='mean')
+                    line.compensate_radiation_energy_loss()
+                    line.configure_radiation(model=None)
+                    print('   Lattice tapered to the local energy (TAPER in the table)')
+                self._check_table_vs_twiss(line)
 
                 line_dict = line.to_dict()
             except Exception as e:
@@ -1385,9 +1410,12 @@ class _collective_():
         """
         check = line.copy()
         check.build_tracker()
-        t4 = check.twiss4d()   # the tunes _match_tunes matched
+        # The tunes _match_tunes matched: 4d, or with radiation once
+        # tapered (the taper scales the magnets to the radiating orbit)
+        t4 = None if self.taper else check.twiss4d()
         check.configure_radiation(model='mean')
         tw = check.twiss(method='6d', eneloss_and_damping=True)
+        t4 = t4 or tw
         # Twiss at the line energy, scaled E^2 to the extraction energy of the table
         scale = (self.E_ext / check.particle_ref.energy0[0]) ** 2
         diff = {

@@ -51,6 +51,7 @@ EMIT_SCALE=${EMIT_SCALE:-}     # factor on the table injection emittances; empty
 MAP_CUTS=${MAP_CUTS:-}         # extra map cut elements, colon-separated, e.g. ip_8
 OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
 PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
+ENERGY_POINT=${ENERGY_POINT:-} # injection | extraction; empty = injection
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
@@ -83,6 +84,7 @@ else
     [ -n "$MAP_CUTS" ] && V22_FLAGS="$V22_FLAGS --map_cuts $MAP_CUTS"
     [ -n "$OPTICS_FILE" ] && V22_FLAGS="$V22_FLAGS --optics_file $OPTICS_FILE"
     [ -n "$PARAM_FILE" ] && V22_FLAGS="$V22_FLAGS --param_file $PARAM_FILE"
+    [ -n "$ENERGY_POINT" ] && V22_FLAGS="$V22_FLAGS --energy_point $ENERGY_POINT"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario tmci \

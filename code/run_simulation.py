@@ -199,6 +199,11 @@ Examples:
                              'addition to the line start, the kick point and the cavities.')
     parser.add_argument('--optics_file', type=str, default=None,
                         help='Lattice JSON (default: _inputs/heb_ring_z_v261.json).')
+    parser.add_argument('--energy_point', type=str, default='injection',
+                        choices=['injection', 'extraction'],
+                        help='Fixed-energy runs: table values at injection (default) or '
+                             'extraction (energy, RF voltage, bunch, Qs, damping; transverse '
+                             'emittances at the table equilibrium).')
     parser.add_argument('--param_file', type=str, default=None,
                         help='Parameter table JSON (default: _inputs/Booster_parameter_table.json '
                              'with its xlsx).')
@@ -319,6 +324,7 @@ def build_config(args) -> dict:
         'emit_scale': args.emit_scale,
         'map_cuts': args.map_cuts,
         'optics_file': args.optics_file,
+        'energy_point': args.energy_point,
         'param_file': args.param_file,
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
@@ -448,6 +454,7 @@ def main():
         'emit_scale': config.get('emit_scale'),
         'map_cuts': config.get('map_cuts'),
         'optics_file': config.get('optics_file'),
+        'energy_point': config.get('energy_point'),
         'param_file': config.get('param_file'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
