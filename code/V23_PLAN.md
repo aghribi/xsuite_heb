@@ -1746,6 +1746,42 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       t (1 / tau_map - 1 / tau_lat) within the quantum-on per-turn band of the same rung on every turn,
       sigma_z and sigma_delta, matched and unmatched. Applied to rung F-q0 and R1-q0. The quantum-on
       per-turn criterion stays reported as written (fail).
+  - New criterion on rung F-q0 (scratchpad `step7/crit3.py`, board v14): (a) pass, equilibrium shift
+    0.018 % against band 0.34 / 0.37 %. (b) matched pass (rest at most 0.09 %); unmatched fail, 33
+    (sigma_z) and 23 (sigma_delta) turns outside, where the band drops to 0.05 %. Cause measured: map Qs
+    above the lattice by 5 to 7e-6 (breathing f / 2 lattice 0.0196787, map 0.0196837, unmatched; table
+    0.0196698), relative 2.5 to 3.6e-4; the breathing dephasing A 2 pi 2 dQs t predicts 0.30 %, observed
+    0.29 %.
+  - R1-q0 result (all 12 completed, lattice 57 min, map 10 min; scratchpad `step7/r1q0_mcuts_fig.py`,
+    `qs_fit.py`, `crit3.py`, board v14). As written: model difference, not noise streams. The 3-seed
+    mean gap reaches 0.76 % (matched) and 6.7 % (unmatched), above the quantum-on rms 0.49 / 0.55 %, same
+    sign in all seeds on 96 to 98 % of turns. Two terms, both measured: map Qs above the lattice by
+    8.4e-6 (breathing f / 2 lattice 0.0338617 to 0.0338622, map 0.0338702 to 0.0338706, all 12 runs;
+    table 0.0338621), relative 2.5e-4 as on the booster; and map damping time 1566.3 against 1567.1
+    turns (5e-4). |t (1 / tau_map - 1 / tau_lat)| + 2 A sin(2 pi dQs t) with the fitted A (0.0023 /
+    0.041) gives 0.84 / 6.6 % at the end, observed 0.76 / 6.7 %. New criterion: (a) pass (0.025 %
+    against 0.30 / 0.42 %); (b) matched fail by 2 to 3 turns (rest 0.28 %), unmatched fail on 12300
+    turns (the dephasing). mean_z, last 1000 turns: lattice -0.03 um, map -35.56 um, seed spread below
+    0.01 um. Lattice 6d twiss set up as the run code, tapered: -0.03 um (equal to tracking); untapered
+    -29.14 um. Cavity lag_taper +2.5e-5 deg (0.05 um): the taper moves the orbit through the magnets
+    (scaled to the local energy), not the RF phase.
+  - M-cuts result (laptop, 5 runs completed, 1000 alive, figure as R1-q0): H2 not out (the orbit moves
+    5.5 um from N 1 to 16). Map mean_z -35.560, -32.737, -31.359, -30.312, -30.104 um for N 1, 2, 4, 8,
+    16; a + b / N: a -29.74 um, b -5.87 um, residual rms 0.14 um (a + b / N^2: 0.67 um). The N 1 laptop
+    value equals R1-q0 on CRIANN within 0.003 um. The limit sits 0.6 um from the untapered lattice orbit
+    and 29.7 um from the tapered (tracked) one. Same runs, not in the design (reported as found): map
+    Qs 0.0338695 to 0.0338617 (a 0.0338613, b 8.3e-6, rms 1.2e-7; the R1-q0 dQs 8.4e-6 equals b), and
+    tau_s 1566.26 to 1567.01 turns (lattice 1567.13).
+  - Reading (proposal, not yet a result): on the toy the rung 1 mean_z offset +35.6 um splits into
+    the taper (29.1 um; the map has no taper and its limit sits on the untapered orbit; mechanism
+    proposed, not checked in the map code: the map applies the slippage to the full delta, sawtooth
+    included, as written above for the chromaticity) and the lumped map (5.9 um at the default
+    cuts, falling as 1 / N), 0.6 um left. The Qs and damping differences fall with N to the lattice
+    values: the lumped map, not noise, sets the per-turn gaps once the noise is removed. Booster (rung
+    F, untapered): the 17 um map orbit offset and dQs 2.5 to 3.6e-4 are untested against N. Sufficient
+    for the toy because a + b / N fits all three quantities within their scatter; what would change it:
+    a booster M-cuts that does not fall as 1 / N. Credible alternative not separated: the cuts sit at
+    quadrupole entries near k C / N, not exactly at it.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
