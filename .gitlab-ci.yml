@@ -12,3 +12,16 @@ build-env-image:
     - HASH=$(sh tools/env-hash)
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile environment/Dockerfile --destination "$CI_REGISTRY_IMAGE/fccee_sim:$HASH"
+
+# Project tracker (generated from the journal source by the ag-tracker skill),
+# served at the project's GitLab Pages URL.
+pages:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      changes: [public/**/*]
+  script:
+    - echo "site in public/"
+  artifacts:
+    paths:
+      - public
