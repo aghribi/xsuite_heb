@@ -1589,6 +1589,17 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       derived): map against -51.13 um (laptop tracking), lattice against -34.06 um (twiss) and -30.7 um
       (rung F implied); the lattice value decides the 3.3 um left open.
     - No equilibrium criterion (no quantum excitation). Lattice 4 x 28, 9 h; map 1 x 4, 1 h 30.
+    - Result (CRIANN 3409295 to 3409306 completed, lattice 4 h 27 to 4 h 42, map 11 min; scratchpad
+      `step7/rungFq0_fig.py`, board v12): turn-0 gaps 0 (unmatched), 2e-7 (matched). The 3-seed mean
+      gap stays below the quantum-on rms on every turn in all four cases (max 0.20 % matched, 0.40 %
+      unmatched at a breathing peak, against 0.37 to 0.45 %): noise streams supported, as written.
+      Seed scatter 0.015 %. A deterministic remainder: the gap grows linearly to 0.11 % at turn 4000,
+      same in sigma_z and sigma_delta, both bunches, all seeds; fitted amplitude damping 1286.2 (lattice)
+      against 1285.7 turns (map), 3.7e-4; at equilibrium about 0.02 % in sigma. Cause not examined.
+      mean_z matched, last 1000 turns: lattice -33.72 +- 0.01 um (twiss -34.06, +0.34; rung F implied
+      -30.7: the 3.3 um sits in the quantum-on run), map -50.91 (laptop -51.13), lattice - map +17.19
+      um. Unmatched keeps a +-100 um Qs dipole at turn 4000: its means are not clean orbits (offset
+      +17.32 um).
   - Toy v2 (laptop, not committed): 5 GeV (the toy energy is free; U0 / E ~ E^3 / rho), 400 MHz,
     sin phi_s 0.1, 64 arc cells, tapered. C 544 m, rho 36.5 m, Q 18.12 / 18.27, Q' 1.5 / 1.8, 5906 sliced
     elements, partition 0.99 / 1 / 2.01, tau_x 6658, tau_s 3290 turns, delta sawtooth +-1.7e-4. Dynamic
@@ -1701,6 +1712,40 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     -0.14 / -0.10, tau_x 3171, tau_s 1567 turns. Run code smoke (laptop, 1000 particles, 50 turns,
     both origins): table check within 1e-4, completed, none lost. CRIANN pilot (lattice 200 turns,
     map 1000 turns, test queue) sets TOY_TIME and TOY_MAP_TIME before toy_r1.
+  - Pilot (CRIANN 3409982 / 3409983 at 324668b): completed, none lost, table check within 1e-4;
+    setup about 7 min, lattice about 0.22 s/turn on 4 x 28, map 0.015 to 0.035 s/turn on 1 x 4.
+    Rung 1 submitted with TOY_TIME 02:30:00, TOY_MAP_TIME 01:00:00 (1.5 times or more):
+    CRIANN 3409987 to 3410006 (lattice / map alternating, matched seeds 1 to 5, then unmatched).
+  - Rung 1 result (all 20 completed, lattice 1 h 05 to 1 h 13, map 11 min; scratchpad
+    `step7/rung1_fig.py`, board v13): fail as written on two criteria, as rung F. Per turn 18 to 23 %
+    of turns outside the band (null 8.1 % with 5 seeds per origin, t(8)); matched and unmatched follow
+    the same path, down to -1 % near turn 10500. mean_z lattice - map +35.6 um, band 1.5, stationary.
+    Pass: last 1000 turns (sigma_z -0.23 / -0.14 %, sigma_delta -0.26 / -0.17 %, bands 0.30 / 0.42 %),
+    tilt, unmatched breathing amplitude and phase, Qs dipole, equilibrium sigma_delta and emit_x on
+    both origins. No particle lost.
+  - User go 2026-11-29 for three follow-ups (designs written before any run):
+    - R1-q0, toy quantum off, same bunch (as rung F-q0): `submit_ramp_window_bench.sh toy_r1_q0`, seeds
+      1 to 3, matched and unmatched, both origins, 15856 turns, 12 jobs, CRIANN, same wall times.
+      Reading: noise streams supported on the toy if the 3-seed mean paired gap stays below the rung 1
+      quantum-on rms (seeds 1 to 3: sigma_z 0.49 / 0.55 %, sigma_delta 0.50 / 0.56 %, matched /
+      unmatched) on every turn; model difference if it reaches it with the same sign in all seeds. Fitted
+      amplitude damping times per origin (second half). mean_z matched, last 1000 turns: tracked closed
+      orbit per origin; lattice against its 6d twiss set up as the run code.
+    - M-cuts, map closed orbit against segmentation (laptop, map only, quantum off, matched, seed 1,
+      1000 particles, 8000 turns = 5.1 tau_s): `--map_cuts` adds N - 1 cuts at s = k C / N (N 1, 2, 4,
+      8, 16) to the default ones (start, kick point, cavity alone). Each segment carries its share of
+      U0 as one kick. H2 (lumped loss): the map orbit moves with N toward the lattice tracked orbit
+      (R1-q0), the error falling about as 1 / N (scaling argument: per segment the lumped error goes as
+      the segment length squared; not derived further). Out if the orbit does not move with N (change
+      below 1 um from N 1 to 16). Anything else reported as is.
+    - New per-turn criterion (a change after results, rung 1 and rung F both failed the per-turn test
+      with quantum on; this is a new analysis): judged on the quantum-off paired runs, where the two
+      origins share the bunch and have no noise. (a) Damping: |tau_lat / tau_map - 1| / 2, the shift
+      of the equilibrium sigma, below the quantum-on last-1000 band (rung 1: 0.30 / 0.42 %, rung F:
+      0.34 / 0.37 %). (b) Rest: the 3-seed mean paired gap minus the fitted damping term
+      t (1 / tau_map - 1 / tau_lat) within the quantum-on per-turn band of the same rung on every turn,
+      sigma_z and sigma_delta, matched and unmatched. Applied to rung F-q0 and R1-q0. The quantum-on
+      per-turn criterion stays reported as written (fail).
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
