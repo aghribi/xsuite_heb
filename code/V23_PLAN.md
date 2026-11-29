@@ -1782,6 +1782,34 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     for the toy because a + b / N fits all three quantities within their scatter; what would change it:
     a booster M-cuts that does not fall as 1 / N. Credible alternative not separated: the cuts sit at
     quadrupole entries near k C / N, not exactly at it.
+  - Booster M-cuts design (user go 2026-11-29, written before the run): as the map closed orbit run
+    (45.6 GeV, `--mode z --energy_point extraction`, map, quantum off, matched, seed 1, 1000 particles,
+    15000 turns = 11.7 tau_s), with `--map_cuts` at the sliced element nearest k C / N, N 1, 2, 4, 8,
+    16, 32, 6 laptop runs in parallel. Default segments: start, kick point (57.66 km), cavity. Instrument
+    check: N 1 reproduces -51.133 um within 0.01 um. Measured per N: mean_z last 1000 turns, Qs
+    (breathing f / 2, `qs_fit.py`), tau_s (log sigma_z slope, second half). References: lattice tracked
+    -33.72 um, untapered 6d twiss -34.06 um (the booster is untapered); lattice Qs 0.0196787 and tau_s
+    1286.18 turns (rung F-q0). Reading: the toy decomposition holds on the booster if the orbit, Qs and
+    tau_s each fit a + b / N and the orbit limit a lies within 1 um of -34.06 um (toy: 0.6 um). Out if
+    the orbit changes by less than 1 um from N 1 to 32. A limit away from -34.06 um means a second map
+    term on the booster; reported as is.
+  - Booster M-cuts result (6 runs completed, 4 to 35 segments; scratchpad `step7/mcuts_fig.py`, board
+    v15). Instrument check passes: N 1 -51.1335 um. H2 not out: the orbit moves 14.5 um, -51.13, -46.99,
+    -41.82, -39.75, -37.67, -36.67 um for N 1 to 32, monotone toward the lattice (2.6 um from -34.06 at
+    N 32). The toy decomposition does not hold as written: a + b / N fits badly (rms 1.46 um, toy
+    0.14) and its limit -37.47 um lies 3.4 um from -34.06; the orbit is still falling at N 32, past
+    that limit. Qs 0.0196865 to 0.0196815 (a 0.0196818, rms 5e-7), lattice 0.0196787: 64 % of the gap
+    removed at N 32. tau_s 1285.69 to 1286.12 turns (a 1286.10, rms 0.04), lattice 1286.18. All three
+    move toward the lattice with N; their convergence on the booster is slower than 1 / N in the cut
+    count. Not separated: the cut count is a poor measure of segmentation on a ring with long straights
+    (the N 2 and 4 cuts fall at IPs), against a second map term. Discriminator proposed, not run: cuts
+    by equal radiated energy (or bending angle) per segment.
+  - Booster M-cuts E design (user go 2026-11-29, written before the run): as booster M-cuts, but the
+    N - 1 cuts at the sliced element nearest where the cumulative radiated energy, sum of h^2 L over
+    the bends (h = angle / L), reaches k / N of the total. Reading: segmentation by energy explains the
+    booster if the orbit fits a + b / N with rms at most 0.3 um (toy 0.14) and its limit lies within
+    1 um of -34.06 um; otherwise a second map term, reported as is. Qs and tau_s reported with the same
+    fit.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
