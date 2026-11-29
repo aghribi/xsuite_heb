@@ -8,8 +8,8 @@
 #   bash submit_ramp_window_bench.sh n100lat # 1e11, lattice (after review)
 #   bash submit_ramp_window_bench.sh b7d     # 1e11, map, wider window, 4700 turns
 #   bash submit_ramp_window_bench.sh b7e     # SR only (no wake), quantum on and off
-#   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice, 200 turns, short queue
-#   TOY_TIME=01:30:00 bash submit_ramp_window_bench.sh toy_r1  # rung 1, lattice and map
+#   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice 200 turns, map 1000
+#   TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r1  # rung 1
 #   bash submit_ramp_window_bench.sh ext_f   # rung F: booster at 45.6 GeV fixed, wake off
 #   bash submit_ramp_window_bench.sh ext_f_q0  # rung F with quantum excitation off
 #   DRY_RUN=1 ... prints the submit commands only
@@ -53,11 +53,13 @@ case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|
     ;;
   toy_pilot)
     JOB=submit_tmci.sh submit "$TOY_LAT --test --time 00:30:00" ORIGIN=lattice $TOY BUNCH=unmatched TURNS=200 SEED=1
+    JOB=submit_tmci.sh submit "${TOY_MAP/01:30:00/00:30:00} --test" ORIGIN=map $TOY BUNCH=unmatched TURNS=1000 SEED=1
     ;;
   toy_r1)
+    # 5 tau_x (3171 turns, toy table) for the transverse equilibrium
     for b in matched unmatched; do for seed in 1 2 3 4 5; do
-      JOB=submit_tmci.sh submit "$TOY_LAT --time ${TOY_TIME:?set from the pilot}" ORIGIN=lattice $TOY BUNCH=$b TURNS=5500 SEED=$seed
-      JOB=submit_tmci.sh submit "$TOY_MAP" ORIGIN=map $TOY BUNCH=$b TURNS=5500 SEED=$seed
+      JOB=submit_tmci.sh submit "$TOY_LAT --time ${TOY_TIME:?set from the pilot}" ORIGIN=lattice $TOY BUNCH=$b TURNS=15856 SEED=$seed
+      JOB=submit_tmci.sh submit "${TOY_MAP/01:30:00/${TOY_MAP_TIME:?set from the pilot}}" ORIGIN=map $TOY BUNCH=$b TURNS=15856 SEED=$seed
     done; done
     ;;
   n25)

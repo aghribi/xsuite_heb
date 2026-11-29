@@ -1663,6 +1663,44 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     3.5; v4 repeated with the same script 5.0 / 5.5 / 4.5 and 5.0 / 4.5 / 4.0 (iteration 4 reproduced).
     G is worse than v4 by about 1 sigma: dropped. Open for the user: F8 (H, the same sextupole density,
     gave Q'' -8000) or D' (criterion change), or T5 itself.
+  - User choice 2026-11-28: D'. Criteria as voted, checked before any run (derived, laptop numpy):
+    "max amplitude below 4 sigma" fails by statistics alone: 20000 particles at the equilibrium
+    (Rayleigh amplitude in x) give P(max < 4 sigma) = 1.2e-3 on a single turn, median max 4.54 sigma;
+    after 5 tau_s the beam is at about 0.99 of the equilibrium emittance (v4: tau_x 3171, emittance
+    damping 1585 turns, 7835 turns). "No loss": quantum lifetime tau_x / 2 e^xi / xi, xi = A^2 / 2
+    [UNVERIFIED source, Sands SLAC-121 recalled from memory] gives 40 losses at a 4.5 sigma aperture
+    (v4 minimum, off momentum) and 5 at 5 sigma (on momentum) over 7835 turns. D' as written is expected
+    to fail on both. Run held for the user.
+  - Lifetime estimate checked (scratchpad `step7/toy/qlife_check.py`): a turn-by-turn model (rotation,
+    damping, noise, |x| > A lost) gives lifetimes 2.6 to 3 times the formula at tau 100 turns and longer
+    still at tau 20: not converged in the step, moving toward the formula as tau grows (toy tau_x 3171).
+    The formula stays the upper estimate of the losses; the model says fewer is possible. Labelled.
+  - D' run (user choice 2026-11-28, "loss vs prediction"; written before the run): scratchpad
+    `step7/toy/dprime.py`, laptop, v4 (`_inputs/toy_ring.json` at 235c3f5) rematched to Qx / Qy frac
+    0.16 / 0.20 and Q' 0 (as `wp_scan.py`), production slicing, tapered, quantum; the T6 linac bunch
+    (table injection emittances, sigma_z 4 mm, sigma_delta 1e-3), 20000 particles in 8 independent parts
+    of 2500 (`default_rng([1, k])`, no interaction), 5 tau_s = 7835 turns. Records the loss turns and
+    delta, and every 100 turns the x and y amplitudes of the survivors in sigma of the equilibrium.
+    Pass: losses at most 40 (formula at 4.5 sigma, the v4 minimum; labelled, the user's criterion).
+    Reported with it: final x amplitude distribution against Rayleigh (equilibrium), max amplitude per
+    100 turns, loss turns against the approach to equilibrium. Smoke (200 particles): none lost, max
+    3.9 sigma, tau_x 3171, tau_s 1567 turns.
+  - D' result (2026-11-29, 8 parts, 1.25 s/turn each, figure `toy_dprime.png` on the Evidence Board
+    v11): 0 of 20000 lost over 7835 turns. Pass as written (limit 40). Final x amplitudes on the
+    Rayleigh curve of the equilibrium emittance down to 1e-4 (median 1.173 against 1.177). Largest
+    amplitude per 100 turns follows sqrt(2 ln N) of the growing emittance and reaches 5.2 sigma once
+    (turn about 5800) without a loss. Formula odds of 0 lost: 4e-18 at 4.5 sigma, 0.7 % at 5 sigma;
+    with the turn-by-turn model's 2.6 to 3 times longer lifetime, 15 to 19 % at 5 sigma. The zero fits
+    an aperture above the scan's 4.5 sigma or a longer lifetime than the formula; not separated.
+    Proposed: v4 at 0.16 / 0.20, Q' 0 as the rung 1 lattice (no losses in the way of the origin
+    comparison). User approved 2026-11-29: v4 at 0.16 / 0.20, Q' 0 is the rung 1 lattice.
+  - Rung 1 spec (user, 2026-11-29): 5 tau_x = 15856 turns (transverse equilibrium too), 20000
+    particles, quantum on, seeds 1 to 5, matched and unmatched, lattice and map (20 jobs). Toy files
+    rebuilt by `make_toy_ring.py` with DQ 0 (Q_FRAC 0.16 / 0.20 already): every knob equals the D'
+    rematch of the 235c3f5 file within 6e-7 (match tolerance); sliced tunes 25.1554 / 25.1953, Q'
+    -0.14 / -0.10, tau_x 3171, tau_s 1567 turns. Run code smoke (laptop, 1000 particles, 50 turns,
+    both origins): table check within 1e-4, completed, none lost. CRIANN pilot (lattice 200 turns,
+    map 1000 turns, test queue) sets TOY_TIME and TOY_MAP_TIME before toy_r1.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping

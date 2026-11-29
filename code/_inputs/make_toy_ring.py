@@ -53,7 +53,7 @@ NON_INTERLEAVED = False  # sextupoles only in cells 4j + 1, 4j + 3
 # lowered 0.004 by the toy sawtooth, put 2 Qx + 2 Qy on 265 (y blow-up
 # with quantum excitation, pilot 3407686): away from lines to 4th order.
 Q_FRAC = (0.16, 0.20)
-DQ = 2.0               # Q' of the booster lattice (V23_PLAN.md step 6)
+DQ = 0.0               # Q', user choice 2026-11-29 after D' (V23_PLAN.md)
 LQ, LS = 0.5, 0.2      # m: quadrupole, sextupole; the arc drift is solved
 K1_ARC = 4 * np.sin(np.pi / 8)  # thin-lens 90 degrees, start of the match
 C_GAMMA = 8.846e-5     # m / GeV^3
