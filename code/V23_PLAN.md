@@ -1810,6 +1810,23 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     booster if the orbit fits a + b / N with rms at most 0.3 um (toy 0.14) and its limit lies within
     1 um of -34.06 um; otherwise a second map term, reported as is. Qs and tau_s reported with the same
     fit.
+  - Booster M-cuts E result (6 runs completed; board v16): same values as the length cuts within
+    0.04 um (orbit -51.13, -46.99, -41.82, -39.75, -37.67, -36.63 um), a + b / N rms 1.47 um, limit
+    -37.46 um. As written: second map term; cut placement is not the cause.
+  - Exploratory, variable chosen after these results (scratchpad `step7/mcuts_sumL2.py`, board v16):
+    x = sum L_i^2 / C^2 over the actual map segments (the default cuts make them uneven: N 1 booster
+    57.7, 21.6, 11.3 km). All three quantities are linear in x on both rings (orbit rms 0.11 / 0.11 /
+    0.20 um for toy, booster length, booster energy; Qs rms 2 to 7e-8; tau_s rms below 0.006 turns).
+    Limits against the lattice: toy orbit -29.50 um (untapered twiss -29.14, 0.36 um), booster orbit
+    -35.71 / -35.75 um (twiss -34.06, 1.65 to 1.69 um; tracked -33.72, 2.0 um); tau_s 0.03 to 0.06
+    turns below the lattice on both. Qs reference like for like: the fitted Qs depends on the bunch
+    (rung F-q0 matched lattice seeds 0.0196794 to 0.0196822), while the paired map - lattice gap of
+    the same bunch is stable (matched 5.6 to 5.7e-6 booster, 8.4e-6 toy); reference = M-cuts N 1 minus
+    that gap: booster 0.0196808, toy 0.0338611. Limits 0.0196811 / 0.0196812 and 0.0338610: within
+    4e-7. Reading (proposal): the lumped map error goes as sum L_i^2, as the scaling argument says;
+    the map's Qs and damping converge to the lattice; the booster orbit keeps a 1.7 to 2.0 um term
+    that segmentation does not remove (toy 0.36 um), not identified. At the default cuts (x 0.48) the
+    segmentation term is 15.5 um of the 17.4 um rung F map orbit offset.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
