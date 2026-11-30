@@ -67,7 +67,7 @@ footer { color: var(--muted); font-size: 13px; }
   <header>
     <div class="eyebrow">xsuite_heb · branch v23 · correctness release after the v22.37 audit</div>
     <h1>xsuite_heb v23 Tracker</h1>
-    <p class="lede">Plan, actions by status and questions raised across all v23 sessions. Each step: fix, benchmark written before running, user approval, tag v23.N. Criteria and results: code/V23_PLAN.md; numbered results: _journal/RESULTS.md; figures: the Evidence Board (<a href="https://claude.ai/artifact/FwkZsgPtcMe6veLJxTqUaX">private link</a>); daily record: the project wiki log.</p>
+    <p class="lede">Plan, actions by status and questions raised across all v23 sessions. Each step: fix, benchmark written before running, user approval, tag v23.N. Criteria and results: code/V23_PLAN.md; numbered results: _journal/RESULTS.md; daily record: the project wiki log.</p>
     <div class="summary" id="counts"></div>
     <nav class="toc" aria-label="Sections">
       <a href="#steps">Release steps</a><a href="#issues">Known issues</a><a href="#step7">Step 7 detail</a><a href="#maps">Map corrections</a><a href="#redo">Step 10 redo</a><a href="#records">Report and records</a><a href="#other">Other work</a><a href="#questions">Questions</a>
@@ -87,7 +87,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>4. Wake slices and damper centroid summed over ranks (9); damper gain 1 − exp(−2/310) (21)</td><td class="ev">v23.4 · R-0014</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>5. Longitudinal wake in the xwakes sign, one table reader (11); Haissinski stationary to 1e11</td><td class="ev">v23.5 · R-0015</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>6. Dipolar wake scaled by ⟨β⟩/β local (12); --chromaticity 0 on the lattice; segmented map (--map_cuts); criterion changed after results (Q' = 0)</td><td class="ev">v23.6 · R-0016</td></tr>
-        <tr><td class="st"><span class="chip run">in progress</span></td><td>7. Lattice ramp RF lag (13) and lattice against map: B7a pass; B7b verdict FAIL as written (σz +0.16 %); origin comparison and map corrections open (see Step 7 detail)</td><td class="ev">V23_PLAN.md step 7 · board v1 to v17</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>7. Lattice ramp RF lag (13) and lattice against map: B7a pass; B7b verdict FAIL as written (σz +0.16 %); origin comparison and map corrections open (see Step 7 detail)</td><td class="ev">V23_PLAN.md step 7</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>8. Analysis metrics and levels (19): growth fit over the growth phase, Welch mode following, derived verdict levels</td><td class="ev">v23.8 · R-0017</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>9. Map model limits (20, 21): statistics over live particles, centred emit_s, transverse jitter in normalised coordinates (map action was 8.1× x, 2.4× y)</td><td class="ev">v23.9 · R-0018</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>10. Redo the withdrawn studies on the final v23 tag (list in Step 10 redo)</td><td class="ev">after step 7</td></tr>
@@ -116,7 +116,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">21</td><td>Minor items: damper gain, centred emit_s, jitter_t, chromaticity 0, IBS rng, lost particles</td><td class="ev">v23.1, v23.4, v23.6, v23.9</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">22</td><td>Slicing lowers the tunes (−0.0070 / −0.0023)</td><td class="ev">v23.3</td></tr>
         <tr><td class="st"><span class="chip run">in progress</span></td><td class="id">23</td><td>Matched bunch longitudinally mismatched on the lattice: fix in (map from the lattice start, bunch from the 6d W), benchmarked through rung F and rung 1</td><td class="ev">e45a7b6</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td class="id">new</td><td>Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria (section D); to enter KNOWN_ISSUES with its number</td><td class="ev">board v17</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td class="id">new</td><td>Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria (section D); to enter KNOWN_ISSUES with its number</td><td class="ev"></td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">other</td><td>Same seed gave a different bunch on the two origins (xtrack draws from the global generator first): bunch from its own generator</td><td class="ev">28e938e</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">other</td><td>--gaussian_noise 0 did not reach the lattice radiation model</td><td class="ev">e692951</td></tr>
       </tbody>
@@ -131,16 +131,16 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>B7a lattice, one particle: lag follows the cycle, max |stable ζ| 75 µm (pass, 0.16 mm)</td><td class="ev">laptop · step7/b7a.py</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>B7a map reference: 0.233 mm max, −0.199 mm flat top (above 0.16 mm); B7c: offset from the half-slip observation point and the lumped loss</td><td class="ev">CRIANN 3397662, 3397970</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>B7b, bunch with wake, 2.5e10: window pass, emit_x and σδ pass, σz +0.16 % (limit 0.08 %) FAIL as written; B7d window test</td><td class="ev">CRIANN 3403222–226, 3403401–403</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Bunch generation over the whole cycle: bunch starts 1.84 mm off its Haissinski equilibrium on both origins</td><td class="ev">board step7-injection</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>E9 data at fixed energy: lattice bunch generated upright where its ellipse is tilted (KI 23)</td><td class="ev">board step7-fixed-energy</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Bunch generation over the whole cycle: bunch starts 1.84 mm off its Haissinski equilibrium on both origins</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>E9 data at fixed energy: lattice bunch generated upright where its ellipse is tilted (KI 23)</td><td class="ev"></td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>B7e SR only, quantum on and off, 12 jobs finished</td><td class="ev">CRIANN 3406668–679</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>B7e analysis against its written criteria</td><td class="ev">V23_PLAN.md B7e</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F, booster 45.6 GeV fixed: fail as written on per turn and mean_z; map closed orbit −51.13 µm; same-bunch fix</td><td class="ev">CRIANN 3408615–626 · board v6 to v8</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Toy ring loop, iterations 1 to 5 and votes; D' loss test 0 of 20000; v4 at 0.16 / 0.20, Q' 0 adopted</td><td class="ev">235c3f5, 324668b · board v5, v11</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 1, toy, quantum on: fail as written on per turn (18 to 23 %) and mean_z (+35.6 µm); rest passes</td><td class="ev">CRIANN 3409987–3410006 · board v13</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F-q0 and R1-q0, quantum off, same bunch: gaps from map Qs and τ<sub>s</sub>, not noise</td><td class="ev">CRIANN 3409295–306, 3410101–112 · board v12, v14</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>New per-turn criterion on quantum-off runs (written after results): (a) pass, (b) fail from the Qs difference</td><td class="ev">board v14</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>M-cuts toy and booster, equal-length and equal-energy cuts: errors scale as Σ L<sub>i</sub>² / C²</td><td class="ev">382deb4, ef204ad · board v15, v16</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F, booster 45.6 GeV fixed: fail as written on per turn and mean_z; map closed orbit −51.13 µm; same-bunch fix</td><td class="ev">CRIANN 3408615–626</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Toy ring loop, iterations 1 to 5 and votes; D' loss test 0 of 20000; v4 at 0.16 / 0.20, Q' 0 adopted</td><td class="ev">235c3f5, 324668b</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 1, toy, quantum on: fail as written on per turn (18 to 23 %) and mean_z (+35.6 µm); rest passes</td><td class="ev">CRIANN 3409987–3410006</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F-q0 and R1-q0, quantum off, same bunch: gaps from map Qs and τ<sub>s</sub>, not noise</td><td class="ev">CRIANN 3409295–306, 3410101–112</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>New per-turn criterion on quantum-off runs (written after results): (a) pass, (b) fail from the Qs difference</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>M-cuts toy and booster, equal-length and equal-energy cuts: errors scale as Σ L<sub>i</sub>² / C²</td><td class="ev">382deb4, ef204ad</td></tr>
         <tr><td class="st"><span class="chip block">waiting</span></td><td>B7b verdict: stays FAIL as written until the user decides</td><td class="ev">user decision</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Proposed P3: 2.5e10 map runs generated at mean_z +1.84 mm, same seeds</td><td class="ev">proposal</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Rerun rung 1 and rung F with the corrected map; rung 2 (toy ramp); rungs 3 to 5 (booster fixed and ramp)</td><td class="ev">after D · needs go</td></tr>
@@ -156,8 +156,8 @@ footer { color: var(--muted); font-size: 13px; }
       <thead><tr><th>Status</th><th>Action</th><th>Evidence</th></tr></thead>
       <tbody>
         <tr><td class="st"><span class="chip done">done</span></td><td>Instrument: run code's map line, closed orbit by Newton, Qs and damping from the one-turn Jacobian; reproduces tracking within 0.004 µm</td><td class="ev">scratchpad maplin.py</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>HC′ damping about the closed-orbit energy; HD damping at the midpoint; HE factor exp(−r); HF RF lag from the lattice U0; HG closed-orbit path (taper); out: HA, HB</td><td class="ev">board v17</td></tr>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Orbit within 0.05 µm, τ<sub>s</sub> within 0.06 turn, Qs constant −3 to −4.5e-7; booster N 1 to 32, toy N 1 to 16</td><td class="ev">board v17</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>HC′ damping about the closed-orbit energy; HD damping at the midpoint; HE factor exp(−r); HF RF lag from the lattice U0; HG closed-orbit path (taper); out: HA, HB</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Orbit within 0.05 µm, τ<sub>s</sub> within 0.06 turn, Qs constant −3 to −4.5e-7; booster N 1 to 32, toy N 1 to 16</td><td class="ev"></td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Transverse damping: same 1 − r error (−0.47 / −0.78 turn); HE on x, y brings τ<sub>x,y</sub> within 0.013 turn</td><td class="ev">instrument</td></tr>
         <tr><td class="st"><span class="chip run">in progress</span></td><td>Equilibria with quantum excitation: noise per segment in normal-mode coordinates (HN″); toy N 8 map as built has ε<sub>x</sub> +68 %</td><td class="ev">instrument</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Code change: map_segments, _set_map, ramp follow functions; tests</td><td class="ev">utilities62.py</td></tr>
@@ -186,7 +186,6 @@ footer { color: var(--muted); font-size: 13px; }
     <div class="tbl"><table>
       <thead><tr><th>Status</th><th>Action</th><th>Evidence</th></tr></thead>
       <tbody>
-        <tr><td class="st"><span class="chip done">done</span></td><td>Evidence Board, every claim with its plot, versions 1 to 17</td><td class="ev">artifact FwkZsgPtcMe6veLJxTqUaX</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Project wiki enabled (public project, public wiki); home, log, reports index, tracker mirror</td><td class="ev">wiki</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Skills ag-logbook and ag-tracker, usable on any project</td><td class="ev">lex-claude, not committed</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>References checked: Sands 1970, Strang 1968, Chao 1979, Ohmi–Hirata–Oide 1994, Iadarola et al. HB2023</td><td class="ev">Crossref, INSPIRE</td></tr>
@@ -235,7 +234,7 @@ footer { color: var(--muted); font-size: 13px; }
       <li>D': zero losses fit an aperture above 4.5 σ or a lifetime longer than the formula; not separated. <span class="who">open · not blocking</span></li>
       <li>Vertical noise of the map holds the table coupling, a source the lattice does not model; kept as built and outside the conservation check. <span class="who">by design · confirm</span></li>
       <li>Fixed head-tail lines at +0.1 Qs in the v22 TMCI waterfalls, independent of N (R-0006). <span class="who">open · step 10</span></li>
-      <li>Booster offset of rung F (+17 µm): 15.5 µm segmentation plus 1.5 µm RF lag reference. <span class="who">answered · board v16, v17</span></li>
+      <li>Booster offset of rung F (+17 µm): 15.5 µm segmentation plus 1.5 µm RF lag reference. <span class="who">answered</span></li>
     </ol>
   </section>
 
