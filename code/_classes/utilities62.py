@@ -43,6 +43,8 @@ xplt.apply_style()
 
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
+from _classes.quad_radiation import (QuadRadiationLoss, quad_sums,
+                                     radiation_constant)
 from _classes.wake_ranks import BunchDamper, sum_slices_over_ranks
 from _classes.wake_table import COLUMNS as WAKE_COLUMNS, beta_avg, read_wake_table
 from mpi4py import MPI
@@ -260,7 +262,8 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     zeta advance the linear slip misses (taper, delta_co curvature).
     'growth_share' is the segment part of the lattice x- and zeta-mode
     quantum excitation, 'W_exit' the lattice W matrix at the exit (the
-    noise is built in normal-mode coordinates there)."""
+    noise is built in normal-mode coordinates there). 'quad_rad' holds
+    the segment S_x, S_y, S_D of quad_radiation."""
     gamma0 = tw.particle_on_co.gamma0[0]
     eta = tw.momentum_compaction_factor - 1 / gamma0**2
     cav = [i for i, e in enumerate(line.elements) if isinstance(e, xt.Cavity)]
@@ -269,6 +272,10 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
         raise ValueError("map_cuts: all cavities must lie in one segment")
     d = 1 if dispersion else 0
     gx, gz = mode_growth(tw)
+    qx, qy, qd, i2 = quad_sums(line, tw)
+    u0 = radiation_constant(tw.particle_on_co) * i2
+    print(f'   Quadrupole radiation: K I2 {u0:.6e} eV, twiss energy loss '
+          f'{tw.eneloss_turn:.6e} eV ({u0 / tw.eneloss_turn - 1:+.2e})')
     segs = []
     for k, (a, b) in enumerate(zip(idx[:-1], idx[1:])):
         chroma = [dmu1[:, k + 1] - dmu1[:, k], dmu2[:, k + 1] - dmu2[:, k]]
@@ -284,6 +291,7 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
             'ptau_co': tw.ptau[b],
             'growth_share': [gx[a:b].sum() / gx.sum(), gz[a:b].sum() / gz.sum()],
             'W_exit': np.array(tw.W_matrix[b]),
+            'quad_rad': [qx[a:b].sum(), qy[a:b].sum(), d * qd[a:b].sum()],
         })
         if not dispersion:
             # Transverse and longitudinal modes uncoupled, as the map optics
@@ -1398,6 +1406,13 @@ class _collective_():
                     # zeta shift scaled as delta_co, E^3 (same check)
                     self.env.elements[f'{name}_zeta'].dzeta = follow(
                         f'fun_zeta_shift_{k}', -seg['zeta_shift'] * scale**3)
+                    # Quadrupole radiation: K as the energy loss, E^4;
+                    # closed orbit as the zeta shift, E^3 (same check)
+                    q = self.env.elements[f'{name}_quad_rad']
+                    for f in ('cx', 'cy', 'cd'):
+                        setattr(q, f, follow(f'fun_quad_rad_{f}_{k}', getattr(q, f) * scale**4))
+                    for f in ('x_co', 'px_co', 'y_co', 'py_co', 'delta_co'):
+                        setattr(q, f, follow(f'fun_quad_rad_{f}_{k}', getattr(q, f) * scale**3))
                     # Noise matrix of _set_map, scaled as E^2.5
                     if m.correlated_gauss_noise:
                         for i, j in zip(*np.nonzero(np.array(m.gauss_noise_matrix))):
@@ -1501,8 +1516,19 @@ class _collective_():
                 centres = {}
                 longitudinal = dict(longitudinal_mode='nonlinear', frequency_rf=[self.freq],
                                     lag_rf=[lag], momentum_compaction_factor=self.alpha)
+                k_rad = radiation_constant(self.line.particle_ref)
                 for k, seg in enumerate(self.map_segments):
                     share = seg['share']
+                    name = f'ring_map_{k}'
+                    # Quadrupole radiation of off-axis particles (HQ),
+                    # at the segment entrance with the map optics there;
+                    # closed orbit set below from lring
+                    maps.append(QuadRadiationLoss(
+                        **{f: seg[f][0] for f in ('betx', 'alfx', 'bety', 'alfy',
+                                                  'dx', 'dpx', 'dy', 'dpy')},
+                        **dict(zip(('cx', 'cy', 'cd'), k_rad * np.array(seg['quad_rad'])))))
+                    names.append(f'{name}_quad_rad')
+                    self.map_first.append(names[-1])
                     # Per-segment factors exp(-rate share): 1 - rate share
                     # leaves a damping error that grows as the cuts get fewer.
                     damp = {p: -np.expm1(-r * share) for p, r in (
@@ -1515,7 +1541,6 @@ class _collective_():
                     centre = damp['pzeta'] / (1 - damp['pzeta']) * seg['ptau_co'] * p0c
                     loss = -self.eneloss_turn * share + centre
                     slip = seg['slippage_length'] if seg['rf'] else seg['slippage_length'] / 2
-                    name = f'ring_map_{k}'
                     if not seg['rf']:
                         # Energy loss and its pzeta damping after half the
                         # slip: on the lattice both are spread along the bends.
@@ -1525,7 +1550,6 @@ class _collective_():
                             damping_rate_pzeta=damp['pzeta'], **longitudinal))
                         names.append(f'{name}_loss')
                         centres[names[-1]] = centre
-                    self.map_first.append(names[-1] if not seg['rf'] else name)
                     self.map_loss.append(names[-1] if not seg['rf'] else name)
                     # Quantum excitation at the segment exit, per normal
                     # mode: eq_emit (1 - exp(-rate)) times the segment part
@@ -1586,10 +1610,17 @@ class _collective_():
                         no_excit[-1].gauss_noise_matrix = 0
                         no_excit[-1].damping_factors = np.eye(6)
                         no_excit[-1].energy_increment -= centres.get(name, 0)
+                    elif isinstance(m, QuadRadiationLoss):
+                        no_excit[-1].cx = no_excit[-1].cy = no_excit[-1].cd = 0
 
                 self.lring = xt.Line(elements=no_excit)
                 self.lring._needs_rng = True
                 self.lring.particle_ref = self.line.particle_ref.copy()
+                co = self.lring.twiss(method='6d', only_orbit=True)
+                for i, m in enumerate(maps):
+                    if isinstance(m, QuadRadiationLoss):
+                        for f in ('x', 'px', 'y', 'py', 'delta'):
+                            setattr(m, f'{f}_co', co[f][i])
 
                 tw_map = self.lring.twiss4d()
                 if self.rank == 0:

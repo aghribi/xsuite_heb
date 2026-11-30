@@ -27,6 +27,7 @@ from scipy.linalg import solve_discrete_lyapunov
 sys.path.insert(0, ".")
 import run_simulation  # noqa: E402 (code/ on sys.path first)
 from _classes import utilities62  # noqa: E402 (same)
+from _classes.quad_radiation import QuadRadiationLoss  # noqa: E402 (same)
 
 COORDS = ("x", "px", "y", "py", "zeta", "delta")
 H = np.array([1e-9, 1e-11, 1e-9, 1e-11, 1e-8, 1e-8])
@@ -88,7 +89,8 @@ def equilibrium(line, v, w0):
 
 
 def check(sim):
-    lt = xt.Line.from_dict(sim.line.to_dict())
+    lt = xt.Line.from_dict(sim.line.to_dict(),
+                           classes=(QuadRadiationLoss,))
     lt.particle_ref = sim.line.particle_ref.copy()
     lt.build_tracker(_context=xo.ContextCpu())
     lt.configure_radiation(model="mean")

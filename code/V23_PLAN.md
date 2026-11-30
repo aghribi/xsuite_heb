@@ -1915,6 +1915,128 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       LineSegmentMap constructor, which takes a covariance (emittances 1e5 to 1e7 too large); fixed.
     - Regression test `tests/test_map_conservation.py` (toy, M-cuts 1 and 8, no tracking): passes.
       Emittance tolerance per plane = the lattice kick_as_co / full spread (proposal, see above).
+    - Tracked check design (user go 2026-11-30, written before the runs): map side of rung F-q0,
+      R1-q0, rung F and rung 1 rerun at e2d8e67 on the laptop, matched, seed 1, the rung's own
+      arguments (20000 particles; booster 45.6 GeV 4000 turns, toy 15856 turns; default cuts),
+      against the stored CRIANN lattice runs. Quantum off (same bunch as lattice seed 1): mean_z last
+      1000 turns within 0.5 um of the lattice; breathing f / 2 within 1e-6 of the lattice (before: map
+      above by 5 to 8.4e-6); paired |sigma_z, sigma_delta map / lattice - 1| below the rung's
+      quantum-on rms band (rung F 0.34 %, rung 1 0.49 %) on every turn. Quantum on: last 1000 turns
+      mean_z, sigma_z, sigma_delta of map seed 1 within 2 sd sqrt(1 + 1 / n) of the n lattice seeds
+      (before: mean_z +35.6 um toy, +17 um booster off); per-turn gap reported, not judged (one map
+      seed).
+    - Tracked check result (scratchpad `step7/track_check.py`, `track1/`, `track2/`, figures there).
+      Quantum off: pass on all criteria, both rings. Booster F-q0: mean_z -33.84 against -33.73 um
+      (old map -50.92), breathing f / 2 0.0196801 against 0.0196799 (old 0.0196856), tau_s 1286.15
+      against 1286.17 turns, largest paired gap 0.008 % (old 0.17 %). Toy R1-q0: -0.08 against
+      -0.03 um (old -35.56), 0.0338617 against 0.0338618 (old 0.0338703), 1567.13 against 1567.13,
+      0.009 % (old 0.67 %). Quantum on: fail as written on mean_z, both rings: map - lattice
+      -2.1 um booster (limit 0.66), -1.7 um toy (limit 0.77); old map -19.8 and -36.7 um. sigma_z,
+      sigma_delta: a second run of the same seed and same bunch (track2; the noise stream differed,
+      cause not traced) moved the booster from +0.24 / +0.27 % (fail) to +0.07 / +0.10 % (pass) and
+      the toy from +0.25 / +0.27 % to +0.23 / +0.25 % (sigma_delta fail to pass): one map seed does
+      not decide the sigma criteria. mean_z stayed at -2.1 / -1.7 um in both runs: systematic,
+      quantum-on only (absent with quantum off), cause open. The stored rung F lattice runs predate the
+      same-bunch fix (turn 0 at -56.8 um against -11.5 um now); after 3.1 tau_s that leaves at most a
+      2 um damped dipole on the booster, none on the toy (10 tau_s).
+    - Follow-up design (user go 2026-11-30, written before the runs), laptop, e2d8e67, quantum on,
+      matched, rung arguments as above. (1) Map seeds 2 to 3 (booster) and 2 to 5 (toy), so the map
+      has the lattice seed count; criteria of rung F and rung 1 as written for the last 1000 turns:
+      |lattice - map| of the seed means within 2 sqrt(var_lat / n + var_map / n), sigma_z,
+      sigma_delta, mean_z. (2) Booster seed 1 with map noise in one plane set (scratch wrapper on
+      noise_emit, no production flag): longitudinal only, transverse only. mean_z shift from the noise =
+      quantum-on last 1000 minus the quantum-off orbit (-33.84 um). Reading: if the longitudinal-only
+      shift equals the full-noise shift (+38.95 um) and the transverse-only one is below 0.3 um, the map
+      has no transverse path term and the lattice's extra +2 um is a candidate for path lengthening
+      with betatron amplitude (to be checked on the lattice); a longitudinal-only shift different from
+      the full one points to the RF or slip treatment under noise.
+    - Follow-up result (scratchpad `step7/seeds_check.py`, `track3/seeds_booster.png`,
+      `seeds_toy.png`). (1) Seed means, last 1000 turns: sigma_z, sigma_delta pass on both rings
+      (booster -0.03 / -0.01 %, limit 0.44 / 0.45 %; toy +0.04 / +0.06 %, limit 0.29 %; old map +0.23
+      to +0.29 %). mean_z fails on both: -2.17 um booster (limit 0.46), -1.68 um toy (limit 0.39), seed
+      sd 0.26 to 0.28 um. Found, not in the design: the map seed sd of the last-1000 sigma is 0.30 to
+      0.39 %, 3 to 8 times the lattice's (0.05 to 0.12 %). (2) Booster noise planes: longitudinal only
+      shifts mean_z by +38.99 um, the full noise by +39.00 um, transverse only by 0.00 um. As written,
+      the map has no transverse path term. Magnitude check added after the result (not in the design):
+      tan(phi_s) k sigma_z^2 / 2 (lag 144.45 deg, 800 MHz) gives 39.09 um for the map sigma_z and
+      38.91 um for the lattice's; observed map +39.00, lattice +40.99 um. The map follows the RF
+      curvature; the lattice has 2.1 um more. Path lengthening with betatron amplitude is still to be
+      checked on the lattice. Other candidate: a lattice energy loss in quantum mode above the mean-mode
+      one by about 1.7 keV per turn (5e-5 of U0), the size of the 1278 eV that moved the orbit by
+      1.54 um under HF.
+    - Lattice excess design (written before running; scratchpad `step7/excess.py`). Question: which
+      one-turn mean kick of the lattice, absent from the map, moves the lattice bunch 2.08 um beyond
+      the RF-curvature estimate (lattice seed se about 0.16 um, so +-0.3 um on the difference)?
+      Hypotheses: Q quantum-mode mean energy loss above the mean mode; P path lengthening with
+      betatron amplitude; E energy loss growing with betatron amplitude; L longitudinal
+      nonlinearity of the lattice that the map lacks. Instrument: one turn from the booster lattice
+      6d closed orbit (mean radiation), and from the map line (noise off), of the same particles:
+      at the closed orbit (O), Gaussian in the transverse modes only (T, eq_x and the run's
+      vertical noise_emit), longitudinal only (L, eq_zeta), all modes (A); W matrix of the lattice
+      start. Metric: excess mean kick d = <v_out - v_in> - (same at O), in zeta and ptau, lattice
+      minus map; equilibrium shift dz = [(I - M)^-1 d]_zeta with M the lattice one-turn matrix
+      (mean radiation). Q: lattice quantum vs mean on O, 1e6 particles (1.7 keV is 5e-5 of U0).
+      P, E: T with radiation off (path) and mean (energy). L: L case. Success: the sum of the
+      A-case shift (mean radiation) and the Q shift equals 2.08 um within 0.3 um; the hypothesis
+      carrying most of it is the candidate for a map term, which is then tested by tracking.
+    - Lattice excess result (scratchpad `step7/excess/full/booster.json`, `excess_vs_twiss.png`;
+      booster extraction, 1e5 antithetic particles, Q 1e6, one turn). Fails as written: A + Q =
+      1.30 um against 2.08 +- 0.3 um; the Q term is noise-limited (-0.91 +- 1.14 um, consistent
+      with zero; the 1.7 keV candidate would give about +2 um, 2.5 se away), and the tolerance did
+      not include its error. Without Q (a change after the result, labelled as such): A lattice -
+      map = +2.21 +- 0.35 um, within the observed 2.08 +- 0.3. Split: betatron T +1.592 +- 0.007
+      um (energy loss, path P 0.000 um), longitudinal L +0.61 +- 0.35 um. Second instrument
+      (`step7/ampliloss.py`, twiss only): quadrupole radiation of off-axis particles, dU / U0 =
+      (eps_x S_x + eps_y S_y + sigma_delta^2 S_D) / I2 with S = sum k1^2 L (beta or D^2); 1341 eV
+      and +1.61 um for the betatron part, 507 eV and +0.61 um for the dispersive part (I2 gives
+      U0 = 35.47 MeV against the table 35.45). Best explanation: the lattice loses energy in the
+      quadrupoles in proportion to each particle's betatron action and delta^2; the map's loss is
+      a constant plus linear damping and has no such term. Not yet shown: that adding the term to
+      the map closes the tracked mean_z gap (needs a map change and a tracking rerun).
+    - HQ design (option 1 approved 2026-11-30, on condition that the cost stays small at large
+      bunch populations). Map term: quadrupole radiation of off-axis particles, one thin compiled
+      element at each segment entrance, per particle dE = -K (S_x J_x + S_y J_y + S_D (delta -
+      delta_co)^2), J from the betatron part (x - D delta, px - D' delta) with the segment
+      entrance optics of the map, photons along the motion (angles kept). K = C_gamma E^4 / (2 pi)
+      = 2 r_c E^4 / (3 m^3) from the constants. Segment sums over thick elements, values at the
+      element centre: S_x = sum L beta_x g_x, S_y = sum L beta_y g_y, S_D = sum L (g_x D_x^2 + g_y
+      D_y^2), g_x = k1^2 + k1s^2 + 2 h k0 k1, g_y = k1^2 + k1s^2 (|B|^2 (1 + h x) to second order;
+      the angle terms h^2 x'^2 / 2 are left out, about 1e-6 of the quadrupole term here). S_D is
+      zero when the map runs without dispersion. Ramp: K as E^4, delta_co as E^3 (ramp rung 2
+      checks both). Criteria, written before coding: (1) K I2 equals the twiss energy loss within
+      0.1 %; (2) excess.py on the new map: T lattice - map within 2 se of zero (se 0.007 um), L and
+      A within 2 se; (3) tests/test_map_conservation.py passes unchanged (orbit, Qs, tau,
+      equilibria); (4) cost: map tracking time per turn at 1e6 particles, CPU, with and without the
+      elements, increase below 5 %, else fall back to option 2; (5) tracked quantum-on seeds
+      (booster seeds 1 to 3, toy 1 to 5, as before): mean_z within the seed-mean limit (booster
+      0.46, toy 0.39 um), sigma_z and sigma_delta still within theirs.
+    - HQ implemented (`_classes/quad_radiation.py`, `.h`; utilities62 map_segments, _set_map,
+      _set_ramp). First version centred J on x = D delta and failed (3): the map closed orbit
+      sits off it by D times the energy sawtooth, the quadratic term then has a linear part,
+      tau_x -12 turns at 11 segments. The element now takes the closed orbit of lring (element
+      off there) and is quadratic about it. Found in passing: test_map_conservation printed "ok"
+      when its check failed (run_simulation catches the AssertionError); it now exits non-zero on
+      failure, and the committed map (e2d8e67) passes under the fixed harness.
+    - HQ results 1 to 4. (1) K I2 / twiss energy loss - 1: toy +3.7e-5, booster -5.1e-6. (2)
+      `step7/hq/excess/booster.json`: lattice - map T +0.001 +- 0.010 um, L +0.001 +- 0.35, A
+      +0.002 +- 0.35 (before HQ +1.592, +0.61, +2.21). (3) Passes, 4 and 11 segments; at 11
+      segments eq_x -3.39e-4 against the tolerance 3.71e-4 (before -2.72e-4). (4)
+      `step7/hq/cost/cost.json`, 1e6 particles, 10 turns, 3 alternating repeats: best time with /
+      without 0.97 (0.71 / 0.73 s per turn), below the repeat spread.
+    - HQ result 5 (`step7/hq/track/seeds_booster.png`, `seeds_toy.png`; map seeds as before,
+      against the stored lattice seeds): passes on both rings. mean_z map - lattice: booster
+      +0.04 um (limit 0.48), toy +0.11 um (limit 0.39); before HQ -2.15 and -1.74. sigma_z,
+      sigma_delta: booster -0.06 / -0.04 % (limits 0.44 / 0.44 %), toy +0.03 / +0.05 % (limits
+      0.30 %). Still open: the map seed sd of the last-1000 sigma, booster 0.37 / 0.38 %, toy 0.31
+      %, against the lattice 0.05 to 0.12 %.
+    - Seed spread, exploratory (`step7/seed_corr.py`, `hq/track/seed_corr.png`). Same particle
+      count on both origins (20000). Shared quantum stream between lattice seeds rejected: sigma_z
+      series of different seeds are not correlated (lattice -0.62 to 0.47, map -0.48 to 0.76, the
+      same on both origins). Turn-by-turn fluctuations look alike on both origins (about 0.5 %,
+      1/sqrt(2N), with a slow drift over a damping time), so a last-1000 mean holds about one
+      independent sample, and 0.4 to 0.5 % is the expected seed sd. The map is at that level; the
+      lattice sd is below it. F test map / lattice variance: booster F 55 (2, 2 dof), p 0.04; toy
+      F 6.7 (4, 4 dof), p 0.09. Not settled with 3 and 5 seeds; more seeds per origin would.
     - Not changed, for decision: on a ramp both origins take the lag from the twiss energy loss
       times scale^4 (utilities62 _set_ramp) while the static lattice uses the table U0, so the lattice
       lag switches at the cycle start. Map and lattice still agree with each other.
