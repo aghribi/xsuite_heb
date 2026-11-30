@@ -1827,6 +1827,97 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     the map's Qs and damping converge to the lattice; the booster orbit keeps a 1.7 to 2.0 um term
     that segmentation does not remove (toy 0.36 um), not identified. At the default cuts (x 0.48) the
     segmentation term is 15.5 um of the 17.4 um rung F map orbit offset.
+  - Map correction hunt (user 2026-11-29: the map simplifies the lattice; find the origin of each
+    residual and add a term, depending on the segmentation, that conserves the lattice quantities:
+    closed orbit, Qs, damping). Design written before any result:
+    - Instrument (fast, no tracking): the run code's own map line (setup of run_simulation, track
+      replaced by a dump), closed orbit by Newton on the one-turn map, Qs and damping from the
+      eigenvalues of the one-turn Jacobian (finite differences). Lattice side: 6d twiss with mean
+      radiation, as the run code. Validation before use: on booster M-cuts N 1 to 32 the instrument
+      reproduces the tracked map orbit within 0.1 um, Qs within 5e-7, tau_s within 0.1 turn; and the
+      tracked lattice orbit (-33.72 um) and the twiss Qs, tau_s on the lattice side.
+    - Hypotheses, each with its discriminating change on the instrument:
+      HA, loss and slip placement in a segment: the map takes the loss after half the slip; the
+      lattice loses energy where the bends are and slips where the dispersion is. Exact closed-orbit
+      path length needs slip_after = integral of rho_slip(s) F(s) ds over the segment (F the
+      cumulative loss fraction in the segment), from the twiss. Predicts the sum L^2 orbit term.
+      HB, second-order momentum compaction: the map slips linearly in delta; the lattice slips with
+      the delta_co sawtooth squared. Predicts an orbit term independent of N (candidate for the
+      booster 1.7 to 2.0 um).
+      HC, damping placement: the map damps delta once per segment at the exit (about zero); the
+      lattice damps along the bends. Candidate for the Qs and tau_s terms.
+      HC', added after reading the xtrack kernel (xtrack 0.98.12, linesegmentmap.h; before any
+      instrument result on it): the map damps pzeta about zero at the segment end, while its
+      constant loss per segment comes from the lattice closed orbit, delta_co-dependent part
+      included: the delta-dependent loss is counted twice, -r_k delta_co,k per segment. Estimate on
+      the booster: r = 2 / tau_s, |delta_co| up to U0 / 2E = 3.9e-4, 27 keV per turn, lambda / 2 pi
+      dE / (V cos phi_s) = 33 um times a geometric factor below 1, and it falls with segmentation (the
+      loss-weighted mean of the sawtooth goes to 0). Instrument change: damping about the lattice
+      pzeta_co at each segment end (energy increment r / (1 - r) ptau_co p0c on the damping element).
+    - Pass for a correction: with it, the instrument gives the lattice orbit within 0.5 um, Qs within
+      5e-7 and tau_s within 0.1 turn at every N from 1 to 32, booster and toy; then one tracked
+      check per ring (N 1, map, quantum off). Code change only after the user approves the term.
+  - Map correction hunt, results (scratchpad `step7/maplin.py`, `maplin_table.py`):
+    - Instrument validation against the tracked M-cuts, all 11 settings: orbit within 0.004 um,
+      tau_s within 0.1 turn (toy N 1 0.094). Qs: booster +3e-7, toy +8 to 9e-7 at every N (outside
+      the written 5e-7; constant in N, consistent with the tracked breathing at finite amplitude;
+      the comparisons below are linear map against linear twiss). Lattice references, 6d twiss as
+      the run code: booster -34.06 um, Qs 0.0196819, tau_s 1286.139; toy (tapered) -0.03 um,
+      0.0338621, 1567.130.
+    - HA out: lattice-weighted split f 0.50 +- 0.005, no change. HB out: the delta^2 path on the
+      sawtooth is 0.015 um per turn, no change.
+    - HC' (damping about the lattice pzeta_co of the segment): booster orbit error -17.07 to -1.54 um
+      (constant in N), toy -35.54 to -29.32 um (the taper left).
+    - HD (pzeta damping with the loss, after half the slip; added after HC' left Qs scaling with N):
+      Qs error +50e-7 (booster N 1) and +83e-7 (toy N 1) to a constant -4.5e-7 and -3.0e-7.
+    - HE (damping factor exp(-r) for 1 - r; added after HD left tau_s scaling with N): tau_s error
+      -0.47 / -0.77 turns at N 1 to within 0.02 / 0.05 turns at every N.
+    - HF (map RF lag from the table U0 as the lattice cavities; found as the constant left, equal to
+      the 1.54 um stable-phase shift of the 1278 eV twiss - table difference): booster orbit -1.545 to
+      -0.009 um.
+    - HG (per segment, a constant zeta shift that gives the lattice closed-orbit zeta advance;
+      covers the taper): toy orbit -29.40 to -0.05 um; booster shifts about 0.01 um.
+    - With HC' + HD + HE + HF + HG at every N (booster 1 to 32, toy 1 to 16; board v17): orbit within 0.05 um, Qs -3.0 / -4.5e-7
+      (constant, within 5e-7, not identified), tau_s within 0.06 turn. Pass on the instrument for the
+      longitudinal plane. Not yet checked: transverse damping (same 1 - r form as HE), the
+      equilibrium sizes with quantum excitation, the ramp (corrections scale with delta_co, E^3),
+      and the tracked check per ring.
+    - HE on x and y (exp(-r) for 1 - r): tau_x, tau_y within 0.013 turn of the twiss at every N.
+    - Equilibrium (instrument: per-element Jacobians at the closed orbit, noise covariances,
+      discrete Lyapunov, normal-mode emittances through the lattice W at the start; against the
+      twiss kick_as_co eq_gemitt). Lattice spread kick_as_co against full: toy x 3.7e-4,
+      zeta 1.3e-3; booster x 5e-4, zeta 1.6e-3. Map as built with the corrections above: booster
+      within 1e-4; toy N 1 zeta +4.8e-3, toy N 8 x +0.676. Cause: diagonal px noise at a segment
+      exit with dispersion feeds the x mode wrongly; pzeta noise sqrt(share) ignores where the
+      lattice excites.
+    - HN (amplitudes times sqrt((1 - e^-2r) / 2r)): no change on toy N 8. HN' (px, pzeta noise per
+      segment from the kick_as_co summands): toy N 8 x +0.229. HN'' (per segment, covariance
+      W diag(g) W^T at the exit, g the mode growth eq (1 - e^-rate) times the segment part of the
+      kick_as_co summands; vertical by the loss share): x within 3.4e-4 in all four cases, zeta
+      within 5.5e-4 except booster N 8 -7.3e-4 (-8.3e-4 with the old noise, so not from the noise
+      form) (scratchpad `step7/maplin11`); all below the lattice method spread. No equilibrium
+      tolerance was written before these results: open for the user. Production check: the
+      production map reproduces these instrument values per case.
+      Vertical: the map adds the table coupling source by design, no lattice reference.
+    - Instrument bug found on the way: the first HN'' run hung 10 h in track_line, because the
+      Jacobian reset cleared only the uncorrelated noise flag. Fixed (both flags), rerun.
+    - Production (user 2026-11-29 "if ok, move to production"), utilities62, not committed:
+      map_segments adds ptau_co, zeta_shift, growth_share, W_exit; _set_map: lag from the table U0
+      (HF), factors exp(-rate share) (HE), pzeta damping on the loss element (HD), damping centre
+      (exp(r_z) - 1) ptau_co p0c in the energy increment (HC'; dropped in the undamped twiss copy),
+      ZetaShift per segment (HG), correlated noise W diag(g) W^T (HN''). Ramp: same terms;
+      assumed scalings centre E^4, zeta shift E^3, noise E^2.5, to be checked by rung 2.
+    - Production map on the instrument (scratchpad `step7/prodcheck.py`, `prod2/`; booster and toy,
+      M-cuts 1 and 8): orbit, Qs, tau as the instrument corrections (booster 0.000 um, -4.5e-7,
+      tau_s within 0.018 turn; toy -0.051 um, -3e-7, 0.034 turn); x and zeta equilibria equal to the
+      instrument HN'' within 1.7e-5; vertical -3.9e-4 (booster) and -3.2e-4 (toy) from it, the
+      expected -r_y / 2 of the exp(-r) noise form. First attempt passed the noise square root to the
+      LineSegmentMap constructor, which takes a covariance (emittances 1e5 to 1e7 too large); fixed.
+    - Regression test `tests/test_map_conservation.py` (toy, M-cuts 1 and 8, no tracking): passes.
+      Emittance tolerance per plane = the lattice kick_as_co / full spread (proposal, see above).
+    - Not changed, for decision: on a ramp both origins take the lag from the twiss energy loss
+      times scale^4 (utilities62 _set_ramp) while the static lattice uses the table U0, so the lattice
+      lag switches at the cycle start. Map and lattice still agree with each other.
   - Ladder, each rung with criteria written before it runs:
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping

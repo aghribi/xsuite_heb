@@ -224,6 +224,27 @@ def segment_chromaticity(line, idx):
     return idx, fit[-2].reshape(2, -1), 2 * fit[-3].reshape(2, -1), dzeta
 
 
+def mode_growth(tw):
+    """Per-element x- and zeta-mode emittance growth summands of the
+    xtrack kick_as_co equilibrium (twiss.py,
+    _compute_equilibrium_emittance_kick_as_co): eq_gemitt = sum over
+    the ring / damping constant. Needs the 6d twiss with mean
+    radiation and eneloss_and_damping."""
+    sr = xt.twiss._extract_sr_distribution_properties(tw)
+    n2, dl = sr['n_dot_delta_kick_sq_ave'][:-1], sr['dl_radiation'][:-1]
+    w = tw.W_matrix
+    out = []
+    for i in (0, 4):  # x and zeta modes: W columns i, i + 1
+        k2 = 0
+        for wl, j in ((w[:-1], slice(None, -1)), (w[1:], slice(1, None))):
+            px, py, d = tw.kin_px[j], tw.kin_py[j], 1 + tw.ptau[j]
+            for c in (i, i + 1):
+                k = (wl[:, 0, c] * px + wl[:, 2, c] * py) / d + wl[:, 4, c]
+                k2 = k2 + 0.5 * k ** 2
+        out.append(k2 * n2 * dl)
+    return out
+
+
 def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     """LineSegmentMap parameters between the cuts idx, from the 6d twiss
     with mean radiation tw and segment_chromaticity.
@@ -233,7 +254,13 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     segment holding the cavities, and nothing else, carries the RF.
     'slippage_length' gives each segment the slip of the lattice there
     (zeta -= eta slippage_length delta, eta of the ring): the slip is
-    not spread with the length where straights have no dispersion."""
+    not spread with the length where straights have no dispersion.
+    'ptau_co' is the lattice closed-orbit ptau at the segment exit, the
+    centre the map damps about; 'zeta_shift' the lattice closed-orbit
+    zeta advance the linear slip misses (taper, delta_co curvature).
+    'growth_share' is the segment part of the lattice x- and zeta-mode
+    quantum excitation, 'W_exit' the lattice W matrix at the exit (the
+    noise is built in normal-mode coordinates there)."""
     gamma0 = tw.particle_on_co.gamma0[0]
     eta = tw.momentum_compaction_factor - 1 / gamma0**2
     cav = [i for i, e in enumerate(line.elements) if isinstance(e, xt.Cavity)]
@@ -241,6 +268,7 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     if len(rf_seg) != 1:
         raise ValueError("map_cuts: all cavities must lie in one segment")
     d = 1 if dispersion else 0
+    gx, gz = mode_growth(tw)
     segs = []
     for k, (a, b) in enumerate(zip(idx[:-1], idx[1:])):
         chroma = [dmu1[:, k + 1] - dmu1[:, k], dmu2[:, k + 1] - dmu2[:, k]]
@@ -253,7 +281,16 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
             **{f: [d * tw[f][a], d * tw[f][b]] for f in ('dx', 'dpx', 'dy', 'dpy')},
             'de': (tw.ptau[b] - tw.ptau[a]) * tw.particle_on_co.p0c[0],
             'slippage_length': -(dzeta[k + 1] - dzeta[k]) / eta,
+            'ptau_co': tw.ptau[b],
+            'growth_share': [gx[a:b].sum() / gx.sum(), gz[a:b].sum() / gz.sum()],
+            'W_exit': np.array(tw.W_matrix[b]),
         })
+        if not dispersion:
+            # Transverse and longitudinal modes uncoupled, as the map optics
+            segs[-1]['W_exit'][:4, 4:] = segs[-1]['W_exit'][4:, :4] = 0
+        s = segs[-1]
+        s['zeta_shift'] = (tw.zeta[b] - tw.zeta[a] + eta * s['slippage_length']
+                           * (tw.delta[a] + tw.delta[b]) / 2)
     loss_out = -sum(s['de'] for s in segs if not s['rf'])
     for s in segs:
         s['share'] = (tw.eneloss_turn - loss_out if s['rf'] else -s['de']) / tw.eneloss_turn
@@ -1244,14 +1281,11 @@ class _collective_():
             # Re-calculate noise amplitudes locally using broadcasted twiss values.
             # Vertical: the table coupling times eq_gemitt_x, a source the lattice does not have,
             # plus the lattice's own eq_gemitt_y on the map (the lattice tracks that one itself).
-            self.gauss_noise_ampl_px = np.sqrt(2 * eq[0] * self.damping_rate_emit_h / self.betax)
             self.coupling_noise_ampl_py = np.sqrt(
                 2 * self.coupling * eq[0] * self.damping_rate_emit_v / self.betay)
-            self.gauss_noise_ampl_py = np.sqrt(
-                2 * (self.coupling * eq[0] + eq[1]) * self.damping_rate_emit_v / self.betay)
-            self.gauss_noise_ampl_delta = np.sqrt(2 * eq[2] * self.damping_rate_emit_zeta / self.beta_s)
+            self.noise_emit = [eq[0], self.coupling * eq[0] + eq[1], eq[2]]
         else:
-            self.gauss_noise_ampl_px = self.gauss_noise_ampl_py = self.gauss_noise_ampl_delta = 0
+            self.noise_emit = [0, 0, 0]
             self.coupling_noise_ampl_py = 0
 
         if self.rank == 0:
@@ -1341,24 +1375,34 @@ class _collective_():
 
             elif self.origin == 'map':
                 lag_expr = follow('fun_lag_rf', lag_rf_arr)
+                p0c = float(ref.p0c[0])
                 for k, (name, seg) in enumerate(zip(self.map_names, self.map_segments)):
                     m = self.env.elements[name]
+                    loss_el = self.env.elements[self.map_loss[k]]
                     share = seg['share']
                     if seg['rf']:
                         m.voltage_rf[0] = voltage_expr
                         m.lag_rf[0] = lag_expr
-                    self.env.elements[self.map_loss[k]].energy_increment = follow(
-                        f'fun_energy_increment_{k}', -eneloss_arr * share)
-                    for i, rate in ((0, self.damping_rate_emit_h),
-                                    (2, self.damping_rate_emit_v),
-                                    (5, self.damping_rate_emit_zeta)):
-                        m.damping_factors[i, i] = follow(
-                            f'fun_damping_{i}_{k}', 1 - rate * share * scale**3)
-                    # Static amplitudes of _set_map (share and beta at the exit
-                    # included), scaled as E^2.5
-                    for i in (1, 3, 5):
-                        m.gauss_noise_matrix[i, i] = follow(
-                            f'fun_noise_{i}_{k}', m.gauss_noise_matrix[i, i] * scale**2.5)
+                    # pzeta damps on the loss element (the main one for RF)
+                    for i, rate, el in ((0, self.damping_rate_emit_h, m),
+                                        (2, self.damping_rate_emit_v, m),
+                                        (5, self.damping_rate_emit_zeta, loss_el)):
+                        d = np.exp(-rate * share * scale**3)
+                        el.damping_factors[i, i] = follow(f'fun_damping_{i}_{k}', d)
+                    # Damping centre of _set_map; ptau_co p0c scales as the
+                    # energy loss, E^4 (acceleration sawtooth not included,
+                    # ramp rung 2 checks it)
+                    centre = (1 / d - 1) * seg['ptau_co'] * p0c * scale**4
+                    loss_el.energy_increment = follow(
+                        f'fun_energy_increment_{k}', -eneloss_arr * share + centre)
+                    # zeta shift scaled as delta_co, E^3 (same check)
+                    self.env.elements[f'{name}_zeta'].dzeta = follow(
+                        f'fun_zeta_shift_{k}', -seg['zeta_shift'] * scale**3)
+                    # Noise matrix of _set_map, scaled as E^2.5
+                    if m.correlated_gauss_noise:
+                        for i, j in zip(*np.nonzero(np.array(m.gauss_noise_matrix))):
+                            m.gauss_noise_matrix[i, j] = follow(
+                                f'fun_noise_{i}{j}_{k}', m.gauss_noise_matrix[i, j] * scale**2.5)
                 active_line['t_turn_s'] = 0
 
                 if self.rank == 0:
@@ -1450,28 +1494,51 @@ class _collective_():
             try:
                 # 1. Create the Map segment
                 # All variables like self.C, self.qx, etc. are already synced!
-                lag = 180 - np.rad2deg(np.arcsin(self.eneloss_turn / self.Vtot))
+                # Lag from the table U0, as the lattice cavities (_set_line)
+                lag = 180 - np.rad2deg(np.arcsin(self.U0 / self.Vtot))
+                p0c = self.line.particle_ref.p0c[0]
                 maps, names, self.map_first, self.map_loss = [], [], [], []
+                centres = {}
                 longitudinal = dict(longitudinal_mode='nonlinear', frequency_rf=[self.freq],
                                     lag_rf=[lag], momentum_compaction_factor=self.alpha)
                 for k, seg in enumerate(self.map_segments):
                     share = seg['share']
-                    loss = -self.eneloss_turn * share
+                    # Per-segment factors exp(-rate share): 1 - rate share
+                    # leaves a damping error that grows as the cuts get fewer.
+                    damp = {p: -np.expm1(-r * share) for p, r in (
+                        ('x', self.damping_rate_emit_h), ('y', self.damping_rate_emit_v),
+                        ('pzeta', self.damping_rate_emit_zeta))}
+                    # The kernel damps pzeta about zero after the energy
+                    # increment; the loss share holds the closed-orbit delta
+                    # dependence already. This term moves the damping centre
+                    # to the lattice closed orbit at the segment exit.
+                    centre = damp['pzeta'] / (1 - damp['pzeta']) * seg['ptau_co'] * p0c
+                    loss = -self.eneloss_turn * share + centre
                     slip = seg['slippage_length'] if seg['rf'] else seg['slippage_length'] / 2
                     name = f'ring_map_{k}'
                     if not seg['rf']:
-                        # Energy loss after half the slip: on the lattice it is
-                        # spread along the segment. Lumped at the end, it lowers
-                        # the closed-orbit delta by about share / 2 U0 / E.
+                        # Energy loss and its pzeta damping after half the
+                        # slip: on the lattice both are spread along the bends.
                         maps.append(xt.LineSegmentMap(
                             length=0, qx=0, qy=0, betx=seg['betx'][0], bety=seg['bety'][0],
                             slippage_length=slip, energy_increment=loss, voltage_rf=[0.0],
-                            **longitudinal))
+                            damping_rate_pzeta=damp['pzeta'], **longitudinal))
                         names.append(f'{name}_loss')
+                        centres[names[-1]] = centre
                     self.map_first.append(names[-1] if not seg['rf'] else name)
                     self.map_loss.append(names[-1] if not seg['rf'] else name)
-                    # Excitation amplitude: sqrt(rate / beta) at the segment exit
-                    beta_exit = np.ravel(seg['betx'])[-1], np.ravel(seg['bety'])[-1]
+                    # Quantum excitation at the segment exit, per normal
+                    # mode: eq_emit (1 - exp(-rate)) times the segment part
+                    # of the lattice excitation (vertical: the loss share),
+                    # as covariance W diag(g) W^T; with exp(-rate) damping
+                    # the ring equilibrium is the lattice one.
+                    g = [e * -np.expm1(-r) * f for e, r, f in zip(
+                        self.noise_emit,
+                        (self.damping_rate_emit_h, self.damping_rate_emit_v,
+                         self.damping_rate_emit_zeta),
+                        (seg['growth_share'][0], share, seg['growth_share'][1]))]
+                    w = seg['W_exit']
+                    noise = w @ np.diag(np.repeat(g, 2)) @ w.T  # xtrack takes its root
                     maps.append(xt.LineSegmentMap(
                         length=seg['length'],
                         slippage_length=slip,
@@ -1483,28 +1550,27 @@ class _collective_():
                         det_xy=self.det_xy * share,
                         det_yx=self.det_yx * share,
                         det_yy=self.det_yy * share,
-                        damping_rate_x=self.damping_rate_emit_h * share,
-                        damping_rate_y=self.damping_rate_emit_v * share,
-                        damping_rate_zeta=0,
-                        # Note: We use dc[2] logic from _set_line_param
-                        damping_rate_pzeta=self.damping_rate_emit_zeta * share,
-                        gauss_noise_ampl_px=self.gauss_noise_ampl_px
-                        * np.sqrt(share * self.betax / beta_exit[0]),
-                        gauss_noise_ampl_py=self.gauss_noise_ampl_py
-                        * np.sqrt(share * self.betay / beta_exit[1]),
-                        gauss_noise_ampl_pzeta=self.gauss_noise_ampl_delta * np.sqrt(share),
+                        damping_rate_x=damp['x'],
+                        damping_rate_y=damp['y'],
+                        damping_rate_pzeta=damp['pzeta'] if seg['rf'] else 0,
+                        gauss_noise_matrix=noise if any(g) else None,
                         energy_increment=loss if seg['rf'] else 0.0,
                         voltage_rf=[self.Vtot if seg['rf'] else 0.0],
                         **longitudinal,
                     ))
                     names.append(name)
+                    if seg['rf']:
+                        centres[name] = centre
+                    maps.append(xt.ZetaShift(dzeta=-seg['zeta_shift']))
+                    names.append(f'{name}_zeta')
                 if self.rank == 0:
                     for seg in self.map_segments:
                         print(f"   Map segment: L {seg['length']:.2f} m, q {seg['dnqx'][0]:.4f} / "
                               f"{seg['dnqy'][0]:.4f}, Q' {seg['dnqx'][1]:.4f} / {seg['dnqy'][1]:.4f}, "
                               f"Q'' {seg['dnqx'][2]:.2f} / {seg['dnqy'][2]:.2f}, slip length "
                               f"{seg['slippage_length']:.2f} m, beta exit "
-                              f"{seg['betx'][1]:.2f} / {seg['bety'][1]:.2f} m, share {seg['share']:.4f}"
+                              f"{seg['betx'][1]:.2f} / {seg['bety'][1]:.2f} m, share {seg['share']:.4f}, "
+                              f"zeta shift {seg['zeta_shift'] * 1e6:.3f} um"
                               f"{', RF' if seg['rf'] else ''}")
 
                 # 2. Environment Management
@@ -1516,8 +1582,10 @@ class _collective_():
                     # Optics for twiss and bunch generation: RF and energy
                     # loss kept (closed orbit), no damping, no excitation
                     no_excit.append(m.copy())
-                    no_excit[-1].gauss_noise_matrix = 0
-                    no_excit[-1].damping_factors = np.eye(6)
+                    if isinstance(m, xt.LineSegmentMap):
+                        no_excit[-1].gauss_noise_matrix = 0
+                        no_excit[-1].damping_factors = np.eye(6)
+                        no_excit[-1].energy_increment -= centres.get(name, 0)
 
                 self.lring = xt.Line(elements=no_excit)
                 self.lring._needs_rng = True
