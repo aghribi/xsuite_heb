@@ -116,7 +116,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">21</td><td>Minor items: damper gain, centred emit_s, jitter_t, chromaticity 0, IBS rng, lost particles</td><td class="ev">v23.1, v23.4, v23.6, v23.9</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">22</td><td>Slicing lowers the tunes (−0.0070 / −0.0023)</td><td class="ev">v23.3</td></tr>
         <tr><td class="st"><span class="chip run">in progress</span></td><td class="id">23</td><td>Matched bunch longitudinally mismatched on the lattice: fix in (map from the lattice start, bunch from the 6d W), benchmarked through rung F and rung 1</td><td class="ev">e45a7b6</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td class="id">new</td><td>Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria (section D); to enter KNOWN_ISSUES with its number</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td class="id">new</td><td>Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria: fixed (section D); KNOWN_ISSUES entry with its number still to write</td><td class="ev">e2d8e67, 62ae0e1</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">other</td><td>Same seed gave a different bunch on the two origins (xtrack draws from the global generator first): bunch from its own generator</td><td class="ev">28e938e</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">other</td><td>--gaussian_noise 0 did not reach the lattice radiation model</td><td class="ev">e692951</td></tr>
       </tbody>
@@ -143,7 +143,10 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>M-cuts toy and booster, equal-length and equal-energy cuts: errors scale as Σ L<sub>i</sub>² / C²</td><td class="ev">382deb4, ef204ad</td></tr>
         <tr><td class="st"><span class="chip block">waiting</span></td><td>B7b verdict: stays FAIL as written until the user decides</td><td class="ev">user decision</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Proposed P3: 2.5e10 map runs generated at mean_z +1.84 mm, same seeds</td><td class="ev">proposal</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>Rerun rung 1 and rung F with the corrected map; rung 2 (toy ramp); rungs 3 to 5 (booster fixed and ramp)</td><td class="ev">after D · needs go</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Corrected map against the stored lattice seeds, rung F (seeds 1 to 3) and rung 1 (seeds 1 to 5): quantum off pass; quantum on σz, σδ, mean_z pass with HQ (+0.04 / +0.11 µm)</td><td class="ev">62ae0e1 · V23_PLAN.md HQ result 5</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>Seed spread: lattice seeds agree more than their own series predict (χ² p 0.04 booster, 0.02 toy); toy seeds 6 to 15 on both origins</td><td class="ev">CRIANN 3412583–592 · laptop</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>Rung 2 (toy ramp): design of the toy cycle (energy range, taper)</td><td class="ev">user decision</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Rungs 3 to 5 (booster fixed energy and ramp)</td><td class="ev">after rung 2</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Close step 7, tag v23.7</td><td class="ev">user approval</td></tr>
       </tbody>
     </table></div>
@@ -159,9 +162,12 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>HC′ damping about the closed-orbit energy; HD damping at the midpoint; HE factor exp(−r); HF RF lag from the lattice U0; HG closed-orbit path (taper); out: HA, HB</td><td class="ev"></td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Orbit within 0.05 µm, τ<sub>s</sub> within 0.06 turn, Qs constant −3 to −4.5e-7; booster N 1 to 32, toy N 1 to 16</td><td class="ev"></td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Transverse damping: same 1 − r error (−0.47 / −0.78 turn); HE on x, y brings τ<sub>x,y</sub> within 0.013 turn</td><td class="ev">instrument</td></tr>
-        <tr><td class="st"><span class="chip run">in progress</span></td><td>Equilibria with quantum excitation: noise per segment in normal-mode coordinates (HN″); toy N 8 map as built has ε<sub>x</sub> +68 %</td><td class="ev">instrument</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>Code change: map_segments, _set_map, ramp follow functions; tests</td><td class="ev">utilities62.py</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>Tracked check per ring, N 1, quantum off and on, against the lattice</td><td class="ev">laptop</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Equilibria with quantum excitation: noise per segment in normal-mode coordinates (HN″), equal to the instrument within 1.7e-5</td><td class="ev">e2d8e67</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Code change: map_segments, _set_map, ramp follow functions; conservation test at 4 and 11 segments</td><td class="ev">e2d8e67</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Tracked check per ring, quantum off and on, against the lattice: σ pass; mean_z −2.2 / −1.7 µm left</td><td class="ev">V23_PLAN.md step 7 follow-up</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>mean_z gap traced: quadrupole radiation of off-axis particles, absent from the map; tracking and twiss agree within 2 % (+2.21 µm booster)</td><td class="ev">V23_PLAN.md lattice excess</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>HQ: per-particle compiled element at each segment entrance; criteria 1 to 5 pass; no measurable cost at 1e6 particles</td><td class="ev">62ae0e1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Conservation test printed "ok" when its check failed; now exits non-zero</td><td class="ev">969392c</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -212,7 +218,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip block">waiting</span></td><td>K.H. Kim: ⟨β⟩ of the dipolar wake normalisation, sign convention of the longitudinal wake</td><td class="ev">from A. Ghribi</td></tr>
         <tr><td class="st"><span class="chip block">waiting</span></td><td>xfields pin bump to 0.28.2 (fixes issues 232 to 234)</td><td class="ev">user decision</td></tr>
         <tr><td class="st"><span class="chip block">waiting</span></td><td>Correction of pre-f3a37f62 multi-rank runs (σ, ε, centroids divided by the rank count)</td><td class="ev">user decision</td></tr>
-        <tr><td class="st"><span class="chip block">waiting</span></td><td>Go for CRIANN reruns with the corrected map</td><td class="ev">from A. Ghribi</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Reruns with the corrected map: map seeds on the laptop against the stored CRIANN lattice seeds</td><td class="ev">62ae0e1</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -221,10 +227,10 @@ footer { color: var(--muted); font-size: 13px; }
     <h2><span class="eyebrow">Q</span>Questions raised</h2>
     <ol class="q">
       <li>Qs of the corrected map sits −3e-7 (toy) and −4.5e-7 (booster) below the lattice at every N. Inside the 5e-7 written, origin not identified. <span class="who">open · map corrections</span></li>
-      <li>Ramp: during acceleration δ<sub>co</sub> also holds the energy gain, so the corrections cannot simply scale as E³. Validated at fixed energy only. <span class="who">open · rung 2</span></li>
-      <li>Map as built at toy N 8: ε<sub>x</sub> +68 % from δ noise injected at dispersive cut points; N 1 not affected (+2e-4). Any run with extra cuts is affected. <span class="who">open · HN″ under test</span></li>
+      <li>Ramp: during acceleration δ<sub>co</sub> also holds the energy gain, so the corrections cannot simply scale as E³. Validated at fixed energy only; HQ adds K as E⁴ and its orbit as E³. <span class="who">open · rung 2</span></li>
+      <li>Map as built at toy N 8: ε<sub>x</sub> +68 % from δ noise injected at dispersive cut points; N 1 not affected (+2e-4). Any run with extra cuts is affected. <span class="who">answered · HN″, e2d8e67</span></li>
       <li>Lattice equilibrium reference: xtrack kick_as_co (used by the code) or the full envelope method; 1.3e-3 apart in ε<sub>ζ</sub> on the toy. <span class="who">open · user decision</span></li>
-      <li>With the corrected map, does rung 1 pass per turn and mean_z as written, quantum on? <span class="who">open · rerun needs go</span></li>
+      <li>With the corrected map, does rung 1 pass per turn and mean_z as written, quantum on? <span class="who">answered for the seed means (σ and mean_z pass with HQ, 62ae0e1); per-turn criterion not re-evaluated</span></li>
       <li>B7a / B7c map offset on the ramp (−0.2 mm at flat top): how much of it do the map corrections remove? <span class="who">open · after D</span></li>
       <li>B7b flat-top σz +0.16 %: the observation point explains 0.06 %, the rest equals the σδ difference; with the corrected map and B7e, does it remain? <span class="who">open · B7e, rerun</span></li>
       <li>Horizontal blow-up at N 1e11 with wake: not the wake sign (step 5), not the beta scaling (step 6). <span class="who">open · step 10</span></li>
@@ -235,10 +241,12 @@ footer { color: var(--muted); font-size: 13px; }
       <li>Vertical noise of the map holds the table coupling, a source the lattice does not model; kept as built and outside the conservation check. <span class="who">by design · confirm</span></li>
       <li>Fixed head-tail lines at +0.1 Qs in the v22 TMCI waterfalls, independent of N (R-0006). <span class="who">open · step 10</span></li>
       <li>Booster offset of rung F (+17 µm): 15.5 µm segmentation plus 1.5 µm RF lag reference. <span class="who">answered</span></li>
+      <li>Lattice seeds agree more than their own series predict (seed sd 0.05 % against 0.25 % booster; 0.12 % against 0.39 % toy); same particle count, no shared random stream. <span class="who">open · toy seeds 6 to 15 running</span></li>
+      <li>Rung 2 toy cycle: the booster ratio 20 to 45.6 GeV puts the 5 GeV toy at 2.7 % loss per turn at top; ramp the toy from 2.19 to 5 GeV instead, and the 5 GeV taper is then too strong at injection. <span class="who">open · user decision</span></li>
     </ol>
   </section>
 
-  <footer>Last update: 2026-11-29 evening. Rebuilt to cover the whole v23 release.</footer>
+  <footer>Last update: 2026-11-30. Map corrections D done (e2d8e67, HQ 62ae0e1); seed-spread runs submitted; rung 2 design waiting.</footer>
 </main>
 <script>
 (() => {
