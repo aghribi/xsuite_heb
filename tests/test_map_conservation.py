@@ -130,7 +130,9 @@ def main():
                 "--kernel", "cpu", "--gaussian_noise", "1",
                 "--origin", "map", "--turns", "10", "--particles", "1000",
                 f"--map_cuts={cuts}"]
-            run_simulation.main()
+            # main() catches the check's AssertionError, returns 1
+            if run_simulation.main():
+                sys.exit(f"map conservation: failed at map_cuts={cuts!r}")
     print("map conservation: ok")
 
 
