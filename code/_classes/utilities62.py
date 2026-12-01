@@ -1627,6 +1627,9 @@ class _collective_():
                         no_excit[-1].cx = no_excit[-1].cy = no_excit[-1].cd = 0
 
                 self.lring = xt.Line(elements=no_excit)
+                # Noise flags stay set with a zero matrix; xtrack seeds the
+                # particle RNG only for quantum radiation and an unseeded
+                # draw never returns (xsuite/xtrack#979)
                 self.lring._needs_rng = True
                 self.lring.particle_ref = self.line.particle_ref.copy()
                 co = self.lring.twiss(method='6d', only_orbit=True)
@@ -1642,6 +1645,7 @@ class _collective_():
 
                 # 3. Final Line Definition
                 self.line_map = self.env.new_line(name='line_map', components=names)
+                self.line_map._needs_rng = True  # xsuite/xtrack#979
                 self.line_map.particle_ref = self.line.particle_ref.copy()
 
                 # Build the tracker for the map on the appropriate hardware context
@@ -1668,6 +1672,7 @@ class _collective_():
                                   gauss_noise_ampl_py=self.coupling_noise_ampl_py)
         self.line.discard_tracker()
         self.line.insert_element(name='coupling_noise', element=noise, index=self.index)
+        self.line._needs_rng = True  # xsuite/xtrack#979
         if self.ramp:
             self.line['coupling_noise'].gauss_noise_matrix[3, 3] = self._follow(
                 self.line, 'fun_coupling_noise', self.coupling_noise_ampl_py * self.ramp_scale**2.5)
