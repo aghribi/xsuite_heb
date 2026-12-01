@@ -2037,6 +2037,40 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       independent sample, and 0.4 to 0.5 % is the expected seed sd. The map is at that level; the
       lattice sd is below it. F test map / lattice variance: booster F 55 (2, 2 dof), p 0.04; toy
       F 6.7 (4, 4 dof), p 0.09. Not settled with 3 and 5 seeds; more seeds per origin would.
+    - Seed spread, second instrument (exploratory, `step7/seed_sd_expect.py`): sd of the last-1000
+      mean predicted from each run's own series (integrated autocorrelation time, Sokal window
+      5): booster lattice 0.25 %, map 0.26 %; toy lattice 0.39 %, map 0.43 %. The fluctuations
+      agree between origins; the lattice seeds agree among themselves more than their own series
+      predict (chi2: booster p 0.04, toy p about 0.02).
+    - Seed spread design (written before running). Question: is the lattice seed sd of the
+      last-1000 sigma_z, sigma_delta mean below the per-run prediction? Runs: toy, lattice, matched,
+      seeds 6 to 15, CRIANN step-7 worktree at fd2f79b (lattice code identical to 324668b of seeds
+      1 to 5), parameters of toy_r1; map seeds 6 to 15 at 62ae0e1 on the laptop. Metric: seed sd
+      over seeds 1 to 15 per origin, against the mean per-run prediction; chi2 test with 14 dof,
+      two-sided 5 %. Outcomes: both consistent with the prediction, the 5-seed values were chance,
+      and the criteria limits can use the pooled spread; lattice still below at 5 %, the lattice
+      seeds are not independent and the cause is searched before any limit uses them. Booster not
+      rerun (7 lattice seeds would cost about 7000 core-hours).
+    - Seed spread result (2026-12-01; lattice seeds 6 to 15 CRIANN 3412583 to 3412592, map seeds 6 to
+      15 CRIANN 3412644 to 3412653 at 62ae0e1, not the laptop as written: laptop overloaded; inputs
+      identical to seeds 1 to 5 except seed, site and kernel; `step7/seeds15.py`,
+      `seeds15/seeds15.png`). sigma_z and sigma_e give the same numbers (sigma_z proportional to
+      sigma_e in the matched bunch), one test. Lattice: seed sd 0.228 %, predicted 0.403 %, chi2 4.5
+      (14 dof), p 0.017: below at 5 %, the outcome written for this case. Map: 0.280 % against 0.344 %,
+      p 0.38. Lattice seeds 1 to 5 sd 0.120 %, 6 to 15 0.260 %.
+    - Cause search (exploratory, after the result; `step7/seeds15_instr.py`,
+      `seeds15/instruments.png`). Common mode across seeds removed: prediction unchanged (0.404 %),
+      not the cause. Second instrument, the sd of 1000-turn block means within each run (8 blocks,
+      105 dof pooled): lattice 0.261 %, map 0.276 %; seed sd over block sd: lattice F 0.76, p 0.59,
+      map F 1.03, p 0.86. The seeds of both origins scatter as independent runs by this instrument.
+      The autocorrelation prediction sits high on both origins (lattice tau_int median 399 turns, map
+      252, same per-run rms 0.48 %); with an 8000-turn series and a Sokal window near 2000 turns, a
+      single tau_int estimate has a relative error near 1. Reading (proposal): the lattice seeds are
+      independent, the tau_int instrument is the outlier. Block means have lag-1 correlation +0.26
+      (lattice) and +0.23 (map), so the block sd is a lower bound by a few tens of per cent. What
+      would change it: a lattice-only shared state found in the code, or a longer series where
+      tau_int converges and still sits above the seed sd. Limits keep the pooled seed sd of each
+      origin, not the tau_int prediction.
     - Not changed, for decision: on a ramp both origins take the lag from the twiss energy loss
       times scale^4 (utilities62 _set_ramp) while the static lattice uses the table U0, so the lattice
       lag switches at the cycle start. Map and lattice still agree with each other.
@@ -2044,6 +2078,60 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     1. Toy, fixed energy, wake off, matched and unmatched, seeds 1 to 5, both origins, 5 damping times.
     2. Toy, ramp (cycle written by the builder, same energy ratio as the booster, ramp time in damping
        times as the booster).
+       - Taper input (exploratory, 2026-12-01, CRIANN 3413187, `step7/taper_check.py`, toy sliced,
+         6d twiss with mean radiation). Injection 2.193 GeV (booster ratio 20 / 45.6), top 5 GeV.
+         | taper at | evaluated at | Jx | tau_x / tau_s [turns] | orbit x rms | eq emit x |
+         | top | top | 0.992 | 3171 / 1567 | 0 | 40.9 nm |
+         | none | top | 0.989 | 3182 / 1564 | 102.9 um | 41.0 nm |
+         | injection | top | 0.989 | 3181 / 1565 | 94.2 um | 41.0 nm |
+         | injection | injection | 0.992 | 37583 / 18574 | 0 | 7.87 nm |
+         | top | injection | 0.996 | 37460 / 18604 | 94.2 um | 7.86 nm |
+         U0 ratio 27.0 (E^4), tau ratio 11.85 (E^-3), emittance ratio 5.2 (E^2). Taper changes only the
+         closed orbit; partitions, damping and emittance agree within 0.5 % in every state. The run
+         code tapers once at the start energy, so on the ramp the damping is right and the top orbit
+         is 94 um rms off the tapered one: 0.2 of the betatron sigma_x at top (481 um rms over the
+         ring, betx 0.6 to 13.3 m, 4d twiss of toy_ring.json, element-weighted). The
+         builder comment (make_toy_ring.py:212, "drives Jx below zero") does not hold for this toy
+         (untapered Jx +0.989, U0 / E 6.4e-4).
+       - Rung 2 design (proposed 2026-12-01, to approve; nothing built or run).
+         Question: do map and lattice agree through a ramp, where K follows E^4 and delta_co E^3 in
+         the map (utilities62 _set_ramp)?
+         Cycle builder, one function, no FCC constant inside: input a reference cycle (here
+         cycle_Z_v261_hold4s.pickle), the target line and its parameter table; output a cycle
+         pickle of the same format and a table at the target injection energy.
+         (a) Energy: E(t) = E_top,target * E_ref(t) / E_top,ref, ramp shape copied.
+         (b) Time: each phase keeps its length in longitudinal damping times of the reference:
+             flat bottom 0.6 tau_s(inj), ramp 1.9 tau_s(top), flat top 10.5 tau_s(top). Toy: 11144,
+             2977 and 16454 turns, 30575 in all (tau_s from the taper table).
+         Builder (2026-12-01, `_inputs/make_ramp_cycle.py`, generic `scaled_cycle()`; outputs
+         `_inputs/cycle_toy_ramp.pickle`, `_inputs/toy_ramp_parameter_table.json`). One stretch
+         factor, tau_s(inj) toy / booster in turns = 1.2184 (both scale as E^-3 over the same energy
+         ratio): 30810 turns, flat bottom 11283, ramp 3028, flat top 16499. V(t) anchored on the
+         table injection voltage (13.870 MV; 10.327 MV at top). Check: (a) E(top) / E(0) 2.279967 both;
+         (b) flat bottom 0.6075 tau_s(inj) both, ramp 1.9313 (booster) and 1.9322 (toy) tau_s(top), flat
+         top 10.5289 and 10.5284; (c) Qs(top) / Qs(0) 0.557429 both (builder formula). Second
+         instrument, 6d twiss of the toy tapered at injection: Qs 0.033862 against 0.033798 (cycle,
+         linear formula) at injection, 0.018851 against 0.018840 at top; tau_s 18573 and 1565 turns
+         against 18573 and 1567 from the E^-3 scaling; U0 from I2 and twiss agree to 2e-6. The toy V
+         falls further than the booster V on the ramp (0.74 against 0.90 of V(0) at top): sin(phi_s)
+         at top is 0.31 on the toy, 0.61 on the booster, and Qs is the quantity kept. Figure
+         `step7/rung2/cycle_toy_ramp.png`. make_toy_ring.py rebuilt with the refactored table code
+         reproduces the committed toy within 6e-7 (matched strengths) and 4.8e-6 (table); the
+         committed files are kept.
+         (c) Voltage: Qs(t) / Qs(inj) as the reference. From Qs^2 = h eta V cos(phi_s) / (2 pi E)
+             and V sin(phi_s) = U0(E) + dE/turn: V = sqrt((2 pi E Qs^2 / (h eta))^2 + (U0 + dE)^2),
+             U0(E) = U0(top) (E / E_top)^4 from the line's twiss.
+         (d) Taper: once at injection, as the run code does (taper input above).
+         Runs: toy, wake off, matched, seeds 1 to 5, map and lattice, CRIANN. Cost from rung 1
+         (15856 turns: lattice 1 h 05 to 1 h 14, map 11 min): lattice about 2 h 20, map about 25 min
+         per run; requests 3 h 30 and 40 min.
+         Metric and pass: lattice minus map of the 1000-turn means of sigma_z, sigma_e and mean_z at
+         three points (end of flat bottom, end of ramp, end of flat top), within 2 pooled seed sd of
+         the two origins (seed sd, not the tau_int prediction, see seed spread result). Printed, not
+         judged: per-turn sigma_z ratio through the ramp, and the top-energy values against the
+         twiss equilibrium.
+         Check of the builder before any run: the cycle file reproduces (a) to (c) on its own
+         numbers (energy ratio, phase lengths in tau_s, Qs(t) / Qs(inj) against the reference).
     3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
