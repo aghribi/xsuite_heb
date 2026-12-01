@@ -45,6 +45,8 @@ PARTICLES=${PARTICLES:-1000000}
 INTENSITY=${INTENSITY:-}     # particles per bunch; empty = table value
 TURNS=${TURNS:-12032}        # full cycle: plateau + ramp + flat-top
 MODE=${MODE:-z}
+OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
+PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 CHUNK_SIZE=${CHUNK_SIZE:-100}      # turns/chunk; window [100,128]: >=100 for tune resolution, <=128 to fit monitor in 64G
 COMPUTE_TUNES=${COMPUTE_TUNES:-0}  # ramp: per-particle NAFF tunes off by default (expensive)
 KERNEL=${KERNEL:-omp}
@@ -74,6 +76,9 @@ else
     [ -n "$RAMP_FILE" ] && RAMP_FILE_FLAG="--ramp_file $RAMP_FILE"
     INTENSITY_FLAG=""
     [ -n "$INTENSITY" ] && INTENSITY_FLAG="--intensity $INTENSITY"
+    FILE_FLAGS=""
+    [ -n "$OPTICS_FILE" ] && FILE_FLAGS="--optics_file $OPTICS_FILE"
+    [ -n "$PARAM_FILE" ] && FILE_FLAGS="$FILE_FLAGS --param_file $PARAM_FILE"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario ramp \
@@ -82,7 +87,7 @@ else
         --wake_slices $WAKE_SLICES --wake_margin $WAKE_MARGIN \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
-        $ORIGIN_FLAG $RAMP_FILE_FLAG $INTENSITY_FLAG \
+        $ORIGIN_FLAG $RAMP_FILE_FLAG $INTENSITY_FLAG $FILE_FLAGS \
         --particles $PARTICLES --turns $TURNS \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --gaussian_noise $GAUSSIAN_NOISE \

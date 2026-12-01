@@ -11,6 +11,8 @@
 #   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice 200 turns, map 1000
 #   TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r1  # rung 1
 #   TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r1_q0  # quantum off
+#   bash submit_ramp_window_bench.sh toy_r2_smoke  # rung 2 smoke: map, 300 turns
+#   R2_TURNS=.. TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r2  # rung 2
 #   bash submit_ramp_window_bench.sh ext_f   # rung F: booster at 45.6 GeV fixed, wake off
 #   bash submit_ramp_window_bench.sh ext_f_q0  # rung F with quantum excitation off
 #   DRY_RUN=1 ... prints the submit commands only
@@ -44,7 +46,7 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2}" in
   ext_f|ext_f_q0)
     q=1; [ "$1" = ext_f_q0 ] && q=0
     for b in matched unmatched; do for seed in $SEEDS; do
@@ -66,6 +68,21 @@ case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|
       JOB=submit_tmci.sh submit "${TOY_LAT/v23_toy/$tag} --time ${TOY_TIME:?set from the pilot}" ORIGIN=lattice $TOY GAUSSIAN_NOISE=$q BUNCH=$b TURNS=15856 SEED=$seed
       JOB=submit_tmci.sh submit "${map/01:30:00/${TOY_MAP_TIME:?set from the pilot}}" ORIGIN=map $TOY GAUSSIAN_NOISE=$q BUNCH=$b TURNS=15856 SEED=$seed
     done; done
+    ;;
+  toy_r2_smoke|toy_r2)
+    # Rung 2: toy cycle 2.19 to 5 GeV (make_ramp_cycle.py), matched
+    r2="${TOY/toy_parameter_table/toy_ramp_parameter_table} \
+RAMP_FILE=_inputs/cycle_toy_ramp.pickle BUNCH=matched"
+    if [ "$1" = toy_r2_smoke ]; then
+      submit "${TOY_MAP/01:30:00/00:30:00} --test" ORIGIN=map $r2 TURNS=300 SEED=1
+    else
+      turns=${R2_TURNS:?cycle turns - 1, from make_ramp_cycle.py}
+      for seed in 1 2 3 4 5; do
+        submit "${TOY_LAT/v23_toy/v23_toyr2} --time ${TOY_TIME:?set from rung 1}" ORIGIN=lattice $r2 TURNS=$turns SEED=$seed
+        map="${TOY_MAP/v23_toy/v23_toyr2}"
+        submit "${map/01:30:00/${TOY_MAP_TIME:?set from rung 1}}" ORIGIN=map $r2 TURNS=$turns SEED=$seed
+      done
+    fi
     ;;
   n25)
     for seed in $SEEDS; do
