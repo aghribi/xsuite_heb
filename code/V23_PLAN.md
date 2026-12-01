@@ -2132,6 +2132,54 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
          twiss equilibrium.
          Check of the builder before any run: the cycle file reproduces (a) to (c) on its own
          numbers (energy ratio, phase lengths in tau_s, Qs(t) / Qs(inj) against the reference).
+       - Rung 2 result (2026-12-01, CRIANN at 41ea1c1, lattice 3413324/26/28/30/32, map
+         3413325/27/29/31/33, seeds 1 to 5, 30809 turns, no loss; h5 checksums match the site;
+         script and figures `step7/rung2/rung2.py`, `rung2_test.png`, `rung2_series.png`).
+         FAIL. Ends of phases at turns 11282, 14310, 30809 (`phases()` of the builder).
+         Flat bottom: sigma_z and sigma_e pass (diff 0.54 pooled sd each). End of ramp and end of
+         flat top: sigma_z and sigma_e fail, lattice above map by 77 pooled sd; per-turn sigma_z
+         lattice / map 1.00 until turn about 12000, 1.23 at top. mean_z fails at all three points:
+         lattice -26.5 mm from turn 0 to the end, map +0.03 to +0.37 mm (rung 1, no ramp, one file per origin:
+         within 0.04 mm of 0).
+         Observations (printed, not judged): sigma_z / sigma_e at top is 7.19 m on both origins,
+         so the bucket agrees and the gap is in sigma_e. Top sigma_e: lattice 1.0256e-3, map
+         8.32e-4; sig_e_eq(inj) E / E(0) = 1.0269e-3 (sigma_delta proportional to gamma). Lattice
+         -0.13 %, map -18.9 %; map / lattice 0.812, close to (E_top / E_inj)^-0.25 = 0.814.
+         Open, to separate before any fix: (1) map sigma_e scaling on the ramp (noise E^2.5,
+         damping E^3, `_follow` on `gauss_noise_matrix` entries, energy program and the damping
+         centre); (2) lattice mean_z offset with the ramp on (reference of zeta under the energy
+         program, or the matched bunch generated against another lag); (3) neither origin shows a
+         mean_z shift with phi_s (0.0085 to 0.31 rad) on the ramp, to explain. Second instrument
+         for (1): 6d twiss sigma_delta of the toy at top.
+       - Rung 2 diagnosis (2026-12-01, local, cpu kernel, scripts `step7/rung2/diag_*.py`).
+         (2) explained: `_set_line_param` tapered the lattice with the reference of the optics
+         file (toy_ring.json 5 GeV) before setting the run energy. The taper writes cavity
+         lag_taper (-12.76 deg here, = -26.6 mm at lambda_RF 0.7499 m; measured -26.5 mm) and
+         _set_ramp sets lag only. Fixed (approved): run reference particle set at load. Booster
+         json is at 20 GeV, so booster injection runs were tapered at the right energy; runs at
+         energy_point extraction were not.
+         (3) closed: the cycle lag 180 - arcsin((U0 + dE) / V) holds the synchronous zeta; no
+         shift is expected.
+         (1) explained: map coefficients follow the cycle in tracking (noise row 5 x61.6, pzeta
+         damping x11.8; twiss sigma_delta at top 1.0236e-3, lattice 1.0256e-3). Map at top
+         8.30e-4 locally (2000 particles), unchanged with the taper fix. Map built at 5 GeV
+         (rung 1 table) at fixed energy: 0.99 to 1.03e-3 with the table RF (31.78 MV), 0.81 to
+         0.83e-3 with the cycle top RF (10.33 MV). Cause: the map quantum excitation is an
+         emittance growth W diag(g) W^T with W and eq_emit of the table RF (`_set_map`); the
+         longitudinal equilibrium emittance is then fixed while physical sigma_delta is RF
+         independent. With k = Qs table / Qs actual: sigma_delta map / eq =
+         sqrt((1 + 1 / k^2) / 2); ramp top k 1.796 gives 0.809 (observed 0.813), fixed 5 GeV top
+         RF k 1.800 gives 0.809 (observed about 0.80). Affects every map run whose RF differs
+         from the table: all map ramps, booster B7b / B7e map included (same Qs ratio 0.557).
+         Fix (approved): longitudinal excitation as a delta kick projected on the synchrotron mode,
+         variance 2 g / |P_z W^-1 e_delta|^2 (KNOWN_ISSUES 25). The other option, normal-mode noise
+         with W and g following the RF, is right on average only and kicks zeta.
+         Local check (2000 particles, 5 GeV map, turns 4000 to 12000): sigma_delta 1.030e-3 with
+         the table RF, 1.027e-3 with the cycle top RF (twiss 1.027e-3 and 1.024e-3).
+       - Validation (written before the runs, 2026-12-01). V1, no regression: rung 1 toy map,
+         matched, seeds 1 to 5, new code; last-1000-turn means of sigma_delta, sigma_z and
+         emit_x within 2 pooled seed sd of the rung 1 map seeds 1 to 5. V3: rung 2 rerun (both
+         fixes), 10 runs, the rung 2 pass test above unchanged.
     3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
