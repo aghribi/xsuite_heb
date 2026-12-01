@@ -317,3 +317,14 @@ Physical injection: the injected bunch is the linac bunch after the transfer lin
 (`bunch = 'unmatched'`). The injection point and the transfer-line optics are not modelled. `matched` is an
 idealised start.
 
+
+## 24. Lattice tapered at the energy of the optics file
+
+`_set_line_param` tapered the lattice (`compensate_radiation_energy_loss`) with the reference particle of the optics
+file, before setting the run energy. The taper sets `delta_taper` and the cavity `lag_taper` for the energy loss of
+the file energy. Affected: runs whose energy differs from the file energy (V26.1 json 20 GeV: `energy_point`
+extraction; toy json 5 GeV: the rung 2 table at 2.193 GeV). On the rung 2 ramp the lattice bunch sat at
+zeta = -26.5 mm for the whole cycle (lag_taper -12.76 deg, predicted -26.6 mm), and the map, whose segment orbit terms
+come from that lattice, carried 5 GeV orbit terms at injection. Bunch sizes at injection unchanged within the seed
+spread. Fixed in v23.7: run reference particle set when the line is loaded (V23_PLAN.md step 7, rung 2 diagnosis).
+

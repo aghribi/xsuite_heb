@@ -1112,6 +1112,10 @@ class _collective_():
             try:
                 print(f'Rank 0: Loading and slicing lattice from {self.optics_file}...')
                 line = xt.Line.from_json(self.optics_file)
+                # Run energy before the taper: the file's own reference
+                # energy would set delta_taper and the cavity lag_taper
+                line.particle_ref = xp.Particles(
+                    mass0=self.mass, q0=self.q0, gamma0=self.gamma)
 
                 # v22: drive the lattice RF knobs from the run parameters so that lattice and
                 # map origins share one RF system. The v26.1 lattice ships 50.1 MV at
