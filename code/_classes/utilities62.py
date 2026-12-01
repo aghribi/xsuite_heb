@@ -1557,16 +1557,25 @@ class _collective_():
                     self.map_loss.append(names[-1] if not seg['rf'] else name)
                     # Quantum excitation at the segment exit, per normal
                     # mode: eq_emit (1 - exp(-rate)) times the segment part
-                    # of the lattice excitation (vertical: the loss share),
-                    # as covariance W diag(g) W^T; with exp(-rate) damping
-                    # the ring equilibrium is the lattice one.
+                    # of the lattice excitation (vertical: the loss share);
+                    # with exp(-rate) damping the ring equilibrium is the
+                    # lattice one. Transverse: covariance W diag(g) W^T.
+                    # Longitudinal: a delta kick, as the photon emission,
+                    # projected on the synchrotron mode (v: delta 1, zeta 0,
+                    # the dispersion). Its variance 2 g / |P_z W^-1 e_delta|^2
+                    # is the quantum diffusion, independent of the RF, so
+                    # sigma_delta stays at equilibrium when the RF changes.
                     g = [e * -np.expm1(-r) * f for e, r, f in zip(
                         self.noise_emit,
                         (self.damping_rate_emit_h, self.damping_rate_emit_v,
                          self.damping_rate_emit_zeta),
                         (seg['growth_share'][0], share, seg['growth_share'][1]))]
                     w = seg['W_exit']
-                    noise = w @ np.diag(np.repeat(g, 2)) @ w.T  # xtrack takes its root
+                    kick = np.linalg.solve(w, np.eye(6)[5])
+                    kick[:4] = 0
+                    v = w @ kick
+                    noise = (w @ np.diag([*np.repeat(g[:2], 2), 0, 0]) @ w.T
+                             + 2 * g[2] / (kick @ kick) * np.outer(v, v))  # xtrack takes its root
                     maps.append(xt.LineSegmentMap(
                         length=seg['length'],
                         slippage_length=slip,

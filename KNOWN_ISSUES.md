@@ -328,3 +328,13 @@ zeta = -26.5 mm for the whole cycle (lag_taper -12.76 deg, predicted -26.6 mm), 
 come from that lattice, carried 5 GeV orbit terms at injection. Bunch sizes at injection unchanged within the seed
 spread. Fixed in v23.7: run reference particle set when the line is loaded (V23_PLAN.md step 7, rung 2 diagnosis).
 
+## 25. Map longitudinal equilibrium fixed to the RF of the parameter table
+
+The map quantum excitation was a normal-mode emittance growth W diag(g) W^T, with W and eq_emit of the lattice at the
+table RF. The longitudinal equilibrium emittance was then fixed, while the physical sigma_delta does not depend on
+the RF. With k = Qs table / Qs actual: sigma_delta map / equilibrium = sqrt((1 + 1 / k^2) / 2). Affected: every map
+run whose RF differs from the table, all map ramps included (booster Z: Qs top / injection 0.557, so k 1.80 and
+sigma_delta 19 % low at extraction; B7b / B7e map runs). Toy rung 2: map 8.32e-4 at top against 1.0236e-3 (twiss),
+lattice 1.0256e-3; predicted ratio 0.809, observed 0.813. Fixed in v23.7: the longitudinal excitation is a delta kick
+projected on the synchrotron mode, variance 2 g / |P_z W^-1 e_delta|^2 (the quantum diffusion), equal to the previous
+excitation at the table RF.
