@@ -283,5 +283,18 @@
       "_inputs/toy_parameter_table.json"
     ],
     "note": "toy ring for debugging, written by make_toy_ring.py; the run's code_commit pins it"
+  },
+  "toy/make_ramp_cycle.py": {
+    "source_name": "toy",
+    "repo": "https://gitlab.cern.ch/fcc-ee_collective_effects/heb/single_bunch_instabilities/xsuite_heb.git",
+    "branch": "v23",
+    "commit": "generated",
+    "remote_path": "code/_inputs/make_ramp_cycle.py",
+    "local_path": "_inputs/make_ramp_cycle.py",
+    "extracted_files": [
+      "_inputs/toy_ramp_parameter_table.json",
+      "_inputs/cycle_toy_ramp.pickle"
+    ],
+    "note": "toy ramp cycle and table at its injection energy, written by make_ramp_cycle.py; the run's code_commit pins them"
   }
 }
