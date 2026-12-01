@@ -6,8 +6,9 @@ there), and its injected bunch (sigma_z, sigma_delta, normalised
 emittances, N), at 5 GeV, damping in about 1500 turns. Never used for a
 physics verdict.
 
-The lattice is tapered (TAPER): magnets scaled to the local energy,
-which the fast damping needs (U0 / E 2.3e-3 per turn).
+The lattice is tapered (TAPER) as the simulation tapers it: magnets
+scaled to the local energy. Taper moves only the closed orbit; damping
+partitions and emittance do not depend on it (V23_PLAN.md, rung 2).
 
 Layout: straight A (line start at its centre), arc 1, straight B (the
 cavity at its centre), arc 2. Arcs are 90 degree FODO cells, a multiple
@@ -149,25 +150,76 @@ def tune_and_chroma(line):
         line.vars[k] = line.vars[k]._value
 
 
-def set_rf(line, qs, energy):
-    """Harmonic, voltage and lag giving Qs and sin(phi_s); returns the
-    voltage needed [V] (eta = alpha_p - 1 / gamma^2)."""
+def set_rf(line, qs, energy, u0=None):
+    """Harmonic, voltage and lag giving Qs; sin(phi_s) is SIN_PHI_S, or
+    u0 / V when the energy loss per turn u0 [eV] is given. Returns the
+    voltage [V] (eta = alpha_p - 1 / gamma^2)."""
     t = line.twiss4d()
     gamma = energy / xt.ELECTRON_MASS_EV
     eta = t.momentum_compaction_factor - 1 / gamma**2
     f_rev = cons.c * line.particle_ref.beta0[0] / t.circumference
     h = round(F_RF / f_rev)
-    cos_phi = np.sqrt(1 - SIN_PHI_S**2)
-    volt = 2 * np.pi * energy * qs**2 / (h * eta * cos_phi)
+    v_cos = 2 * np.pi * energy * qs**2 / (h * eta)
+    if u0 is None:
+        volt = v_cos / np.sqrt(1 - SIN_PHI_S**2)
+    else:
+        volt = np.hypot(v_cos, u0)
     line.vars['f_rev'] = f_rev
     line.vars['harmonic_number'] = h
     line.vars['rf_voltage'] = volt / 1e6
-    line.vars['rf_lag'] = 0.5 - np.arcsin(SIN_PHI_S) / (2 * np.pi)
+    line.vars['rf_lag'] = 0.5 - np.arcsin(
+        SIN_PHI_S if u0 is None else u0 / volt) / (2 * np.pi)
     return volt
 
 
+def parameter_table(line, table, e_inj, e_ext, volt):
+    """Parameter table of the ring at e_inj (RF set by set_rf, voltage
+    volt [V]), from the 6d twiss of the ring sliced and tapered as the
+    simulation does; injected bunch, population and coupling from the
+    booster table. Returns the table, the 6d and the 4d twiss."""
+    sliced = line.copy()
+    sliced.slice_thick_elements(slicing_strategies=SLICING)
+    sliced.replace_all_repeated_elements()
+    sliced.build_tracker()
+    t4 = sliced.twiss4d(radiation_integrals=True)
+    sliced.configure_radiation(model='mean')
+    sliced.compensate_radiation_energy_loss()
+    tw = sliced.twiss(method='6d', eneloss_and_damping=True)
+    t_rev = tw.circumference / (cons.c * line.particle_ref.beta0[0])
+    jx, _, js = tw.partition_numbers
+    q = volt / tw.eneloss_turn
+    acc = np.sqrt(2 * tw.eneloss_turn / (np.pi * tw.momentum_compaction_factor
+                  * line.vars['harmonic_number']._value * e_inj)
+                  * 2 * (np.sqrt(q**2 - 1) - np.arccos(1 / q)))
+    toy = {
+        'CIRCUMFERENCE': tw.circumference,
+        'NUMBER_BUNCHES': table['NUMBER_BUNCHES'],
+        'BUNCH_POPULATION_FILLING': table['BUNCH_POPULATION_FILLING'],
+        'ENERGY_INJECTION': e_inj,
+        'ENERGY_EXTRACTION': e_ext,
+        'NORM_EMITTANCE_X_INJECTION': table['NORM_EMITTANCE_X_INJECTION'],
+        'NORM_EMITTANCE_Y_INJECTION': table['NORM_EMITTANCE_Y_INJECTION'],
+        'BUNCH_LENGTH_INJECTION': table['BUNCH_LENGTH_INJECTION'],
+        'ENERGY_SPREAD_INJECTION': table['ENERGY_SPREAD_INJECTION'],
+        'EQ_EMITTANCE_X_EXTRACTION': tw.eq_gemitt_x * (e_ext / e_inj)**2,
+        'QX': t4.qx, 'QY': t4.qy,
+        'ALPHA_P': tw.momentum_compaction_factor,
+        'I2': t4.rad_int_i2, 'I3': t4.rad_int_i3, 'I5': t4.rad_int_i5x,
+        'RF_ENERGY_ACCEPTANCE_INJECTION': acc,
+        'DAMPING_TIME_X_INJECTION': 2 * e_inj * t_rev / (jx * tw.eneloss_turn),
+        'DAMPING_TIME_LONG_INJECTION': 2 * e_inj * t_rev / (js * tw.eneloss_turn),
+        'RF_FREQUENCY': (line.vars['harmonic_number']._value
+                         * line.vars['f_rev']._value),
+        'RF_VOLTAGE_INJECTION': volt,
+        'QS_INJECTION': tw.qs,
+        'COUPLING': table['COUPLING'],
+        'TAPER': 1,
+    }
+    return {k: float(v) for k, v in toy.items()}, tw, t4
+
+
 def main():
-    table = json.load(open(BOOSTER_TABLE))['z']
+    table = json.loads(Path(BOOSTER_TABLE).read_text())['z']
     e_inj = E_TOY
     qs = table['QS_INJECTION']
     frac = booster_slip_fraction()
@@ -204,48 +256,8 @@ def main():
     tune_and_chroma(line)
     volt = set_rf(line, qs, e_inj)
 
-    sliced = line.copy()
-    sliced.slice_thick_elements(slicing_strategies=SLICING)
-    sliced.replace_all_repeated_elements()
-    sliced.build_tracker()
-    t4 = sliced.twiss4d(radiation_integrals=True)
-    # Tapered as the simulation tapers it (TAPER): without it the
-    # sawtooth orbit (U0 / E 2e-3) drives Jx below zero
-    sliced.configure_radiation(model='mean')
-    sliced.compensate_radiation_energy_loss()
-    tw = sliced.twiss(method='6d', eneloss_and_damping=True)
-    t_rev = tw.circumference / (cons.c * line.particle_ref.beta0[0])
-    jx, _, js = tw.partition_numbers
-    q = volt / tw.eneloss_turn
-    acc = np.sqrt(2 * tw.eneloss_turn / (np.pi * tw.momentum_compaction_factor
-                  * line.vars['harmonic_number']._value * e_inj)
-                  * 2 * (np.sqrt(q**2 - 1) - np.arccos(1 / q)))
     e_ext = E_TOY * table['ENERGY_EXTRACTION'] / table['ENERGY_INJECTION']
-    toy = {
-        'CIRCUMFERENCE': tw.circumference,
-        'NUMBER_BUNCHES': table['NUMBER_BUNCHES'],
-        'BUNCH_POPULATION_FILLING': table['BUNCH_POPULATION_FILLING'],
-        'ENERGY_INJECTION': e_inj,
-        'ENERGY_EXTRACTION': e_ext,
-        'NORM_EMITTANCE_X_INJECTION': table['NORM_EMITTANCE_X_INJECTION'],
-        'NORM_EMITTANCE_Y_INJECTION': table['NORM_EMITTANCE_Y_INJECTION'],
-        'BUNCH_LENGTH_INJECTION': table['BUNCH_LENGTH_INJECTION'],
-        'ENERGY_SPREAD_INJECTION': table['ENERGY_SPREAD_INJECTION'],
-        'EQ_EMITTANCE_X_EXTRACTION': tw.eq_gemitt_x * (e_ext / e_inj)**2,
-        'QX': t4.qx, 'QY': t4.qy,
-        'ALPHA_P': tw.momentum_compaction_factor,
-        'I2': t4.rad_int_i2, 'I3': t4.rad_int_i3, 'I5': t4.rad_int_i5x,
-        'RF_ENERGY_ACCEPTANCE_INJECTION': acc,
-        'DAMPING_TIME_X_INJECTION': 2 * e_inj * t_rev / (jx * tw.eneloss_turn),
-        'DAMPING_TIME_LONG_INJECTION': 2 * e_inj * t_rev / (js * tw.eneloss_turn),
-        'RF_FREQUENCY': (line.vars['harmonic_number']._value
-                         * line.vars['f_rev']._value),
-        'RF_VOLTAGE_INJECTION': volt,
-        'QS_INJECTION': tw.qs,
-        'COUPLING': table['COUPLING'],
-        'TAPER': 1,
-    }
-    toy = {k: float(v) for k, v in toy.items()}
+    toy, tw, t4 = parameter_table(line, table, e_inj, e_ext, volt)
     meta = {'description': 'Toy ring for fast debugging, from '
             '_inputs/make_toy_ring.py; not a physics model of the booster'}
     Path(OUT_TABLE).write_text(json.dumps({'metadata': meta, 'toy': toy},
