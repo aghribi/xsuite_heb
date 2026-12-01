@@ -2180,6 +2180,53 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
          matched, seeds 1 to 5, new code; last-1000-turn means of sigma_delta, sigma_z and
          emit_x within 2 pooled seed sd of the rung 1 map seeds 1 to 5. V3: rung 2 rerun (both
          fixes), 10 runs, the rung 2 pass test above unchanged.
+       - Validation result (2026-12-01, CRIANN at ee8d174, h5 checksums match the site; figures
+         `step7/v1/v1.png`, `step7/rung2b/rung2_test.png`, `rung2_mean_z.png`).
+         V1 PASS (new 3413949 to 3413953 against rung 1 3409988 to 3409996, seeds 1 to 5):
+         diff / pooled sd sigma_delta -0.20, sigma_z -0.27, emit_x -0.74.
+         V3 (lattice 3413954/56/58/60/62, map 3413955/57/59/61/63): sigma_z and sigma_e PASS at
+         the three points (diff / sd +0.45 / +0.45, +0.37 / +0.15, +0.24 / +0.09); top sigma_e
+         lattice 1.0241e-3, map 1.0239e-3. mean_z PASS at the end of the flat bottom (-0.22),
+         FAIL at the end of the ramp (lattice -10.5 um, map +10.3 um, -27 sd) and at the end of
+         the flat top (lattice +52.7 um, map +79.3 um, -25 sd; seed sd of mean_z about 1 um).
+         Both origins follow the same centre shape on the ramp; at top the centre is steady, so
+         the 27 um is a static offset. Rung 1 (taper and tracking at 5 GeV) passed mean_z, so
+         the offset comes with taper energy != tracking energy. Open: which origin departs from
+         the 6d closed orbit of the lattice tapered at injection and evaluated at top (map
+         orbit terms scaled E^3 / E^4 from injection, or the lattice observation point).
+       - mean_z diagnosis (2026-12-01, `step7/rung2/diag_co_top.py`, `co_top.png`): at the end
+         of the flat top, cycle RF, the lattice 6d closed orbit (mean radiation, tapered at
+         injection) has zeta_co -26.92 um, delta_co +2.371e-4; the map closed orbit (noise
+         off, one particle, 200000 turns) has zeta_co +0.00 um. Closed-orbit gap +26.92 um,
+         tracked mean_z gap +26.67 +- 1.07 um (pooled sd); mean_z - zeta_co +79.58 um lattice,
+         +79.33 um map. The gap is the lattice closed-orbit shift at top (losses E^4 against a
+         taper set at injection), which the E^3 / E^4 scaling of the injection orbit terms
+         leaves out. End of the ramp: same mechanism expected, not measured.
+         Side finding: unseeded particles hang in a LineSegmentMap with noise (xtrack 0.98.12
+         and 0.119.4), xsuite/xtrack#979; `_needs_rng` now set on `line_map`, `lring` and the
+         lattice with coupling noise (production runs were seeded through the quantum
+         radiation model, results unchanged).
+       - Fix 3, decided 2026-12-01 (option a): the map orbit terms follow the lattice closed
+         orbit along the cycle instead of the E^n scaling. Design, before any result:
+         - Terms: per segment `zeta_shift`, `ptau_co` (damping centre) and the closed orbit of
+           the quadrupole-radiation element (x, px, y, py, delta). Energy loss E^4, damping
+           E^3 and noise E^2.5 stay scaled (twiss 20 to 45.6 GeV, to 1e-3, `_set_ramp`);
+           quad_rad K stays E^4, as the energy loss (not checked separately).
+         - Source: rank 0, 6d twiss with mean radiation of the tracked lattice (tapered at
+           injection) at K energy nodes between the cycle minimum and maximum; at each node
+           the cycle voltage and the static lag that supplies the energy loss of that energy
+           (orbit terms depend on energy, not on the acceleration term). Segment terms by the
+           formulas of `map_segments` at the same cuts.
+         - Each term follows the cycle as term(E) = term_map(E_inj) + lattice(E) -
+           lattice(E_inj), linear in E between nodes; the map at injection is then unchanged,
+           and the rung 1 and V1 results stand.
+         - Criteria: N1, K nodes against 2K - 1: each term at the new nodes within 1 % of its
+           injection-to-top change, map zeta_co at top within 0.1 um. N2 (local, no bunch):
+           map closed orbit (noise off, energy program off, as `diag_co_top.py`) against the
+           lattice 6d closed orbit at the end of the flat bottom, the end of the ramp and the
+           end of the flat top, |delta zeta_co| <= 1 um (the seed sd of mean_z); delta_co
+           reported. N3: the injection map terms equal those of ee8d174 to machine precision.
+           V4 (CRIANN, 10 jobs, with the user's go): rung 2 rerun, pass test unchanged.
     3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
