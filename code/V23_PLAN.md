@@ -2258,6 +2258,26 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            Run time lattice 2 h 00 to 2 h 16 (4 x 28 cores), map 17.5 to 19 min.
            Rung 2 passes.
     3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
+       - Rung 3 design (proposed 2026-12-02, to approve; nothing run). Question: do map and
+         lattice agree on the booster where the energy loss per turn is large (U0 / E 1.4e-2,
+         40 times the Z extraction value), so the lumped loss and orbit terms of the map are
+         under the most strain?
+         Point: W extraction of the parameter table, `MODE=w ENERGY_POINT=extraction`, same
+         V26.1 lattice json (table U0 1.700 GeV equals the Z extraction 35.45 MeV times
+         (120 / 45.6)^4 = 1.701 GeV). 120 GeV, V 1.964 GV, Qs 0.0540, tau_s 70.6 turns, tau_x
+         141 turns (table times / T0 302.4 us). Lattice tapered at 120 GeV (KNOWN_ISSUES 24
+         fixed), fixed energy.
+         Runs: `submit_tmci.sh`, WAKE=0, IBS=0, DAMPER=0, CHROMA=1, quantum on, 20000
+         particles, matched, 2000 turns (14 tau_x, 28 tau_s), seeds 1 to 5, lattice and map:
+         10 jobs. Cost from rung F (5.1 s per turn on 4 x 28): lattice about 2 h 50, request
+         4 h 15; map request 1 h. Smoke first on the CRIANN debug queue: 4 turns, both
+         origins, no loss, RF voltage and lag printed.
+         Metric and pass (as rung 2): lattice minus map of the 1000-turn means (turns 1000 to
+         1999) of sigma_z, sigma_delta, mean_z and emit_x, within 2 pooled seed sd. Printed,
+         not judged: both origins against the 6d twiss equilibrium of the lattice (sigma_delta,
+         emit_x, zeta_co); particles lost; per-turn sigma_z ratio.
+         Reading: a fail on mean_z or sigma at this point with a pass at Z extraction
+         (corrected map, stored rung F lattice) points to a term that grows with U0 / E.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
