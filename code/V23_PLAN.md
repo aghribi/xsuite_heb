@@ -2245,6 +2245,18 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            the time after removing the energy program, or setting it again, leaves the
            test particle oscillating by mm (cause not found, test scripts only; production
            keeps its energy program), so N2 uses one fresh process per point.
+         - V4 result (2026-12-02, CRIANN at e0bd257, lattice 3414847/49/51/53/55, map
+           3414848/50/52/54/56, seeds 1 to 5, 30809 turns, no loss; h5 checksums match the
+           site; `step7/rung2/rung2.py` unchanged, figures `step7/v4/rung2_test.png`,
+           `step7/v4/mean_z_v3_v4.png`). PASS on all nine. diff / pooled sd, sigma_z,
+           sigma_e, mean_z: end of the flat bottom +0.45, +0.45, -0.22; end of the ramp
+           +0.37, +0.16, -0.43 (V3 -27); end of the flat top +0.26, +0.11, +0.40 (V3 -25).
+           Top mean_z lattice +52.7 um, map +52.2 um (V3 map +79.3 um). Map - lattice of
+           the seed-mean mean_z, 200-turn running mean, within about 8 um on the whole
+           cycle, centred on 0. Lattice runs bit-identical to V3 (fix 3 is map only); map
+           flat bottom values as V3 (N3). Top sigma_e lattice 1.0241e-3, map 1.0238e-3.
+           Run time lattice 2 h 00 to 2 h 16 (4 x 28 cores), map 17.5 to 19 min.
+           Rung 2 passes.
     3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
