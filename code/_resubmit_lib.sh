@@ -93,10 +93,29 @@ _rsb_on_usr1() {
     # dependency-held RESUME job picks up from the latest checkpoint.
 }
 
-# Before launching mpirun: the checkpoint turn at job start, for the progress check.
+# Stall check, one look at 5 min + 30 % of the time limit: a job that has
+# tracked no chunk by then cancels itself. The run writes its turn to
+# _experiments/progress_<job> after each chunk. Checkpoints come too late
+# (CHECKPOINT_INTERVAL) and the log is no measure: rank 0 output stopped
+# while the run tracked (job 3415218, 2026-12-02).
+_rsb_stall_check() {
+    [ "$SCHED" = slurm ] && [ -n "${XSH_TIME_S:-}" ] || return 0
+    local after=$(( 300 + 3 * XSH_TIME_S / 10 ))
+    (
+        sleep "$after"
+        if [ ! -s "_experiments/progress_${XSH_JOB_ID}" ]; then
+            echo "[stall] no chunk tracked ${after} s after start: cancelling at $(date)"
+            scancel "$XSH_JOB_ID"
+        fi
+    ) &
+}
+
+# Before launching mpirun: the checkpoint turn at job start, for the progress
+# check, the USR1 trap and the stall check.
 rsb_install_trap() {
     RSB_TURN0=$(_rsb_turn "${RESUME:-}")
     trap _rsb_on_usr1 USR1
+    _rsb_stall_check
 }
 
 # `wait` that survives the USR1 trap interrupting it. Sets global EXIT_CODE.

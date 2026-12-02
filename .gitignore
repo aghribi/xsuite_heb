@@ -89,6 +89,7 @@ code/_analysis/*_executed.ipynb
 # Runtime SLURM tracking files — ephemeral, do not track
 code/_experiments/.current_exp_id*
 code/_experiments/exp_id_*
+code/_experiments/progress_*
 code/logs/
 
 # Site copies: personal overrides and the site marker written by tools/site.sh deploy

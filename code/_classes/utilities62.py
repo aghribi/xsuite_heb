@@ -2571,6 +2571,10 @@ class _collective_():
                 for k in pending_ps:
                     pending_ps[k].append(np.array(getattr(mon, k)[ps_idx, :t_keep], dtype='f4'))
             current_turn = t2
+            if self.rank == 0:
+                # Read by the stall check of the job (_resubmit_lib.sh)
+                with open(f"_experiments/progress_{job_id()}", "w") as f:
+                    f.write(f"{current_turn}\n")
 
             if checkpointing and current_turn < self.n_turns:
                 stop = rank0_flag(exp_manager.timeout_received)
