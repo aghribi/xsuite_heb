@@ -519,11 +519,8 @@ class beam_param:
             self.Qs     = p[f'QS_{pt}']
             self.coupling = p['COUPLING']                             # emit_y,eq / emit_x,eq
             # Magnets scaled to the local energy (toy ring: its sawtooth
-            # orbit otherwise drives Jx below zero); absent = untapered,
-            # --taper overrides the table
-            self.taper = (bool(p.get('TAPER', 0))
-                          if self.taper_override is None
-                          else self.taper_override)
+            # orbit otherwise drives Jx below zero); absent = untapered
+            self.taper = bool(p.get('TAPER', 0))
 
             # --- Physical constants / placeholders ---
             self.Cq     = 3.8319e-13
@@ -955,6 +952,10 @@ class _collective_():
         for key, value in self.param.__dict__.items():
             setattr(self, key, value)
             self._inputs[key] = value
+
+        # Taper of the table unless --taper is given
+        if self.taper_override is not None:
+            self.taper = self._inputs['taper'] = self.taper_override
 
         # v61: override physical bunch intensity for TMCI scans
         if self.Np_override is not None:
