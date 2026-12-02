@@ -17,6 +17,7 @@
 #   bash submit_ramp_window_bench.sh ext_f_q0  # rung F with quantum excitation off
 #   bash submit_ramp_window_bench.sh w_r3_smoke  # rung 3 smoke: 4 turns, debug queue
 #   bash submit_ramp_window_bench.sh w_r3    # rung 3: booster at W extraction (120 GeV)
+#   bash submit_ramp_window_bench.sh w_r3t[_smoke]  # rung 3, lattice tapered
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -48,7 +49,7 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2|w_r3_smoke|w_r3}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2|w_r3_smoke|w_r3|w_r3t_smoke|w_r3t}" in
   ext_f|ext_f_q0)
     q=1; [ "$1" = ext_f_q0 ] && q=0
     for b in matched unmatched; do for seed in $SEEDS; do
@@ -56,16 +57,19 @@ case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|
       JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:30:00 --name v23_${1/_/}_map" ORIGIN=map $EXT GAUSSIAN_NOISE=$q BUNCH=$b SEED=$seed
     done; done
     ;;
-  w_r3_smoke|w_r3)
-    # Rung 3: tau_x 141 turns at 120 GeV; 2000 turns, last 1000 judged
+  w_r3_smoke|w_r3|w_r3t_smoke|w_r3t)
+    # Rung 3: tau_x 141 turns at 120 GeV; 2000 turns, last 1000 judged.
+    # w_r3t: lattice tapered (--taper 1), as the rung 3 design.
+    t=${1%_smoke}; t=${t#w_}
     r3="${EXT/TURNS=4000/TURNS=2000} MODE=w GAUSSIAN_NOISE=1 BUNCH=matched"
-    if [ "$1" = w_r3_smoke ]; then
-      JOB=submit_tmci.sh submit "--test --ntasks 1 --cpus 28 --mem 32G --time 00:30:00 --name v23_wr3s_lat" ORIGIN=lattice ${r3/TURNS=2000/TURNS=4} SEED=1
-      JOB=submit_tmci.sh submit "--test --ntasks 1 --cpus 4 --mem 16G --time 00:30:00 --name v23_wr3s_map" ORIGIN=map ${r3/TURNS=2000/TURNS=4} SEED=1
+    [ "$t" = r3t ] && r3="$r3 TAPER=1"
+    if [ "$1" != "${1%_smoke}" ]; then
+      JOB=submit_tmci.sh submit "--test --ntasks 1 --cpus 28 --mem 32G --time 00:30:00 --name v23_w${t}s_lat" ORIGIN=lattice ${r3/TURNS=2000/TURNS=4} SEED=1
+      JOB=submit_tmci.sh submit "--test --ntasks 1 --cpus 4 --mem 16G --time 00:30:00 --name v23_w${t}s_map" ORIGIN=map ${r3/TURNS=2000/TURNS=4} SEED=1
     else
       for seed in 1 2 3 4 5; do
-        JOB=submit_tmci.sh submit "--ntasks 4 --cpus 28 --mem 64G --time 04:15:00 --name v23_wr3_lat" ORIGIN=lattice $r3 SEED=$seed
-        JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_wr3_map" ORIGIN=map $r3 SEED=$seed
+        JOB=submit_tmci.sh submit "--ntasks 4 --cpus 28 --mem 64G --time 04:15:00 --name v23_w${t}_lat" ORIGIN=lattice $r3 SEED=$seed
+        JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_w${t}_map" ORIGIN=map $r3 SEED=$seed
       done
     fi
     ;;

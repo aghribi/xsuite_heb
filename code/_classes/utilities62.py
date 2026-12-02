@@ -519,8 +519,11 @@ class beam_param:
             self.Qs     = p[f'QS_{pt}']
             self.coupling = p['COUPLING']                             # emit_y,eq / emit_x,eq
             # Magnets scaled to the local energy (toy ring: its sawtooth
-            # orbit otherwise drives Jx below zero); absent = untapered
-            self.taper = bool(p.get('TAPER', 0))
+            # orbit otherwise drives Jx below zero); absent = untapered,
+            # --taper overrides the table
+            self.taper = (bool(p.get('TAPER', 0))
+                          if self.taper_override is None
+                          else self.taper_override)
 
             # --- Physical constants / placeholders ---
             self.Cq     = 3.8319e-13
@@ -914,6 +917,9 @@ class _collective_():
             self.sigmaz_override = None
         if not hasattr(self, 'emit_scale'):
             self.emit_scale = None
+        # Taper on/off (None = TAPER key of the parameter table)
+        if not hasattr(self, 'taper_override'):
+            self.taper_override = None
         # Map cut points, colon-separated element names (None = one map at the kick point)
         if not hasattr(self, 'map_cuts'):
             self.map_cuts = None
@@ -1154,7 +1160,8 @@ class _collective_():
                     line.configure_radiation(model='mean')
                     line.compensate_radiation_energy_loss()
                     line.configure_radiation(model=None)
-                    print('   Lattice tapered to the local energy (TAPER in the table)')
+                    print('   Lattice tapered to the local energy '
+                          '(TAPER in the table or --taper)')
                 self._check_table_vs_twiss(line)
 
                 line_dict = line.to_dict()
