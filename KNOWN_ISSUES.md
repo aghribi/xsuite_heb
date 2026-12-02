@@ -327,6 +327,9 @@ extraction; toy json 5 GeV: the rung 2 table at 2.193 GeV). On the rung 2 ramp t
 zeta = -26.5 mm for the whole cycle (lag_taper -12.76 deg, predicted -26.6 mm), and the map, whose segment orbit terms
 come from that lattice, carried 5 GeV orbit terms at injection. Bunch sizes at injection unchanged within the seed
 spread. Fixed in v23.7: run reference particle set when the line is loaded (V23_PLAN.md step 7, rung 2 diagnosis).
+The fix also moved the table check (`_check_table_vs_twiss`) to the run energy, where the table emittance is an
+E^2 extrapolation: at W extraction (120 GeV) the lattice is 3.1e-3 above it through Jx, above the 1e-3 tolerance. The
+check runs at the optics file energy again (rung 3 smoke, V23_PLAN.md step 7).
 
 ## 25. Map longitudinal equilibrium fixed to the RF of the parameter table
 

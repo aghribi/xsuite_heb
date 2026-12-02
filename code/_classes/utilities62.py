@@ -1124,6 +1124,8 @@ class _collective_():
             try:
                 print(f'Rank 0: Loading and slicing lattice from {self.optics_file}...')
                 line = xt.Line.from_json(self.optics_file)
+                # The table check runs at this energy (_check_table_vs_twiss)
+                self.file_energy = line.particle_ref.energy0[0]
                 # Run energy before the taper: the file's own reference
                 # energy would set delta_taper and the cavity lag_taper
                 line.particle_ref = xp.Particles(
@@ -1530,18 +1532,30 @@ class _collective_():
         """Stop when the sliced, tune-matched lattice and the parameter table disagree.
 
         Relative difference for C, alpha_p and the equilibrium emittance, absolute for the
-        tunes, each within TABLE_TWISS_TOL.
+        tunes, each within TABLE_TWISS_TOL. The twiss runs at the energy of the
+        optics file, where the table holds twiss values: the table scales the
+        emittance E^2 to other energies, and at 120 GeV (booster, U0/E 1.4e-2)
+        the lattice departs from E^2 by 3e-3 through Jx (V23_PLAN.md step 7,
+        rung 3).
         """
         check = line.copy()
+        check.particle_ref = xp.Particles(
+            mass0=self.mass, q0=self.q0, energy0=self.file_energy)
+        # Cavities supply the loss at the file energy: U0 scales E^4
+        u0 = self.U0 * (self.file_energy / self.Etot) ** 4
+        check.vars['rf_lag'] = (
+            0.5 - np.arcsin(min(u0 / self.Vtot, 1.0)) / (2 * np.pi))
         check.build_tracker()
         # The tunes _match_tunes matched: 4d, or with radiation once
         # tapered (the taper scales the magnets to the radiating orbit)
         t4 = None if self.taper else check.twiss4d()
         check.configure_radiation(model='mean')
+        if self.taper:
+            check.compensate_radiation_energy_loss()
         tw = check.twiss(method='6d', eneloss_and_damping=True)
         t4 = t4 or tw
-        # Twiss at the line energy, scaled E^2 to the extraction energy of the table
-        scale = (self.E_ext / check.particle_ref.energy0[0]) ** 2
+        # Scaled E^2 to the extraction energy of the table
+        scale = (self.E_ext / self.file_energy) ** 2
         diff = {
             'CIRCUMFERENCE': tw.circumference / self.C - 1,
             'QX': t4.qx - self.Qx,
