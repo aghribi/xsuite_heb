@@ -15,6 +15,8 @@
 #   R2_TURNS=.. TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r2  # rung 2
 #   bash submit_ramp_window_bench.sh ext_f   # rung F: booster at 45.6 GeV fixed, wake off
 #   bash submit_ramp_window_bench.sh ext_f_q0  # rung F with quantum excitation off
+#   bash submit_ramp_window_bench.sh w_r3_smoke  # rung 3 smoke: 4 turns, debug queue
+#   bash submit_ramp_window_bench.sh w_r3    # rung 3: booster at W extraction (120 GeV)
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # Lattice wall time from the pilot (job 3402914): 4.3 s per turn on 4 x 28
@@ -46,13 +48,26 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2|w_r3_smoke|w_r3}" in
   ext_f|ext_f_q0)
     q=1; [ "$1" = ext_f_q0 ] && q=0
     for b in matched unmatched; do for seed in $SEEDS; do
       JOB=submit_tmci.sh submit "--ntasks 4 --cpus 28 --mem 64G --time 09:00:00 --name v23_${1/_/}_lat" ORIGIN=lattice $EXT GAUSSIAN_NOISE=$q BUNCH=$b SEED=$seed
       JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:30:00 --name v23_${1/_/}_map" ORIGIN=map $EXT GAUSSIAN_NOISE=$q BUNCH=$b SEED=$seed
     done; done
+    ;;
+  w_r3_smoke|w_r3)
+    # Rung 3: tau_x 141 turns at 120 GeV; 2000 turns, last 1000 judged
+    r3="${EXT/TURNS=4000/TURNS=2000} MODE=w GAUSSIAN_NOISE=1 BUNCH=matched"
+    if [ "$1" = w_r3_smoke ]; then
+      JOB=submit_tmci.sh submit "--test --ntasks 1 --cpus 28 --mem 32G --time 00:30:00 --name v23_wr3s_lat" ORIGIN=lattice ${r3/TURNS=2000/TURNS=4} SEED=1
+      JOB=submit_tmci.sh submit "--test --ntasks 1 --cpus 4 --mem 16G --time 00:30:00 --name v23_wr3s_map" ORIGIN=map ${r3/TURNS=2000/TURNS=4} SEED=1
+    else
+      for seed in 1 2 3 4 5; do
+        JOB=submit_tmci.sh submit "--ntasks 4 --cpus 28 --mem 64G --time 04:15:00 --name v23_wr3_lat" ORIGIN=lattice $r3 SEED=$seed
+        JOB=submit_tmci.sh submit "--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_wr3_map" ORIGIN=map $r3 SEED=$seed
+      done
+    fi
     ;;
   toy_pilot)
     JOB=submit_tmci.sh submit "$TOY_LAT --test --time 00:30:00" ORIGIN=lattice $TOY BUNCH=unmatched TURNS=200 SEED=1
