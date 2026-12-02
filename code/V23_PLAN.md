@@ -2227,6 +2227,24 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            end of the flat top, |delta zeta_co| <= 1 um (the seed sd of mean_z); delta_co
            reported. N3: the injection map terms equal those of ee8d174 to machine precision.
            V4 (CRIANN, 10 jobs, with the user's go): rung 2 rerun, pass test unchanged.
+         - Change after a result (2026-12-02): the quadrupole-radiation closed orbit keeps
+           the map's own orbit (lring at injection, E^3), as at ee8d174. At top the lattice
+           orbit change put about 1e-4 m in x at the segment entrances, an orbit the map
+           particle does not follow (its own stays within 3e-6 m), while the term radiates
+           from the offset to that orbit. Fix 3 then holds `zeta_shift` and `ptau_co` only.
+         - Local result (2026-12-02, `step7/fix3/check_fix3.py`, `step7/fix3/n2.png`, the
+           N2 numbers from `step7/rung2/diag_co_top.py --turn`): N3 PASS, both terms
+           unchanged while the energy is the injection one (difference 0). N1 PASS with
+           ORBIT_NODES = 9 against 17: 0.39 % (ptau_co), 0.29 % (zeta_shift) of the
+           injection-to-top change; K = 5 failed (1.5 %, 1.2 %). Nine twiss take 0.8 s.
+           N2 PASS, map - lattice zeta_co +0.02 um (end of the flat bottom, -60.35 against
+           -60.37 um), -0.16 um (end of the ramp), -0.17 um (end of the flat top, -27.09
+           against -26.92 um; before fix 3 the map had 0.00 um); delta_co within 3e-7.
+           The three points lie on nodes (injection and top energy): the interpolation in
+           between is tested by N1 and V4 only. Instrument note: in one process, changing
+           the time after removing the energy program, or setting it again, leaves the
+           test particle oscillating by mm (cause not found, test scripts only; production
+           keeps its energy program), so N2 uses one fresh process per point.
     3. Booster at a high fixed energy (equilibrium within about 500 turns), a few CRIANN jobs.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and

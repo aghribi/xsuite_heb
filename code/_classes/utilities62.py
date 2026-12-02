@@ -77,6 +77,9 @@ HX_FREE = 1e-3
 # set after the coupled-bunch studies (amplitude convention).
 DAMPER_TURNS = 310
 DAMPER_GAIN = 1 - np.exp(-2 / DAMPER_TURNS)
+# Energies of the cycle where the map orbit terms take the lattice
+# closed orbit, linear in between (V23_PLAN.md step 7, fix 3, N1).
+ORBIT_NODES = 9
 
 try:
     import cupy
@@ -247,6 +250,17 @@ def mode_growth(tw):
     return out
 
 
+def segment_orbit(tw, a, b, eta, slippage_length):
+    """Closed-orbit terms of the map segment from element a to b, from
+    the 6d twiss with mean radiation tw: 'ptau_co' at the exit and the
+    'zeta_shift' (see map_segments)."""
+    return {
+        'ptau_co': tw.ptau[b],
+        'zeta_shift': (tw.zeta[b] - tw.zeta[a] + eta * slippage_length
+                       * (tw.delta[a] + tw.delta[b]) / 2),
+    }
+
+
 def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     """LineSegmentMap parameters between the cuts idx, from the 6d twiss
     with mean radiation tw and segment_chromaticity.
@@ -288,7 +302,6 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
             **{f: [d * tw[f][a], d * tw[f][b]] for f in ('dx', 'dpx', 'dy', 'dpy')},
             'de': (tw.ptau[b] - tw.ptau[a]) * tw.particle_on_co.p0c[0],
             'slippage_length': -(dzeta[k + 1] - dzeta[k]) / eta,
-            'ptau_co': tw.ptau[b],
             'growth_share': [gx[a:b].sum() / gx.sum(), gz[a:b].sum() / gz.sum()],
             'W_exit': np.array(tw.W_matrix[b]),
             'quad_rad': [qx[a:b].sum(), qy[a:b].sum(), d * qd[a:b].sum()],
@@ -296,9 +309,8 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
         if not dispersion:
             # Transverse and longitudinal modes uncoupled, as the map optics
             segs[-1]['W_exit'][:4, 4:] = segs[-1]['W_exit'][4:, :4] = 0
-        s = segs[-1]
-        s['zeta_shift'] = (tw.zeta[b] - tw.zeta[a] + eta * s['slippage_length']
-                           * (tw.delta[a] + tw.delta[b]) / 2)
+        segs[-1].update(segment_orbit(
+            tw, a, b, eta, segs[-1]['slippage_length']))
     loss_out = -sum(s['de'] for s in segs if not s['rf'])
     for s in segs:
         s['share'] = (tw.eneloss_turn - loss_out if s['rf'] else -s['de']) / tw.eneloss_turn
@@ -1246,11 +1258,13 @@ class _collective_():
                     # Chromatic phase without radiation, as the 4d twiss needs
                     line_for_twiss.configure_radiation(model=None)
                     cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
+                    chroma = segment_chromaticity(line_for_twiss, cuts)
                     physics_params['map_segments'] = map_segments(
-                        line_for_twiss, tw,
-                        *segment_chromaticity(line_for_twiss, cuts),
-                        self.dispersion)
+                        line_for_twiss, tw, *chroma, self.dispersion)
                     physics_params['map_kick_segment'] = cuts.index(idx)
+                    physics_params['map_cut_indices'] = chroma[0]
+                    # Kept for the orbit along the cycle (_lattice_orbit)
+                    self.orbit_line = line_for_twiss
 
             except Exception as e:
                 raise RuntimeError(f"❌ Physics analysis failed on Rank 0: {e}")
@@ -1268,6 +1282,7 @@ class _collective_():
         self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
         self.map_segments = physics_params.get('map_segments')
         self.map_kick_segment = physics_params.get('map_kick_segment')
+        self.map_cut_indices = physics_params.get('map_cut_indices')
         self.alpha = physics_params['alpha_p']
         self.co_rad = physics_params['co_rad']
         self.W_rad = physics_params['W_rad']
@@ -1388,6 +1403,9 @@ class _collective_():
             elif self.origin == 'map':
                 lag_expr = follow('fun_lag_rf', lag_rf_arr)
                 p0c = float(ref.p0c[0])
+                orbit = comm.bcast(
+                    self._lattice_orbit(energy, V_ramp, eneloss_arr)
+                    if self.rank == 0 else None, root=0)
                 for k, (name, seg) in enumerate(zip(self.map_names, self.map_segments)):
                     m = self.env.elements[name]
                     loss_el = self.env.elements[self.map_loss[k]]
@@ -1401,17 +1419,19 @@ class _collective_():
                                         (5, self.damping_rate_emit_zeta, loss_el)):
                         d = np.exp(-rate * share * scale**3)
                         el.damping_factors[i, i] = follow(f'fun_damping_{i}_{k}', d)
-                    # Damping centre of _set_map; ptau_co p0c scales as the
-                    # energy loss, E^4 (acceleration sawtooth not included,
-                    # ramp rung 2 checks it)
-                    centre = (1 / d - 1) * seg['ptau_co'] * p0c * scale**4
+                    # Orbit terms: the injection map plus the lattice
+                    # closed-orbit change along the cycle
+                    ptau_co = seg['ptau_co'] + orbit['ptau_co'][:, k]
+                    centre = (1 / d - 1) * ptau_co * p0c * scale
                     loss_el.energy_increment = follow(
                         f'fun_energy_increment_{k}', -eneloss_arr * share + centre)
-                    # zeta shift scaled as delta_co, E^3 (same check)
                     self.env.elements[f'{name}_zeta'].dzeta = follow(
-                        f'fun_zeta_shift_{k}', -seg['zeta_shift'] * scale**3)
+                        f'fun_zeta_shift_{k}',
+                        -(seg['zeta_shift'] + orbit['zeta_shift'][:, k]))
                     # Quadrupole radiation: K as the energy loss, E^4;
-                    # closed orbit as the zeta shift, E^3 (same check)
+                    # closed orbit, the map's own (lring), as delta_co,
+                    # E^3: the lattice orbit has a transverse part the
+                    # map does not follow (V23_PLAN.md step 7, fix 3)
                     q = self.env.elements[f'{name}_quad_rad']
                     for f in ('cx', 'cy', 'cd'):
                         setattr(q, f, follow(f'fun_quad_rad_{f}_{k}', getattr(q, f) * scale**4))
@@ -1435,6 +1455,47 @@ class _collective_():
             print('='*70)
             print('✅ Energy ramp setup complete')
             print('='*70)
+
+    def _lattice_orbit(self, energy, v_ramp, eneloss):
+        """Change of the segment_orbit terms of the lattice from the
+        injection energy, per turn of the ramp file: [turn, segment].
+
+        6d twiss with mean radiation of the tracked lattice (tapered at
+        injection) at ORBIT_NODES energies, each with the cycle voltage
+        of the first turn there and the lag that supplies the energy
+        loss alone; linear in energy in between."""
+        if energy[0] != energy.min():
+            raise ValueError(
+                "Ramp file: the cycle must start at its lowest energy")
+        line = self.orbit_line
+        line.configure_radiation(model='mean')
+        cavities = line.get_elements_of_type(xt.Cavity)[1]
+        ref = self.line.particle_ref
+        cuts = self.map_cut_indices
+        nodes = np.linspace(energy[0], energy.max(), ORBIT_NODES)
+        terms = []
+        for e in nodes:
+            i = int(np.argmax(energy >= e))
+            line.particle_ref = xt.Particles(
+                mass0=ref.mass0, q0=ref.q0, energy0=e)
+            lag = 180 - np.rad2deg(np.arcsin(eneloss[i] / v_ramp[i]))
+            for c in cavities:
+                line[c].voltage = v_ramp[i] / len(cavities)
+                line[c].lag = lag
+            tw = line.twiss(method='6d')
+            gamma0 = tw.particle_on_co.gamma0[0]
+            eta = tw.momentum_compaction_factor - 1 / gamma0**2
+            terms.append([
+                segment_orbit(tw, a, b, eta, seg['slippage_length'])
+                for a, b, seg in zip(cuts[:-1], cuts[1:], self.map_segments)])
+            print(f'   Lattice orbit at {e / 1e9:.3f} GeV: zeta_co '
+                  f'{tw.zeta[0] * 1e6:+.2f} um, delta_co {tw.delta[0]:+.3e}')
+        out = {}
+        for key in ('ptau_co', 'zeta_shift'):
+            node = np.array([[seg[key] for seg in t] for t in terms])
+            out[key] = np.apply_along_axis(
+                lambda y: np.interp(energy, nodes, y - y[0]), 0, node)
+        return out
 
     def _match_tunes(self, line):
         """Match the tunes of the sliced line to the table: slicing lowers them."""
