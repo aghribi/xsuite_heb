@@ -93,18 +93,33 @@ _rsb_on_usr1() {
     # dependency-held RESUME job picks up from the latest checkpoint.
 }
 
-# Stall check, one look at 5 min + 30 % of the time limit: a job that has
-# tracked no chunk by then cancels itself. The run writes its turn to
-# _experiments/progress_<job> after each chunk. Checkpoints come too late
-# (CHECKPOINT_INTERVAL) and the log is no measure: rank 0 output stopped
-# while the run tracked (job 3415218, 2026-12-02).
+# Stall check: a job whose tracking has started and has done no chunk
+# within W = 5 min + 30 % of the time limit cancels itself. The run
+# writes _experiments/progress_<job>: the start turn when tracking
+# starts, the turn after each chunk. Look 1 at W after the job start;
+# look 2, once, W after the tracking start (file time), or W after look
+# 1 if tracking has not started. Setup is not judged. The log is no
+# measure: rank 0 output stopped while the run tracked (job 3415218).
+_rsb_tracked() {   # a chunk done since the start turn
+    [ -s "$1" ] && [ "$(cat "$1")" -gt "${RSB_TURN0:-0}" ]
+}
+
 _rsb_stall_check() {
     [ "$SCHED" = slurm ] && [ -n "${XSH_TIME_S:-}" ] || return 0
-    local after=$(( 300 + 3 * XSH_TIME_S / 10 ))
+    local w=$(( 300 + 3 * XSH_TIME_S / 10 ))
+    local f="_experiments/progress_${XSH_JOB_ID}"
     (
-        sleep "$after"
-        if [ ! -s "_experiments/progress_${XSH_JOB_ID}" ]; then
-            echo "[stall] no chunk tracked ${after} s after start: cancelling at $(date)"
+        sleep "$w"
+        _rsb_tracked "$f" && exit 0
+        if [ -e "$f" ]; then
+            local left=$(( $(stat -c %Y "$f") + w - $(date +%s) ))
+            [ "$left" -gt 0 ] && sleep "$left"
+        else
+            sleep "$w"
+        fi
+        if [ -e "$f" ] && ! _rsb_tracked "$f"; then
+            echo "[stall] no chunk ${w} s after the tracking start:" \
+                 "cancelling at $(date)"
             scancel "$XSH_JOB_ID"
         fi
     ) &

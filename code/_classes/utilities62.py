@@ -2476,6 +2476,7 @@ class _collective_():
             print(f"Rank 0: Starting {self.origin} tracking on {tracking_context.__class__.__name__}")
             if self.is_resumed:
                 self._truncate_turns(start_turn)
+        self._mark_progress(start_turn)
 
         # --- MPI Particle Distribution ---
         total_p = self.n_macroparticles
@@ -2579,10 +2580,7 @@ class _collective_():
                 for k in pending_ps:
                     pending_ps[k].append(np.array(getattr(mon, k)[ps_idx, :t_keep], dtype='f4'))
             current_turn = t2
-            if self.rank == 0:
-                # Read by the stall check of the job (_resubmit_lib.sh)
-                with open(f"_experiments/progress_{job_id()}", "w") as f:
-                    f.write(f"{current_turn}\n")
+            self._mark_progress(current_turn)
 
             if checkpointing and current_turn < self.n_turns:
                 stop = rank0_flag(exp_manager.timeout_received)
@@ -2603,6 +2601,14 @@ class _collective_():
             print(f"Tracking to turn {current_turn}. Survival: "
                   f"{particles_local._num_active_particles}/{initial_particles}")
         return current_turn
+
+    def _mark_progress(self, turn):
+        """Write the turn reached for the stall check of the job
+        (_resubmit_lib.sh): the start turn when tracking starts, then
+        the turn after each chunk. Rank 0."""
+        if self.rank == 0:
+            with open(f"_experiments/progress_{job_id()}", "w") as f:
+                f.write(f"{turn}\n")
 
     def _write_turns(self, pending, pending_ps, t1, t2):
         """Write turns [t1, t2) from the chunks of every rank (collective)."""
