@@ -2310,6 +2310,11 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            -0.051 um before, 0.000 um after; toy map ramp runs. Untapered unchanged
            (lag_taper 0). Tapered validation (map 3418673-77 at d051410 against 3416382-90):
            sigma_z +0.83, sigma_delta +0.91, mean_z +0.69, emit_x +0.52 sd: PASS.
+         - Bunch mean_z against the twiss zeta_co (printed, not judged; both origins equal):
+           +126.9 um untapered, +125.5 um tapered. The potential well of the sinusoidal RF
+           (sin phi_s 0.867, linear sigma_z of the twiss, no wake) gives +87.7 and +86.9 um
+           (`rung3t/meanz_rf/meanz_rf.png`): RF curvature, 69 % of the offset. The other
+           39 um, equal in both tapers, is not explained.
          - Open: the cut dependence of the map equilibrium (`rung3t/cuts/design.txt`).
            Damping per mode (3418626) equal to 1e-7 at 4 and 8 cuts while sigma_z,
            sigma_delta move -0.25 %: not damping. 16 cuts: x damping -0.098 % predicts
