@@ -2308,9 +2308,13 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            -13.5619 um at 800 MHz, absent from the map RF lag (table U0): KNOWN_ISSUES 27.
            Fix: the map lag adds the lattice lag_taper, also on the ramp. Toy: orbit offset
            -0.051 um before, 0.000 um after; toy map ramp runs. Untapered unchanged
-           (lag_taper 0). Tapered validation: 5 map jobs.
-         - Open: the cut dependence of the map equilibrium (`rung3t/cuts/design.txt`, damping
-           per mode at 4, 8, 16 cuts, 3418626).
+           (lag_taper 0). Tapered validation (map 3418673-77 at d051410 against 3416382-90):
+           sigma_z +0.83, sigma_delta +0.91, mean_z +0.69, emit_x +0.52 sd: PASS.
+         - Open: the cut dependence of the map equilibrium (`rung3t/cuts/design.txt`).
+           Damping per mode (3418626) equal to 1e-7 at 4 and 8 cuts while sigma_z,
+           sigma_delta move -0.25 %: not damping. 16 cuts: x damping -0.098 % predicts
+           sigma_x +0.05 % against +0.81 %: unexplained. Next candidate (untested): map
+           segment matrices between cuts against the lattice's.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
