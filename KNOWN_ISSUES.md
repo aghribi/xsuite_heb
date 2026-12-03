@@ -341,3 +341,23 @@ sigma_delta 19 % low at extraction; B7b / B7e map runs). Toy rung 2: map 8.32e-4
 lattice 1.0256e-3; predicted ratio 0.809, observed 0.813. Fixed in v23.7: the longitudinal excitation is a delta kick
 projected on the synchrotron mode, variance 2 g / |P_z W^-1 e_delta|^2 (the quantum diffusion), equal to the previous
 excitation at the table RF.
+
+## 26. Map quantum excitation short of the lattice diffusion
+
+The map gave each segment a delta kick projected on the synchrotron mode (issue 25) and a transverse W diag(g) W^T,
+weighted by the segment share of the mode growth. Its linear equilibrium reproduces the mode emittances but not the
+shape where damping is strong: at W extraction (120 GeV, damping 1.4 % per turn) sigma_z / sigma_delta 0.88 %
+(untapered) and 1.09 % (tapered) below the lattice, from an own Lyapunov solve of both origins. Tracked rung 3:
+map sigma_z -0.91 % and -0.77 %, 11 to 12 seed sd. Affected: every map run with quantum noise, most where U0 / E is
+large (booster high energy). Fixed in v23.7 (29da1ab): each segment takes the lattice diffusion over the segment
+(`segment_diffusion`); rung 3 sigma_z, sigma_delta, emit_x pass at both tapers (V23_PLAN.md step 7, rung 3).
+Residual untapered: sigma_z / sigma_delta -0.054 % in the linear check, independent of the cut count.
+
+## 27. Map RF phase without the lattice taper phase
+
+`compensate_radiation_energy_loss` sets each lattice cavity's `lag_taper`; the map took its RF lag from the table U0
+only. On a tapered lattice the map closed orbit then sits lag_taper / 360 x lambda_RF off the lattice, the same at
+every point of the ring. W extraction (rung 3, tapered): lag_taper -0.013028 deg, predicted +13.562 um, observed map
+closed orbit +13.562 um and tracked mean_z +13.3 um (-34.75 seed sd). Affected: map runs on a tapered lattice
+(`TAPER` in the table or `--taper 1`), fixed energy and ramps (the lattice keeps lag_taper on top of the cycle lag).
+Fixed in v23.7: the map RF lag adds the lattice lag_taper (voltage-weighted over the cavities), also on the ramp.

@@ -2278,6 +2278,39 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
          emit_x, zeta_co); particles lost; per-turn sigma_z ratio.
          Reading: a fail on mean_z or sigma at this point with a pass at Z extraction
          (corrected map, stored rung F lattice) points to a term that grows with U0 / E.
+       - Rung 3 results (2026-12-02 to 2026-12-04, CRIANN; designs and scripts in
+         `~/fccee/scratch/rung3`, `~/fccee/scratch/rung3t/{eqlin,qlat,segq,fix,lag}` on the
+         site, each with its design.txt written before its run). diff / pooled sd, sigma_z,
+         sigma_e, mean_z, emit_x:
+         - Untapered (3415216-25, 5f6611e): +11.89, +0.11, +5.00, +2.79: FAIL (map sigma_z
+           -0.91 %). Tapered (`--taper 1`, 3416382-91): +11.29, -4.54, -34.98, +0.77: FAIL.
+         - Discriminating runs: map and lattice longitudinal one-turn matrices equal (mode
+           ratio 3e-5 tapered), Qs against amplitude parallel: not R, not RF curvature.
+         - Linear equilibrium of the map from its own elements (3417376): sigma_delta equal
+           to the tracked one (0.02 %), sigma_z / sigma_delta 0.84 % / 1.10 % below the
+           lattice. xtrack twiss `radiation_method='full'` overestimates sigma_delta by 2.1 %
+           (against an own Lyapunov solve of the same excitation and the tracked lattice;
+           not reported upstream).
+         - Map noise forced to the lattice longitudinal equilibrium (scratch wrapper, tapered,
+           3418003-07): sigma_z +1.31, sigma_e +1.35 PASS, mean_z -43.9.
+         - Per-segment lattice diffusion on the map, linear (3418192): tapered within 0.005 %
+           of the lattice, untapered ratio -0.054 %: the noise formula (mode-projected delta
+           kick with growth shares), not the lumping.
+         - Fix 29da1ab (physics change, every map result with quantum noise): each map
+           segment takes the lattice quantum diffusion over the segment (`segment_diffusion`).
+           Validation (map 3418340-49 against the lattice runs above): untapered -0.92,
+           -1.72, +0.16, +0.97 PASS; tapered +0.83, +0.91, -34.75, +0.52: mean_z FAIL.
+           Cut scan (3418564): ratio residual -0.054 % at 4, 8, 16 cuts (not lumping);
+           sigma_z and sigma_delta move by -0.25 % from 4 to 8 cuts, sigma_x +0.88 % at 16
+           uneven cuts (open; production uses the default cuts).
+         - Tapered mean_z: map closed orbit +13.562 um off the lattice at every cut, ptau
+           equal (3418336/37). The taper's cavity `lag_taper` (-0.013028 deg, 3418625) is
+           -13.5619 um at 800 MHz, absent from the map RF lag (table U0): KNOWN_ISSUES 27.
+           Fix: the map lag adds the lattice lag_taper, also on the ramp. Toy: orbit offset
+           -0.051 um before, 0.000 um after; toy map ramp runs. Untapered unchanged
+           (lag_taper 0). Tapered validation: 5 map jobs.
+         - Open: the cut dependence of the map equilibrium (`rung3t/cuts/design.txt`, damping
+           per mode at 4, 8, 16 cuts, 3418626).
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;

@@ -1275,6 +1275,14 @@ class _collective_():
                     'co_rad': tw.particle_on_co.to_dict(),
                     'W_rad': tw.W_matrix[0],
                 })
+                # The taper's RF phase (compensate_radiation_energy_loss
+                # sets it per cavity), voltage weighted for the one map
+                # RF segment
+                cav = [line_for_twiss[n] for n in
+                       line_for_twiss.get_elements_of_type(xt.Cavity)[1]]
+                physics_params['lag_taper'] = float(np.average(
+                    [c.lag_taper for c in cav],
+                    weights=[abs(c.voltage) for c in cav]))
                 if self.origin == 'map':
                     cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
                     end = len(line_for_twiss.element_names)
@@ -1311,6 +1319,7 @@ class _collective_():
         self.alpha = physics_params['alpha_p']
         self.co_rad = physics_params['co_rad']
         self.W_rad = physics_params['W_rad']
+        self.lag_taper = physics_params['lag_taper']
         if self.rank == 0:
             print(f"   Map chromaticity: dqx {self.dqx:.4f}, dqy {self.dqy:.4f}, "
                   f"ddqx {self.ddqx:.2f}, ddqy {self.ddqy:.2f}")
@@ -1437,7 +1446,8 @@ class _collective_():
                     share = seg['share']
                     if seg['rf']:
                         m.voltage_rf[0] = voltage_expr
-                        m.lag_rf[0] = lag_expr
+                        # The lattice cavities keep their lag_taper
+                        m.lag_rf[0] = lag_expr + self.lag_taper
                     # pzeta damps on the loss element (the main one for RF)
                     for i, rate, el in ((0, self.damping_rate_emit_h, m),
                                         (2, self.damping_rate_emit_v, m),
@@ -1611,8 +1621,10 @@ class _collective_():
             try:
                 # 1. Create the Map segment
                 # All variables like self.C, self.qx, etc. are already synced!
-                # Lag from the table U0, as the lattice cavities (_set_line)
-                lag = 180 - np.rad2deg(np.arcsin(self.U0 / self.Vtot))
+                # Lag from the table U0, as the lattice cavities
+                # (_set_line), plus their taper phase
+                lag = (180 - np.rad2deg(np.arcsin(self.U0 / self.Vtot))
+                       + self.lag_taper)
                 p0c = self.line.particle_ref.p0c[0]
                 maps, names, self.map_first, self.map_loss = [], [], [], []
                 centres = {}
