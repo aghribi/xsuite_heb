@@ -229,24 +229,35 @@ def segment_chromaticity(line, idx):
     return idx, fit[-2].reshape(2, -1), 2 * fit[-3].reshape(2, -1), dzeta
 
 
-def mode_growth(tw):
-    """Per-element x- and zeta-mode emittance growth summands of the
-    xtrack kick_as_co equilibrium (twiss.py,
-    _compute_equilibrium_emittance_kick_as_co): eq_gemitt = sum over
-    the ring / damping constant. Needs the 6d twiss with mean
-    radiation and eneloss_and_damping."""
+def segment_diffusion(line, tw, idx):
+    """Quantum diffusion of the lattice over each segment between the
+    cuts idx (line end included), as a covariance at the segment exit:
+    the sum over its elements of R D R^T, R the element-to-exit matrix
+    with mean radiation, D the excitation of the element, as xtrack
+    twiss (n_dot_delta_kick_sq_ave dl / c) on the kick u = (0, px, 0,
+    py, 0, 1) / (1, 1 + delta, ...): a photon keeps the direction, so
+    px and py scale with the momentum (synrad_spectrum.h). u averaged
+    over the element ends. Needs tw, the 6d twiss with mean radiation
+    and eneloss_and_damping, of line with mean radiation."""
+    ebe = line.compute_one_turn_matrix_finite_differences(
+        particle_on_co=tw.particle_on_co.copy(),
+        steps_r_matrix=tw.steps_r_matrix,
+        element_by_element=True)['R_matrix_ebe']
     sr = xt.twiss._extract_sr_distribution_properties(tw)
-    n2, dl = sr['n_dot_delta_kick_sq_ave'][:-1], sr['dl_radiation'][:-1]
-    w = tw.W_matrix
+    d2 = sr['n_dot_delta_kick_sq_ave'][:-1] * sr['dl_radiation'][:-1] / cons.c
+    u = np.zeros((len(tw.s), 6))
+    u[:, 1] = tw.kin_px / (1 + tw.delta)
+    u[:, 3] = tw.kin_py / (1 + tw.delta)
+    u[:, 5] = 1
     out = []
-    for i in (0, 4):  # x and zeta modes: W columns i, i + 1
-        k2 = 0
-        for wl, j in ((w[:-1], slice(None, -1)), (w[1:], slice(1, None))):
-            px, py, d = tw.kin_px[j], tw.kin_py[j], 1 + tw.ptau[j]
-            for c in (i, i + 1):
-                k = (wl[:, 0, c] * px + wl[:, 2, c] * py) / d + wl[:, 4, c]
-                k2 = k2 + 0.5 * k ** 2
-        out.append(k2 * n2 * dl)
+    for a, b in zip(idx[:-1], idx[1:]):
+        i = a + np.flatnonzero(d2[a:b] > 0)
+        m = ebe[b] @ np.linalg.inv(ebe[i])
+        q = np.zeros((6, 6))
+        for ends in (u[i], u[i + 1]):
+            v = np.einsum('nij,nj->ni', m, ends)
+            q += 0.5 * (v.T * d2[i]) @ v
+        out.append(q)
     return out
 
 
@@ -261,7 +272,7 @@ def segment_orbit(tw, a, b, eta, slippage_length):
     }
 
 
-def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
+def map_segments(line, tw, idx, dmu1, dmu2, dzeta, diffusion, dispersion):
     """LineSegmentMap parameters between the cuts idx, from the 6d twiss
     with mean radiation tw and segment_chromaticity.
 
@@ -274,9 +285,9 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     'ptau_co' is the lattice closed-orbit ptau at the segment exit, the
     centre the map damps about; 'zeta_shift' the lattice closed-orbit
     zeta advance the linear slip misses (taper, delta_co curvature).
-    'growth_share' is the segment part of the lattice x- and zeta-mode
-    quantum excitation, 'W_exit' the lattice W matrix at the exit (the
-    noise is built in normal-mode coordinates there). 'quad_rad' holds
+    'diffusion' is the lattice quantum diffusion over the segment at
+    its exit (segment_diffusion), 'W_exit' the lattice W matrix at the
+    exit (the vertical mode of the coupling source). 'quad_rad' holds
     the segment S_x, S_y, S_D of quad_radiation."""
     gamma0 = tw.particle_on_co.gamma0[0]
     eta = tw.momentum_compaction_factor - 1 / gamma0**2
@@ -285,7 +296,6 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
     if len(rf_seg) != 1:
         raise ValueError("map_cuts: all cavities must lie in one segment")
     d = 1 if dispersion else 0
-    gx, gz = mode_growth(tw)
     qx, qy, qd, i2 = quad_sums(line, tw)
     u0 = radiation_constant(tw.particle_on_co) * i2
     print(f'   Quadrupole radiation: K I2 {u0:.6e} eV, twiss energy loss '
@@ -302,13 +312,14 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, dispersion):
             **{f: [d * tw[f][a], d * tw[f][b]] for f in ('dx', 'dpx', 'dy', 'dpy')},
             'de': (tw.ptau[b] - tw.ptau[a]) * tw.particle_on_co.p0c[0],
             'slippage_length': -(dzeta[k + 1] - dzeta[k]) / eta,
-            'growth_share': [gx[a:b].sum() / gx.sum(), gz[a:b].sum() / gz.sum()],
+            'diffusion': diffusion[k].copy(),
             'W_exit': np.array(tw.W_matrix[b]),
             'quad_rad': [qx[a:b].sum(), qy[a:b].sum(), d * qd[a:b].sum()],
         })
         if not dispersion:
             # Transverse and longitudinal modes uncoupled, as the map optics
-            segs[-1]['W_exit'][:4, 4:] = segs[-1]['W_exit'][4:, :4] = 0
+            for m in (segs[-1]['W_exit'], segs[-1]['diffusion']):
+                m[:4, 4:] = m[4:, :4] = 0
         segs[-1].update(segment_orbit(
             tw, a, b, eta, segs[-1]['slippage_length']))
     loss_out = -sum(s['de'] for s in segs if not s['rf'])
@@ -1265,12 +1276,16 @@ class _collective_():
                     'W_rad': tw.W_matrix[0],
                 })
                 if self.origin == 'map':
+                    cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
+                    end = len(line_for_twiss.element_names)
+                    diffusion = segment_diffusion(
+                        line_for_twiss, tw, cuts + [end])
                     # Chromatic phase without radiation, as the 4d twiss needs
                     line_for_twiss.configure_radiation(model=None)
-                    cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
                     chroma = segment_chromaticity(line_for_twiss, cuts)
                     physics_params['map_segments'] = map_segments(
-                        line_for_twiss, tw, *chroma, self.dispersion)
+                        line_for_twiss, tw, *chroma, diffusion,
+                        self.dispersion)
                     physics_params['map_kick_segment'] = cuts.index(idx)
                     physics_params['map_cut_indices'] = chroma[0]
                     # Kept for the orbit along the cycle (_lattice_orbit)
@@ -1315,14 +1330,14 @@ class _collective_():
         self.damping_rate_emit_zeta = 2*dc[2]
 
         if self.gaussian_noise:
-            # Re-calculate noise amplitudes locally using broadcasted twiss values.
-            # Vertical: the table coupling times eq_gemitt_x, a source the lattice does not have,
-            # plus the lattice's own eq_gemitt_y on the map (the lattice tracks that one itself).
+            # Vertical: the table coupling times eq_gemitt_x, a source
+            # the lattice does not have (the map takes the lattice's own
+            # from its diffusion, segment_diffusion).
             self.coupling_noise_ampl_py = np.sqrt(
                 2 * self.coupling * eq[0] * self.damping_rate_emit_v / self.betay)
-            self.noise_emit = [eq[0], self.coupling * eq[0] + eq[1], eq[2]]
+            self.coupling_emit_y = self.coupling * eq[0]
         else:
-            self.noise_emit = [0, 0, 0]
+            self.coupling_emit_y = 0
             self.coupling_noise_ampl_py = 0
 
         if self.rank == 0:
@@ -1638,27 +1653,22 @@ class _collective_():
                         names.append(f'{name}_loss')
                         centres[names[-1]] = centre
                     self.map_loss.append(names[-1] if not seg['rf'] else name)
-                    # Quantum excitation at the segment exit, per normal
-                    # mode: eq_emit (1 - exp(-rate)) times the segment part
-                    # of the lattice excitation (vertical: the loss share);
-                    # with exp(-rate) damping the ring equilibrium is the
-                    # lattice one. Transverse: covariance W diag(g) W^T.
-                    # Longitudinal: a delta kick, as the photon emission,
-                    # projected on the synchrotron mode (v: delta 1, zeta 0,
-                    # the dispersion). Its variance 2 g / |P_z W^-1 e_delta|^2
-                    # is the quantum diffusion, independent of the RF, so
-                    # sigma_delta stays at equilibrium when the RF changes.
-                    g = [e * -np.expm1(-r) * f for e, r, f in zip(
-                        self.noise_emit,
-                        (self.damping_rate_emit_h, self.damping_rate_emit_v,
-                         self.damping_rate_emit_zeta),
-                        (seg['growth_share'][0], share, seg['growth_share'][1]))]
-                    w = seg['W_exit']
-                    kick = np.linalg.solve(w, np.eye(6)[5])
-                    kick[:4] = 0
-                    v = w @ kick
-                    noise = (w @ np.diag([*np.repeat(g[:2], 2), 0, 0]) @ w.T
-                             + 2 * g[2] / (kick @ kick) * np.outer(v, v))  # xtrack takes its root
+                    # Quantum excitation at the segment exit: the lattice
+                    # diffusion over the segment, given before the exit
+                    # dispersion the map adds after its noise. It holds no
+                    # RF (the cavities have their own segment), so sigma_delta
+                    # stays at equilibrium when the RF changes. Plus the
+                    # vertical source of the table coupling on the vertical
+                    # mode, eq_emit (1 - exp(-rate)) times the loss share.
+                    j = np.eye(6)
+                    j[:4, 5] = [seg[f][1] for f in ('dx', 'dpx', 'dy', 'dpy')]
+                    j = np.linalg.inv(j)
+                    w = seg['W_exit'][:, 2:4]
+                    gy = (self.coupling_emit_y * share
+                          * -np.expm1(-self.damping_rate_emit_v))
+                    # xtrack takes its root
+                    noise = (j @ seg['diffusion'] @ j.T + gy * w @ w.T
+                             if self.gaussian_noise else None)
                     maps.append(xt.LineSegmentMap(
                         length=seg['length'],
                         slippage_length=slip,
@@ -1673,7 +1683,7 @@ class _collective_():
                         damping_rate_x=damp['x'],
                         damping_rate_y=damp['y'],
                         damping_rate_pzeta=damp['pzeta'] if seg['rf'] else 0,
-                        gauss_noise_matrix=noise if any(g) else None,
+                        gauss_noise_matrix=noise,
                         energy_increment=loss if seg['rf'] else 0.0,
                         voltage_rf=[self.Vtot if seg['rf'] else 0.0],
                         **longitudinal,
