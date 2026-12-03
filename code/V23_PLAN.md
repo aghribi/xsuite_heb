@@ -2327,6 +2327,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            unmatched (map 0.13 to 0.27 % below the lattice, 3 seeds); mean_z, emit_x PASS.
            Proposal: the same order as the cut dependence at W; the segment-transport test
            covers W, Z and the toy.
+         - Segment transport test (CRIANN 3423623-25, `rung3t/cuts/design.txt`, `segtrans.png`):
+           map noise as injected = lattice Q_k with map transport in every case (noise
+           convention excluded). W: map transport alone gives the cut scan values to three digits
+           (default cuts +0.095 / +0.149 %, 8 cuts -0.156 / -0.102 % sigma_z / sigma_pzeta);
+           one-turn x block differs by up to 2.7 at default cuts (3.4e-2 at 8 cuts). Z
+           extraction and toy: linear map equilibrium = lattice within 1e-5 in z.
+           Rung F: the stored lattice runs (4597c09) predate the KI 24 fix (f7158fb, taper at
+           the 20 GeV file energy); the rerun design reused them wrongly. Rung F verdict needs
+           lattice runs at the current code.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
