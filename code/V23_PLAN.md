@@ -2320,6 +2320,13 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            sigma_delta move -0.25 %: not damping. 16 cuts: x damping -0.098 % predicts
            sigma_x +0.05 % against +0.81 %: unexplained. Next candidate (untested): map
            segment matrices between cuts against the lattice's.
+         - Map reruns at 6d64cfa against the stored lattice seeds (CRIANN 3421550-70, design and
+           test written before the runs, `rerun/design.txt`). Rung 1: 16 of 16 PASS. Rung 2: 9 of
+           9 PASS; top sigma_z, sigma_e -1.57 sd (V4 +0.26, +0.11), map +0.39 % above the lattice.
+           Rung F: sigma_z, sigma_e FAIL as written, +3.11 / +2.69 sd matched, +2.68 / +2.58 sd
+           unmatched (map 0.13 to 0.27 % below the lattice, 3 seeds); mean_z, emit_x PASS.
+           Proposal: the same order as the cut dependence at W; the segment-transport test
+           covers W, Z and the toy.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
