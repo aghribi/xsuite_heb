@@ -81,8 +81,12 @@ def equilibrium(line, v, w0):
         v, jac = jacobian(sub, v)
         m, d = jac @ m, jac @ d @ jac.T
         if isinstance(e, xt.LineSegmentMap):
+            # The kernel adds the noise before the exit dispersion
             g = np.array(e.gauss_noise_matrix)
-            d = d + g @ g.T
+            j = np.eye(6)
+            for row, f in ((0, "dx"), (1, "dpx"), (2, "dy"), (3, "dpy")):
+                j[row, 5] = getattr(e, f)[1]
+            d = d + j @ g @ g.T @ j.T
     wi = np.linalg.inv(w0)
     s = wi @ solve_discrete_lyapunov(m, d) @ wi.T
     return np.array([(s[i, i] + s[i + 1, i + 1]) / 2 for i in (0, 4)])
