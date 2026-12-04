@@ -361,3 +361,25 @@ every point of the ring. W extraction (rung 3, tapered): lag_taper -0.013028 deg
 closed orbit +13.562 um and tracked mean_z +13.3 um (-34.75 seed sd). Affected: map runs on a tapered lattice
 (`TAPER` in the table or `--taper 1`), fixed energy and ramps (the lattice keeps lag_taper on top of the cycle lag).
 Fixed in v23.7: the map RF lag adds the lattice lag_taper (voltage-weighted over the cavities), also on the ramp.
+
+## 28. Map chromatic phase counted twice about the closed-orbit delta
+
+Each map segment takes its phase advance from the 6d twiss with mean radiation (`dnqx[0]`), which holds the
+chromatic shift at the local closed-orbit delta, then adds `dnqx[1] delta + dnqx[2] delta^2 / 2` with the particle's
+full delta, derivatives taken about delta 0. The closed-orbit delta adds its chromatic shift a second time. W
+extraction, untapered (3425943): every segment phase error equals the prediction within 4.3e-4 relative; one-turn
+tune of the map about its closed orbit Qx -0.028, Qy -0.054 (default cuts), Qy -0.017 (8 cuts). The closed-orbit
+delta reaches 7.1e-3 at W, outside the +-2e-3 chromaticity fit. Affected: every map run, most where U0 / E is large
+(booster at W and above). The fix leaves the W map sigma_z, sigma_delta equilibrium and its cut dependence unchanged
+(within 1e-8): those come from the z block (KNOWN_ISSUES 29). Fix in v23.7: each segment phase is expanded about its exit
+closed-orbit delta (V23_PLAN.md step 7, rung 3).
+
+## 29. Map longitudinal segment block off the lattice at W
+
+The W map linear equilibrium misses the ring in sigma_z, sigma_pzeta by +0.095 / +0.149 % (default cuts) and -0.156 /
+-0.102 % (8 cuts). Rebuilt from per-segment matrices (3426413), the lattice z block [4:6, 4:6] in place of the map's
+brings both within 4e-6 of the ring at both cut sets; the z-x and x-z blocks have no effect. The slip slope taken at
+delta 0 instead of the exit closed-orbit delta fails its 10 % criterion on the [4, 5] term; the observed values lie
+between the predictions at the entry and exit deltas. Z extraction and toy: within 1e-5.
+Affected: map runs where the closed-orbit delta along the ring is large (booster at W and above). Open (V23_PLAN.md
+step 7, rung 3).

@@ -2336,6 +2336,67 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            Rung F: the stored lattice runs (4597c09) predate the KI 24 fix (f7158fb, taper at
            the 20 GeV file energy); the rerun design reused them wrongly. Rung F verdict needs
            lattice runs at the current code.
+         - Rung F lattice rerun at 6d64cfa (3425666-71, `rerun/design.txt`, `F2_test.png`):
+           sigma_z / sigma_e FAIL, +9.40 / +8.15 sd matched, +4.45 / +4.71 sd unmatched (lattice
+           0.32 to 0.35 % above the map); mean_z, emit_x PASS. KI 24 moved the lattice +0.2 %.
+           Against the linear equilibrium (2.54732 mm, both origins within 1e-5): lattice
+           +0.17 to +0.34 %, map -0.05 to -0.14 % (`F2_vs_linear.png`). Map seeds 4-13 at Z
+           running (`rungF2/design.txt`).
+         - W segment transport (3425943, `rung3t/chroma/design.txt`, `chroma_test.png`): the map
+           phase advance of each segment exceeds the lattice's by dnq[1] d + dnq[2] d^2 / 2, d the
+           closed-orbit delta at the segment exit, within 4.3e-4 relative in every segment with an
+           error above 1e-3. dnq[0] is the 6d closed-orbit phase and holds that shift already: the
+           chromatic phase is counted twice (KNOWN_ISSUES 28). One-turn tune error at W: default
+           cuts Qx -0.028, Qy -0.054; 8 cuts Qy -0.017. End optics (1e-4) and x-z blocks excluded.
+         - KI 28 fix (user go 2026-12-04): each segment's phase is expanded about its exit
+           closed-orbit delta d_b, c0 = mu_co - Q' d_b + Q'' d_b^2 / 2, c1 = Q' - Q'' d_b,
+           c2 = Q'', Q' and Q'' the segment derivatives at d_b; the 4d twiss scan keeps its
+           5e-4 step and +-2e-3 margin, now around the closed-orbit deltas (d zeta / d delta
+           from the same 9 points as before). Fixed energy: the expansion holds at the build
+           energy; on a ramp it stays at the build (injection) energy.
+           Benchmark (written before the fix runs):
+           B1 linear phase, `chroma.py` at the fix, W untapered, default and 8 cuts: per segment
+              |mu_map - mu_lat| <= 1e-5 (2 pi units) in x and y. Reference: the T1 residual was
+              below 1e-6, so 1e-5 leaves a factor 10 for the fit.
+           B2 fit convergence (same job): Q', Q'' at d_b with the scan step halved and with a
+              sixth-order fit; printed, judged: Q' change <= 1 % in segments with |Q'| > 0.1.
+           B3 linear equilibrium, `segtrans.py` at the fix, W, Z, toy, default and 8 cuts: W map
+              transport (b) within 1e-4 of the ring in sigma_z, sigma_pzeta, sigma_x (before
+              +0.095 / -0.156 %); Z and toy unchanged within 1e-5 of 3423624-25.
+           B4 tracking: rung 3 map runs (W untapered and tapered, 5 seeds each, as 3418340-49 /
+              3418673-77) against the stored lattice runs, rung 3 test unchanged. Printed, not
+              judged: new - old map.
+           Benchmark result (patched copy in CRIANN scratch, 3426315-18, `rung3t/ki28/`):
+           B1 PASS: max |mu_map - mu_lat| 9.4e-7 (default cuts), 1.8e-6 (8 cuts); one-turn tune
+              error at W from Qx -0.028, Qy -0.054 to below 3.5e-6.
+           B2 half step PASS (1.9e-3, 2.3e-3); sixth order FAIL: Q' at d_b moves 1.3 % / 1.5 %
+              (criterion 1 %). The quartic over +-9.1e-3 is not converged in order.
+           B3 W FAIL: map sigma_z, sigma_pzeta against the ring unchanged within 1e-8 (+0.095 /
+              +0.149 % default cuts, -0.156 / -0.102 % 8 cuts); sigma_x moves (-0.072 / +0.054 %).
+              One-turn x, y blocks fall from 2.7 / 1.6 to 0.11 / 0.21; z (9.8e-4) and z-x
+              (2.0e-2) blocks unchanged. The W longitudinal cut dependence is not from the
+              betatron phase: the attribution in the segment transport reading was wrong.
+              Z and toy PASS: unchanged within 3e-6.
+           Not committed; B4 not run.
+           Change after B2 (user go 2026-12-04, documented as a change after results): each
+           segment's Q', Q'' come from a quartic over +-2e-3 about its own closed-orbit delta
+           (the window of the code before KI 28), shared 5e-4 scan. B1, B2 rerun unchanged on
+           it (3426414). Toy smoke: B2 2.8e-7 / 1.2e-6.
+           W longitudinal source (`rung3t/ztrans/design.txt`, 3426413): segment transport (b)
+           rebuilt with map blocks swapped for the lattice's (z, z-x, x-z, z and z-x, all);
+           L1 slip slope at delta 0 against the closed orbit, L2 missing x-z terms, L3 other.
+           Rung F v2 (`rungF3/design.txt`): resolution 0.1 % confirmed; map pilot 3426409-11.
+           Results: B1 PASS (9.4e-7, 1.8e-6), B2 PASS (half step 5.4e-6 / 9.8e-6, sixth order
+           1.1e-5 / 4.1e-5) on the local fit (3426414). Block swap (3426413, `ztrans.png`): the
+           lattice z block alone brings the W map sigma_z, sigma_pzeta within 4e-6 of the ring
+           at both cut sets; z-x, x-z no effect. L1 at the exit delta FAILS its 10 % criterion;
+           the [4, 5] differences lie between the entry and exit predictions. B3 W stays
+           FAIL: its source is the z block, which KI 28 does not touch (unchanged within 1e-8).
+           Scope change (user go 2026-12-04, after the results): B3 W is moved out of KI 28 to
+           KNOWN_ISSUES 29 (map z block); KI 28 is judged on B1, B2, B3 Z and toy (all PASS) and
+           committed; B4 runs at the commit, its design unchanged.
+           KI 29 test (`rung3t/ki29/design.txt`, written before the run): single z-block entries
+           swapped; L1b path slope, sum over the segment elements of s_e(0) - s_e(d_e).
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;

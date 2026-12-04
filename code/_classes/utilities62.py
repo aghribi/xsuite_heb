@@ -214,19 +214,28 @@ def map_cut_indices(line, kick, user_cuts):
     return sorted(idx)
 
 
-def segment_chromaticity(line, idx):
-    """Cut indices (line end appended), the phase-advance derivatives
-    d mu / d delta, d2 mu / d delta2 [tune units] at them, shape (2, cuts),
-    and d zeta / d delta [m] at them, from a quartic fit of 4d twiss at
-    delta0 in +-2e-3."""
+def segment_chromaticity(line, idx, delta_co):
+    """Cut indices (line end appended); the segment phase-advance
+    derivatives d mu / d delta, d2 mu / d delta2 [tune units] at the
+    closed-orbit delta delta_co of each segment exit, shape (2, segments);
+    d zeta / d delta [m] at the cuts at delta 0. Quartic fits of 4d twiss
+    at delta0 in 5e-4 steps over +-2e-3 about each delta_co (about 0
+    for d zeta)."""
     names = list(line.element_names)
     idx = list(idx) + [len(names)]
-    deltas = np.linspace(-2e-3, 2e-3, 9)
+    n = int(np.ceil((2e-3 + np.abs(delta_co).max()) / 5e-4 - 1e-9))
+    deltas = 5e-4 * np.arange(-n, n + 1)
     tws = [line.twiss4d(delta0=d) for d in deltas]
-    mu = np.array([[t.mux[idx], t.muy[idx]] for t in tws])
-    fit = np.polyfit(deltas, mu.reshape(len(deltas), -1), 4)
-    dzeta = np.polyfit(deltas, np.array([t.zeta[idx] for t in tws]), 4)[-2]
-    return idx, fit[-2].reshape(2, -1), 2 * fit[-3].reshape(2, -1), dzeta
+    mu = np.diff([[t.mux[idx], t.muy[idx]] for t in tws], axis=2)
+    dmu1, dmu2 = np.zeros((2, 2, len(delta_co)))
+    for k, d in enumerate(delta_co):
+        near = np.abs(deltas - d) <= 2e-3 + 1e-12
+        fit = np.polyfit(deltas[near] - d, mu[near, :, k], 4)
+        dmu1[:, k], dmu2[:, k] = fit[-2], 2 * fit[-3]
+    near = np.abs(deltas) <= 2e-3 + 1e-12
+    dzeta = np.polyfit(deltas[near], np.array(
+        [t.zeta[idx] for t, k in zip(tws, near) if k]), 4)[-2]
+    return idx, dmu1, dmu2, dzeta
 
 
 def segment_diffusion(line, tw, idx):
@@ -302,12 +311,18 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, diffusion, dispersion):
           f'{tw.eneloss_turn:.6e} eV ({u0 / tw.eneloss_turn - 1:+.2e})')
     segs = []
     for k, (a, b) in enumerate(zip(idx[:-1], idx[1:])):
-        chroma = [dmu1[:, k + 1] - dmu1[:, k], dmu2[:, k + 1] - dmu2[:, k]]
+        # The 6d phase holds the chromatic shift at the closed-orbit
+        # delta dco already: the delta polynomial is centred there
+        dco = tw.delta[b]
+        dnq = [[mu - q1 * dco + q2 * dco**2 / 2, q1 - q2 * dco, q2]
+               for mu, q1, q2 in zip((tw.mux[b] - tw.mux[a],
+                                      tw.muy[b] - tw.muy[a]),
+                                     dmu1[:, k], dmu2[:, k])]
         segs.append({
             'length': tw.s[b] - tw.s[a],
             'rf': k in rf_seg,
-            'dnqx': [tw.mux[b] - tw.mux[a], chroma[0][0], chroma[1][0]],
-            'dnqy': [tw.muy[b] - tw.muy[a], chroma[0][1], chroma[1][1]],
+            'dnqx': dnq[0],
+            'dnqy': dnq[1],
             **{f: [tw[f][a], tw[f][b]] for f in ('betx', 'bety', 'alfx', 'alfy')},
             **{f: [d * tw[f][a], d * tw[f][b]] for f in ('dx', 'dpx', 'dy', 'dpy')},
             'de': (tw.ptau[b] - tw.ptau[a]) * tw.particle_on_co.p0c[0],
@@ -1290,7 +1305,8 @@ class _collective_():
                         line_for_twiss, tw, cuts + [end])
                     # Chromatic phase without radiation, as the 4d twiss needs
                     line_for_twiss.configure_radiation(model=None)
-                    chroma = segment_chromaticity(line_for_twiss, cuts)
+                    chroma = segment_chromaticity(
+                        line_for_twiss, cuts, tw.delta[cuts[1:] + [end]])
                     physics_params['map_segments'] = map_segments(
                         line_for_twiss, tw, *chroma, diffusion,
                         self.dispersion)
