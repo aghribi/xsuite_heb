@@ -2397,6 +2397,25 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            committed; B4 runs at the commit, its design unchanged.
            KI 29 test (`rung3t/ki29/design.txt`, written before the run): single z-block entries
            swapped; L1b path slope, sum over the segment elements of s_e(0) - s_e(d_e).
+           Submitted at 579bbfa: B4 3426668-72 (untapered), 3426673-77 (tapered); KI 29 3426678.
+           Rung F v2 stage 1 (3426409-11, `rungF3/pilot_4000.png`): 2000-turn blocks correlated
+           (lag-1 +0.24), 4000-turn blocks sd 0.20 %, SE per run 0.10 %; stage 2 needs 8 runs
+           per origin for 0.1 % (map: 3 pilot runs plus 5; lattice: 8 runs, about 27 h each).
+           B4 (3426668-77 at 579bbfa, `rung3t/b4/`, rung3.py unchanged): untapered sigma_z -0.92,
+           sigma_e -1.72, mean_z +0.02, emit_x +0.06 sd; tapered +0.84, +0.92, +0.69, +0.79 sd: PASS.
+           New - old map: sigma_z, sigma_e within 3e-5, mean_z within 0.3 um, emit_x -0.6 to
+           +0.8 % per seed (the betatron tune).
+           KI 29 (3426678, `rung3t/ki29/z29.png`): [5, 5] swapped alone brings sigma_pzeta within
+           4e-6 of the ring and sigma_z within 1.5e-4 (default cuts) / 5e-5 (8 cuts); [4, 5]
+           the rest; [4, 4], [5, 4] nothing. No single entry passes at both cut sets as written.
+           L1b FAIL (P 20 to 50 % above the [4, 5] difference). The [5, 5] difference rises with
+           the closed-orbit delta (printed, not judged); candidate, untested: the delta
+           dependence of the radiation loss.
+           Rung F v2 stage 2 at 579bbfa (user go 2026-12-04): map 3427338-42 (seeds 24-28),
+           lattice 3427343-50 (seeds 21-28).
+           KI 29 [5, 5] test (`rung3t/ki29b/design.txt`, written before the run): the linear part
+           of d loss / d delta, local in the lattice, spread by loss share in the map; H4a bend
+           loss, H4b quadrupole radiation on the dispersive orbit. CRIANN 3427445 at 579bbfa.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
