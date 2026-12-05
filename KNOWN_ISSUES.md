@@ -381,5 +381,30 @@ The W map linear equilibrium misses the ring in sigma_z, sigma_pzeta by +0.095 /
 brings both within 4e-6 of the ring at both cut sets; the z-x and x-z blocks have no effect. The slip slope taken at
 delta 0 instead of the exit closed-orbit delta fails its 10 % criterion on the [4, 5] term; the observed values lie
 between the predictions at the entry and exit deltas. Z extraction and toy: within 1e-5.
-Affected: map runs where the closed-orbit delta along the ring is large (booster at W and above). Open (V23_PLAN.md
-step 7, rung 3).
+Affected: map runs where the closed-orbit delta along the ring is large (booster at W and above).
+Cause (3427445, CRIANN qrad 3427820-21): the lattice energy loss depends linearly on the betatron coordinates
+(quadrupoles radiating on the sawtooth orbit x_co = D delta_co), which places the x and z damping unevenly along the
+ring (segment 3 anti-damps at W untapered); the map spreads the ring totals by loss share. Without quadrupole
+radiation the lattice and map x damping placement agree (mismatch 0.272 to 0.0014); tapered W, no sawtooth, 0.0008.
+Fixed in v23.7: a thin SegmentLinear after each map segment applies the lattice segment matrix times the inverse of
+the map's, about the map closed orbit; the map noise root is transformed so the diffusion stays at the segment
+exit. W c0, c8, W tapered, Z: sigma_x, sigma_z, sigma_pzeta within 1e-6 of the ring. Off in ramp runs (the matrices
+depend on the energy) and without dispersion; ramp map runs keep this issue.
+
+## 30. Map dispersion transform not symplectic, RF segment moves x
+
+xtrack LineSegmentMap removes and adds the dispersion in x, px, y, py only (the zeta term is commented out
+upstream, fixed in xtrack 0.118.0, #882), and applies its RF kick and energy increment between the two: the cavity
+segment moves the physical x by D delta_change, where the lattice thin cavity keeps x. Toy map optics line
+symplecticity 2.86e-3. Affected: every map run with dispersion. Fixed in v23.7: the main segment maps carry no
+dispersion; thin DispersionShift elements before and after each apply the symplectic transform (with zeta); the RF
+segment has none. Symplecticity 4.9e-6; the energy-change convention reported upstream (xsuite/xtrack, see
+V23_PLAN.md step 7).
+
+## 31. Map damps positions and not angles
+
+xtrack LineSegmentMap damping_rate_x damps x only (damping_rate_px is separate, default 0); the map passed
+damping_rate_x, _y only: right determinant, wrong optics. x-mode tune of the map off the lattice one-turn by
+-1.47e-3 (W), -2.19e-3 (W tapered), +6.7e-5 (Z). Affected: every map run with radiation damping. Fixed in v23.7:
+x, px (y, py) damped by the same factor exp(-rate share / 2), also on the ramp. x-mode tune error after: 3.6e-6
+(W, equal to the lattice one-turn vs 6d twiss difference), 1.6e-8 (W tapered), 5.3e-8 (Z).

@@ -43,6 +43,8 @@ xplt.apply_style()
 
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
+from _classes.map_dispersion import DispersionShift, to_betatron
+from _classes.map_linear import SegmentLinear, segment_matrices
 from _classes.quad_radiation import (QuadRadiationLoss, quad_sums,
                                      radiation_constant)
 from _classes.wake_ranks import BunchDamper, sum_slices_over_ranks
@@ -238,20 +240,17 @@ def segment_chromaticity(line, idx, delta_co):
     return idx, dmu1, dmu2, dzeta
 
 
-def segment_diffusion(line, tw, idx):
+def segment_diffusion(ebe, tw, idx):
     """Quantum diffusion of the lattice over each segment between the
     cuts idx (line end included), as a covariance at the segment exit:
     the sum over its elements of R D R^T, R the element-to-exit matrix
-    with mean radiation, D the excitation of the element, as xtrack
+    with mean radiation (from ebe, the element-by-element matrices on
+    the closed orbit), D the excitation of the element, as xtrack
     twiss (n_dot_delta_kick_sq_ave dl / c) on the kick u = (0, px, 0,
     py, 0, 1) / (1, 1 + delta, ...): a photon keeps the direction, so
     px and py scale with the momentum (synrad_spectrum.h). u averaged
     over the element ends. Needs tw, the 6d twiss with mean radiation
-    and eneloss_and_damping, of line with mean radiation."""
-    ebe = line.compute_one_turn_matrix_finite_differences(
-        particle_on_co=tw.particle_on_co.copy(),
-        steps_r_matrix=tw.steps_r_matrix,
-        element_by_element=True)['R_matrix_ebe']
+    and eneloss_and_damping, of the line with mean radiation."""
     sr = xt.twiss._extract_sr_distribution_properties(tw)
     d2 = sr['n_dot_delta_kick_sq_ave'][:-1] * sr['dl_radiation'][:-1] / cons.c
     u = np.zeros((len(tw.s), 6))
@@ -1301,8 +1300,11 @@ class _collective_():
                 if self.origin == 'map':
                     cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
                     end = len(line_for_twiss.element_names)
-                    diffusion = segment_diffusion(
-                        line_for_twiss, tw, cuts + [end])
+                    ebe = line_for_twiss.compute_one_turn_matrix_finite_differences(
+                        particle_on_co=tw.particle_on_co.copy(),
+                        steps_r_matrix=tw.steps_r_matrix,
+                        element_by_element=True)['R_matrix_ebe']
+                    diffusion = segment_diffusion(ebe, tw, cuts + [end])
                     # Chromatic phase without radiation, as the 4d twiss needs
                     line_for_twiss.configure_radiation(model=None)
                     chroma = segment_chromaticity(
@@ -1310,6 +1312,12 @@ class _collective_():
                     physics_params['map_segments'] = map_segments(
                         line_for_twiss, tw, *chroma, diffusion,
                         self.dispersion)
+                    if not self.ramp and self.dispersion:
+                        # Lattice segment matrices for SegmentLinear
+                        # (_set_map), with mean radiation
+                        for s, m in zip(physics_params['map_segments'],
+                                        segment_matrices(ebe, cuts + [end])):
+                            s['m_lat'] = m
                     physics_params['map_kick_segment'] = cuts.index(idx)
                     physics_params['map_cut_indices'] = chroma[0]
                     # Kept for the orbit along the cycle (_lattice_orbit)
@@ -1465,8 +1473,12 @@ class _collective_():
                         # The lattice cavities keep their lag_taper
                         m.lag_rf[0] = lag_expr + self.lag_taper
                     # pzeta damps on the loss element (the main one for RF)
-                    for i, rate, el in ((0, self.damping_rate_emit_h, m),
-                                        (2, self.damping_rate_emit_v, m),
+                    # x, px (y, py) at half the emittance rate each, as
+                    # _set_map; pzeta last: its d sets the centre below
+                    for i, rate, el in ((0, self.damping_rate_emit_h / 2, m),
+                                        (1, self.damping_rate_emit_h / 2, m),
+                                        (2, self.damping_rate_emit_v / 2, m),
+                                        (3, self.damping_rate_emit_v / 2, m),
                                         (5, self.damping_rate_emit_zeta, loss_el)):
                         d = np.exp(-rate * share * scale**3)
                         el.damping_factors[i, i] = follow(f'fun_damping_{i}_{k}', d)
@@ -1623,6 +1635,50 @@ class _collective_():
         line.functions[name] = xt.FunctionPieceWiseLinear(x=self.ramp_t_s, y=list(values))
         return line.functions[name](line.ref['t_turn_s'])
 
+    def _segment_linear(self, maps, names):
+        """Names with a SegmentLinear after each map segment: the lattice
+        segment matrix times the inverse of the map's, about the map
+        closed orbit at the segment exit. It places the radiation terms
+        where the lattice has them (damping, energy loss linear in the
+        betatron coordinates); the map keeps its ring-average share.
+        The map optics are checked against the lattice by the validation
+        suite (KNOWN_ISSUES 29), not here."""
+        full = xt.Line(elements=[m.copy() for m in maps])
+        for m in full.elements:
+            if isinstance(m, xt.LineSegmentMap):
+                m.gauss_noise_matrix = 0
+        full._needs_rng = True  # xsuite/xtrack#979
+        full.particle_ref = self.line.particle_ref.copy()
+        co = full.twiss(method='6d', only_orbit=True)
+        ebe = full.compute_one_turn_matrix_finite_differences(
+            particle_on_co=co.particle_on_co.copy(),
+            element_by_element=True)['R_matrix_ebe']
+        idx = [names.index(n) for n in self.map_first] + [len(names)]
+        beta0 = self.line.particle_ref.beta0[0]
+        out = []
+        for k, (seg, m) in enumerate(zip(self.map_segments,
+                                         segment_matrices(ebe, idx))):
+            b = idx[k + 1]
+            c = seg['m_lat'] @ np.linalg.inv(m)
+            main = self.env.elements[self.map_names[k]]
+            if main.correlated_gauss_noise:
+                # The lattice diffusion is given at the segment exit; the
+                # map adds it before the exit DispersionShift and this
+                # matrix, so its root takes their inverse
+                j = to_betatron(*(0.0 if seg['rf'] else seg[f][1]
+                                  for f in ('dx', 'dpx', 'dy', 'dpy')))
+                main.gauss_noise_matrix = (j @ np.linalg.solve(c, np.linalg.inv(j))
+                                           @ np.array(main.gauss_noise_matrix))
+            name = f'{self.map_names[k]}_lin'
+            self.env.elements[name] = SegmentLinear(matrix=c, co=[
+                co.x[b], co.px[b], co.y[b], co.py[b], co.zeta[b],
+                co.ptau[b] / beta0])
+            out += names[idx[k]:b] + [name]
+            if self.rank == 0:
+                print(f"   Map segment matrix {k}: |C - I| max "
+                      f"{np.abs(c - np.eye(6)).max():.2e}")
+        return out
+
     #@timeit
     def _set_map(self):
         """
@@ -1661,8 +1717,13 @@ class _collective_():
                     self.map_first.append(names[-1])
                     # Per-segment factors exp(-rate share): 1 - rate share
                     # leaves a damping error that grows as the cuts get fewer.
+                    # x, px (y, py) damp by the same factor, half the
+                    # emittance rate each: the block stays the twiss
+                    # transport times a scalar. xtrack damping_rate_x
+                    # damps x alone, which bends the optics.
                     damp = {p: -np.expm1(-r * share) for p, r in (
-                        ('x', self.damping_rate_emit_h), ('y', self.damping_rate_emit_v),
+                        ('x', self.damping_rate_emit_h / 2),
+                        ('y', self.damping_rate_emit_v / 2),
                         ('pzeta', self.damping_rate_emit_zeta))}
                     # The kernel damps pzeta about zero after the energy
                     # increment; the loss share holds the closed-orbit delta
@@ -1681,35 +1742,42 @@ class _collective_():
                         names.append(f'{name}_loss')
                         centres[names[-1]] = centre
                     self.map_loss.append(names[-1] if not seg['rf'] else name)
+                    # Dispersion in DispersionShift pairs around the
+                    # segment map, none at the thin RF segment: the cavity
+                    # leaves the physical x alone, as on the lattice
+                    disp = {f: [0.0, 0.0] if seg['rf'] else seg[f]
+                            for f in ('dx', 'dpx', 'dy', 'dpy')}
                     # Quantum excitation at the segment exit: the lattice
-                    # diffusion over the segment, given before the exit
-                    # dispersion the map adds after its noise. It holds no
+                    # diffusion over the segment, given in the betatron
+                    # coordinates of the exit DispersionShift. It holds no
                     # RF (the cavities have their own segment), so sigma_delta
                     # stays at equilibrium when the RF changes. Plus the
                     # vertical source of the table coupling on the vertical
                     # mode, eq_emit (1 - exp(-rate)) times the loss share.
-                    j = np.eye(6)
-                    j[:4, 5] = [seg[f][1] for f in ('dx', 'dpx', 'dy', 'dpy')]
-                    j = np.linalg.inv(j)
+                    j = to_betatron(*(d[1] for d in disp.values()))
                     w = seg['W_exit'][:, 2:4]
                     gy = (self.coupling_emit_y * share
                           * -np.expm1(-self.damping_rate_emit_v))
                     # xtrack takes its root
                     noise = (j @ seg['diffusion'] @ j.T + gy * w @ w.T
                              if self.gaussian_noise else None)
+                    maps.append(DispersionShift(
+                        **{f: d[0] for f, d in disp.items()}, sign=-1))
+                    names.append(f'{name}_disp_in')
                     maps.append(xt.LineSegmentMap(
                         length=seg['length'],
                         slippage_length=slip,
                         dnqx=seg['dnqx'],
                         dnqy=seg['dnqy'],
-                        **{f: seg[f] for f in ('betx', 'bety', 'alfx', 'alfy',
-                                               'dx', 'dpx', 'dy', 'dpy')},
+                        **{f: seg[f] for f in ('betx', 'bety', 'alfx', 'alfy')},
                         det_xx=self.det_xx * share,
                         det_xy=self.det_xy * share,
                         det_yx=self.det_yx * share,
                         det_yy=self.det_yy * share,
                         damping_rate_x=damp['x'],
+                        damping_rate_px=damp['x'],
                         damping_rate_y=damp['y'],
+                        damping_rate_py=damp['y'],
                         damping_rate_pzeta=damp['pzeta'] if seg['rf'] else 0,
                         gauss_noise_matrix=noise,
                         energy_increment=loss if seg['rf'] else 0.0,
@@ -1719,6 +1787,9 @@ class _collective_():
                     names.append(name)
                     if seg['rf']:
                         centres[name] = centre
+                    maps.append(DispersionShift(
+                        **{f: d[1] for f, d in disp.items()}, sign=1))
+                    names.append(f'{name}_disp_out')
                     maps.append(xt.ZetaShift(dzeta=-seg['zeta_shift']))
                     names.append(f'{name}_zeta')
                 if self.rank == 0:
@@ -1763,6 +1834,16 @@ class _collective_():
                 if self.rank == 0:
                     print(f"   Map twiss: q {tw_map.qx:.5f} / {tw_map.qy:.5f}, Q' {tw_map.dqx:.4f} / "
                           f"{tw_map.dqy:.4f}, beta start {tw_map.betx[0]:.2f} / {tw_map.bety[0]:.2f} m")
+
+                if self.ramp or not self.dispersion:
+                    # Along the cycle they depend on the energy through
+                    # the closed orbit; without dispersion the map is
+                    # uncoupled on purpose and they would couple it
+                    if self.rank == 0:
+                        print("   Map segment matrices: off "
+                              f"({'ramp' if self.ramp else 'no dispersion'})")
+                else:
+                    names = self._segment_linear(maps, names)
 
                 # 3. Final Line Definition
                 self.line_map = self.env.new_line(name='line_map', components=names)

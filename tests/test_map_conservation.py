@@ -27,10 +27,15 @@ from scipy.linalg import solve_discrete_lyapunov
 sys.path.insert(0, ".")
 import run_simulation  # noqa: E402 (code/ on sys.path first)
 from _classes import utilities62  # noqa: E402 (same)
+from _classes.map_dispersion import DispersionShift  # noqa: E402 (same)
+from _classes.map_linear import SegmentLinear  # noqa: E402 (same)
 from _classes.quad_radiation import QuadRadiationLoss  # noqa: E402 (same)
 
 COORDS = ("x", "px", "y", "py", "zeta", "delta")
-H = np.array([1e-9, 1e-11, 1e-9, 1e-11, 1e-8, 1e-8])
+# Central differences; steps on the plateau of the toy 11-segment map
+# (tau_x within 0.02 turn from 1e2 to 1e3 times these; 1e-9 m in x is
+# in round-off, 1.7 turns off)
+H = 300 * np.array([1e-9, 1e-11, 1e-9, 1e-11, 1e-8, 1e-8])
 CUTS = ("", ":".join(f"qf_entry.{i}"  # M-cuts 1 and 8
                      for i in (11, 24, 37, 50, 63, 76, 85)))
 TOL_ORBIT, TOL_QS, TOL_TAU = 0.5e-6, 5e-7, 0.1
@@ -44,8 +49,8 @@ def one_turn(line, v):
 
 
 def jacobian(line, v):
-    out = one_turn(line, np.vstack([v, v + np.diag(H)]))
-    return out[0], ((out[1:] - out[0]) / H[:, None]).T
+    out = one_turn(line, np.vstack([v, v + np.diag(H), v - np.diag(H)]))
+    return out[0], ((out[1:7] - out[7:]) / (2 * H[:, None])).T
 
 
 def noise_off(line):
@@ -94,7 +99,8 @@ def equilibrium(line, v, w0):
 
 def check(sim):
     lt = xt.Line.from_dict(sim.line.to_dict(),
-                           classes=(QuadRadiationLoss,))
+                           classes=(QuadRadiationLoss, DispersionShift,
+                                    SegmentLinear))
     lt.particle_ref = sim.line.particle_ref.copy()
     lt.build_tracker(_context=xo.ContextCpu())
     lt.configure_radiation(model="mean")

@@ -2416,6 +2416,27 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            KI 29 [5, 5] test (`rung3t/ki29b/design.txt`, written before the run): the linear part
            of d loss / d delta, local in the lattice, spread by loss share in the map; H4a bend
            loss, H4b quadrupole radiation on the dispersive orbit. CRIANN 3427445 at 579bbfa.
+           Result (3427445, `rung3t/ki29b/z29b.png`): H4b holds, P_b within -2.1 to +5.1 % of the
+           [5, 5] difference in every segment above 1e-5; H4a 1 % of it. Instrument (element sum)
+           FAIL as written: it misses the quadrupole term, which enters through the dispersion
+           (x-z cross terms); the miss equals that term within 2.6 %. Per-class sums not read.
+           Map dispersion fix (KNOWN_ISSUES 30, 31; scratch step7/disp/design.txt, written before the
+           runs, user go 2026-12-04): F1 thin symplectic DispersionShift around each main segment,
+           F2 no dispersion on the RF segment, F3 (added after D1, documented) px, py damped with x,
+           y. D0 PASS (symplecticity 2.86e-3 -> 4.9e-6), D3 PASS, D2 sigma_x W tapered, Z PASS
+           (3427648-50); W untapered sigma_x -0.074 % left in the x block (damping placement).
+           qrad (3427820-21, step7/qrad/design.txt): quadrupole radiation off brings the W untapered
+           x damping placement mismatch from 0.272 to 0.0014 (criterion 0.1): supported.
+           F4 SegmentLinear (KNOWN_ISSUES 29; step7/segmat/design.txt, written before the runs,
+           user go 2026-12-05 with r3: off in ramp runs). G1 toy test PASS at 4 and 11 segments
+           (instrument changed to central differences after results, documented: the forward
+           differences were in round-off at 11 segments). G2 PASS: W c0, c8, W tapered, Z sigma_x,
+           sigma_z within 1e-6 of the ring (3427822-23). G3 PASS: W sigma_z, sigma_pzeta (3427824).
+           G4 PASS: B1 8.4e-12, delta_co within 7.8e-12 of 3426414 (3427825). G5: the radiation-off
+           guard reads 4e-3 to 0.67 where the optics agree to 8e-12 (closed-orbit delta profile);
+           removed (user go 2026-12-05), |C - I| printed per segment at build.
+           The bisect 1.46-turn tau_x at f7158fb used the forward-difference test: likely the same
+           round-off, not rerun.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
