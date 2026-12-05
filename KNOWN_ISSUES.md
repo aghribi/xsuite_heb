@@ -398,8 +398,7 @@ upstream, fixed in xtrack 0.118.0, #882), and applies its RF kick and energy inc
 segment moves the physical x by D delta_change, where the lattice thin cavity keeps x. Toy map optics line
 symplecticity 2.86e-3. Affected: every map run with dispersion. Fixed in v23.7: the main segment maps carry no
 dispersion; thin DispersionShift elements before and after each apply the symplectic transform (with zeta); the RF
-segment has none. Symplecticity 4.9e-6; the energy-change convention reported upstream (xsuite/xtrack, see
-V23_PLAN.md step 7).
+segment has none. Symplecticity 4.9e-6. The energy-change convention is reported upstream (xsuite/xtrack#983).
 
 ## 31. Map damps positions and not angles
 

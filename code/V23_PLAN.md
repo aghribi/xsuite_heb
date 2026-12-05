@@ -2437,6 +2437,10 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            removed (user go 2026-12-05), |C - I| printed per segment at build.
            The bisect 1.46-turn tau_x at f7158fb used the forward-difference test: likely the same
            round-off, not rerun.
+           Committed e79ce87 (user go 2026-12-05), deployed on CRIANN. Upstream: xsuite/xtrack#983
+           (energy change inside a LineSegmentMap with dispersion moves x by D delta_change).
+           Rung 1 and rung 3 map reruns at e79ce87 (`final/design.txt`, written before the runs):
+           CRIANN 3427892-901 (toy matched, unmatched 1-5), 3427902-11 (W untapered, tapered 1-5).
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
