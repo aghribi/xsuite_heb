@@ -2472,6 +2472,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            nodes (interpolation error 3e-5; local smoke run factors equal twiss to 1e-5).
            Re-check (written before the run): map rerun 3443203, pass if |tau map / lattice -
            1| <= 2e-4 in z, x, y.
+           Result (`split/fix/split.png`): tau map / lattice - 1 z -1.5e-4, x -5.7e-6, y +8.8e-7
+           (before +1.5e-3, -3.3e-3, +1.7e-5): PASS. Residual z -1.6e-4 of the map against its
+           own nominal rate, present before the fix (-1.3e-4): open.
+           Fixed-energy map, noise off (`rung2top/fixedE/`, CRIANN 3443261 2.193 GeV, 3443263
+           5 GeV): at 5 GeV tau / twiss - 1 z -3e-6, x -3.6e-5, y -3e-6: the map elements give the
+           twiss rate; 2.193 GeV below resolution. One-turn eigenvalues of the ramp map at top:
+           the quadrupole radiation delta_co lags the map orbit by 8.65e-6 (KNOWN_ISSUES 33);
+           with it on the orbit tau_z 1564.562 (nominal 1564.56). Fix, re-check pass if |tau map /
+           lattice - 1| <= 5e-5 in z, x, y.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;

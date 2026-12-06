@@ -419,3 +419,14 @@ their injection values. The lattice partition moves along the cycle: toy ring, t
 Fixed in v23.7: the damping follows the lattice damping constants from the 6d twiss at the `_lattice_orbit` energy
 nodes, scaled E^3 and linear in energy in between (interpolation error against twiss at the midpoints 3e-5).
 The noise amplitudes keep E^2.5: the quantum diffusion does not depend on the partition.
+
+## 33. Map ramp quadrupole radiation about a stale delta_co
+
+`_set_ramp` scaled the `delta_co` of the map quadrupole radiation element (the centre of its cd (delta - delta_co)^2
+loss) by E^3 from injection, while the map closed orbit follows the lattice orbit change (`_lattice_orbit`). Off the
+orbit the loss has a part linear in delta, which damps z. Toy ramp at top: delta_co 8.65e-6 below the local map orbit
+in every segment, map tau_z 1564.33 turns against 1564.56 with cd = 0 (one-turn eigenvalues; tracking, noise off,
+CRIANN 3443203: 1564.31). At fixed energy the map damps z at the twiss rate (5 GeV, CRIANN 3443263: 3e-6).
+Affected: every map ramp with quadrupole radiation, z damping only (-1.5e-4 at the toy top). Fixed in v23.7: delta_co
+follows the map orbit change at the segment entrance; at top it equals the local orbit to 2e-8 and tau_z is
+1564.562.

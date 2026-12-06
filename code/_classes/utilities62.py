@@ -1496,14 +1496,20 @@ class _collective_():
                         f'fun_zeta_shift_{k}',
                         -(seg['zeta_shift'] + orbit['zeta_shift'][:, k]))
                     # Quadrupole radiation: K as the energy loss, E^4;
-                    # closed orbit, the map's own (lring), as delta_co,
+                    # transverse closed orbit, the map's own (lring),
                     # E^3: the lattice orbit has a transverse part the
-                    # map does not follow (V23_PLAN.md step 7, fix 3)
+                    # map does not follow (V23_PLAN.md step 7, fix 3).
+                    # delta_co follows the map orbit as ptau_co above,
+                    # taken at the segment entrance (exit of k - 1): off
+                    # it, cd (delta - delta_co)^2 is linear in delta and
+                    # damps z (KNOWN_ISSUES 33)
                     q = self.env.elements[f'{name}_quad_rad']
                     for f in ('cx', 'cy', 'cd'):
                         setattr(q, f, follow(f'fun_quad_rad_{f}_{k}', getattr(q, f) * scale**4))
-                    for f in ('x_co', 'px_co', 'y_co', 'py_co', 'delta_co'):
+                    for f in ('x_co', 'px_co', 'y_co', 'py_co'):
                         setattr(q, f, follow(f'fun_quad_rad_{f}_{k}', getattr(q, f) * scale**3))
+                    q.delta_co = follow(f'fun_quad_rad_delta_co_{k}',
+                                        q.delta_co + orbit['ptau_co'][:, k - 1])
                     # Noise matrix of _set_map, scaled as E^2.5
                     if m.correlated_gauss_noise:
                         for i, j in zip(*np.nonzero(np.array(m.gauss_noise_matrix))):
