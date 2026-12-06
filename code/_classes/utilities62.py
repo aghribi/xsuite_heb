@@ -1434,7 +1434,9 @@ class _collective_():
 
             # The values of _set_line_param are those of the injection energy.
             # Twiss with radiation of the V26.1 lattice, 20 to 45.6 GeV, gives to 1e-3:
-            # energy loss E^4, damping per turn E^3, noise amplitudes E^2.5.
+            # energy loss E^4, noise amplitudes E^2.5. Damping per turn: E^3 times the
+            # lattice partition along the cycle (_lattice_orbit), which moves (toy ring:
+            # Jx -0.33 % from injection to top).
             ref = self.line.particle_ref
             energy = np.array(energy_ramp_eV) + ref.mass0
             self.ramp_t_s = t_s
@@ -1475,12 +1477,14 @@ class _collective_():
                     # pzeta damps on the loss element (the main one for RF)
                     # x, px (y, py) at half the emittance rate each, as
                     # _set_map; pzeta last: its d sets the centre below
-                    for i, rate, el in ((0, self.damping_rate_emit_h / 2, m),
-                                        (1, self.damping_rate_emit_h / 2, m),
-                                        (2, self.damping_rate_emit_v / 2, m),
-                                        (3, self.damping_rate_emit_v / 2, m),
-                                        (5, self.damping_rate_emit_zeta, loss_el)):
-                        d = np.exp(-rate * share * scale**3)
+                    for i, p, rate, el in (
+                            (0, 0, self.damping_rate_emit_h / 2, m),
+                            (1, 0, self.damping_rate_emit_h / 2, m),
+                            (2, 1, self.damping_rate_emit_v / 2, m),
+                            (3, 1, self.damping_rate_emit_v / 2, m),
+                            (5, 2, self.damping_rate_emit_zeta, loss_el)):
+                        d = np.exp(-rate * share * scale**3
+                                   * orbit['partition'][:, p])
                         el.damping_factors[i, i] = follow(f'fun_damping_{i}_{k}', d)
                     # Orbit terms: the injection map plus the lattice
                     # closed-orbit change along the cycle
@@ -1521,7 +1525,9 @@ class _collective_():
 
     def _lattice_orbit(self, energy, v_ramp, eneloss):
         """Change of the segment_orbit terms of the lattice from the
-        injection energy, per turn of the ramp file: [turn, segment].
+        injection energy, per turn of the ramp file: [turn, segment];
+        'partition': damping constants over their injection values
+        scaled E^3, [turn, plane x y zeta].
 
         6d twiss with mean radiation of the tracked lattice (tapered at
         injection) at ORBIT_NODES energies, each with the cycle voltage
@@ -1536,7 +1542,7 @@ class _collective_():
         ref = self.line.particle_ref
         cuts = self.map_cut_indices
         nodes = np.linspace(energy[0], energy.max(), ORBIT_NODES)
-        terms = []
+        terms, damping = [], []
         for e in nodes:
             i = int(np.argmax(energy >= e))
             line.particle_ref = xt.Particles(
@@ -1545,15 +1551,20 @@ class _collective_():
             for c in cavities:
                 line[c].voltage = v_ramp[i] / len(cavities)
                 line[c].lag = lag
-            tw = line.twiss(method='6d')
+            tw = line.twiss(method='6d', eneloss_and_damping=True)
+            damping.append(tw.damping_constants_turns / e**3)
             gamma0 = tw.particle_on_co.gamma0[0]
             eta = tw.momentum_compaction_factor - 1 / gamma0**2
             terms.append([
                 segment_orbit(tw, a, b, eta, seg['slippage_length'])
                 for a, b, seg in zip(cuts[:-1], cuts[1:], self.map_segments)])
             print(f'   Lattice orbit at {e / 1e9:.3f} GeV: zeta_co '
-                  f'{tw.zeta[0] * 1e6:+.2f} um, delta_co {tw.delta[0]:+.3e}')
-        out = {}
+                  f'{tw.zeta[0] * 1e6:+.2f} um, delta_co {tw.delta[0]:+.3e}, '
+                  f'partition / injection '
+                  f'{" ".join(f"{r:.5f}" for r in damping[-1] / damping[0])}')
+        damping = np.array(damping) / damping[0]
+        out = {'partition': np.array(
+            [np.interp(energy, nodes, p) for p in damping.T]).T}
         for key in ('ptau_co', 'zeta_shift'):
             node = np.array([[seg[key] for seg in t] for t in terms])
             out[key] = np.apply_along_axis(

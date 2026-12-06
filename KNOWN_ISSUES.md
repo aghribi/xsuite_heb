@@ -407,3 +407,15 @@ damping_rate_x, _y only: right determinant, wrong optics. x-mode tune of the map
 -1.47e-3 (W), -2.19e-3 (W tapered), +6.7e-5 (Z). Affected: every map run with radiation damping. Fixed in v23.7:
 x, px (y, py) damped by the same factor exp(-rate share / 2), also on the ramp. x-mode tune error after: 3.6e-6
 (W, equal to the lattice one-turn vs 6d twiss difference), 1.6e-8 (W tapered), 5.3e-8 (Z).
+
+## 32. Map ramp damping with the partition of injection
+
+`_set_ramp` scaled the map damping per turn from injection by E^3 (KNOWN_ISSUES 8), the partition numbers held at
+their injection values. The lattice partition moves along the cycle: toy ring, tapered at injection, Jx 0.99225 to
+0.98898, Jz 2.00778 to 2.01103 from 2.193 to 5 GeV. At top the map damped 0.33 % fast in x and 0.15 % slow in z
+(noise-off runs CRIANN 3429398 lattice, 3429399 map: tau x 3181.4 / 3170.9, z 1564.6 / 1566.9 turns; twiss at top
+3181.4, 1564.6; twiss at injection scaled E^3 3171.0, 1567.1), and sigma_z at top was 0.075 % large (measured
+0.078 %, rung 2 top). Affected: every map ramp; size set by the partition drift of the lattice over the cycle.
+Fixed in v23.7: the damping follows the lattice damping constants from the 6d twiss at the `_lattice_orbit` energy
+nodes, scaled E^3 and linear in energy in between (interpolation error against twiss at the midpoints 3e-5).
+The noise amplitudes keep E^2.5: the quantum diffusion does not depend on the partition.
