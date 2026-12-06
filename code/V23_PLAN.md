@@ -2441,6 +2441,37 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            (energy change inside a LineSegmentMap with dispersion moves x by D delta_change).
            Rung 1 and rung 3 map reruns at e79ce87 (`final/design.txt`, written before the runs):
            CRIANN 3427892-901 (toy matched, unmatched 1-5), 3427902-11 (W untapered, tapered 1-5).
+           Result (`final/final_tests.png`): rung 1 16 of 16 PASS (-0.29 to +0.34 sd); rung 3
+           untapered PASS (+0.10 to +0.49 sd), tapered PASS (+0.87 to +0.97 sd, B4 +0.69 to +0.92).
+           New - B4 map, W untapered: sigma_z -0.100 %, sigma_e -0.154 % (G3 predicted -0.095,
+           -0.149 %); emit_x shifts below the 5-seed resolution (SE 0.14 / 0.24 %).
+           Rung F stage 2 map 3427914-21 (seeds 21-28) and rung 2 map 3427922-26 at e79ce87
+           (user go 2026-12-05; earlier stage 2 map runs predate F1-F4).
+           Rung 2 at e79ce87 (`final/out/R2`): 9 of 9 PASS; top sigma_z, sigma_e -1.51 sd (before
+           -1.57), map still +0.38 % above the lattice at top (F4 off on the ramp): open reading.
+           Rung 2 top resolution test (`rung2top/design.txt`): stage 1 over the flat top (turns
+           22147-30809, 2000-turn blocks), lattice - map -0.09 % +- 0.15 % (95 %): UNRESOLVED,
+           the -0.38 % of the last 1000 turns not seen. Stage 2 (user go 2026-12-05): seeds 6-12
+           both origins at e79ce87, CRIANN 3429240-53.
+           Rung F v2 stage 2 (`rungF3/stage2.png`): lattice - map e79ce87 sigma_z -0.070 %
+           [-0.154, +0.015] %, sigma_e -0.069 % (579bbfa map -0.071 %): PASS. Run-mean Welch
+           gives the same intervals; no run-level variance excess (lattice 0.57, maps 1.08).
+           Rung 2 top stage 2 (`rung2top/s2/stage1.png`): lattice - map sigma_z -0.078 % +-
+           0.098 % (95 %): PASS as written. Run-mean Welch cross-check (`s2/check.png`, added
+           after): [-0.217, +0.062] %, UNRESOLVED; verdict withheld. Lag-1 on 4 blocks per run
+           is biased to -0.31 for independent blocks; the "420-turn period" is the alias of the
+           breathing at 2 Qs (26.6 turns).
+           Decay test (`rung2top/decay/`): fitted relaxation map / lattice 0.96 [0.94, 0.99]
+           (sigma_z and sigma_e); not seen model-free (`split/transient.png`: window
+           differences -1.5, -1.6, +4.7 %).
+           Damping split, noise off (`rung2top/split/`, CRIANN 3429398 lattice, 3429399 map):
+           tau map / lattice z 1.0015, x 0.9967, y 1.0000. Lattice = twiss at top to 0.1 turn;
+           map = injection twiss x E^3 to 0.2 turn. Cause: the ramp map kept the injection
+           partition (KNOWN_ISSUES 32); predicted sigma_z gap at top -0.075 %, measured -0.078 %.
+           Fix a6e5043: damping from the lattice damping constants at the 9 _lattice_orbit
+           nodes (interpolation error 3e-5; local smoke run factors equal twiss to 1e-5).
+           Re-check (written before the run): map rerun 3443203, pass if |tau map / lattice -
+           1| <= 2e-4 in z, x, y.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
