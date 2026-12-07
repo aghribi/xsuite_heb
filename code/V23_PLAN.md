@@ -2481,6 +2481,35 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            the quadrupole radiation delta_co lags the map orbit by 8.65e-6 (KNOWN_ISSUES 33);
            with it on the orbit tau_z 1564.562 (nominal 1564.56). Fix, re-check pass if |tau map /
            lattice - 1| <= 5e-5 in z, x, y.
+           Fix 12b482c; re-check 3443310 (`fixedE/recheck/split.png`): tau map / lattice - 1 z
+           -2.8e-6, x -5.6e-6, y +8.8e-7: PASS. Ramp map damping now equals the lattice at top.
+           Noise on at 12b482c (`rung2top/noiseon/`, map seeds 1-12, CRIANN 3443323-34): paired with
+           e79ce87, sigma_z -0.0738 %, emit_x +0.3285 % (95 % +-1e-4 %). FAIL against the written
+           predictions (rounded tau); from unrounded tau the shift equals the damping change to
+           1e-6 (sigma_z, emit_y), 2e-6 (sigma_e), 2.2e-5 (emit_x, open). Lattice - map at top
+           -0.004 % +- 0.098 % (before -0.078 %). Map run-mean variance excess 3.1 still open.
+           Three reviews (physics, statistics, code; 2026-12-06): the stage 2 test's 0.098 % is
+           too narrow (z instead of t, block correlation ~900 turns, biased lag-1 gate). Instrument
+           from now on: Welch on run means. Rung 2 top lattice - map (12b482c) sigma_z -0.022 %
+           [-0.159, +0.115] %: UNRESOLVED against 0.1 % (about 23 runs per origin needed). Rung F
+           v2 under run means (`rungF3/stage2.py`, rerun 2026-12-07): -0.070 % [-0.154, +0.014] %,
+           half-width 0.084 %: PASS holds. emit_x 2.2e-5 paired residual: the ramp-end transient
+           (turns 28000-30809: -0.9e-5).
+           Fixed-energy map seeds (`rung2top/fixedEseeds/`, 5 GeV, 40000 turns, CRIANN 3446281-92,
+           design before the run): T1 window correlation r +0.23 PASS; T2 1.94 FAIL as written (>
+           1.92), calibrated null (fitted OU, post hoc) p 0.09; T3 (check.py estimator) 1.81. No slow
+           map component at fixed energy; the rung 2 excess 3.1 is a 5-10 % value under the model.
+           RF energy gain (`rung2top/rfgain/`, code reviewer; H_A delta_co must follow the
+           accelerating orbit, predicted +0.3 to +0.7 % map / lattice sigma_z^2 drift; H_B static
+           centre right): drift across the acceleration -0.0005 % (sigma_z^2), -0.002 % (sigma_e^2),
+           noise off 3443310 vs 3429398: H_B, no change.
+           Low items (`rung2top/lowitems/`): quad_rad x_co .. py_co at the local orbit move tau by
+           <= 6e-7; segment loss shares bounded by the 2e-8 orbit match: no change.
+           KNOWN_ISSUES 34 (`rung2top/diffusion/design.txt`, written before the code): ramp map noise
+           from the node segment diffusion in the map's normal form, plateau nodes. C1, C2 local
+           (C1a, C1c FAIL as written, causes in the design: reference energy 7.5e-12, nodes at the
+           cycle energy of their turn). Predicted paired new / old at top: emit_x -0.2577 %,
+           sigma_z, sigma_e -0.0456 %, emit_y 0. C3 (12 map seeds, paired) to run after the commit.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;

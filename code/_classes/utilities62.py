@@ -269,6 +269,23 @@ def segment_diffusion(ebe, tw, idx):
     return out
 
 
+def betatron_frame(betx, alfx, bety, alfy):
+    """Betatron coordinates (x, px, y, py, zeta, pzeta) from their
+    normal form with the Twiss parameters; zeta, pzeta unchanged."""
+    a = np.eye(6)
+    for p, (b, al) in enumerate(((betx, alfx), (bety, alfy))):
+        a[2 * p:2 * p + 2, 2 * p:2 * p + 2] = [
+            [np.sqrt(b), 0], [-al / np.sqrt(b), 1 / np.sqrt(b)]]
+    return a
+
+
+def sqrt_psd(c):
+    """Symmetric square root of positive semi-definite matrices c
+    [..., n, n]: continuous in c, unlike the SVD root."""
+    w, v = np.linalg.eigh(c)
+    return (v * np.sqrt(np.clip(w, 0, None))[..., None, :]) @ np.swapaxes(v, -1, -2)
+
+
 def segment_orbit(tw, a, b, eta, slippage_length):
     """Closed-orbit terms of the map segment from element a to b, from
     the 6d twiss with mean radiation tw: 'ptau_co' at the exit and the
@@ -1434,9 +1451,9 @@ class _collective_():
 
             # The values of _set_line_param are those of the injection energy.
             # Twiss with radiation of the V26.1 lattice, 20 to 45.6 GeV, gives to 1e-3:
-            # energy loss E^4, noise amplitudes E^2.5. Damping per turn: E^3 times the
-            # lattice partition along the cycle (_lattice_orbit), which moves (toy ring:
-            # Jx -0.33 % from injection to top).
+            # energy loss E^4. Damping per turn E^3 and diffusion E^5, each times the
+            # lattice along the cycle (_lattice_orbit), which moves (toy ring: Jx
+            # -0.33 %, horizontal diffusion -0.2 % from injection to top).
             ref = self.line.particle_ref
             energy = np.array(energy_ramp_eV) + ref.mass0
             self.ramp_t_s = t_s
@@ -1510,11 +1527,23 @@ class _collective_():
                         setattr(q, f, follow(f'fun_quad_rad_{f}_{k}', getattr(q, f) * scale**3))
                     q.delta_co = follow(f'fun_quad_rad_delta_co_{k}',
                                         q.delta_co + orbit['ptau_co'][:, k - 1])
-                    # Noise matrix of _set_map, scaled as E^2.5
+                    # Quantum excitation: the lattice diffusion along the
+                    # cycle (_lattice_orbit), E^5 between the nodes. Root
+                    # sqrtm(C) u, continuous along the cycle; u the
+                    # directions of the orthogonal columns of xtrack's
+                    # root u sqrt(s) at injection: equal to it there,
+                    # times E^2.5 where C scales E^5
                     if m.correlated_gauss_noise:
-                        for i, j in zip(*np.nonzero(np.array(m.gauss_noise_matrix))):
+                        cov = self._segment_noise(
+                            seg, seg['diffusion'] + orbit['diffusion'][:, k])
+                        root0 = np.array(m.gauss_noise_matrix)
+                        norm = np.linalg.norm(root0, axis=0)
+                        u_inj = np.divide(root0, norm, where=norm > 0,
+                                          out=np.zeros_like(root0))
+                        root = sqrt_psd(cov) @ u_inj * scale[:, None, None]**2.5
+                        for i, j in zip(*np.nonzero(np.abs(root).max(0))):
                             m.gauss_noise_matrix[i, j] = follow(
-                                f'fun_noise_{i}{j}_{k}', m.gauss_noise_matrix[i, j] * scale**2.5)
+                                f'fun_noise_{i}{j}_{k}', root[:, i, j])
                 active_line['t_turn_s'] = 0
 
                 if self.rank == 0:
@@ -1533,12 +1562,15 @@ class _collective_():
         """Change of the segment_orbit terms of the lattice from the
         injection energy, per turn of the ramp file: [turn, segment];
         'partition': damping constants over their injection values
-        scaled E^3, [turn, plane x y zeta].
+        scaled E^3, [turn, plane x y zeta]; 'diffusion': change of the
+        segment_diffusion over E^5, [turn, segment, 6, 6].
 
         6d twiss with mean radiation of the tracked lattice (tapered at
         injection) at ORBIT_NODES energies, each with the cycle voltage
         of the first turn there and the lag that supplies the energy
-        loss alone; linear in energy in between."""
+        loss alone, and at the start of every plateau of the cycle with
+        its voltage (an overshoot cycle's flat top lies below the
+        maximum); linear in energy in between."""
         if energy[0] != energy.min():
             raise ValueError(
                 "Ramp file: the cycle must start at its lowest energy")
@@ -1547,10 +1579,16 @@ class _collective_():
         cavities = line.get_elements_of_type(xt.Cavity)[1]
         ref = self.line.particle_ref
         cuts = self.map_cut_indices
-        nodes = np.linspace(energy[0], energy.max(), ORBIT_NODES)
-        terms, damping = [], []
+        turns = {energy[i]: i for i in (
+            int(np.argmax(energy >= e))
+            for e in np.linspace(energy[0], energy.max(), ORBIT_NODES))}
+        held = np.flatnonzero(np.diff(energy) == 0)
+        turns.update({energy[i]: int(i)
+                      for i in held[np.diff(held, prepend=-2) > 1]})
+        nodes = np.array(sorted(turns))
+        terms, damping, diffusion = [], [], []
         for e in nodes:
-            i = int(np.argmax(energy >= e))
+            i = turns[e]
             line.particle_ref = xt.Particles(
                 mass0=ref.mass0, q0=ref.q0, energy0=e)
             lag = 180 - np.rad2deg(np.arcsin(eneloss[i] / v_ramp[i]))
@@ -1559,22 +1597,51 @@ class _collective_():
                 line[c].lag = lag
             tw = line.twiss(method='6d', eneloss_and_damping=True)
             damping.append(tw.damping_constants_turns / e**3)
+            ebe = line.compute_one_turn_matrix_finite_differences(
+                particle_on_co=tw.particle_on_co.copy(),
+                steps_r_matrix=tw.steps_r_matrix,
+                element_by_element=True)['R_matrix_ebe']
+            # The map keeps the injection optics along the cycle: the
+            # node diffusion goes over in betatron normal form, which
+            # keeps the action diffusion of the lattice
+            disp, twiss = ('dx', 'dpx', 'dy', 'dpy'), ('betx', 'alfx', 'bety', 'alfy')
+            d = []
+            for seg, b, q in zip(self.map_segments, cuts[1:],
+                                 segment_diffusion(ebe, tw, cuts)):
+                on = 0.0 if seg['rf'] or not self.dispersion else 1.0
+                lattice = (betatron_frame(*(tw[f][b] for f in twiss)),
+                           to_betatron(*(on * tw[f][b] for f in disp)))
+                to_map = np.linalg.solve(
+                    to_betatron(*(on * seg[f][1] for f in disp)),
+                    betatron_frame(*(seg[f][1] for f in twiss))
+                    @ np.linalg.solve(*lattice))
+                d.append(to_map @ q @ to_map.T)
+            d = np.array(d) / (e / nodes[0])**5
+            if not self.dispersion:
+                # Uncoupled as map_segments
+                d[:, :4, 4:] = d[:, 4:, :4] = 0
+            diffusion.append(d)
             gamma0 = tw.particle_on_co.gamma0[0]
             eta = tw.momentum_compaction_factor - 1 / gamma0**2
             terms.append([
                 segment_orbit(tw, a, b, eta, seg['slippage_length'])
                 for a, b, seg in zip(cuts[:-1], cuts[1:], self.map_segments)])
-            print(f'   Lattice orbit at {e / 1e9:.3f} GeV: zeta_co '
+            ratio = [*(damping[-1] / damping[0]),
+                     *(d[:, n, n].sum() / diffusion[0][:, n, n].sum()
+                       for n in (1, 5))]
+            print(f'   Lattice orbit at {e / 1e9:.3f} GeV (turn {i}): zeta_co '
                   f'{tw.zeta[0] * 1e6:+.2f} um, delta_co {tw.delta[0]:+.3e}, '
-                  f'partition / injection '
-                  f'{" ".join(f"{r:.5f}" for r in damping[-1] / damping[0])}')
+                  'partition x y zeta, diffusion over E^5 px pzeta / injection '
+                  + ' '.join(f'{r:.5f}' for r in ratio))
         damping = np.array(damping) / damping[0]
         out = {'partition': np.array(
             [np.interp(energy, nodes, p) for p in damping.T]).T}
-        for key in ('ptau_co', 'zeta_shift'):
-            node = np.array([[seg[key] for seg in t] for t in terms])
+        node = {key: np.array([[seg[key] for seg in t] for t in terms])
+                for key in ('ptau_co', 'zeta_shift')}
+        node['diffusion'] = np.array(diffusion)
+        for key, values in node.items():
             out[key] = np.apply_along_axis(
-                lambda y: np.interp(energy, nodes, y - y[0]), 0, node)
+                lambda y: np.interp(energy, nodes, y - y[0]), 0, values)
         return out
 
     def _match_tunes(self, line):
@@ -1651,6 +1718,20 @@ class _collective_():
         """Expression for a quantity that follows the cycle: values per turn of the ramp file."""
         line.functions[name] = xt.FunctionPieceWiseLinear(x=self.ramp_t_s, y=list(values))
         return line.functions[name](line.ref['t_turn_s'])
+
+    def _segment_noise(self, seg, diffusion):
+        """Covariance of the quantum excitation of map segment seg at
+        its exit, in the betatron coordinates of the exit
+        DispersionShift: the lattice diffusion over the segment
+        (segment_diffusion, [..., 6, 6]) plus the vertical source of the
+        table coupling on the vertical mode, eq_emit (1 - exp(-rate))
+        times the loss share."""
+        j = to_betatron(*(0.0 if seg['rf'] else seg[f][1]
+                          for f in ('dx', 'dpx', 'dy', 'dpy')))
+        w = seg['W_exit'][:, 2:4]
+        gy = (self.coupling_emit_y * seg['share']
+              * -np.expm1(-self.damping_rate_emit_v))
+        return j @ diffusion @ j.T + gy * w @ w.T
 
     def _segment_linear(self, maps, names):
         """Names with a SegmentLinear after each map segment: the lattice
@@ -1764,19 +1845,11 @@ class _collective_():
                     # leaves the physical x alone, as on the lattice
                     disp = {f: [0.0, 0.0] if seg['rf'] else seg[f]
                             for f in ('dx', 'dpx', 'dy', 'dpy')}
-                    # Quantum excitation at the segment exit: the lattice
-                    # diffusion over the segment, given in the betatron
-                    # coordinates of the exit DispersionShift. It holds no
+                    # Quantum excitation at the segment exit. It holds no
                     # RF (the cavities have their own segment), so sigma_delta
-                    # stays at equilibrium when the RF changes. Plus the
-                    # vertical source of the table coupling on the vertical
-                    # mode, eq_emit (1 - exp(-rate)) times the loss share.
-                    j = to_betatron(*(d[1] for d in disp.values()))
-                    w = seg['W_exit'][:, 2:4]
-                    gy = (self.coupling_emit_y * share
-                          * -np.expm1(-self.damping_rate_emit_v))
-                    # xtrack takes its root
-                    noise = (j @ seg['diffusion'] @ j.T + gy * w @ w.T
+                    # stays at equilibrium when the RF changes. xtrack
+                    # takes its root.
+                    noise = (self._segment_noise(seg, seg['diffusion'])
                              if self.gaussian_noise else None)
                     maps.append(DispersionShift(
                         **{f: d[0] for f, d in disp.items()}, sign=-1))

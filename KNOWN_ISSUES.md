@@ -418,7 +418,7 @@ their injection values. The lattice partition moves along the cycle: toy ring, t
 0.078 %, rung 2 top). Affected: every map ramp; size set by the partition drift of the lattice over the cycle.
 Fixed in v23.7: the damping follows the lattice damping constants from the 6d twiss at the `_lattice_orbit` energy
 nodes, scaled E^3 and linear in energy in between (interpolation error against twiss at the midpoints 3e-5).
-The noise amplitudes keep E^2.5: the quantum diffusion does not depend on the partition.
+The quantum excitation along the cycle: KNOWN_ISSUES 34.
 
 ## 33. Map ramp quadrupole radiation about a stale delta_co
 
@@ -430,3 +430,20 @@ CRIANN 3443203: 1564.31). At fixed energy the map damps z at the twiss rate (5 G
 Affected: every map ramp with quadrupole radiation, z damping only (-1.5e-4 at the toy top). Fixed in v23.7: delta_co
 follows the map orbit change at the segment entrance; at top it equals the local orbit to 2e-8 and tau_z is
 1564.562.
+
+## 34. Map ramp quantum excitation scaled from injection
+
+`_set_ramp` scaled the map noise root by E^2.5 (covariance E^5) from injection. The lattice diffusion departs from
+E^5 along the cycle: toy ring, tapered at injection, at 5 GeV the horizontal mode diffusion is 2.0e-3 below E^5
+(xtrack 2 eq_gemitt_x dc_x), and the segment form the map uses (kicks transported to the segment exit with mean
+radiation, `segment_diffusion`) gives -2.6e-3 in x and -9.1e-4 in delta (the raw delta kick sum follows E^5 to 3e-8;
+the rest is the damping of each kick inside its segment, O(U0/E)). The node optics also move (beta at the segment
+exits), so the node covariance read in the map's fixed injection optics gives the wrong action diffusion (-8.1e-4
+instead of -2.6e-3 in x). Predicted effect at the toy top: map emit_x 0.26 % and sigma_z, sigma_e 0.046 % large.
+Affected: every map ramp with quantum noise. Overshoot cycles also interpolated their 45.6 GeV flat top between
+`_lattice_orbit` nodes 3.9 GeV apart. Fixed in v23.7: `_lattice_orbit` computes `segment_diffusion` at every node
+and carries it to the map optics in betatron normal form (keeps the action diffusion); every plateau of the cycle is
+a node at its own voltage, and nodes run at the cycle energy of their turn. `_set_ramp` builds the covariance with
+the coupling source (E^5, as the lattice) and the root sqrtm(C) u, u from xtrack's injection root, continuous along
+the cycle. Checks (toy): R R^T = s^5 C at top to 1e-15; map action diffusion equals the node's own-optics value to
+5 digits.
