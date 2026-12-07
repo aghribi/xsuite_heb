@@ -5,6 +5,9 @@ XSH_ROOT="$(cd .. && pwd)"
 source "$XSH_ROOT/sites/$XSH_SITE.env"
 [ -f "$XSH_ROOT/sites/$XSH_SITE.local.env" ] && source "$XSH_ROOT/sites/$XSH_SITE.local.env"
 eval "${CONTAINER_SETUP:-}"
+# Home quota (CRIANN 50 GB): results and logs move to CC /sps after each run.
+_used=$(df --output=pcent "$HOME" 2>/dev/null | tail -1 | tr -dc '0-9' || true)
+if [ "${_used:-0}" -ge 85 ]; then echo "WARNING: home at ${_used} % of its quota" >&2; fi
 
 # The image must be the one built from this commit's lock files (environment/).
 export XSH_ENV_HASH="$(sh "$XSH_ROOT/tools/env-hash")"
