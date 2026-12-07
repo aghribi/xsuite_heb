@@ -446,4 +446,5 @@ and carries it to the map optics in betatron normal form (keeps the action diffu
 a node at its own voltage, and nodes run at the cycle energy of their turn. `_set_ramp` builds the covariance with
 the coupling source (E^5, as the lattice) and the root sqrtm(C) u, u from xtrack's injection root, continuous along
 the cycle. Checks (toy): R R^T = s^5 C at top to 1e-15; map action diffusion equals the node's own-optics value to
-5 digits.
+5 digits; tracking, 12 seeds paired with the previous map (CRIANN 3446337-48): emit_x -0.2574 %, sigma_z -0.0457 %,
+each within 3.3e-6 of the prediction.

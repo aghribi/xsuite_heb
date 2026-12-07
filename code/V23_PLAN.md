@@ -2509,7 +2509,17 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            from the node segment diffusion in the map's normal form, plateau nodes. C1, C2 local
            (C1a, C1c FAIL as written, causes in the design: reference energy 7.5e-12, nodes at the
            cycle energy of their turn). Predicted paired new / old at top: emit_x -0.2577 %,
-           sigma_z, sigma_e -0.0456 %, emit_y 0. C3 (12 map seeds, paired) to run after the commit.
+           sigma_z, sigma_e -0.0456 %, emit_y 0. Committed 5e5c4cb. C3 (CRIANN 3446337-48,
+           `diffusion/c3.png`): paired new / old emit_x -0.2574 %, emit_y 0.0000 %, sigma_z
+           -0.0457 %, sigma_e -0.0456 %, each within 3.3e-6 of the prediction: PASS. Lattice - map
+           on run means: sigma_z +0.024 % [-0.114, +0.161], emit_x +0.031 % [-0.254, +0.316]:
+           consistent with 0, half-width above 0.1 % (unresolved at 12 seeds).
+           Rung 2 top closed as consistent with 0, not resolved at 0.1 % (user go 2026-12-07; 0.1 %
+           needs about 23 runs per origin).
+           Rung 4 design (`step7/rung4/design.txt`, user go 2026-12-07): E9 repeat at 5e5c4cb on
+           CRIANN, `submit_wake_beta_bench.sh e9` unchanged, both origins, seeds 1-3; instrument
+           check (wake-off drift < 2e-5) then the E9 pass |r_map - r_lat| <= 2 sqrt(var_map / 3 +
+           var_lat / 3) per plane and N. Smoke on the debug queue first.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
