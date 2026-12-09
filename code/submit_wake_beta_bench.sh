@@ -19,7 +19,9 @@
 # (follow-up to the FAIL, V23_PLAN.md); e7: the e5 runs on a segmented map,
 # cuts at ip_1; ip_1 and ip_8; all eight IPs (E7_CUTS= for a subset).
 # e9: the e4 runs, map and lattice, at CHROMA=0 (Q' matched to zero).
-# Read with bench_wake_beta.py FIXED CONTROL.
+# e10: the e9 runs plus, at each N, the run with the longitudinal wake
+# only (WAKE_COLUMNS=longitudinal), the reference of r' (KNOWN_ISSUES 35).
+# Read with bench_wake_beta.py FIXED CONTROL (e10: --reference longitudinal).
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -30,7 +32,8 @@ TURNS=1024 CHUNK_SIZE=128 PARTICLES=50000 JITTER_T=1 JITTER_T_AMPLITUDE=0.1 \
 AUTO_RESUBMIT=0"
 MAP="--ntasks 1 --cpus 4 --mem 16G --time 00:30:00 --name v23_wbeta_map"
 MAP_E="--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_wbeta_E"
-LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 03:30:00 --name v23_wbeta_lat"
+# Lattice time: rung 4 (step 7) ran 2 h 32 to 2 h 49 at 1024 turns
+LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 04:30:00 --name v23_wbeta_lat"
 
 submit() {   # $1 = checkout, $2 = xsh-submit options, then job parameters
     local cmd="$1/tools/xsh-submit $2 $1/code/submit_tmci.sh ${*:3}"
@@ -44,7 +47,7 @@ both() {     # $1 = checkout, then job parameters
 }
 
 here="$(cd .. && pwd)"
-case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9}" in
+case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9|e10}" in
   fixed)
     for seed in $SEEDS; do
       both "$here" $RUN WAKE=0 INTENSITY=1e10 SEED=$seed
@@ -99,6 +102,16 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9}" 
   e9)
     for seed in $SEEDS; do
       for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10"; do
+        submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
+        submit "$here" "$LATTICE" ORIGIN=lattice ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
+      done
+    done
+    ;;
+  e10)
+    for seed in $SEEDS; do
+      for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10" \
+               "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=1e9" "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=5e9" \
+               "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=1e10"; do
         submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
         submit "$here" "$LATTICE" ORIGIN=lattice ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
       done

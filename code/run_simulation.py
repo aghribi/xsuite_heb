@@ -232,6 +232,9 @@ Examples:
     parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
     parser.add_argument('--wake_slices', type=int, default=500,
                         help='wake slices over the window (default 500)')
+    parser.add_argument('--wake_columns', type=str, default='all',
+                        choices=['all', 'longitudinal'],
+                        help='wake table columns: all (default) or longitudinal only (reference of the wake beta benchmark)')
     parser.add_argument('--wake_margin', type=float, default=0.5,
                         help='wake window: initial bunch extremes extended by this fraction of their span on each side (default 0.5)')
     parser.add_argument('--chromaticity', type=int, choices=[0, 1], default=1,
@@ -336,6 +339,7 @@ def build_config(args) -> dict:
         'chromaticity': args.chromaticity,  # 1=natural, 0=Q' matched to zero
         'wake_slices': args.wake_slices,
         'wake_margin': args.wake_margin,
+        'wake_columns': args.wake_columns,
         'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
     }
 
@@ -467,6 +471,7 @@ def main():
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=Q' matched to zero
         'n_slices_wake': config.get('wake_slices', 500),
         'fixed_cuts_perc_min_max': config.get('wake_margin', 0.5),
+        'wake_columns': config.get('wake_columns', 'all'),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,

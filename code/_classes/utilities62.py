@@ -923,6 +923,8 @@ class _collective_():
             self.slicing_mode = 'fixed_cuts' # can be 'fixed_cuts' or 'from_first_to_last_particles'
         if not hasattr(self, 'fixed_cuts_perc_min_max'):
             self.fixed_cuts_perc_min_max = 0.50
+        if not hasattr(self, 'wake_columns'):
+            self.wake_columns = 'all'
         if not hasattr(self, 'chunk_size'):
             # turns per tracking chunk (CLI/env: --chunk_size). Window [100,128]:
             #  - FLOOR ~100: with compute_tunes=True the NAFF tune is taken over each
@@ -2327,7 +2329,8 @@ class _collective_():
                 wake_df = None
             wake_df = comm.bcast(wake_df, root=0)
 
-            wf_xw = xw.WakeFromTable(wake_df, list(WAKE_COLUMNS))
+            columns = WAKE_COLUMNS[:1] if self.wake_columns == 'longitudinal' else WAKE_COLUMNS
+            wf_xw = xw.WakeFromTable(wake_df, list(columns))
             wf_xw.configure_for_tracking(
                 zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
                 num_slices=self.n_slices_wake
@@ -2347,7 +2350,7 @@ class _collective_():
                 l.build_tracker(_context=context)
 
             if self.rank == 0:
-                print(f'✓ Wake field configured ({self.n_slices_wake} slices over '
+                print(f'✓ Wake field configured, columns {", ".join(columns)} ({self.n_slices_wake} slices over '
                       f'[{self.initial_cut_tail_z * 1e3:.2f}, {self.initial_cut_head_z * 1e3:.2f}] mm, '
                       f'summed over {self.size} ranks)')
         else:
