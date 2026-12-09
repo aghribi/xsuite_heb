@@ -2520,6 +2520,23 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            CRIANN, `submit_wake_beta_bench.sh e9` unchanged, both origins, seeds 1-3; instrument
            check (wake-off drift < 2e-5) then the E9 pass |r_map - r_lat| <= 2 sqrt(var_map / 3 +
            var_lat / 3) per plane and N. Smoke on the debug queue first.
+           Rung 4 result (`step7/rung4/`, CRIANN 3447790-812 map, 3448476-87 lattice): instrument check
+           fails in x (wake-off drift up to 3e-4, Q''x decoherence): the rung does not decide. y gap
+           map - lattice +0.63, +0.60, +0.62 m at 1e9, 5e9, 1e10, in dQ (X, sigma_z equal to 1e-4).
+           Bisect (3451520-41): the gap enters at e45a7b6 (+0.575 m); finer cuts do not move it
+           (3451596-601). Wake at the kick point (3451653-54): gap stays, r moves with the position on
+           both origins. Factor test (3452851-58): without the longitudinal wake the position
+           dependence goes (D y -0.10 m against -2.99) and the y gap closes (lattice 3452924: +0.06 m).
+           Longitudinal wake only (3452925-27): map dQy -2.98e-5 at the line end, lattice -1.8e-6;
+           6D twiss of the lattice with the mean loss -1.34e-6. Cause: KNOWN_ISSUES 35 (Montague A
+           terms at the map cuts; (A - A_cav) / 4 pi gives the missing term to 0.003 in all four
+           cases). Fix F1 (`rung4/f1/design.txt`, criteria before the runs; V2 bound set from h before
+           results, the 20 % bound was below the instrument resolution): map runs 3453136-40, V1 y gap
+           +0.065 (end), +0.084 m (kick) < 0.15: met; V2 longitudinal-only dQy within 4e-7 of the 6D
+           twiss < 7.6e-6: met. The position dependence of r is physical (map -3.02, lattice -3.04 m in
+           y): the benchmark needs r' = -(Q_on - Q_long) / X. Open: D' y -0.26 m (map, unchanged by F1);
+           lattice longitudinal-only run at the kick point submitted. x: map - lattice +0.37 / +0.22 m,
+           x instrument.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;

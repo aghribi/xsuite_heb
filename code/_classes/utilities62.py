@@ -217,23 +217,39 @@ def map_cut_indices(line, kick, user_cuts):
 
 
 def segment_chromaticity(line, idx, delta_co):
-    """Cut indices (line end appended); the segment phase-advance
-    derivatives d mu / d delta, d2 mu / d delta2 [tune units] at the
-    closed-orbit delta delta_co of each segment exit, shape (2, segments);
-    d zeta / d delta [m] at the cuts at delta 0. Quartic fits of 4d twiss
-    at delta0 in 5e-4 steps over +-2e-3 about each delta_co (about 0
-    for d zeta)."""
+    """Cut indices (line end appended); the segment chromatic phase
+    d mu / d delta, d2 mu / d delta2 [tune units] at the closed-orbit
+    delta delta_co of each segment exit, shape (2, segments); d zeta /
+    d delta [m] at the cuts at delta 0. Quartic fits of 4d twiss at
+    delta0 in 5e-4 steps over +-2e-3 about each delta_co (about 0 for
+    d zeta).
+
+    The map optics at the cuts do not follow delta, so d mu / d delta
+    takes (A_exit - A_entry) / 4 pi, A the Montague function
+    d alpha / d delta - alpha (d beta / d delta) / beta at each cut and
+    its closed-orbit delta: the first-order tune is then right when
+    delta changes within the turn (wake loss, RF). The terms cancel
+    over the turn: Q' is unchanged."""
     names = list(line.element_names)
     idx = list(idx) + [len(names)]
     n = int(np.ceil((2e-3 + np.abs(delta_co).max()) / 5e-4 - 1e-9))
     deltas = 5e-4 * np.arange(-n, n + 1)
     tws = [line.twiss4d(delta0=d) for d in deltas]
     mu = np.diff([[t.mux[idx], t.muy[idx]] for t in tws], axis=2)
+    ab = np.array([[t.alfx[idx], t.alfy[idx], t.betx[idx], t.bety[idx]]
+                   for t in tws])
+    # Closed orbit: delta at the line start is the one at its end
+    a = np.zeros((2, len(idx)))
+    for i, d in enumerate(np.r_[delta_co[-1], delta_co]):
+        near = np.abs(deltas - d) <= 2e-3 + 1e-12
+        fit = np.polyfit(deltas[near] - d, ab[near, :, i], 4)
+        a[:, i] = fit[-2, :2] - fit[-1, :2] * fit[-2, 2:] / fit[-1, 2:]
     dmu1, dmu2 = np.zeros((2, 2, len(delta_co)))
     for k, d in enumerate(delta_co):
         near = np.abs(deltas - d) <= 2e-3 + 1e-12
         fit = np.polyfit(deltas[near] - d, mu[near, :, k], 4)
-        dmu1[:, k], dmu2[:, k] = fit[-2], 2 * fit[-3]
+        dmu1[:, k] = fit[-2] + (a[:, k + 1] - a[:, k]) / (4 * np.pi)
+        dmu2[:, k] = 2 * fit[-3]
     near = np.abs(deltas) <= 2e-3 + 1e-12
     dzeta = np.polyfit(deltas[near], np.array(
         [t.zeta[idx] for t, k in zip(tws, near) if k]), 4)[-2]

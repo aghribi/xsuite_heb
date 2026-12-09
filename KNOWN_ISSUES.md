@@ -448,3 +448,16 @@ the coupling source (E^5, as the lattice) and the root sqrtm(C) u, u from xtrack
 the cycle. Checks (toy): R R^T = s^5 C at top to 1e-15; map action diffusion equals the node's own-optics value to
 5 digits; tracking, 12 seeds paired with the previous map (CRIANN 3446337-48): emit_x -0.2574 %, sigma_z -0.0457 %,
 each within 3.3e-6 of the prediction.
+
+## 35. Map chromatic phase without the Montague boundary terms
+
+`segment_chromaticity` gave each map segment the derivative of its phase advance with delta. The map optics at the
+cuts do not follow delta, so the segment misses (A_exit - A_entry) / 4 pi per unit delta, A the Montague function
+d alpha / d delta - alpha (d beta / d delta) / beta. Over a turn at constant delta the terms cancel and Q' is right;
+where delta changes within the turn they do not. The lumped longitudinal wake (booster Z, N 1e10: <d delta>
+-4.19e-5) holds an offset from the line end to the cavity: map dQy -2.98e-5, lattice -1.8e-6, 6D twiss of the
+lattice with that loss -1.34e-6. Map r_y = -dQ/X 0.65 m above the lattice at 1e10 (rung 4, gap entered at e45a7b6).
+Affected: every map run with a wake since e45a7b6, the tune shift from the longitudinal wake (and any delta change
+inside the turn other than the closed orbit). Fixed in v23.7: the segment phase derivative takes the A terms at the
+cuts, at their closed-orbit delta. First-order map dQ from the step equals the 6D twiss at the line end and at the
+kick point (x, y to 5 %); map r_y within 0.09 m of the lattice at both wake positions (CRIANN 3453136-40).
