@@ -2537,6 +2537,19 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            y): the benchmark needs r' = -(Q_on - Q_long) / X. Open: D' y -0.26 m (map, unchanged by F1);
            lattice longitudinal-only run at the kick point submitted. x: map - lattice +0.37 / +0.22 m,
            x instrument.
+           Rung 4 repeat (`step7/rung4e10/design.txt`, user go 2026-12-09, criteria before the runs):
+           b939dd7, `submit_wake_beta_bench.sh e10`, CRIANN 3453563-92; lattice e9 runs 3448476-87
+           reused (lattice path unchanged). Instrument: y wake-off drift below 2e-5 on all six runs
+           (max 0.68e-5); x fails as expected (12e-5 to 29e-5). `bench_wake_beta.py --reference
+           longitudinal`: y beta_eff map 69.230 +- 0.027, lattice 69.205 +- 0.019 m, lattice - map
+           -0.025 (limit 0.038): PASS. r' y map - lattice -0.082, -0.022, +0.037 m at 1e9, 5e9, 1e10,
+           inside the seed limit and h. Wake-off reference: y -0.032 (limit 0.047), the +0.65 m gap
+           is gone. x (reported): +0.264 (limit 0.693). Rung 4 closed for the map
+           (`rung4e10/rung4e10.png`).
+           Rung 5 design (`step7/rung5/design.txt`, proposed 2026-12-09, to approve; nothing run): B7b
+           n25 repeat at b939dd7, lattice seeds 1-3, map seeds 1-12, Welch on flat-top run means for
+           emit_x, sigma_delta, sigma_z (interval holds 0; half-width against 0.1 % reported), window
+           on every turn. About 12100 lattice core-hours. B7e (wake off) repeated only after a fail.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
