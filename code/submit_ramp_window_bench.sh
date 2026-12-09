@@ -8,6 +8,7 @@
 #   bash submit_ramp_window_bench.sh n100lat # 1e11, lattice (after review)
 #   bash submit_ramp_window_bench.sh b7d     # 1e11, map, wider window, 4700 turns
 #   bash submit_ramp_window_bench.sh b7e     # SR only (no wake), quantum on and off
+#   bash submit_ramp_window_bench.sh r5[_smoke]  # step 7 rung 5: n25, map seeds 1-12
 #   bash submit_ramp_window_bench.sh toy_pilot   # toy ring lattice 200 turns, map 1000
 #   TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r1  # rung 1
 #   TOY_TIME=.. TOY_MAP_TIME=.. bash submit_ramp_window_bench.sh toy_r1_q0  # quantum off
@@ -49,7 +50,7 @@ submit() {   # $1 = xsh-submit options, then job parameters
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }
 
-case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2|w_r3_smoke|w_r3|w_r3t_smoke|w_r3t}" in
+case "${1:?usage: submit_ramp_window_bench.sh n25|n100map|n100lat|b7d|b7e|r5_smoke|r5|ext_f|ext_f_q0|toy_pilot|toy_r1|toy_r1_q0|toy_r2_smoke|toy_r2|w_r3_smoke|w_r3|w_r3t_smoke|w_r3t}" in
   ext_f|ext_f_q0)
     q=1; [ "$1" = ext_f_q0 ] && q=0
     for b in matched unmatched; do for seed in $SEEDS; do
@@ -109,6 +110,22 @@ RAMP_FILE=_inputs/cycle_toy_ramp.pickle BUNCH=matched"
       submit "$MAP" ORIGIN=map $RUN INTENSITY=2.5e10 SEED=$seed
     done
     ;;
+  r5_smoke)
+    submit "--test --ntasks 1 --cpus 28 --mem 32G --time 00:30:00 --name v23_r5s_lat" \
+        ORIGIN=lattice ${RUN/TURNS=25286/TURNS=4} INTENSITY=2.5e10 AUTO_RESUBMIT=0 SEED=1
+    map="${MAP/04:00:00/00:30:00}"
+    submit "--test ${map/v23_b7b/v23_r5s}" ORIGIN=map ${RUN/TURNS=25286/TURNS=4} \
+        INTENSITY=2.5e10 AUTO_RESUBMIT=0 SEED=1
+    ;;
+  r5)
+    # Rung 5: n25 with Welch on run means; map seeds are cheap.
+    for seed in $(seq 1 12); do
+      case " $SEEDS " in *" $seed "*)
+        submit "${LATTICE/v23_b7b/v23_r5}" ORIGIN=lattice $RUN INTENSITY=2.5e10 SEED=$seed ;;
+      esac
+      submit "${MAP/v23_b7b/v23_r5}" ORIGIN=map $RUN INTENSITY=2.5e10 SEED=$seed
+    done
+    ;;
   n100map)
     for seed in $SEEDS; do
       submit "$MAP" ORIGIN=map $RUN INTENSITY=1e11 SEED=$seed
@@ -121,11 +138,11 @@ RAMP_FILE=_inputs/cycle_toy_ramp.pickle BUNCH=matched"
     done
     ;;
   b7e)
-    # Lattice without wake: 2.7 s per turn on 4 x 28 cores (step 1), about
-    # 19 h for the cycle; requested 1.5 times that.
+    # Lattice without wake: 5.1 s per turn on 4 x 28 cores, as with the
+    # wake (B7e jobs 3406668-679), so the B7b request.
     sr="${RUN/WAKE=1/WAKE=0}"
     sr="${sr/GAUSSIAN_NOISE=1/}"
-    lat="${LATTICE/1-21:00:00/1-05:00:00}"
+    lat="$LATTICE"
     for q in 1 0; do
       for seed in $SEEDS; do
         submit "${lat/v23_b7b_lat/v23_b7e_lat}" ORIGIN=lattice $sr GAUSSIAN_NOISE=$q \
