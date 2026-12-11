@@ -8,6 +8,7 @@
 #       bash submit_wake_beta_bench.sh control
 #   bash submit_wake_beta_bench.sh blowup
 #   bash submit_wake_beta_bench.sh e1 | e2 | e3 | e4 | e5 | e6 | e7 | e9
+#   bash submit_wake_beta_bench.sh e10 | e11_smoke | e11
 #   DRY_RUN=1 ... prints the submit commands only
 #
 # fixed: N 0 (wake off), 2.5e9, 5e9, 1e10; control: 1e10 from CONTROL_CLONE;
@@ -21,7 +22,10 @@
 # e9: the e4 runs, map and lattice, at CHROMA=0 (Q' matched to zero).
 # e10: the e9 runs plus, at each N, the run with the longitudinal wake
 # only (WAKE_COLUMNS=longitudinal), the reference of r' (KNOWN_ISSUES 35).
-# Read with bench_wake_beta.py FIXED CONTROL (e10: --reference longitudinal).
+# e11: the e10 runs at CHROMA=1 (Q' = 2 test, V23_PLAN.md); e11_smoke:
+# 4 turns per origin, all columns at 1e10, test partition.
+# Read with bench_wake_beta.py FIXED CONTROL (e10, e11: --reference
+# longitudinal).
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -47,7 +51,7 @@ both() {     # $1 = checkout, then job parameters
 }
 
 here="$(cd .. && pwd)"
-case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9|e10}" in
+case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9|e10|e11_smoke|e11}" in
   fixed)
     for seed in $SEEDS; do
       both "$here" $RUN WAKE=0 INTENSITY=1e10 SEED=$seed
@@ -114,6 +118,23 @@ case "${1:?usage: submit_wake_beta_bench.sh fixed|control|blowup|e1|...|e7|e9|e1
                "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=1e10"; do
         submit "$here" "$MAP_E" ORIGIN=map ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
         submit "$here" "$LATTICE" ORIGIN=lattice ${RUN/CHROMA=1/CHROMA=0} EMIT_SCALE=0.01 $w SEED=$seed
+      done
+    done
+    ;;
+  e11_smoke)
+    smoke="${RUN/TURNS=1024 CHUNK_SIZE=128/TURNS=4 CHUNK_SIZE=4}"
+    submit "$here" "--test ${MAP_E/01:00:00/00:30:00}" ORIGIN=map $smoke EMIT_SCALE=0.01 \
+        WAKE=1 INTENSITY=1e10 SEED=1
+    submit "$here" "--test --ntasks 1 --cpus 28 --mem 32G --time 00:30:00 --name v23_wbeta_lat" \
+        ORIGIN=lattice $smoke EMIT_SCALE=0.01 WAKE=1 INTENSITY=1e10 SEED=1
+    ;;
+  e11)
+    for seed in $SEEDS; do
+      for w in "WAKE=0 INTENSITY=1e10" "WAKE=1 INTENSITY=1e9" "WAKE=1 INTENSITY=5e9" "WAKE=1 INTENSITY=1e10" \
+               "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=1e9" "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=5e9" \
+               "WAKE=1 WAKE_COLUMNS=longitudinal INTENSITY=1e10"; do
+        submit "$here" "$MAP_E" ORIGIN=map $RUN EMIT_SCALE=0.01 $w SEED=$seed
+        submit "$here" "$LATTICE" ORIGIN=lattice $RUN EMIT_SCALE=0.01 $w SEED=$seed
       done
     done
     ;;
