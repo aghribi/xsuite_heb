@@ -2550,6 +2550,15 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            n25 repeat at b939dd7, lattice seeds 1-3, map seeds 1-12, Welch on flat-top run means for
            emit_x, sigma_delta, sigma_z (interval holds 0; half-width against 0.1 % reported), window
            on every turn. About 12100 lattice core-hours. B7e (wake off) repeated only after a fail.
+           Rung 5 result (user go 2026-12-09; f6ee37d, smoke 3456405-06, CRIANN 3456428-42,
+           `step7/rung5/`, analysis written before the results): all 15 runs complete, 20000 of 20000
+           alive. C1 window PASS (head at most +20.48 mm, tail at least -16.54 mm). C2 flat top,
+           lattice - map, Welch 95 % (3 lattice, 12 map seeds): emit_x +0.399 % [-0.532, +1.331],
+           sigma_e +0.061 % [-0.352, +0.475], sigma_z +0.037 % [-0.166, +0.239]: PASS; half-widths
+           0.93, 0.41, 0.20 % > 0.1 %: consistent with 0, unresolved at 0.1 %. Against B7b (ae016de):
+           sigma_z +0.16 % -> +0.037 %, flat-top mean_z +0.17 -> +0.004 mm. Plateau emit_x seed-mean
+           drift (-0.3 % near turn 10000) is seed noise (paired seeds -0.11, +0.07, -0.70 % at turn
+           9000, map seed sd 0.63 %). Step 7 close or more lattice seeds: open, three reviews.
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
