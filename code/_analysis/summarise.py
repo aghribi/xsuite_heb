@@ -63,7 +63,7 @@ MPI_STATS_FIX = "f3a37f62"   # simulation commit from which every MPI rank's mon
 WAKE_RANKS_FIX = "f63bdf96"  # simulation commit from which wake and damper see the bunch on all ranks
 WAKE_SIGN_FIX = "7bf0dad6"   # simulation commit from which the longitudinal wake has the xwakes sign (loss positive)
 WAKE_BETA_FIX = "40c6028"     # simulation commit from which the wake is normalised at the local beta
-LATTICE_LAG_FIX = None
+LATTICE_LAG_FIX = "de30bab"   # simulation commit from which the lattice RF lag follows the cycle
 RESUME_FIX = "af60346d"      # simulation commit from which a resume continues from the checkpoint turn
 IBS_POINT_FIX = "44a683b4"   # simulation commit from which the IBS kick sits at Hx ~ 0 and keeps the betatron coordinates
 COUPLING_FIX = "70a9c0cc"    # simulation commit from which emit_y,eq = COUPLING x emit_x,eq
@@ -72,6 +72,19 @@ TUNE_FIX = "44a683b4"        # simulation commit from which the sliced line has 
 DAMPER_GAIN_FIX = "aa85ff4a"  # simulation commit from which the damper damps the amplitude in 310 turns
 STATS_LOSS_FIX = "3011f940"  # simulation commit from which lost particles leave the moments and emit_s is centred
 JITTER_FIX = "ab26ab4e"      # simulation commit from which the transverse jitter is A in normalised coordinates
+# Fix commits of KNOWN_ISSUES 23 to 35 (v23 step 7)
+MATCHED_FIX = "e45a7b6"      # matched bunch from the 6d W matrix; map from the lattice start
+TAPER_FIX = "f7158fb"        # lattice tapered at the run energy
+MAP_RF_EQ_FIX = "0d8ec05"    # map longitudinal excitation on the synchrotron mode
+MAP_DIFFUSION_FIX = "29da1ab"  # map noise from the lattice diffusion per segment
+MAP_TAPER_FIX = "d051410"    # map RF lag adds the lattice taper phase
+MAP_CHROMA_CO_FIX = "579bbfa"  # map chromatic phase about the closed-orbit delta
+MAP_SEGMENT_FIX = "e79ce87"  # map symplectic dispersion, px damping, lattice segment matrices
+MAP_PARTITION_FIX = "a6e5043"  # map ramp damping with the lattice partition
+MAP_HQ = "62ae0e1"           # map quadrupole radiation (issue 33 exists from here)
+MAP_HQ_ORBIT_FIX = "12b482c"  # map ramp quadrupole radiation about the map orbit
+MAP_RAMP_NOISE_FIX = "5e5c4cb"  # map ramp quantum excitation from the lattice nodes
+MAP_MONTAGUE_FIX = "96aa674"  # map chromatic phase with the Montague terms
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -270,6 +283,32 @@ def known_issues(row, run: dict) -> str:
         out.append("19: jobs of the run ran different code commits (the first is indexed)")
     if not has_code(row, TUNE_FIX):
         out.append("22: tunes lowered by the lattice slicing")
+    if origin == "lattice" and text(inp, "bunch") == "matched" and not has_code(row, MATCHED_FIX):
+        out.append("23: matched bunch longitudinally mismatched (origin lattice)")
+    if (text(inp, "energy_point") == "extraction" or text(inp, "mode") == "toy") and not has_code(row, TAPER_FIX):
+        out.append("24: lattice tapered at the energy of the optics file")
+    if origin == "map":
+        noise, ramped = bool(inp.get("gaussian_noise")), bool(cyc)
+        if (ramped or num(row, "rf_freq_override_hz")) and not has_code(row, MAP_RF_EQ_FIX):
+            out.append("25: map longitudinal equilibrium at the table RF")
+        if noise and not has_code(row, MAP_DIFFUSION_FIX):
+            out.append("26: map quantum excitation short of the lattice diffusion")
+        if inp.get("taper") and not has_code(row, MAP_TAPER_FIX):
+            out.append("27: map RF phase without the lattice taper phase")
+        if not has_code(row, MAP_CHROMA_CO_FIX):
+            out.append("28: map chromatic phase counted twice about the closed-orbit delta")
+        if ramped or not has_code(row, MAP_SEGMENT_FIX):
+            out.append("29: map longitudinal segment block off the lattice (large closed-orbit delta)")
+        if not has_code(row, MAP_SEGMENT_FIX):
+            out.append("30, 31: map dispersion transform not symplectic; positions damped, not angles")
+        if ramped and not has_code(row, MAP_PARTITION_FIX):
+            out.append("32: map ramp damping with the partition of injection")
+        if ramped and has_code(row, MAP_HQ) and not has_code(row, MAP_HQ_ORBIT_FIX):
+            out.append("33: map ramp quadrupole radiation about a stale delta_co")
+        if ramped and noise and not has_code(row, MAP_RAMP_NOISE_FIX):
+            out.append("34: map ramp quantum excitation scaled from injection")
+        if flag(row, "wake") and has_code(row, MATCHED_FIX) and not has_code(row, MAP_MONTAGUE_FIX):
+            out.append("35: map chromatic phase without the Montague boundary terms")
     return "; ".join(out)
 
 
@@ -277,6 +316,12 @@ def flag(row, key: str) -> bool:
     """Boolean run index column, False when missing."""
     v = getattr(row, key, None)
     return v is not None and v is not pd.NA and bool(v)
+
+
+def text(inp: dict, key: str) -> str:
+    """String HDF5 input ("" when missing); h5py returns bytes."""
+    v = inp.get(key, b"")
+    return v.decode() if isinstance(v, bytes) else str(v)
 
 
 def num(row, key: str) -> float | None:
