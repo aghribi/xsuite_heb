@@ -19,7 +19,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
 | 11. Longitudinal wake sign inverted | runs with wake | 7bf0dad6 (v23.5) |
 | 12. Wake normalised to <beta>, applied at the local beta | runs with wake | 40c6028 (v23.6) |
-| 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
+| 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | de30bab (v23.7) |
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
 | 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
 | 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | 44a683b4 (v23.3) |
@@ -29,8 +29,22 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 20. Map model omissions | runs with origin map | dpx 44a683b4 (v23.3), Q'' de40478 (v23.6); others limits, measured (v23.9) |
 | 21. Minor items | see entry | per item: af60346d (v23.1), aa85ff4a (v23.4), 513ee30 (v23.6), 3011f940 and ab26ab4e (v23.9); rest open, listed |
 | 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23.3) |
+| 23. Matched bunch longitudinally mismatched on the lattice | runs with bunch matched, origin lattice | e45a7b6 (v23.7) |
+| 24. Lattice tapered at the energy of the optics file | runs whose energy differs from the optics file energy | f7158fb (v23.7) |
+| 25. Map longitudinal equilibrium fixed to the RF of the parameter table | map runs whose RF differs from the table, map ramps | 0d8ec05 (v23.7) |
+| 26. Map quantum excitation short of the lattice diffusion | runs with origin map and quantum noise | 29da1ab (v23.7) |
+| 27. Map RF phase without the lattice taper phase | runs with origin map on a tapered lattice | d051410 (v23.7) |
+| 28. Map chromatic phase counted twice about the closed-orbit delta | runs with origin map | 579bbfa (v23.7) |
+| 29. Map longitudinal segment block off the lattice at W | runs with origin map, large closed-orbit delta (booster W and above) | e79ce87 (v23.7), fixed energy; ramps not fixed (within 1e-5 at Z) |
+| 30. Map dispersion transform not symplectic, RF segment moves x | runs with origin map and dispersion | e79ce87 (v23.7) |
+| 31. Map damps positions and not angles | runs with origin map | e79ce87 (v23.7) |
+| 32. Map ramp damping with the partition of injection | ramp runs, origin map | a6e5043 (v23.7) |
+| 33. Map ramp quadrupole radiation about a stale delta_co | ramp runs, origin map, from 62ae0e1 | 12b482c (v23.7) |
+| 34. Map ramp quantum excitation scaled from injection | ramp runs, origin map, quantum noise | 5e5c4cb (v23.7) |
+| 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
 
-Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
+issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -169,6 +183,9 @@ On the lattice, `_set_ramp` makes only the RF voltage follow the cycle; the lag 
 tracked through the cycle), outside the wake window of about +-39 mm, so the wake partly vanishes near extraction.
 No lattice ramp with wake is on record. Also open: the cycle file phi_s at injection (1.82 deg) differs from
 arcsin((U0 + dE) / V) (1.17 deg).
+Fixed in v23.7 (de30bab): the lattice cavity lag follows the cycle with the lag program of the map. One electron
+(B7a): stable zeta at most 75 um over the cycle, control with the old lag +38.2 mm. Booster Z ramp at 2.5e10 with
+wake: the bunch stays inside the wake window on every turn, head at most +20.5 mm (V23_PLAN.md step 7, rung 5).
 
 ## 14. Resume drops or repeats turns
 
@@ -300,3 +317,165 @@ dQx = -0.0070, dQy = -0.0023. Radiation does not change them. Map and lattice ru
 
 Fixed in 44a683b4 (v23.3): after slicing the tunes are matched to the table with the arc families `k1f1`, `k1d1`; the start
 check runs on the matched line.
+
+## 23. Matched bunch longitudinally mismatched on the lattice
+
+`bunch = 'matched'` used xpart linear matching: an upright (zeta, delta) ellipse with sigma_delta = sigma_z / |bets0|
+at the start of the generating line. With one RF cavity the matched ellipse is upright only at the synchrotron waist,
+half a turn of slip from the cavity. The map exit sits there; the lattice starts at ip_1, 33982 m of slip before it,
+where alpha_s = eta d / beta* = 0.080 at 20 GeV, 0.035 at 45.6 GeV. Lattice runs start with a longitudinal quadrupole
+oscillation: sigma_z +-4.3 % at 20 GeV (map +-0.6 %), damped in a few longitudinal damping times. Turn-averaged
+sigma_z lattice / map - 1 = +0.45 % at 20 GeV without wake or ramp, of which 0.32 % is the observation point (both
+measured on the step 6 E9 runs, V23_PLAN.md step 7).
+
+Physical injection: the injected bunch is the linac bunch after the transfer lines, unmatched to the booster
+(`bunch = 'unmatched'`). The injection point and the transfer-line optics are not modelled. `matched` is an
+idealised start.
+Fixed in v23.7 (e45a7b6, 28e938e): `matched` is built from the 6d W matrix of the generating line, with the same
+draws on both origins, and the map starts at the lattice start (V23_PLAN.md step 7, B7f). Generated lattice
+|alpha_s| 0.0773 against 0.0795 derived.
+
+
+## 24. Lattice tapered at the energy of the optics file
+
+`_set_line_param` tapered the lattice (`compensate_radiation_energy_loss`) with the reference particle of the optics
+file, before setting the run energy. The taper sets `delta_taper` and the cavity `lag_taper` for the energy loss of
+the file energy. Affected: runs whose energy differs from the file energy (V26.1 json 20 GeV: `energy_point`
+extraction; toy json 5 GeV: the rung 2 table at 2.193 GeV). On the rung 2 ramp the lattice bunch sat at
+zeta = -26.5 mm for the whole cycle (lag_taper -12.76 deg, predicted -26.6 mm), and the map, whose segment orbit terms
+come from that lattice, carried 5 GeV orbit terms at injection. Bunch sizes at injection unchanged within the seed
+spread. Fixed in v23.7: run reference particle set when the line is loaded (V23_PLAN.md step 7, rung 2 diagnosis).
+The fix also moved the table check (`_check_table_vs_twiss`) to the run energy, where the table emittance is an
+E^2 extrapolation: at W extraction (120 GeV) the lattice is 3.1e-3 above it through Jx, above the 1e-3 tolerance. The
+check runs at the optics file energy again (rung 3 smoke, V23_PLAN.md step 7).
+
+## 25. Map longitudinal equilibrium fixed to the RF of the parameter table
+
+The map quantum excitation was a normal-mode emittance growth W diag(g) W^T, with W and eq_emit of the lattice at the
+table RF. The longitudinal equilibrium emittance was then fixed, while the physical sigma_delta does not depend on
+the RF. With k = Qs table / Qs actual: sigma_delta map / equilibrium = sqrt((1 + 1 / k^2) / 2). Affected: every map
+run whose RF differs from the table, all map ramps included (booster Z: Qs top / injection 0.557, so k 1.80 and
+sigma_delta 19 % low at extraction; B7b / B7e map runs). Toy rung 2: map 8.32e-4 at top against 1.0236e-3 (twiss),
+lattice 1.0256e-3; predicted ratio 0.809, observed 0.813. Fixed in v23.7: the longitudinal excitation is a delta kick
+projected on the synchrotron mode, variance 2 g / |P_z W^-1 e_delta|^2 (the quantum diffusion), equal to the previous
+excitation at the table RF.
+
+## 26. Map quantum excitation short of the lattice diffusion
+
+The map gave each segment a delta kick projected on the synchrotron mode (issue 25) and a transverse W diag(g) W^T,
+weighted by the segment share of the mode growth. Its linear equilibrium reproduces the mode emittances but not the
+shape where damping is strong: at W extraction (120 GeV, damping 1.4 % per turn) sigma_z / sigma_delta 0.88 %
+(untapered) and 1.09 % (tapered) below the lattice, from an own Lyapunov solve of both origins. Tracked rung 3:
+map sigma_z -0.91 % and -0.77 %, 11 to 12 seed sd. Affected: every map run with quantum noise, most where U0 / E is
+large (booster high energy). Fixed in v23.7 (29da1ab): each segment takes the lattice diffusion over the segment
+(`segment_diffusion`); rung 3 sigma_z, sigma_delta, emit_x pass at both tapers (V23_PLAN.md step 7, rung 3).
+Residual untapered: sigma_z / sigma_delta -0.054 % in the linear check, independent of the cut count.
+
+## 27. Map RF phase without the lattice taper phase
+
+`compensate_radiation_energy_loss` sets each lattice cavity's `lag_taper`; the map took its RF lag from the table U0
+only. On a tapered lattice the map closed orbit then sits lag_taper / 360 x lambda_RF off the lattice, the same at
+every point of the ring. W extraction (rung 3, tapered): lag_taper -0.013028 deg, predicted +13.562 um, observed map
+closed orbit +13.562 um and tracked mean_z +13.3 um (-34.75 seed sd). Affected: map runs on a tapered lattice
+(`TAPER` in the table or `--taper 1`), fixed energy and ramps (the lattice keeps lag_taper on top of the cycle lag).
+Fixed in v23.7: the map RF lag adds the lattice lag_taper (voltage-weighted over the cavities), also on the ramp.
+
+## 28. Map chromatic phase counted twice about the closed-orbit delta
+
+Each map segment takes its phase advance from the 6d twiss with mean radiation (`dnqx[0]`), which holds the
+chromatic shift at the local closed-orbit delta, then adds `dnqx[1] delta + dnqx[2] delta^2 / 2` with the particle's
+full delta, derivatives taken about delta 0. The closed-orbit delta adds its chromatic shift a second time. W
+extraction, untapered (3425943): every segment phase error equals the prediction within 4.3e-4 relative; one-turn
+tune of the map about its closed orbit Qx -0.028, Qy -0.054 (default cuts), Qy -0.017 (8 cuts). The closed-orbit
+delta reaches 7.1e-3 at W, outside the +-2e-3 chromaticity fit. Affected: every map run, most where U0 / E is large
+(booster at W and above). The fix leaves the W map sigma_z, sigma_delta equilibrium and its cut dependence unchanged
+(within 1e-8): those come from the z block (KNOWN_ISSUES 29). Fix in v23.7: each segment phase is expanded about its exit
+closed-orbit delta (V23_PLAN.md step 7, rung 3).
+
+## 29. Map longitudinal segment block off the lattice at W
+
+The W map linear equilibrium misses the ring in sigma_z, sigma_pzeta by +0.095 / +0.149 % (default cuts) and -0.156 /
+-0.102 % (8 cuts). Rebuilt from per-segment matrices (3426413), the lattice z block [4:6, 4:6] in place of the map's
+brings both within 4e-6 of the ring at both cut sets; the z-x and x-z blocks have no effect. The slip slope taken at
+delta 0 instead of the exit closed-orbit delta fails its 10 % criterion on the [4, 5] term; the observed values lie
+between the predictions at the entry and exit deltas. Z extraction and toy: within 1e-5.
+Affected: map runs where the closed-orbit delta along the ring is large (booster at W and above).
+Cause (3427445, CRIANN qrad 3427820-21): the lattice energy loss depends linearly on the betatron coordinates
+(quadrupoles radiating on the sawtooth orbit x_co = D delta_co), which places the x and z damping unevenly along the
+ring (segment 3 anti-damps at W untapered); the map spreads the ring totals by loss share. Without quadrupole
+radiation the lattice and map x damping placement agree (mismatch 0.272 to 0.0014); tapered W, no sawtooth, 0.0008.
+Fixed in v23.7: a thin SegmentLinear after each map segment applies the lattice segment matrix times the inverse of
+the map's, about the map closed orbit; the map noise root is transformed so the diffusion stays at the segment
+exit. W c0, c8, W tapered, Z: sigma_x, sigma_z, sigma_pzeta within 1e-6 of the ring. Off in ramp runs (the matrices
+depend on the energy) and without dispersion; ramp map runs keep this issue.
+
+## 30. Map dispersion transform not symplectic, RF segment moves x
+
+xtrack LineSegmentMap removes and adds the dispersion in x, px, y, py only (the zeta term is commented out
+upstream, fixed in xtrack 0.118.0, #882), and applies its RF kick and energy increment between the two: the cavity
+segment moves the physical x by D delta_change, where the lattice thin cavity keeps x. Toy map optics line
+symplecticity 2.86e-3. Affected: every map run with dispersion. Fixed in v23.7: the main segment maps carry no
+dispersion; thin DispersionShift elements before and after each apply the symplectic transform (with zeta); the RF
+segment has none. Symplecticity 4.9e-6. The energy-change convention is reported upstream (xsuite/xtrack#983).
+
+## 31. Map damps positions and not angles
+
+xtrack LineSegmentMap damping_rate_x damps x only (damping_rate_px is separate, default 0); the map passed
+damping_rate_x, _y only: right determinant, wrong optics. x-mode tune of the map off the lattice one-turn by
+-1.47e-3 (W), -2.19e-3 (W tapered), +6.7e-5 (Z). Affected: every map run with radiation damping. Fixed in v23.7:
+x, px (y, py) damped by the same factor exp(-rate share / 2), also on the ramp. x-mode tune error after: 3.6e-6
+(W, equal to the lattice one-turn vs 6d twiss difference), 1.6e-8 (W tapered), 5.3e-8 (Z).
+
+## 32. Map ramp damping with the partition of injection
+
+`_set_ramp` scaled the map damping per turn from injection by E^3 (KNOWN_ISSUES 8), the partition numbers held at
+their injection values. The lattice partition moves along the cycle: toy ring, tapered at injection, Jx 0.99225 to
+0.98898, Jz 2.00778 to 2.01103 from 2.193 to 5 GeV. At top the map damped 0.33 % fast in x and 0.15 % slow in z
+(noise-off runs CRIANN 3429398 lattice, 3429399 map: tau x 3181.4 / 3170.9, z 1564.6 / 1566.9 turns; twiss at top
+3181.4, 1564.6; twiss at injection scaled E^3 3171.0, 1567.1), and sigma_z at top was 0.075 % large (measured
+0.078 %, rung 2 top). Affected: every map ramp; size set by the partition drift of the lattice over the cycle.
+Fixed in v23.7: the damping follows the lattice damping constants from the 6d twiss at the `_lattice_orbit` energy
+nodes, scaled E^3 and linear in energy in between (interpolation error against twiss at the midpoints 3e-5).
+The quantum excitation along the cycle: KNOWN_ISSUES 34.
+
+## 33. Map ramp quadrupole radiation about a stale delta_co
+
+`_set_ramp` scaled the `delta_co` of the map quadrupole radiation element (the centre of its cd (delta - delta_co)^2
+loss) by E^3 from injection, while the map closed orbit follows the lattice orbit change (`_lattice_orbit`). Off the
+orbit the loss has a part linear in delta, which damps z. Toy ramp at top: delta_co 8.65e-6 below the local map orbit
+in every segment, map tau_z 1564.33 turns against 1564.56 with cd = 0 (one-turn eigenvalues; tracking, noise off,
+CRIANN 3443203: 1564.31). At fixed energy the map damps z at the twiss rate (5 GeV, CRIANN 3443263: 3e-6).
+Affected: every map ramp with quadrupole radiation, z damping only (-1.5e-4 at the toy top). Fixed in v23.7: delta_co
+follows the map orbit change at the segment entrance; at top it equals the local orbit to 2e-8 and tau_z is
+1564.562.
+
+## 34. Map ramp quantum excitation scaled from injection
+
+`_set_ramp` scaled the map noise root by E^2.5 (covariance E^5) from injection. The lattice diffusion departs from
+E^5 along the cycle: toy ring, tapered at injection, at 5 GeV the horizontal mode diffusion is 2.0e-3 below E^5
+(xtrack 2 eq_gemitt_x dc_x), and the segment form the map uses (kicks transported to the segment exit with mean
+radiation, `segment_diffusion`) gives -2.6e-3 in x and -9.1e-4 in delta (the raw delta kick sum follows E^5 to 3e-8;
+the rest is the damping of each kick inside its segment, O(U0/E)). The node optics also move (beta at the segment
+exits), so the node covariance read in the map's fixed injection optics gives the wrong action diffusion (-8.1e-4
+instead of -2.6e-3 in x). Predicted effect at the toy top: map emit_x 0.26 % and sigma_z, sigma_e 0.046 % large.
+Affected: every map ramp with quantum noise. Overshoot cycles also interpolated their 45.6 GeV flat top between
+`_lattice_orbit` nodes 3.9 GeV apart. Fixed in v23.7: `_lattice_orbit` computes `segment_diffusion` at every node
+and carries it to the map optics in betatron normal form (keeps the action diffusion); every plateau of the cycle is
+a node at its own voltage, and nodes run at the cycle energy of their turn. `_set_ramp` builds the covariance with
+the coupling source (E^5, as the lattice) and the root sqrtm(C) u, u from xtrack's injection root, continuous along
+the cycle. Checks (toy): R R^T = s^5 C at top to 1e-15; map action diffusion equals the node's own-optics value to
+5 digits; tracking, 12 seeds paired with the previous map (CRIANN 3446337-48): emit_x -0.2574 %, sigma_z -0.0457 %,
+each within 3.3e-6 of the prediction.
+
+## 35. Map chromatic phase without the Montague boundary terms
+
+`segment_chromaticity` gave each map segment the derivative of its phase advance with delta. The map optics at the
+cuts do not follow delta, so the segment misses (A_exit - A_entry) / 4 pi per unit delta, A the Montague function
+d alpha / d delta - alpha (d beta / d delta) / beta. Over a turn at constant delta the terms cancel and Q' is right;
+where delta changes within the turn they do not. The lumped longitudinal wake (booster Z, N 1e10: <d delta>
+-4.19e-5) holds an offset from the line end to the cavity: map dQy -2.98e-5, lattice -1.8e-6, 6D twiss of the
+lattice with that loss -1.34e-6. Map r_y = -dQ/X 0.65 m above the lattice at 1e10 (rung 4, gap entered at e45a7b6).
+Affected: every map run with a wake since e45a7b6, the tune shift from the longitudinal wake (and any delta change
+inside the turn other than the closed orbit). Fixed in v23.7: the segment phase derivative takes the A terms at the
+cuts, at their closed-orbit delta. First-order map dQ from the step equals the 6D twiss at the line end and at the
+kick point (x, y to 5 %); map r_y within 0.09 m of the lattice at both wake positions (CRIANN 3453136-40).
