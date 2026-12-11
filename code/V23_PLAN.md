@@ -16,6 +16,10 @@ redoes the data and results they affect. No new physics study starts on v23 befo
   `summarise.py` detection rule in the same step.
 - Heavy runs on the sites (CC first, free); local runs only for unit-scale tests.
 - No GPU work before step 7 is approved: it touches the same wake, damper and monitor code.
+- Stopping rule (user, 2026-12-11, after step 7): a precision target comes from a downstream effect size,
+  written before the runs. The seed count follows from the measured seed sd, the cost from it, against a
+  core-hour cap set in the design. Over the cap: close with the interval. A result "consistent with 0,
+  unresolved" adds seeds only when a named mechanism predicts a gap above the current half-width.
 
 ## Issue list
 
@@ -2558,7 +2562,26 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
            0.93, 0.41, 0.20 % > 0.1 %: consistent with 0, unresolved at 0.1 %. Against B7b (ae016de):
            sigma_z +0.16 % -> +0.037 %, flat-top mean_z +0.17 -> +0.004 mm. Plateau emit_x seed-mean
            drift (-0.3 % near turn 10000) is seed noise (paired seeds -0.11, +0.07, -0.70 % at turn
-           9000, map seed sd 0.63 %). Step 7 close or more lattice seeds: open, three reviews.
+           9000, map seed sd 0.63 %).
+           Rung 4 lattice, longitudinal wake only at the kick point (3453224): r' y lattice 69.002 m (map
+           69.057), at the line end 69.249 (map 69.317). D' y -0.247 lattice, -0.260 map: the position
+           dependence is on both origins, physics of the model, not a map defect.
+           Close or more seeds (2026-12-11): three independent reviews (physics, statistics, adversarial;
+           scratchpad `step7/review_r5_stats/`) all say close, no seeds. Step 7 written criterion (:1158,
+           2 sqrt(var_lat / 3 + var_map / 3)) met: limits emit_x 0.59, sigma_e 0.27, sigma_z 0.13 %, gaps
+           +0.40, +0.06, +0.04 %. The 0.1 % target first appears as a design resolution (rung F v2, :2388),
+           not derived from a step 10 need. 0.1 % at 95 % needs 5 to 12 lattice seeds for sigma_z, 18 to 76
+           for sigma_e, about 82 for emit_x (measured seed sd). Combining rungs is post hoc. Watch item,
+           post hoc, not significant: lattice sigma_z slope over the flat top +0.17, +0.57, +0.45 % against
+           map +0.02 % (Welch p 0.06), from an excursion shared by lattice seeds 2 and 3 at turns 23600 to
+           24700. Check it on any later lattice ramp.
+           B7b (:1293, "FAIL as written until the user decides") and B7e: superseded by rung 5 at f6ee37d
+           (B7b repeat after KI 23 to 35); B7e (wake off) not repeated, as the rung 5 design says for a pass.
+           Closure (user, 2026-12-11): on the booster Z ramp (2.5e10, wake on, quantum on, IBS and damper
+           off, Q' production), flat-top lattice - map is consistent with 0. 95 % Welch, 3 lattice and 12
+           map seeds: emit_x [-0.53, +1.33] %, sigma_delta [-0.35, +0.48] %, sigma_z [-0.17, +0.24] %. Not
+           resolved at 0.1 %. Not validated: IBS on a ramp, 1e11, the damper, the map at Q' != 0 against the
+           lattice for the transverse wake (step 9.6, test before step 10), rung 4 x (Q''x instrument).
     4. Booster Z fixed energy (E9 repeat). 5. Booster Z ramp (B7b / B7e repeat).
   - Rung 1 criteria (written before any toy run): per turn, |sigma_z lattice / map - 1| and
     |sigma_delta lattice / map - 1| within 2 seed sigma of 0 over the whole run, matched and unmatched;
@@ -2901,12 +2924,41 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
 
 ### Step 10: redo
 
-Each study designed before running (question, grid, seeds, metric, success), on the v23 tag of step 9:
+Each study designed before running (question, grid, seeds, metric, success), on the v23 tag of step 9.
+Each states its effect size. On map runs, nothing below the step 7 map-lattice bounds is attributed to
+physics: emit_x 1.33 %, sigma_delta 0.48 %, sigma_z 0.24 % (rung 5, 95 %, booster Z ramp).
+Before any study uses the map at Q' != 0 with the transverse wake: Q' = 2 map-lattice test (step 9.6),
+design in `## Q' = 2 test` below.
 1. IBS ramp sweep, both cycles, IBS 0/1 (replaces the v22.37 sweep).
 2. Microwave scan and seeds, 600/650/800 MHz (R-0002, R-0008).
 3. TMCI scan and seeds (R-0003 to R-0007, R-0009).
 4. Ramp re-run of the journal plan.
 5. GPU port and its CPU/GPU statistical validation.
+
+## Q' = 2 test
+
+Design (2026-12-11, written before any run; proposed, to approve). Step 9.6: at Q' = 2 the map r_y was 0.6 to
+1.7 m above the lattice and its chromatic response r(Q' = 2) - r(Q' = 0) had the opposite sign (map +0.52 to
++0.73 m, lattice -0.19 to -0.40, DELPHI and Sacherer about -0.10), measured at de40478 (E4, E5). Since then:
+map from the lattice start (e45a7b6), KI 28, KI 30 / 31, KI 35 (Montague terms, which act where delta
+changes in the turn, as with the longitudinal wake), and the r' instrument (b939dd7). Rung 4 repeat at Q' = 0
+passed in y.
+- Question: at Q' = 2 (CHROMA=1, production), do map and lattice give the same dipolar wake tune shift in y?
+- Runs: the e10 set at CHROMA=1 (new mode e11 in `submit_wake_beta_bench.sh`, same inputs: emittances x 0.01,
+  50000 particles, 1024 turns, jitter 0.1, matched bunch): per origin WAKE=0 at 1e10, all columns and
+  longitudinal only at 1e9, 5e9, 1e10, seeds 1 to 3: 21 map jobs (1 x 4, 1 h), 21 lattice jobs (4 x 28,
+  4 h 30; rung 4 lattice 2 h 32 to 2 h 49). Cost about 21 x 2.75 h x 112 = 6500 lattice core-hours, map
+  about 50. CRIANN. Smoke first (4 turns per origin, test partition).
+- Instrument: wake-off drift below 2e-5 per plane and origin. x expected to fail (Q''x decoherence, E4,
+  rung 4): x reported only.
+- Pass (y): `bench_wake_beta.py --reference longitudinal`, |beta_eff lattice - beta_eff map| within 2
+  combined seed std (fit over N through 0), as the rung 4 repeat.
+- Reported: r' y per N and origin, map - lattice against h = 0.15 m; chromatic response r'(Q' = 2) -
+  r'(Q' = 0) per origin against the rung 4 repeat runs (same seeds; e10 CRIANN 3453563-92, lattice e9
+  3448476-87), with DELPHI and Sacherer (about -0.10 m) for reference; x.
+- Reading: pass lifts the 9.6 limit, step 10 can run the map at Q' = 2 with the transverse wake. Fail: the
+  map stays at Q' = 0 for transverse wake studies (9.6 as written), and the gap is reported with its size;
+  more seeds only under the stopping rule.
 
 ## Decisions and open questions
 
@@ -2926,5 +2978,7 @@ Each study designed before running (question, grid, seeds, metric, success), on 
 - Step 1 passed (journal R-0011) and approved 2026-11-12: tag `v23.1`.
 - Step 2 passed (journal R-0012) and approved 2026-11-17: tag `v23.2`.
 - Step 3 passed (journal R-0013) and approved 2026-11-19: tag `v23.3`.
+- Step 7 passed (journal R-0019) and closed 2026-12-11 with the scope above (rung 5, unresolved at 0.1 %):
+  tag `v23.7`. The Q' = 2 test (step 9.6) runs before step 10 uses the map at Q' != 0.
 - Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
   depend on it.

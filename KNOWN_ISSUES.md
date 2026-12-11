@@ -19,7 +19,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 10. Map quantum noise too strong by sqrt(2) | runs with origin map and quantum noise, from v21 `utilities62` at the latest, before 67643e21 | 67643e21 (v22.37) |
 | 11. Longitudinal wake sign inverted | runs with wake | 7bf0dad6 (v23.5) |
 | 12. Wake normalised to <beta>, applied at the local beta | runs with wake | 40c6028 (v23.6) |
-| 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | not fixed (v23 step 7) |
+| 13. Lattice ramp: RF lag fixed at injection | ramp runs, origin lattice | de30bab (v23.7) |
 | 14. Resume drops or repeats turns | resumed runs (more than one job) | af60346d (v23.1) |
 | 15. Resume after a hard kill fails; resubmit without progress | timed-out or killed jobs | af60346d (v23.1) |
 | 16. IBS kick not at minimum dispersion; map without dpx | runs with IBS | 44a683b4 (v23.3) |
@@ -29,10 +29,22 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 20. Map model omissions | runs with origin map | dpx 44a683b4 (v23.3), Q'' de40478 (v23.6); others limits, measured (v23.9) |
 | 21. Minor items | see entry | per item: af60346d (v23.1), aa85ff4a (v23.4), 513ee30 (v23.6), 3011f940 and ab26ab4e (v23.9); rest open, listed |
 | 22. Tunes lowered by the lattice slicing | all runs (map and lattice use the sliced tunes) | 44a683b4 (v23.3) |
-| 23. Matched bunch longitudinally mismatched on the lattice | runs with bunch matched, origin lattice | not fixed (v23 step 7, B7f) |
+| 23. Matched bunch longitudinally mismatched on the lattice | runs with bunch matched, origin lattice | e45a7b6 (v23.7) |
+| 24. Lattice tapered at the energy of the optics file | runs whose energy differs from the optics file energy | f7158fb (v23.7) |
+| 25. Map longitudinal equilibrium fixed to the RF of the parameter table | map runs whose RF differs from the table, map ramps | 0d8ec05 (v23.7) |
+| 26. Map quantum excitation short of the lattice diffusion | runs with origin map and quantum noise | 29da1ab (v23.7) |
+| 27. Map RF phase without the lattice taper phase | runs with origin map on a tapered lattice | d051410 (v23.7) |
+| 28. Map chromatic phase counted twice about the closed-orbit delta | runs with origin map | 579bbfa (v23.7) |
+| 29. Map longitudinal segment block off the lattice at W | runs with origin map, large closed-orbit delta (booster W and above) | e79ce87 (v23.7), fixed energy; ramps not fixed (within 1e-5 at Z) |
+| 30. Map dispersion transform not symplectic, RF segment moves x | runs with origin map and dispersion | e79ce87 (v23.7) |
+| 31. Map damps positions and not angles | runs with origin map | e79ce87 (v23.7) |
+| 32. Map ramp damping with the partition of injection | ramp runs, origin map | a6e5043 (v23.7) |
+| 33. Map ramp quadrupole radiation about a stale delta_co | ramp runs, origin map, from 62ae0e1 | 12b482c (v23.7) |
+| 34. Map ramp quantum excitation scaled from injection | ramp runs, origin map, quantum noise | 5e5c4cb (v23.7) |
+| 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
-issue 23 in v23 step 7 (2026-11-27). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -171,6 +183,9 @@ On the lattice, `_set_ramp` makes only the RF voltage follow the cycle; the lag 
 tracked through the cycle), outside the wake window of about +-39 mm, so the wake partly vanishes near extraction.
 No lattice ramp with wake is on record. Also open: the cycle file phi_s at injection (1.82 deg) differs from
 arcsin((U0 + dE) / V) (1.17 deg).
+Fixed in v23.7 (de30bab): the lattice cavity lag follows the cycle with the lag program of the map. One electron
+(B7a): stable zeta at most 75 um over the cycle, control with the old lag +38.2 mm. Booster Z ramp at 2.5e10 with
+wake: the bunch stays inside the wake window on every turn, head at most +20.5 mm (V23_PLAN.md step 7, rung 5).
 
 ## 14. Resume drops or repeats turns
 
@@ -316,6 +331,9 @@ measured on the step 6 E9 runs, V23_PLAN.md step 7).
 Physical injection: the injected bunch is the linac bunch after the transfer lines, unmatched to the booster
 (`bunch = 'unmatched'`). The injection point and the transfer-line optics are not modelled. `matched` is an
 idealised start.
+Fixed in v23.7 (e45a7b6, 28e938e): `matched` is built from the 6d W matrix of the generating line, with the same
+draws on both origins, and the map starts at the lattice start (V23_PLAN.md step 7, B7f). Generated lattice
+|alpha_s| 0.0773 against 0.0795 derived.
 
 
 ## 24. Lattice tapered at the energy of the optics file
