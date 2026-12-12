@@ -90,7 +90,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>7. Lattice ramp RF lag follows the cycle (13); map corrections 23 to 35; booster Z ramp lattice − map consistent with 0, not resolved at 0.1 % (closed after three reviews; stopping rule)</td><td class="ev">v23.7 · R-0019</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>8. Analysis metrics and levels (19): growth fit over the growth phase, Welch mode following, derived verdict levels</td><td class="ev">v23.8 · R-0017</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>9. Map model limits (20, 21): statistics over live particles, centred emit_s, transverse jitter in normalised coordinates (map action was 8.1× x, 2.4× y)</td><td class="ev">v23.9 · R-0018</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>10. Redo the withdrawn studies on the final v23 tag (list in Step 10 redo)</td><td class="ev">after the Q' = 2 test</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>10. Redo the withdrawn studies on the final v23 tag (list in Step 10 redo)</td><td class="ev">next; map transverse wake at Q' = 0 (R-0020)</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -179,7 +179,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>Rung 5, booster Z ramp (B7b repeat): window pass; flat top lattice − map εx +0.40 % ± 0.93, σδ +0.06 % ± 0.41, σz +0.04 % ± 0.20 (Welch 95 %): pass, unresolved at 0.1 %; B7b σz gap +0.16 % gone</td><td class="ev">8813861 · CRIANN 3456428–42</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Close or more seeds: three reviews (physics, statistics, adversarial) all say close; written criterion met (limits 0.59, 0.27, 0.13 %); 0.1 % not derived</td><td class="ev">V23_PLAN.md step 7</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>Close step 7, tag v23.7; KNOWN_ISSUES 13, 23 to 35 synced to v17 to v22; summaries rules</td><td class="ev">v23.7 · 1f07fa3, 75aeeb5</td></tr>
-        <tr><td class="st"><span class="chip block">waiting</span></td><td>Q' = 2 map-lattice test (step 9.6): e10 set at CHROMA=1, 21 + 21 jobs, about 6500 lattice core-hours; design written</td><td class="ev">user approval · V23_PLAN.md Q' = 2 test</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Q' = 2 map-lattice test (step 9.6): y beta_eff lattice - map -0.048 m (limit 0.038), FAIL accepted; map stays at Q' = 0 for transverse wake studies</td><td class="ev">R-0020 · c78cf7f · CRIANN 3474474-515 · 36608aa</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -266,7 +266,7 @@ footer { color: var(--muted); font-size: 13px; }
       <li>B7a / B7c map offset on the ramp (−0.2 mm at flat top): how much of it do the map corrections remove? <span class="who">answered · rung 5: flat-top mean_z lattice − map +0.004 mm</span></li>
       <li>B7b flat-top σz +0.16 %: the observation point explains 0.06 %, the rest equals the σδ difference; with the corrected map and B7e, does it remain? <span class="who">answered · rung 5: σz +0.037 % [−0.17, +0.24] (95 %)</span></li>
       <li>Horizontal blow-up at N 1e11 with wake: not the wake sign (step 5), not the beta scaling (step 6). <span class="who">open · step 10</span></li>
-      <li>Map y tune shift above the lattice at Q' = 2 (0.9 to 2.5 %), opposite chromatic response. <span class="who">documented limit · step 9; Q' = 2 test designed, before step 10</span></li>
+      <li>Map y tune shift above the lattice at Q' = 2 (0.9 to 2.5 %), opposite chromatic response. <span class="who">answered: Q' = 2 test (R-0020) fails in y by 0.048 m (0.07 %); chromatic response now same sign on both origins; map stays at Q' = 0 for transverse wake studies</span></li>
       <li>Damper: is 310 turns meant as the amplitude or the emittance damping time? Code set to a 310-turn amplitude time, 1 − exp(−2/310). <span class="who">answered · v23.4</span></li>
       <li>Cycle files: the upstream V26.1 file has three time steps (C 90 649.99 / 90 658.745 / 90 677.99 m); φs in the file is not read by the simulation. To raise with the authors. <span class="who">open · authors</span></li>
       <li>D': zero losses fit an aperture above 4.5 σ or a lifetime longer than the formula; not separated. <span class="who">open · not blocking</span></li>
@@ -282,7 +282,7 @@ footer { color: var(--muted); font-size: 13px; }
     </ol>
   </section>
 
-  <footer>Last update: 2026-12-11. Step 7 closed, tag v23.7 (R-0019): consistent with 0, not resolved at 0.1 %. Q' = 2 test designed, waiting for approval.</footer>
+  <footer>Last update: 2026-12-12. Q' = 2 test run (R-0020): FAIL in y by 0.048 m, accepted; map transverse wake studies at Q' = 0. Next: step 10.</footer>
 </main>
 <script>
 (() => {
