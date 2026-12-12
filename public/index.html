@@ -90,7 +90,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>7. Lattice ramp RF lag follows the cycle (13); map corrections 23 to 35; booster Z ramp lattice − map consistent with 0, not resolved at 0.1 % (closed after three reviews; stopping rule)</td><td class="ev">v23.7 · R-0019</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>8. Analysis metrics and levels (19): growth fit over the growth phase, Welch mode following, derived verdict levels</td><td class="ev">v23.8 · R-0017</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>9. Map model limits (20, 21): statistics over live particles, centred emit_s, transverse jitter in normalised coordinates (map action was 8.1× x, 2.4× y)</td><td class="ev">v23.9 · R-0018</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>10. Redo the withdrawn studies on the final v23 tag (list in Step 10 redo)</td><td class="ev">next; map transverse wake at Q' = 0 (R-0020)</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>10. Redo the withdrawn studies on the final v23 tag (list in Step 10 redo)</td><td class="ev">study 1 map sweep R-0021, lattice check running; map transverse wake at Q' = 0 (R-0020)</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -210,7 +210,8 @@ footer { color: var(--muted); font-size: 13px; }
     <div class="tbl"><table>
       <thead><tr><th>Status</th><th>Study</th><th>Evidence</th></tr></thead>
       <tbody>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>IBS ramp sweep, both cycles, IBS 0/1 (replaces the v22.37 sweep)</td><td class="ev">V23_PLAN.md step 10</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. IBS ramp sweep on the map, both cycles, N 5e9 to 2e11, seeds 1 to 3: emit_x / SR reaches 1.10 from 2.5e10 on the 20 GeV plateau, 1e10 in the hold, 5e9 never</td><td class="ev">R-0021; CRIANN 3476301 to 3476342; 1e11 and above provisional</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>1. IBS lattice check: lattice against map at 1e11, V26.1 cycle (lattice seeds 1 to 3, map 1 to 12), Welch 95 % on flat-top means</td><td class="ev">CRIANN 3476102 to 3476116; criteria in V23_PLAN.md</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Microwave scan and seeds, 600 / 650 / 800 MHz (R-0002, R-0008)</td><td class="ev">withdrawn by R-0010</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>TMCI scan and seeds (R-0003 to R-0007, R-0009); N 3e11 added, points above 3.5e11 not decided</td><td class="ev">withdrawn by R-0010</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Ramp re-run, both cycle designs as separate runs: V26.1 without overshoot, overshoot design (user decision 2026-10-26); written spec first</td><td class="ev">make_cycle_v261.py</td></tr>
@@ -282,7 +283,7 @@ footer { color: var(--muted); font-size: 13px; }
     </ol>
   </section>
 
-  <footer>Last update: 2026-12-12. Q' = 2 test run (R-0020): FAIL in y by 0.048 m, accepted; map transverse wake studies at Q' = 0. Next: step 10.</footer>
+  <footer>Last update: 2026-12-12. Step 10 study 1 map sweep done (R-0021); lattice check at 1e11 running. Next: lattice check analysis, then study 2 design.</footer>
 </main>
 <script>
 (() => {
