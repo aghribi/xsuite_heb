@@ -2970,6 +2970,23 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
 - Limit: step 7 bounds come from the V26.1 cycle. The overshoot cycle (energy above 45.6 GeV, then down) is
   not benchmarked map against lattice; its results carry that limit.
 - Success: crossing N and turn with seed spread, both cycles; curves at every N.
+- Submitted 2026-12-12 (user go 2026-12-12). Smoke 3476050-51 pass (ramp, matched bunch, quantum, IBS
+  kick on the map). Pilot 3476048-49 at 3c6ce2d: SR only 32 min, IBS 2 h 12 min, 18.3 GB, no losses; map
+  wall time 03:30:00 (89968ee). Scan CRIANN 3476301 to 3476342 (jp-2260bf). Lattice check 3476102 to
+  3476116 (jp-29ae61), running.
+- Result 2026-12-12 (scan, journal R-0021; `s10/scan/`: s1.py, s1.log, s1.png, s1_abs.png): 42 of 42
+  completed, 200000 of 200000 alive on every run. First turn of the seed-mean emit_x ratio at 1.10
+  (V26.1 / overshoot): 2e11 1909 / 1898, 1e11 3218 / 3212, 5e10 5021 / 4980, 2.5e10 7255 / 7227 (seed
+  spread 21 to 101 turns), all on the 20 GeV plateau; 1e10 16353 / 15266, in the hold (V26.1 seed 1 at
+  10782, on the peak before the flat top); 5e9 never (max 1.086 / 1.090). The grid brackets the level: no
+  extension. emit_x ratio at the unheld cycle end 1.038 to 1.674 (V26.1), 1.019 to 1.426 (overshoot),
+  inside the design estimate. Hold end: emit_x +8.5 to +116 % (V26.1), +9.0 to +121 % (overshoot);
+  sigma_delta and sigma_z +5.0 to +57 %; emit_y at most +0.6 %; seed sd at most 0.6 %, all above the
+  step 7 bounds. Reported: the ratio peaks before the flat top, dips there and rises along the hold to
+  equilibrium; absolute curves consistent with ramp damping toward a common value, then relaxation to
+  each equilibrium at 45.6 GeV (not tested). 1e11 and 2e11 provisional until the lattice check passes;
+  overshoot rows carry the limit above. SR-only map against the moment equation (v22 pre-sweep check):
+  not done yet.
 
 ## Q' = 2 test
 
