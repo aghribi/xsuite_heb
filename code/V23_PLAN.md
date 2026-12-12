@@ -2936,6 +2936,41 @@ effect size.
 4. Ramp re-run of the journal plan.
 5. GPU port and its CPU/GPU statistical validation.
 
+Study 1 design (2026-12-12, written before any run; proposed, to approve). Replaces the v22 design
+(V22_PLAN.md "IBS emittance growth through the Z cycle", revision 2026-11-09).
+- Question: from which N, and when in the cycle, does IBS raise the emittances above the SR-only beam, on
+  the V26.1 cycle and on the overshoot cycle?
+- Physics: SR (quantum) and IBS (Nagaitsev, kick at minimum Hx), vertical coupling from the table (step 2).
+  Wake, damper, space charge, jitter off.
+- Runs: origin map, v23 HEAD, CHROMA=1, matched bunch, 200000 particles, `cycle_Z_v261_hold4s` (25286 turns)
+  and `cycle_Z_overshoot_no_wigglers_v261c_hold4s` (25261 turns), seeds 1 to 3. IBS on at N 5e9, 1e10,
+  2.5e10, 5e10, 1e11, 2e11 (36 jobs); SR only once per cycle and seed (6 jobs): without wake or IBS the
+  run does not depend on N. 42 jobs. Changes from v22: matched bunch (step 7 validated it, KI 23), one
+  SR-only run per cycle and seed in place of six. Matched bunch and both cycles: user decision 2026-12-12.
+- Cost: v22 pilot 1.5 to 1.7 h on 4 x 8 cores with IBS, set by the serial kick; about 36 x 1.7 x 32 = 2000
+  core-hours plus the SR-only runs. Pilot first at HEAD (IBS 0 / 1, 2.5e10, seed 1, V26.1 cycle) to
+  measure the time; requests 1.5 times the pilot.
+- Metric: per seed, IBS run / SR-only run of the same cycle and seed, turn by turn, for emit_x, emit_y,
+  sigma_delta, sigma_z; 3-seed mean and spread. Read at the end of the unheld cycle and along the hold.
+- Level: emit_x ratio 1.10, an analysis convention (labelled, not physics); first turn the seed-mean ratio
+  passes it, per N and cycle, with the spread of the per-seed crossings. Full curves reported. If no N
+  reaches it, or the lowest N already does, the grid extends (user decision).
+- Effect size: design estimate (moment model with the xsuite Nagaitsev rates) emit_x / SR at the cycle end
+  1.04 to 1.73 (V26.1), 1.02 to 1.45 (overshoot). A ratio within 1.33 % of 1 (emit_x; 0.48 % sigma_delta,
+  0.24 % sigma_z) is reported as not resolved on the map.
+- Map for IBS on a ramp: not benchmarked against the lattice. Map and lattice use the same kick element,
+  with the lattice Twiss, coefficients updated every turn at the bunch energy (`ibs_kicks.py`,
+  `_set_ibs`); step 3 benchmarked it at 20 GeV, step 7 the ramp without IBS. No named mechanism predicts a
+  different IBS response on the map beyond the beam difference that step 7 bounds. Lattice check all the
+  same (user decision 2026-12-12), written before the runs: V26.1 cycle, IBS on, 1e11, 20000 particles,
+  lattice seeds 1 to 3, map seeds 1 to 12 (as rung 5; `submit_ibs_ramp.sh lat`), about 12000 lattice
+  core-hours. Flat top = last 3307 turns, one mean per run; lattice - map by Welch, 95 %: the interval
+  holds 0 for emit_x, emit_y, sigma_delta, sigma_z (pass); half-widths reported. A fail stops the map
+  sweep reading at 1e11 and above until explained. Smoke first (`lat_smoke`, 4 turns per origin).
+- Limit: step 7 bounds come from the V26.1 cycle. The overshoot cycle (energy above 45.6 GeV, then down) is
+  not benchmarked map against lattice; its results carry that limit.
+- Success: crossing N and turn with seed spread, both cycles; curves at every N.
+
 ## Q' = 2 test
 
 Design (2026-12-11, written before any run; proposed, to approve). Step 9.6: at Q' = 2 the map r_y was 0.6 to
