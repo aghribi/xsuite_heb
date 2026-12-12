@@ -2929,7 +2929,7 @@ Each states its effect size. On map runs, nothing below the step 7 map-lattice b
 physics: emit_x 1.33 %, sigma_delta 0.48 %, sigma_z 0.24 % (rung 5, 95 %, booster Z ramp).
 Transverse wake studies on the map run at Q' = 0: the Q' = 2 map-lattice test (step 9.6, `## Q' = 2 test`
 below) failed in y by 0.048 m. A map study at Q' != 0 with the transverse wake is a new analysis with its
-effect size; TMCI and other Q' scans at Q' != 0 run on the lattice.
+effect size.
 1. IBS ramp sweep, both cycles, IBS 0/1 (replaces the v22.37 sweep).
 2. Microwave scan and seeds, 600/650/800 MHz (R-0002, R-0008).
 3. TMCI scan and seeds (R-0003 to R-0007, R-0009).
