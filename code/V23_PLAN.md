@@ -2927,8 +2927,9 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
 Each study designed before running (question, grid, seeds, metric, success), on the v23 tag of step 9.
 Each states its effect size. On map runs, nothing below the step 7 map-lattice bounds is attributed to
 physics: emit_x 1.33 %, sigma_delta 0.48 %, sigma_z 0.24 % (rung 5, 95 %, booster Z ramp).
-Before any study uses the map at Q' != 0 with the transverse wake: Q' = 2 map-lattice test (step 9.6),
-design in `## Q' = 2 test` below.
+Transverse wake studies on the map run at Q' = 0: the Q' = 2 map-lattice test (step 9.6, `## Q' = 2 test`
+below) failed in y by 0.048 m. A map study at Q' != 0 with the transverse wake is a new analysis with its
+effect size; TMCI and other Q' scans at Q' != 0 run on the lattice.
 1. IBS ramp sweep, both cycles, IBS 0/1 (replaces the v22.37 sweep).
 2. Microwave scan and seeds, 600/650/800 MHz (R-0002, R-0008).
 3. TMCI scan and seeds (R-0003 to R-0007, R-0009).
@@ -2959,6 +2960,22 @@ passed in y.
 - Reading: pass lifts the 9.6 limit, step 10 can run the map at Q' = 2 with the transverse wake. Fail: the
   map stays at Q' = 0 for transverse wake studies (9.6 as written), and the gap is reported with its size;
   more seeds only under the stopping rule.
+- Submitted 2026-12-12 at c78cf7f (user go 2026-12-11; smoke 3474226-27 pass: Q' 1.99 / 1.99 on the run
+  line, matched bunch, wake columns longitudinal, dipole_x, dipole_y, 50000 of 50000 alive): CRIANN
+  3474474-515, jobping jp-72d9b6.
+- Result 2026-12-12 (`q2/e11/`: bench_long.log, q2.log, q2.png): 42 of 42 completed, lattice 2 h 30 to 2 h 45.
+  Instrument: y wake-off drift below 2e-5 on all six runs (max 0.57e-5); x over (17e-5 to 30e-5), as expected.
+  `bench_wake_beta.py --reference longitudinal`: y beta_eff map 69.049 +- 0.024, lattice 69.001 +- 0.022 m,
+  lattice - map -0.048 (limit 0.038): FAIL as written. Size: 0.07 % of beta_eff, below h = 0.15 m; at Q' = 0
+  the same gap was -0.025. Per N, r' y map - lattice +0.222, +0.006, +0.056 m at 1e9, 5e9, 1e10, each inside
+  its seed limit (1.057, 0.333, 0.096). Chromatic response r'(2) - r'(0) y at 1e10: map -0.155 +- 0.005,
+  lattice -0.174 +- 0.011 m (DELPHI / Sacherer about -0.10): same sign on both origins, the 9.6 opposite sign
+  is gone. x (reported): beta_eff lattice - map +0.310 (limit 0.815). Q' = 0 lattice files re-read from CC
+  (`/sps/m4cast/FCCee/_results/results_criann/v23_20261207`). Analysis files: CRIANN
+  `~/fccee/scratch/v23_analysis/q2/e11` (step 7 rungs in `../../step7`).
+- Decision (user, 2026-12-12): fail accepted as written. Step 10 runs the map at Q' = 0 for transverse wake
+  studies (9.6 limit kept); map at Q' = 2 with the transverse wake only as a new analysis with a stated
+  effect size. No more seeds (stopping rule: no mechanism predicts a larger gap).
 
 ## Decisions and open questions
 
@@ -2979,6 +2996,7 @@ passed in y.
 - Step 2 passed (journal R-0012) and approved 2026-11-17: tag `v23.2`.
 - Step 3 passed (journal R-0013) and approved 2026-11-19: tag `v23.3`.
 - Step 7 passed (journal R-0019) and closed 2026-12-11 with the scope above (rung 5, unresolved at 0.1 %):
-  tag `v23.7`. The Q' = 2 test (step 9.6) runs before step 10 uses the map at Q' != 0.
+  tag `v23.7`. Q' = 2 test (step 9.6) failed in y by 0.048 m (limit 0.038), 2026-12-12: the map
+  stays at Q' = 0 for transverse wake studies in step 10.
 - Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
   depend on it.
