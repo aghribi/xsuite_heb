@@ -2985,8 +2985,8 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
   step 7 bounds. Reported: the ratio peaks before the flat top, dips there and rises along the hold to
   equilibrium; absolute curves consistent with ramp damping toward a common value, then relaxation to
   each equilibrium at 45.6 GeV (not tested). 1e11 and 2e11 provisional until the lattice check passes;
-  overshoot rows carry the limit above. SR-only map against the moment equation (v22 pre-sweep check):
-  not done yet.
+  overshoot rows carry the limit above.
+- 2026-12-13: SR-only map against the moment model (v22 pre-sweep check, reported; bench_coupling_compare.py unchanged): emit_x windows / model 0.9932 to 1.0060 (limit 1 +- 0.0089), emit_y windows within 0.0069, flat-top emit_y / target 1.0025 +- 0.0019 (V26.1), 1.0011 +- 0.0019 (overshoot), sigma_delta / Twiss within its limit 1 +- 0.0041 on every seed: PASS on both cycles (srcheck/: srcheck.log, srplot.txt, srcheck.png).
 
 ## Q' = 2 test
 
