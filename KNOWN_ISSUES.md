@@ -42,7 +42,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 33. Map ramp quadrupole radiation about a stale delta_co | ramp runs, origin map, from 62ae0e1 | 12b482c (v23.7) |
 | 34. Map ramp quantum excitation scaled from injection | ramp runs, origin map, quantum noise | 5e5c4cb (v23.7) |
 | 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
-| 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | open: fix proposed, user decision |
+| 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | open: fix A1 decided 2026-12-14, design in V23_PLAN.md |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13). Fixes, benchmarks and order: `code/V23_PLAN.md`.

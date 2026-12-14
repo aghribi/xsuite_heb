@@ -3066,6 +3066,39 @@ passed in y.
   bunch shape (below 0.005 m) too small. Bench note: a Q'-specific error is judged on the paired
   difference-in-differences; 2 x SE on 3 seeds false-fails about 10 % under the null. The fail decision stands.
   Fix A1 or record A2: user decision.
+- Decision (user, 2026-12-14): fix A1.
+
+## KNOWN_ISSUES 36 fix (A1)
+
+Design (2026-12-14, written before any code or run; proposed, to approve).
+- Change: a thin element `ChromaticFrame` (new, `_classes/map_chromatic.py` and `.h`, as `DispersionShift`)
+  in a pair around the collective elements at the map line end (wake, damper): sign +1 before, -1 after. Per
+  plane, on the betatron part (x - D delta, px - D' delta, D at the wake element on the map, zero where the map
+  has none): u -> A(delta) A0^-1 u, A the normal-form matrix of `betatron_frame`, A0 at beta0, alpha0 of the map
+  at the line end (`beta_end`), A(delta) at beta(delta), alpha(delta). Back with A0 A(delta)^-1, delta read again.
+  zeta takes the term that makes the element symplectic in 6d (generating function of the delta-dependent
+  linear map), so the pair is an exact inverse when delta and px are unchanged between them.
+- beta(delta), alpha(delta): quartic polynomials in delta at the line end, from the same 4d twiss scan as
+  `segment_chromaticity` (absolute delta, so the closed-orbit delta along the cycle is covered; the map keeps the
+  injection optics along the cycle, as now). The `<beta> / beta_end` wake factor (step 6) stays.
+- Scope: map runs with the transverse wake or the damper only; other map runs build no pair (bit-identical). Not
+  applied at the IBS kick and the coupling noise (step 10 option 1: below 4e-4 of the heating, recorded in
+  KNOWN_ISSUES 36). Left out and stated: the delta dependence of D at the wake element; the longitudinal wake
+  changes delta between the pair (order 1e-6 per turn relative, first-order effect in the beta' derivative).
+- Unit checks (laptop, before any cluster run): (1) pair without a collective element between: identity to
+  1e-14 on a matched bunch at sigma_delta 1e-3; (2) 6d Jacobian of each element symplectic to 1e-12; (3) for
+  delta in +-3e-3, the frame maps the map Courant-Snyder ellipse to the lattice one at the line end (twiss4d
+  delta0) to the fit residual; (4) Q', Q'' and tunes of the map line unchanged (pair is identity in the turn
+  without a kick); (5) no transverse wake: bit-identical to v23 HEAD on a 100-turn map run.
+- Benchmark (CRIANN): the Q' = 2 test map runs again with the fix (e11 map half, 21 jobs, same seeds and inputs),
+  against its lattice runs (3474474-515, lattice half, unchanged by the fix). Pass (y): the Q' = 2 test criterion
+  as written, |beta_eff lattice - beta_eff map| within 2 combined seed std (`bench_wake_beta.py --reference
+  longitudinal`). Prediction: map beta_eff y down by 0.051 m, lattice - map +0.003 m.
+- Reported: the same at Q' = 0 (e10 map half again against lattice 3448476-87; prediction lattice - map +0.026 m),
+  x on both, and the paired difference-in-differences of the review bench note.
+- Reading: pass closes KNOWN_ISSUES 36 and lifts the Q' = 0 limit of step 10 for map transverse wake studies;
+  tag v23.9.1 (tags v23.N follow the steps; v23.8 and v23.9 exist). Fail: the remaining gap is reported with its size and the map stays at Q' = 0 (decision 2026-12-12).
+  Cost: map runs only, about 100 core-hours.
 
 ## Decisions and open questions
 
