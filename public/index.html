@@ -124,6 +124,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">33</td><td>Map ramp quadrupole radiation about a stale δ<sub>co</sub></td><td class="ev">12b482c</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">34</td><td>Map ramp quantum excitation scaled from injection</td><td class="ev">5e5c4cb</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">35</td><td>Map chromatic phase without the Montague boundary terms (rung 4 y gap +0.65 m in the wake β)</td><td class="ev">96aa674 · CRIANN 3453136–40</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td class="id">36</td><td>Map optics at the wake kick fixed in delta: predicted lattice - map beta_eff y -0.051 m at both Q' (R-0024); fix A1 (frame pair at the wake) or systematic A2</td><td class="ev">user decision · judges/</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">22</td><td>Slicing lowers the tunes (−0.0070 / −0.0023)</td><td class="ev">v23.3</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">23</td><td>Matched bunch longitudinally mismatched on the lattice: map from the lattice start, bunch from the 6d W</td><td class="ev">e45a7b6 · v23.7</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td class="id">24</td><td>Lattice tapered at the energy of the optics file</td><td class="ev">f7158fb</td></tr>
@@ -211,7 +212,9 @@ footer { color: var(--muted); font-size: 13px; }
       <thead><tr><th>Status</th><th>Study</th><th>Evidence</th></tr></thead>
       <tbody>
         <tr><td class="st"><span class="chip done">done</span></td><td>1. IBS ramp sweep on the map, both cycles, N 5e9 to 2e11, seeds 1 to 3: emit_x / SR reaches 1.10 from 2.5e10 on the 20 GeV plateau, 1e10 in the hold, 5e9 never</td><td class="ev">R-0021; CRIANN 3476301 to 3476342; 1e11 and above provisional</td></tr>
-        <tr><td class="st"><span class="chip run">in progress</span></td><td>1. IBS lattice check: lattice against map at 1e11, V26.1 cycle (lattice seeds 1 to 3, map 1 to 12), Welch 95 % on flat-top means</td><td class="ev">CRIANN 3476102 to 3476116; criteria in V23_PLAN.md</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. SR-only map against the moment model, both cycles (v22 pre-sweep check): PASS</td><td class="ev">R-0022</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. IBS lattice check at 1e11, V26.1 cycle: FAIL as written, sigma_delta and sigma_z +0.25 % on the lattice; 1e11 and above suspended</td><td class="ev">R-0023; CRIANN 3476102 to 3476116</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>1. Explain the check gap: IBS kick-point optics estimate (option 1), then lattice and map runs with IBS off, criteria C1 / C2 written first (option 2)</td><td class="ev">V23_PLAN.md study 1; s10/opt1; submit_ibs_ramp.sh lat_sr</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Microwave scan and seeds, 600 / 650 / 800 MHz (R-0002, R-0008)</td><td class="ev">withdrawn by R-0010</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>TMCI scan and seeds (R-0003 to R-0007, R-0009); N 3e11 added, points above 3.5e11 not decided</td><td class="ev">withdrawn by R-0010</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Ramp re-run, both cycle designs as separate runs: V26.1 without overshoot, overshoot design (user decision 2026-10-26); written spec first</td><td class="ev">make_cycle_v261.py</td></tr>
@@ -279,11 +282,12 @@ footer { color: var(--muted); font-size: 13px; }
       <li>Map equilibrium depends on the cut count (σz, σδ −0.25 % from 4 to 8 cuts; σx +0.8 % at 16 uneven cuts) with equal one-turn matrix and damping. Production uses the default cuts. <span class="who">open · segment-transport test designed</span></li>
       <li>W bunch mean_z sits +126 µm from the twiss ζ<sub>co</sub> on both origins; RF curvature (potential well) gives +87 µm, 39 µm unexplained. <span class="who">open · not blocking (equal on both origins)</span></li>
       <li>Map orbit along a ramp: in one process, changing the time after removing the energy program leaves a test particle oscillating by mm; test scripts only, cause not found. <span class="who">open · not blocking</span></li>
-      <li>Lattice σz rises over the booster Z flat top (+0.17, +0.57, +0.45 % against map +0.02 %), from an excursion shared by seeds 2 and 3 at turns 23600 to 24700; post hoc, p 0.06. <span class="who">open · watch on later lattice ramps</span></li>
+      <li>Lattice σz rises over the booster Z flat top (+0.17, +0.57, +0.45 % against map +0.02 %), from an excursion shared by seeds 2 and 3 at turns 23600 to 24700; post hoc, p 0.06. <span class="who">open · seen again in the study 1 lattice check (R-0023, +0.25 % with IBS); tested by the IBS-off runs</span></li>
+      <li>Q' = 2 fail: cause? <span class="who">answered: map optics at the wake kick fixed in delta, -0.051 m predicted at both Q' (R-0024, KNOWN_ISSUES 36); fix A1 or systematic A2 is a user decision</span></li>
     </ol>
   </section>
 
-  <footer>Last update: 2026-12-12. Step 10 study 1 map sweep done (R-0021); lattice check at 1e11 running. Next: lattice check analysis, then study 2 design.</footer>
+  <footer>Last update: 2026-12-14. SR-only check pass (R-0022); IBS lattice check FAIL as written (R-0023), follow-up runs; Q' = 2 cause named (R-0024, KNOWN_ISSUES 36), fix to decide.</footer>
 </main>
 <script>
 (() => {
