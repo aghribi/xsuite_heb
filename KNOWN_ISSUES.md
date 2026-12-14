@@ -42,9 +42,10 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 33. Map ramp quadrupole radiation about a stale delta_co | ramp runs, origin map, from 62ae0e1 | 12b482c (v23.7) |
 | 34. Map ramp quantum excitation scaled from injection | ramp runs, origin map, quantum noise | 5e5c4cb (v23.7) |
 | 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
+| 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | open: fix proposed, user decision |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
-issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -479,3 +480,18 @@ Affected: every map run with a wake since e45a7b6, the tune shift from the longi
 inside the turn other than the closed orbit). Fixed in v23.7: the segment phase derivative takes the A terms at the
 cuts, at their closed-orbit delta. First-order map dQ from the step equals the 6D twiss at the line end and at the
 kick point (x, y to 5 %); map r_y within 0.09 m of the lattice at both wake positions (CRIANN 3453136-40).
+
+## 36. Map optics at the wake kick fixed in delta
+
+`LineSegmentMap` keeps beta and alpha at the cuts fixed in delta; only the phase follows delta. The wake kick at the
+line end therefore acts with beta(delta_co) on the map, while a lattice particle sees beta_y(delta) = beta0 (1 + c1
+delta + c2 delta^2), c2 = -768 (twiss4d scan, CHROMA 1 and 0) and -769 (tune of a thin quadrupole probe). Bunch
+averaged at sigma_delta 0.985e-3: <beta_y> / beta0 - 1 = -7.4e-4, predicted lattice - map on the dipolar wake
+beta_eff y -0.051 m at Q' = 2 and Q' = 0 (Q' part -0.0004 m); x: c2x -1654, -0.090 m predicted. Measured (r', 3
+seeds): -0.048 +- 0.017 (Q' = 2), -0.025 +- 0.024 (Q' = 0); five tune estimators agree in sign. Three independent
+reviews (theory, code, measurement), 2026-12-13, scratchpad `judges/`, CRIANN `~/fccee/scratch/v23_analysis/s10/judges`.
+No line of code is wrong: a model omission, scaling with sigma_delta^2. Affected: every map run with the transverse
+wake (tune shift 7.4e-4 low in y, about 1.6e-3 in x at Z 20 GeV). Proposed fix (A1): a thin element pair around the
+wake on the map, normal-form frame to the off-momentum frame with beta(delta), alpha(delta) at that point (the fits of
+`segment_chromaticity`) and back. Alternative (A2): kept as a stated systematic. The same omission applies to the IBS
+kick and the coupling noise at the kick point (size: V23_PLAN.md step 10, study 1 option 1).
