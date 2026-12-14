@@ -8,6 +8,7 @@
 #   bash submit_ibs_ramp.sh scan        # map, both cycles: IBS at six N, SR only once, seeds 1-3
 #   bash submit_ibs_ramp.sh lat_smoke   # lattice and map, 4 turns, test partition
 #   bash submit_ibs_ramp.sh lat         # lattice check: 1e11, V26.1 cycle, lattice seeds 1-3, map 1-12
+#   bash submit_ibs_ramp.sh lat_sr      # the same, IBS off (SR-only reference of the lattice check)
 #   DRY_RUN=1 ... prints the submit commands only
 # ============================================================================
 set -euo pipefail
@@ -35,7 +36,7 @@ submit() {   # $1 = xsh-submit options, then job parameters
 
 common() { echo "$RUN RAMP_FILE=$1 TURNS=$(turns "$1")"; }
 
-case "${1:?usage: submit_ibs_ramp.sh pilot|scan|lat_smoke|lat}" in
+case "${1:?usage: submit_ibs_ramp.sh pilot|scan|lat_smoke|lat|lat_sr}" in
   pilot)
     for ibs in 0 1; do
       submit "$MAP" ORIGIN=map $(common $UPSTREAM) PARTICLES=200000 IBS=$ibs \
@@ -60,13 +61,14 @@ case "${1:?usage: submit_ibs_ramp.sh pilot|scan|lat_smoke|lat}" in
     submit "--test ${MAP_LAT/04:00:00/00:30:00}" ORIGIN=map $RUN RAMP_FILE=$UPSTREAM \
         TURNS=4 PARTICLES=20000 IBS=1 INTENSITY=1e11 SEED=1 AUTO_RESUBMIT=0
     ;;
-  lat)
+  lat|lat_sr)
+    ibs=1; [ "$1" = lat_sr ] && ibs=0
     for seed in $(seq 1 12); do
       case " $SEEDS " in *" $seed "*)
-        submit "$LATTICE" ORIGIN=lattice $(common $UPSTREAM) PARTICLES=20000 IBS=1 \
+        submit "$LATTICE" ORIGIN=lattice $(common $UPSTREAM) PARTICLES=20000 IBS=$ibs \
                INTENSITY=1e11 SEED=$seed ;;
       esac
-      submit "$MAP_LAT" ORIGIN=map $(common $UPSTREAM) PARTICLES=20000 IBS=1 \
+      submit "$MAP_LAT" ORIGIN=map $(common $UPSTREAM) PARTICLES=20000 IBS=$ibs \
              INTENSITY=1e11 SEED=$seed
     done
     ;;

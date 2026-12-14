@@ -2987,6 +2987,29 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
   each equilibrium at 45.6 GeV (not tested). 1e11 and 2e11 provisional until the lattice check passes;
   overshoot rows carry the limit above.
 - 2026-12-13: SR-only map against the moment model (v22 pre-sweep check, reported; bench_coupling_compare.py unchanged): emit_x windows / model 0.9932 to 1.0060 (limit 1 +- 0.0089), emit_y windows within 0.0069, flat-top emit_y / target 1.0025 +- 0.0019 (V26.1), 1.0011 +- 0.0019 (overshoot), sigma_delta / Twiss within its limit 1 +- 0.0041 on every seed: PASS on both cycles (srcheck/: srcheck.log, srplot.txt, srcheck.png).
+- Lattice check result 2026-12-14 (`s10/lat/`: latcheck.py, latcheck.log, latcheck.png): 15 of 15 completed,
+  lattice 33 h 43 to 37 h 20, map 1 h 52, 20000 of 20000 alive. Flat top, lattice - map, Welch 95 %: emit_x
+  +0.23 % [-0.73, +1.18], emit_y -0.32 % [-2.05, +1.40] hold 0; sigma_delta +0.25 % [+0.06, +0.44], sigma_z +0.25 %
+  [+0.05, +0.45] exclude 0: FAIL as written. The 1e11 and 2e11 rows of R-0021 are suspended until explained.
+  Diagnostics (after the result, exploratory; latdiag.py, latdiag.log, latdiag.png): same bunch at turn 0 (1.3e-5);
+  paired seeds 1-3 +0.30, +0.13, +0.44 % (p about 0.08); gap +0.1 to +0.3 % in 1000-turn windows from about turn
+  3000, no step at the ramp or flat top; lattice seed sd 0.10 % against map 0.18 %. Inside the step 7 sigma_delta
+  bound (0.48 %), at the sigma_z bound (0.24 %). Rivals: H1 a map-lattice SR offset present without IBS (rung 5,
+  wake and no IBS, +0.06 % [-0.35, +0.48], does not exclude it); H2 IBS acts differently on the two origins (KNOWN_ISSUES
+  36 at the kick point); H3 seed noise.
+- Option 1 (user, 2026-12-14, on CRIANN): size of KNOWN_ISSUES 36 at the IBS kick point (`s10/opt1/ibs_kick_optics.py`):
+  beta, alpha, D against delta at the kick point, predicted map error on the transverse IBS heating and on
+  sigma_delta.
+- Option 2 (user go 2026-12-14), written before the runs: `submit_ibs_ramp.sh lat_sr`, the lattice check with IBS off
+  (lattice seeds 1-3, map seeds 1-12, 20000 particles, V26.1 cycle, all else equal), at the code of the check (no
+  physics change since 3c6ce2d). No smoke: same path as `lat` (smoke 3476050-51) with IBS off, which the map scan and
+  the rung 5 lattice ran. Cost about 3 x 112 x 37 = 12400 lattice core-hours, map about 25.
+  - C1, reported: SR-only flat-top lattice - map, Welch 95 %, emit_x, emit_y, sigma_delta, sigma_z.
+  - C2, decides: the study 1 metric per origin, per seed IBS / SR of the flat-top means (lattice seeds 1-3 with
+    3476102, 104, 106; map seeds 1-12 with 3476103, 105, 107 to 116), lattice - map by Welch 95 % for the four
+    quantities. All hold 0: IBS acts alike on both origins, the check gap is an SR-level offset that cancels in the
+    study 1 ratios, the 1e11 and 2e11 rows are confirmed and the offset recorded with C1. Any excludes 0: the rows
+    stay suspended and the IBS-specific cause is investigated.
 
 ## Q' = 2 test
 
@@ -3028,6 +3051,15 @@ passed in y.
 - Decision (user, 2026-12-12): fail accepted as written. Step 10 runs the map at Q' = 0 for transverse wake
   studies (9.6 limit kept); map at Q' = 2 with the transverse wake only as a new analysis with a stated
   effect size. No more seeds (stopping rule: no mechanism predicts a larger gap).
+- Review 2026-12-13 (user request; three independent reviews, theory, code, measurement; `judges/`): a named
+  mechanism predicts the gap, so the stopping-rule clause above no longer holds. The map keeps the optics at the
+  wake kick fixed in delta (KNOWN_ISSUES 36): predicted lattice - map -0.051 m at both Q' (Q' part -0.0004 m).
+  Reproduced with five tune estimators; no origin-dependent bias in the tune measurement (head-tail damping equal
+  within 0.6 %, same spectra); Q'-dependent part -0.023 +- 0.018 m, not resolved; pooled offset -0.04 to -0.05 m. No
+  defect acting only at Q' != 0 found in the code. Q''' (-0.0007 m), beta' x wake loss (below 0.005 m), detuning and
+  bunch shape (below 0.005 m) too small. Bench note: a Q'-specific error is judged on the paired
+  difference-in-differences; 2 x SE on 3 seeds false-fails about 10 % under the null. The fail decision stands.
+  Fix A1 or record A2: user decision.
 
 ## Decisions and open questions
 
