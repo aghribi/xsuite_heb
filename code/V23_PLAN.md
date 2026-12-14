@@ -3000,6 +3000,12 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
 - Option 1 (user, 2026-12-14, on CRIANN): size of KNOWN_ISSUES 36 at the IBS kick point (`s10/opt1/ibs_kick_optics.py`):
   beta, alpha, D against delta at the kick point, predicted map error on the transverse IBS heating and on
   sigma_delta.
+  Result (CRIANN 3493622, `s10/opt1/ibs_kick_optics.log`; labels in the log read map vs lattice, values are
+  lattice / map - 1): kick point beta 64.81 / 31.31 m, d2 beta / d delta2 -1.76e5 (x), -2.96e4 (y). Lattice
+  transverse IBS heating below the map by 8.8e-4 (x), 3.0e-4 (y) at 20 GeV, 3.7e-4, 1.4e-4 at the flat top; D(delta)
+  - D(0) rms 3e-5 to 8e-5 m. sigma_delta changes through the rates at most at that order, with the lattice lower:
+  about -0.04 % against the measured +0.25 %. H2 by this mechanism excluded (opposite sign, 7 times smaller).
+- Option 2 submitted 2026-12-14 at a86d1f7: CRIANN 3493655 to 3493669 (jp-4edec7; submit.txt).
 - Option 2 (user go 2026-12-14), written before the runs: `submit_ibs_ramp.sh lat_sr`, the lattice check with IBS off
   (lattice seeds 1-3, map seeds 1-12, 20000 particles, V26.1 cycle, all else equal), at the code of the check (no
   physics change since 3c6ce2d). No smoke: same path as `lat` (smoke 3476050-51) with IBS off, which the map scan and
