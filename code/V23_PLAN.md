@@ -1347,6 +1347,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
       derived 0.3 %), 0 to 0.45 % at flat top.
     - Not shown: that the plateau gap comes from the generation, and that the injection offset leaves no
       trace at flat top. Proposed P3: the 2.5e10 map runs generated at mean_z +1.84 mm, same seeds.
+      Closed by the user 2026-12-15, not run: superseded by rung 5 (R-0019); the bunch generator start offset
+      is the same on both origins.
   - Equilibrium (2026-11-27, user question; scratchpad `step7/b7b_equil.py`, board entry
     "step7-equilibrium"): settings read from the outputs (wake, SR with quantum excitation; IBS, SC,
     damper off). Time axis 25286 x 302.36 us = 7.65 s. Injected sigma_delta 1e-3 and emit_x 5.1e-10 m are
@@ -3165,6 +3167,7 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
 - Open, step 2: lattice coupling by a skew-quadrupole knob matched to `COUPLING` (Twiss then gives
   eq_gemitt_y; closer to the machine) or by a vertical noise element at the kick point (same model as the
   map). To decide at step 2 from a cheap comparison of the two on the SR-only cycle.
+  Decided at step 2: the vertical noise element at the kick point (70a9c0cc, KNOWN_ISSUES 17).
 - Seeded IBS kicks (2026-11-11): subclass of the two xfields kick classes, `track` drawing from a
   per-rank `Generator` from the run seed, state in the checkpoint; upstream xfields issue or PR for an
   `rng` argument; the subclass goes when a pin bump brings it.
@@ -3177,6 +3180,7 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
 - Step 3 passed (journal R-0013) and approved 2026-11-19: tag `v23.3`.
 - Step 7 passed (journal R-0019) and closed 2026-12-11 with the scope above (rung 5, unresolved at 0.1 %):
   tag `v23.7`. Q' = 2 test (step 9.6) failed in y by 0.048 m (limit 0.038), 2026-12-12: the map
-  stays at Q' = 0 for transverse wake studies in step 10.
-- Open, blocks step 6: <beta> normalisation of the wake table, to ask K.H. Kim. Steps 4 and 5 do not
-  depend on it.
+  stays at Q' = 0 for transverse wake studies in step 10. Superseded 2026-12-15: cause KNOWN_ISSUES 36,
+  fixed in v23.9.1 (R-0025); the map runs the transverse wake at Q' = 0 and 2.
+- <beta> normalisation of the wake table: settled at source for step 6 (2026-11-20, step 6 source
+  check); the question to K.H. Kim stays open (and the bellows subtraction).
