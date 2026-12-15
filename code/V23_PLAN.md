@@ -3101,15 +3101,15 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
   Cost: map runs only, about 100 core-hours.
 - Unit checks 2026-12-14 (booster Z, CHROMA 1; CRIANN `~/fccee/scratch/v23_analysis/a1`: unit_checks.py, .log,
   .png, check 5 logs): (1) pair identity, max 1e-19: PASS. (2) FAIL as written: max |J^T S J - S| falls as
-  1/step (finite-difference rounding) to 6.5e-12 / 2.4e-11 (sign +1 / -1) at the largest step; the exactly
-  symplectic DispersionShift on the same instrument gives 4.2e-11 at best, so 1e-12 sat below the instrument floor.
+  1/step (finite-difference rounding), best 6.8e-12 (sign +1) and 6.5e-12 (sign -1) over steps x0.1 to x1000; the
+  exactly symplectic DispersionShift on the same instrument gives 4.2e-11 at best, so 1e-12 sat below the instrument floor.
   A wrong zeta sign would leave about 1e-3. Reading (change after the result, user go 2026-12-15): symplectic to
   the instrument floor. (3) invariant error 1.9e-6 (x), 4.6e-8 (y), within 2 x the fit residual (1.9e-6,
   5.1e-8): PASS. Lattice beta(delta) / beta0 - 1 over +-2e-3: x -2.1 % to +0.8 %, y -0.65 % to +0.09 %.
   (4) map ring Q, Q', Q'' with and without the pair equal to 1e-9: PASS. (5) map, no wake, 100 turns, seed 1:
   27 of 27 datasets of bunch, phase_space, moments, turn bit-identical to 426995b: PASS. Map smoke with all wake
   columns at 1e10: pair built, 100 turns, 2000 of 2000 alive.
-- Benchmark submitted: mode a1 in `submit_wake_beta_bench.sh` (e11 and e10 map runs, 42 jobs).
+- Benchmark submitted 2026-12-15 at 4d423b6: mode a1 in `submit_wake_beta_bench.sh` (e11 and e10 map runs, 42 jobs), CRIANN 3517069 to 3517110, jobping jp-866c03.
 
 ## Decisions and open questions
 
