@@ -2927,9 +2927,9 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
 Each study designed before running (question, grid, seeds, metric, success), on the v23 tag of step 9.
 Each states its effect size. On map runs, nothing below the step 7 map-lattice bounds is attributed to
 physics: emit_x 1.33 %, sigma_delta 0.48 %, sigma_z 0.24 % (rung 5, 95 %, booster Z ramp).
-Transverse wake studies on the map run at Q' = 0: the Q' = 2 map-lattice test (step 9.6, `## Q' = 2 test`
-below) failed in y by 0.048 m. A map study at Q' != 0 with the transverse wake is a new analysis with its
-effect size.
+Transverse wake studies on the map: Q' = 0 and Q' = 2 both allowed from v23.9.1 (KNOWN_ISSUES 36 fix A1, R-0025:
+lattice - map beta_eff y -0.006 m at Q' = 2, +0.016 m at Q' = 0). Before v23.9.1 the map stayed at Q' = 0 (Q' = 2
+test failed in y by 0.048 m, `## Q' = 2 test` below).
 1. IBS ramp sweep, both cycles, IBS 0/1 (replaces the v22.37 sweep).
 2. Microwave scan and seeds, 600/650/800 MHz (R-0002, R-0008).
 3. TMCI scan and seeds (R-0003 to R-0007, R-0009).
@@ -3117,6 +3117,8 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
   (limit 0.693). Q'-dependent part (difference-in-differences) -0.022 m, as before the fix (-0.023): the fix acts at
   both Q' alike, as designed. Q' = 0 lattice files: slim copies (inputs, bunch, turn) of the CC runs 3448476-87 in
   `a1/q0lat_cc`. Journal R-0025. Approval and tag: user.
+- Approved by the user 2026-12-15: tag v23.9.1 on 4d423b6. KNOWN_ISSUES 36 closed. Q' of the study 2 map runs to
+  decide again (user, 2026-12-15).
 
 ## Decisions and open questions
 
