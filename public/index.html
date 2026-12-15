@@ -215,7 +215,7 @@ footer { color: var(--muted); font-size: 13px; }
         <tr><td class="st"><span class="chip done">done</span></td><td>1. SR-only map against the moment model, both cycles (v22 pre-sweep check): PASS</td><td class="ev">R-0022</td></tr>
         <tr><td class="st"><span class="chip done">done</span></td><td>1. IBS lattice check at 1e11, V26.1 cycle: FAIL as written, sigma_delta and sigma_z +0.25 % on the lattice; 1e11 and above suspended</td><td class="ev">R-0023; CRIANN 3476102 to 3476116</td></tr>
         <tr><td class="st"><span class="chip run">in progress</span></td><td>1. Explain the check gap: kick-point optics (option 1) excluded (-0.04 % against +0.25 %); lattice and map runs with IBS off, criteria C1 / C2 written first (option 2)</td><td class="ev">CRIANN 3493622; 3493655 to 3493669; V23_PLAN.md study 1</td></tr>
-        <tr><td class="st"><span class="chip todo">to do</span></td><td>Microwave scan and seeds, 600 / 650 / 800 MHz (R-0002, R-0008)</td><td class="ev">withdrawn by R-0010</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>2. Microwave scan, 600 / 650 / 800 MHz on the map at Q' 2, plus Q' 0 at 800 MHz (choice C); convergence runs first; design written before any run</td><td class="ev">design approval from A. Ghribi · V23_PLAN.md study 2 design</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>TMCI scan and seeds (R-0003 to R-0007, R-0009); N 3e11 added, points above 3.5e11 not decided</td><td class="ev">withdrawn by R-0010</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>Ramp re-run, both cycle designs as separate runs: V26.1 without overshoot, overshoot design (user decision 2026-10-26); written spec first</td><td class="ev">make_cycle_v261.py</td></tr>
         <tr><td class="st"><span class="chip todo">to do</span></td><td>GPU port and its CPU / GPU statistical validation</td><td class="ev">source survey done</td></tr>
@@ -288,7 +288,7 @@ footer { color: var(--muted); font-size: 13px; }
     </ol>
   </section>
 
-  <footer>Last update: 2026-12-15. KNOWN_ISSUES 36 fixed and approved, tag v23.9.1 (R-0025); map transverse wake studies allowed at Q' = 2; Q' of study 2 to decide.</footer>
+  <footer>Last update: 2026-12-15. KNOWN_ISSUES 36 fixed and approved, tag v23.9.1 (R-0025); study 2 (microwave) design written, Q' choice C.</footer>
 </main>
 <script>
 (() => {
