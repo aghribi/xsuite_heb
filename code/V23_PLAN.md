@@ -3110,6 +3110,13 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
   27 of 27 datasets of bunch, phase_space, moments, turn bit-identical to 426995b: PASS. Map smoke with all wake
   columns at 1e10: pair built, 100 turns, 2000 of 2000 alive.
 - Benchmark submitted 2026-12-15 at 4d423b6: mode a1 in `submit_wake_beta_bench.sh` (e11 and e10 map runs, 42 jobs), CRIANN 3517069 to 3517110, jobping jp-866c03.
+- Result 2026-12-15 (CRIANN `~/fccee/scratch/v23_analysis/a1`: bench_q2.log, bench_q0.log, q2_a1.log, plot/q2.png;
+  42 of 42 completed, 15 to 17 min): y beta_eff map 69.007 +- 0.024, lattice 69.001 +- 0.022 m at Q' = 2, lattice - map
+  -0.006 (limit 0.037): PASS as written. Q' = 0 (reported): map 69.189 +- 0.027, lattice 69.205 +- 0.019, +0.016
+  (limit 0.038). The map moved -0.042 / -0.041 m against -0.051 predicted. x (reported): +0.399 (limit 0.815), +0.349
+  (limit 0.693). Q'-dependent part (difference-in-differences) -0.022 m, as before the fix (-0.023): the fix acts at
+  both Q' alike, as designed. Q' = 0 lattice files: slim copies (inputs, bunch, turn) of the CC runs 3448476-87 in
+  `a1/q0lat_cc`. Journal R-0025. Approval and tag: user.
 
 ## Decisions and open questions
 

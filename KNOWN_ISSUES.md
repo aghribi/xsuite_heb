@@ -42,7 +42,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 33. Map ramp quadrupole radiation about a stale delta_co | ramp runs, origin map, from 62ae0e1 | 12b482c (v23.7) |
 | 34. Map ramp quantum excitation scaled from injection | ramp runs, origin map, quantum noise | 5e5c4cb (v23.7) |
 | 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
-| 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | open: fix A1 in 4d423b6, benchmark running (V23_PLAN.md) |
+| 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | fixed in 4d423b6, benchmark PASS (R-0025); step approval pending |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13). Fixes, benchmarks and order: `code/V23_PLAN.md`.
@@ -495,3 +495,7 @@ wake (tune shift 7.4e-4 low in y, about 1.6e-3 in x at Z 20 GeV). Proposed fix (
 wake on the map, normal-form frame to the off-momentum frame with beta(delta), alpha(delta) at that point (the fits of
 `segment_chromaticity`) and back. Alternative (A2): kept as a stated systematic. The same omission applies to the IBS
 kick and the coupling noise at the kick point (size: V23_PLAN.md step 10, study 1 option 1).
+
+Fix A1 in 4d423b6: `ChromaticFrame` pair around the transverse collective elements at the map line end. Benchmark
+2026-12-15 (CRIANN 3517069 to 3517110, R-0025): beta_eff y lattice - map -0.006 m at Q' = 2 (limit 0.037), +0.016 m at
+Q' = 0. Runs without the transverse wake unchanged.
