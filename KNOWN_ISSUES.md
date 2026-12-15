@@ -42,9 +42,11 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 33. Map ramp quadrupole radiation about a stale delta_co | ramp runs, origin map, from 62ae0e1 | 12b482c (v23.7) |
 | 34. Map ramp quantum excitation scaled from injection | ramp runs, origin map, quantum noise | 5e5c4cb (v23.7) |
 | 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
+| 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | fixed in v23.9.1 (4d423b6), benchmark PASS (R-0025), approved 2026-12-15 |
+| 37. Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria | runs with origin map | e2d8e67, 62ae0e1 (v23.7) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
-issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -276,7 +278,8 @@ Found as listed by the audit, corrected after reading the code (V23_PLAN.md step
 - Kick point: the map kicks at alfx = -2.64, the lattice at ip_1 (alfx about 0); see issue 21, jitter.
 - At Q' = 2 the map y tune shift with wake lies above the lattice by 0.9 to 2.5 % (one map at the kick point;
   0.1 to 0.4 % with 16 segments, `--map_cuts`), and its chromatic response has the opposite sign to the
-  lattice and to two solvers (DELPHI, Sacherer). Cause not found. At Q' = 0 map and lattice agree within 0.8 %
+  lattice and to two solvers (DELPHI, Sacherer). Cause not found then. At the Q' = 2 test (R-0020,
+  after the step 7 map fixes) the signs agreed; the remaining gap was KNOWN_ISSUES 36 (fixed in v23.9.1, R-0025). At Q' = 0 map and lattice agree within 0.8 %
   (V23_PLAN.md step 6).
 - The map applies damping around the local delta that the lumped energy loss leaves: the stable zeta moves by
   -36 um at the 45.6 GeV flat top (-0.163 mm in all from the lumped model, explained to 0.2 %; step 7).
@@ -479,3 +482,37 @@ Affected: every map run with a wake since e45a7b6, the tune shift from the longi
 inside the turn other than the closed orbit). Fixed in v23.7: the segment phase derivative takes the A terms at the
 cuts, at their closed-orbit delta. First-order map dQ from the step equals the 6D twiss at the line end and at the
 kick point (x, y to 5 %); map r_y within 0.09 m of the lattice at both wake positions (CRIANN 3453136-40).
+
+## 36. Map optics at the wake kick fixed in delta
+
+`LineSegmentMap` keeps beta and alpha at the cuts fixed in delta; only the phase follows delta. The wake kick at the
+line end therefore acts with beta(delta_co) on the map, while a lattice particle sees beta_y(delta) = beta0 (1 + c1
+delta + c2 delta^2), c2 = -768 (twiss4d scan, CHROMA 1 and 0) and -769 (tune of a thin quadrupole probe). Bunch
+averaged at sigma_delta 0.985e-3: <beta_y> / beta0 - 1 = -7.4e-4, predicted lattice - map on the dipolar wake
+beta_eff y -0.051 m at Q' = 2 and Q' = 0 (Q' part -0.0004 m); x: c2x -1654, -0.090 m predicted. Measured (r', 3
+seeds): -0.048 +- 0.017 (Q' = 2), -0.025 +- 0.024 (Q' = 0); five tune estimators agree in sign. Three independent
+reviews (theory, code, measurement), 2026-12-13, scratchpad `judges/`, CRIANN `~/fccee/scratch/v23_analysis/s10/judges`.
+No line of code is wrong: a model omission, scaling with sigma_delta^2. Affected: every map run with the transverse
+wake (tune shift 7.4e-4 low in y, about 1.6e-3 in x at Z 20 GeV). Proposed fix (A1): a thin element pair around the
+wake on the map, normal-form frame to the off-momentum frame with beta(delta), alpha(delta) at that point (the fits of
+`segment_chromaticity`) and back. Alternative (A2): kept as a stated systematic. The same omission applies to the IBS
+kick and the coupling noise at the kick point (size: V23_PLAN.md step 10, study 1 option 1).
+
+Fix A1 in 4d423b6: `ChromaticFrame` pair around the transverse collective elements at the map line end. Benchmark
+2026-12-15 (CRIANN 3517069 to 3517110, R-0025): beta_eff y lattice - map -0.006 m at Q' = 2 (limit 0.037), +0.016 m at
+Q' = 0. Runs without the transverse wake unchanged.
+
+## 37. Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria
+
+The map segments lumped the energy loss, the pzeta damping and the slip, damped about pzeta = 0, used 1 - r for the
+damping factor, took the RF lag from the twiss energy loss and had no closed-orbit path term per segment. Each term
+left an error that depends on the number of cuts N: booster 45.6 GeV map closed orbit -51.13 um against the lattice
+-34.06 um (twiss) at the default cuts, Qs above the lattice by 8.4e-6 on the toy, tau_s short by up to 0.8 turn.
+The map had no quadrupole radiation of off-axis particles, which moves the lattice bunch 2.1 um further.
+Affected: every map run before e2d8e67 (mean_z, Qs, damping, equilibria), and the step 7 rungs F, 1 and the B7
+runs read on it. Fixed in v23.7: e2d8e67 (damping about the lattice closed orbit, pzeta damping with the loss
+after half the slip, factors exp(-r), lag from the table U0, a zeta shift per segment for the closed-orbit path,
+correlated noise W diag(g) W^T per segment) and 62ae0e1 (quadrupole radiation of off-axis particles, HQ). Checked by
+`tests/test_map_conservation.py` (toy, cuts 1 and 8) and by tracking: quantum off, booster mean_z -33.84 against
+-33.73 um (old map -50.92), toy -0.08 against -0.03 um (old -35.56); quantum on with HQ, mean_z map - lattice
++0.04 um booster (limit 0.48), +0.11 um toy (limit 0.39) (V23_PLAN.md step 7, logbook 2026-11-30).
