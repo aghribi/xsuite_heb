@@ -52,7 +52,7 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 12         # bump when the summary content changes: every run is summarised again
+VERSION = 13         # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
@@ -72,7 +72,7 @@ TUNE_FIX = "44a683b4"        # simulation commit from which the sliced line has 
 DAMPER_GAIN_FIX = "aa85ff4a"  # simulation commit from which the damper damps the amplitude in 310 turns
 STATS_LOSS_FIX = "3011f940"  # simulation commit from which lost particles leave the moments and emit_s is centred
 JITTER_FIX = "ab26ab4e"      # simulation commit from which the transverse jitter is A in normalised coordinates
-# Fix commits of KNOWN_ISSUES 23 to 35 (v23 step 7)
+# Fix commits of KNOWN_ISSUES 23 to 37 (v23 step 7; 36 after step 9)
 MATCHED_FIX = "e45a7b6"      # matched bunch from the 6d W matrix; map from the lattice start
 TAPER_FIX = "f7158fb"        # lattice tapered at the run energy
 MAP_RF_EQ_FIX = "0d8ec05"    # map longitudinal excitation on the synchrotron mode
@@ -85,6 +85,7 @@ MAP_HQ = "62ae0e1"           # map quadrupole radiation (issue 33 exists from he
 MAP_HQ_ORBIT_FIX = "12b482c"  # map ramp quadrupole radiation about the map orbit
 MAP_RAMP_NOISE_FIX = "5e5c4cb"  # map ramp quantum excitation from the lattice nodes
 MAP_MONTAGUE_FIX = "96aa674"  # map chromatic phase with the Montague terms
+MAP_FRAME_FIX = "4d423b6"    # map transverse collective elements with the lattice optics in delta (KI 36)
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -309,6 +310,11 @@ def known_issues(row, run: dict) -> str:
             out.append("34: map ramp quantum excitation scaled from injection")
         if flag(row, "wake") and has_code(row, MATCHED_FIX) and not has_code(row, MAP_MONTAGUE_FIX):
             out.append("35: map chromatic phase without the Montague boundary terms")
+        if not has_code(row, MAP_HQ):
+            out.append("37: map does not conserve the lattice closed orbit, Qs, damping and equilibria")
+        transverse = flag(row, "wake") and text(inp, "wake_columns") != "longitudinal"
+        if (transverse or flag(row, "damper")) and not has_code(row, MAP_FRAME_FIX):
+            out.append("36: map optics at the wake kick fixed in delta")
     return "; ".join(out)
 
 
