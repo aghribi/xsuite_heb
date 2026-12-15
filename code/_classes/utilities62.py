@@ -43,6 +43,7 @@ xplt.apply_style()
 
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
+from _classes.map_chromatic import chromatic_frame
 from _classes.map_dispersion import DispersionShift, to_betatron
 from _classes.map_linear import SegmentLinear, segment_matrices
 from _classes.quad_radiation import (QuadRadiationLoss, quad_sums,
@@ -222,7 +223,9 @@ def segment_chromaticity(line, idx, delta_co):
     delta delta_co of each segment exit, shape (2, segments); d zeta /
     d delta [m] at the cuts at delta 0. Quartic fits of 4d twiss at
     delta0 in 5e-4 steps over +-2e-3 about each delta_co (about 0 for
-    d zeta).
+    d zeta). Last, the line end beta_x, alpha_x, beta_y, alpha_y as
+    quartics in delta over the whole scan (increasing powers), for
+    ChromaticFrame.
 
     The map optics at the cuts do not follow delta, so d mu / d delta
     takes (A_exit - A_entry) / 4 pi, A the Montague function
@@ -253,7 +256,8 @@ def segment_chromaticity(line, idx, delta_co):
     near = np.abs(deltas) <= 2e-3 + 1e-12
     dzeta = np.polyfit(deltas[near], np.array(
         [t.zeta[idx] for t, k in zip(tws, near) if k]), 4)[-2]
-    return idx, dmu1, dmu2, dzeta
+    end = np.polyfit(deltas, ab[:, [2, 0, 3, 1], -1], 4)[::-1].T
+    return idx, dmu1, dmu2, dzeta, end
 
 
 def segment_diffusion(ebe, tw, idx):
@@ -1345,8 +1349,16 @@ class _collective_():
                     chroma = segment_chromaticity(
                         line_for_twiss, cuts, tw.delta[cuts[1:] + [end]])
                     physics_params['map_segments'] = map_segments(
-                        line_for_twiss, tw, *chroma, diffusion,
+                        line_for_twiss, tw, *chroma[:4], diffusion,
                         self.dispersion)
+                    # Lattice optics in delta at the map line end, where
+                    # the collective elements kick (KNOWN_ISSUES 36)
+                    physics_params['chromatic_frame'] = {
+                        'fit': chroma[4], 'delta_co': tw.delta[-1],
+                        'beta0': [tw.betx[-1], tw.bety[-1]],
+                        'alpha0': [tw.alfx[-1], tw.alfy[-1]],
+                        'disp': [d * tw[f][-1]
+                                 for f in ('dx', 'dpx', 'dy', 'dpy')]}
                     if not self.ramp and self.dispersion:
                         # Lattice segment matrices for SegmentLinear
                         # (_set_map), with mean radiation
@@ -1373,6 +1385,7 @@ class _collective_():
         self.dqx, self.dqy = physics_params['dqx'], physics_params['dqy']
         self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
         self.map_segments = physics_params.get('map_segments')
+        self.chromatic_frame = physics_params.get('chromatic_frame')
         self.map_kick_segment = physics_params.get('map_kick_segment')
         self.map_cut_indices = physics_params.get('map_cut_indices')
         self.alpha = physics_params['alpha_p']
@@ -2345,7 +2358,8 @@ class _collective_():
 
             for l in target_lines:
                 l.discard_tracker()
-                l.append_element(wf_xw, 'wake_field')
+                self._append_collective(l, wf_xw, 'wake_field',
+                                        transverse=len(columns) > 1)
                 context = self.context2 if self.kernel != 'cpu' else self.context
                 l.build_tracker(_context=context)
 
@@ -2355,6 +2369,27 @@ class _collective_():
                       f'summed over {self.size} ranks)')
         else:
             if self.rank == 0: print('No wake field')
+
+    def _append_collective(self, line, element, name, transverse):
+        """Append a collective element at the line end. On the map, a
+        transverse one goes inside the ChromaticFrame pair, so it kicks
+        with the lattice optics at the particle delta (KNOWN_ISSUES
+        36)."""
+        if self.origin != 'map' or not transverse:
+            line.append_element(element, name)
+            return
+        if 'chromatic_frame_out' not in line.element_names:
+            for sign, end in ((1, 'in'), (-1, 'out')):
+                line.append_element(chromatic_frame(
+                    **self.chromatic_frame, sign=sign),
+                    f'chromatic_frame_{end}')
+            if self.rank == 0:
+                print('   ChromaticFrame pair around the transverse '
+                      'collective elements (KNOWN_ISSUES 36)')
+        out = line.element_names[-1]
+        line.element_names = line.element_names[:-1]
+        line.append_element(element, name)
+        line.append_element(line.env.elements[out], out)
 
     #@timeit
     def _set_transverse_damper(self):
@@ -2379,7 +2414,8 @@ class _collective_():
             # Step 3: Apply to the tracker
             # We discard the existing tracker to inject the new collective element
             active_line.discard_tracker()
-            active_line.append_element(t_damper, 'transverse_damper')
+            self._append_collective(active_line, t_damper,
+                                    'transverse_damper', transverse=True)
             
             # Step 4: Rebuild on the correct hardware (CPU/GPU)
             context = self.context2 if self.kernel != 'cpu' else self.context
