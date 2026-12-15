@@ -83,7 +83,7 @@ img { max-width: 100%; }
   <header>
     <span class="eyebrow">xsuite_heb · branch v23 · correctness release</span>
     <h1>V23 Evidence Board</h1>
-    <p class="meta">Updated 2026-12-14 · newest entry first · every stated behaviour shown with its plot · each entry carries a status line of 2026-12-14</p>
+    <p class="meta">Updated 2026-12-15 · newest entry first · every stated behaviour shown with its plot · each entry carries a status line of 2026-12-14</p>
     <p class="meta"><a href="https://aghribi.github.io/xsuite_heb/">v23 tracker</a> · figures and logs of the entries from 2026-11-30 on CRIANN <span class="num">~/fccee/scratch/v23_analysis</span> (path in each caption) · figures of the entries up to 2026-11-29 on CRIANN <span class="num">~/fccee/scratch/v23_analysis/board_20261129</span>; their reader scripts (step7/…) were session files and are not archived</p>
     <div class="legend">
       <span><span class="sw" style="background: var(--accent)"></span>lattice</span>
@@ -98,6 +98,7 @@ img { max-width: 100%; }
   <nav class="toc">
     <h3>Entries</h3>
     <ol>
+      <li><a href="#a1-bench">KNOWN_ISSUES 36 fix A1: map and lattice agree in y at Q' = 2 (−0.006 m) and Q' = 0 (+0.016 m)</a> <span class="meta">v19</span></li>
       <li><a href="#s10-latcheck">Study 1 lattice check: σδ, σz 0.25 % higher on the lattice with IBS at 1e11; option 1 excluded</a> <span class="meta">v18</span></li>
       <li><a href="#q2-review">Q' = 2 review: map optics at the wake kick fixed in δ, predicted −0.051 m (KNOWN_ISSUES 36)</a> <span class="meta">v18</span></li>
       <li><a href="#s10-srcheck">Study 1 SR-only map check: moment model followed on both cycles, pass</a> <span class="meta">v18</span></li>
@@ -123,6 +124,53 @@ img { max-width: 100%; }
     </ol>
     <p class="meta">Version 18 · 2026-12-14 · v18 status line on every entry; eight entries from rung 4 to the study 1 lattice check; standalone page for GitHub Pages, caption paths on CRIANN. v17 map correction hunt; v16 M-cuts E, Σ L² scaling; v15 booster M-cuts; v14 R1-q0, M-cuts, new per-turn criterion; v13 rung 1; v12 rung F-q0; v11 toy D' loss test; v10 E9 panel (b) turn axis; v9 contents list; v8 rerun submitted; v7 rung F follow-ups; v6 rung F; v5 toy vote 5. Versions before v5 by the previous session.</p>
   </nav>
+
+  <article id="a1-bench">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">KNOWN_ISSUES 36 fix A1 · CRIANN 3517069 to 3517110 · 2026-12-15</span>
+        <h2>With the lattice optics in δ at the wake kick, map and lattice give the same dipolar wake β<sub>eff</sub> in y</h2>
+      </div>
+      <span class="verdict v-ok">PASS AS WRITTEN · Q' = 2, y</span>
+    </div>
+    <p class="status">Status 2026-12-15: Step approval and tag by the user pending.</p>
+
+    <figure>
+      <div class="plot"><img src="a1_bench.png" alt="Four panels. Top: r prime against N at Q prime 2 for map and lattice, x and y; in y the map and lattice points overlap within their seed bars at 5e9 and 1e10. Bottom: chromatic response r prime at Q prime 2 minus Q prime 0 per origin, same sign on both origins in y."></div>
+      <figcaption>Code 4d423b6. The map runs of the Q' = 2 test (e11) and of the Q' = 0 set (e10) again with the fix: emittances × 0.01, 50000 particles, 1024 turns, transverse jitter 0.1, matched bunch, seeds 1 to 3; per N all wake columns and the longitudinal column only (reference of r'). Lattice runs stored: Q' = 2 CRIANN 3474474 to 3474515; Q' = 0 3448476 to 3448487 (slim copies from CC) and 3453563 to 3453592. Criterion of the Q' = 2 test, written before the runs (V23_PLAN.md).
+        Readers <span class="num">code/bench_wake_beta.py --reference longitudinal</span>, <span class="num">~/fccee/scratch/v23_analysis/a1/q2.py</span> (bench_q2.log, bench_q0.log, q2_a1.log).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="a1_unit.png" alt="Four panels: lattice beta over beta0 minus 1 and alpha against delta at the line end with the frame quartics through the twiss points; invariant error of the frame below 2e-6 in x and 5e-8 in y; finite-difference symplecticity residual against step size for the frame and for DispersionShift, both falling as one over the step, the frame below the reference."></div>
+      <figcaption>Laptop unit checks before any cluster run (booster Z, Q' 2). Script <span class="num">~/fccee/scratch/v23_analysis/a1/unit_checks.py</span> (unit_checks_final.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>y, Q' = 2: β<sub>eff</sub> map 69.007 ± 0.024, lattice 69.001 ± 0.022 m; lattice − map −0.006 (limit 0.037). PASS. Before the fix −0.048 (R-0020).</li>
+        <li>y, Q' = 0 (reported): map 69.189 ± 0.027, lattice 69.205 ± 0.019 m; +0.016 (limit 0.038). Before −0.025.</li>
+        <li>The map moved −0.042 m (Q' = 2) and −0.041 m (Q' = 0) against −0.051 predicted (R-0024).</li>
+        <li>Per N at Q' = 2, r' y map − lattice +0.175, −0.037, +0.015 m at 1e9, 5e9, 1e10, inside the seed limits.</li>
+        <li>x (reported): lattice − map +0.399 (limit 0.815) at Q' = 2, +0.349 m (limit 0.693) at Q' = 0.</li>
+        <li>Unit checks: pair identity 1e-19; ellipse invariant within 2 × the fit residual; Q, Q', Q'' unchanged; runs without the transverse wake bit-identical (27 of 27 datasets). Symplecticity to the instrument floor (1e-12 as written not reached; the exact DispersionShift reference stops at 4.2e-11; change after the result, user go).</li>
+        <li>At the line end the lattice β moves by −2.1 % to +0.8 % (x) and −0.65 % to +0.09 % (y) over δ ±2e-3; the map held it fixed.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>|β<sub>eff</sub> lattice − map| y within 2 combined seed std at Q' = 2 (written before the runs)</td><td><span class="chip c-meas">pass</span></td><td>bench_q2.log: −0.006, limit 0.037</td></tr>
+          <tr><td>Same at Q' = 0</td><td><span class="chip c-meas">reported</span></td><td>bench_q0.log: +0.016, limit 0.038</td></tr>
+          <tr><td>The fix acts at both Q' alike</td><td><span class="chip c-meas">measured</span></td><td>map shift −0.042 / −0.041 m; Q'-dependent part −0.022 m, as before (−0.023)</td></tr>
+          <tr><td>Map runs without the transverse wake unchanged</td><td><span class="chip c-meas">measured</span></td><td>unit check 5, bit-identical</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
 
   <article id="s10-latcheck">
     <div class="entry-head">
@@ -181,6 +229,7 @@ img { max-width: 100%; }
       <span class="verdict v-warn">OPEN · MECHANISM PREDICTED, NOT TESTED BY A RUN</span>
     </div>
     <p class="status">Status 2026-12-14: Still open. Fix A1 decided by the user on 2026-12-14: a ChromaticFrame pair around the map wake; design and benchmark written before the code (426995b, V23_PLAN.md "KNOWN_ISSUES 36 fix (A1)"). Benchmark not run; predicted lattice − map +0.003 m at Q' = 2.</p>
+    <p class="status">Status 2026-12-15: Fixed by A1 (4d423b6); benchmark pass, lattice − map −0.006 m at Q' = 2 (R-0025, entry "a1-bench"). Step approval by the user pending.</p>
 
     <figure>
       <div class="plot"><img src="envelope_tune.png" alt="Six panels for the Q prime 2 runs at N 1e10 in y, three seeds, map blue and lattice orange. Top: Hilbert envelope of mean_y; with all wake columns it falls from about 0.6 to 0.29 micrometres, with the longitudinal wake only or wake off it falls by about 3 percent. Bottom: NAFF tune in 256-turn windows; map and lattice follow the same path in each column."></div>
@@ -293,6 +342,7 @@ img { max-width: 100%; }
       <span class="verdict v-bad">FAIL AS WRITTEN · Y, 0.07 %</span>
     </div>
     <p class="status">Status 2026-12-14: Fail stands (user, 2026-12-12); map transverse wake studies stay at Q' = 0. Cause named on 2026-12-13: KNOWN_ISSUES 36 (R-0024, entry above). Fix A1 decided 2026-12-14; its benchmark reruns the map half of these runs (426995b).</p>
+    <p class="status">Status 2026-12-15: With fix A1 the same criterion passes: lattice − map −0.006 m (limit 0.037), R-0025, entry "a1-bench".</p>
 
     <figure>
       <div class="plot"><img src="q2.png" alt="Four panels against N from 1e9 to 1e10, map blue and lattice orange with seed std bars. Top: r prime at Q prime 2 in x (52 to 64 metres) and y (68.4 to 70 metres), the two origins within their bars. Bottom: chromatic response r prime at Q prime 2 minus Q prime 0 in x and y with the DELPHI and Sacherer level at minus 0.10; in y both origins lie between minus 0.15 and minus 0.46 metres."></div>
