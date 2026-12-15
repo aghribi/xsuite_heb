@@ -3017,6 +3017,43 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     study 1 ratios, the 1e11 and 2e11 rows are confirmed and the offset recorded with C1. Any excludes 0: the rows
     stay suspended and the IBS-specific cause is investigated.
 
+Study 2 design (2026-12-15, written before any run; proposed, to approve). Q' choice C (user, 2026-12-15).
+Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, withdrawn by R-0010).
+- Question: at which bunch intensity does the longitudinal microwave instability set in at 20 GeV for
+  RF 600, 650 and 800 MHz, at the production chromaticity; and does Q' move that intensity (800 MHz)?
+- Physics: all wake columns (tables `_inputs/wake_scaled/heb_wake_rf800_ref.csv`, `heb_wake_rf650_same_gradient.csv`,
+  `heb_wake_rf600_same_gradient.csv`, the v22 variant; <beta> from `wake_table.py`), SR with quantum excitation,
+  IBS, damper, space charge, jitter off. 20 GeV fixed (MODE=z), V 64.25 MV, matched bunch at the sigma_z of
+  `rf_scaling.operating_points` (3.943 / 4.374 / 4.553 mm at 800 / 650 / 600 MHz).
+- Runs: origin map, v23.9.1, 1e6 particles, 500 wake slices, 10000 turns (as v22; convergence below).
+  - Main grid, CHROMA=1 (Q' 2), the three frequencies: N 0 (wake off, the reference of the group, step 8),
+    5e9, 1e10, 2e10, 2.5e10, 2.75e10, 3e10, 3.25e10, 3.5e10, 4e10, 5e10; seeds 1 to 3. 3 x 11 x 3 = 99 jobs.
+    Finer near 2.5e10 to 3.5e10, where the withdrawn v22 values sat; the grid is fixed now, before any v23
+    result.
+  - Q' arm, CHROMA=0 (Q' 0, Q'' kept), 800 MHz, the same N and seeds: 33 jobs.
+  - Convergence (before the scan, 800 MHz, N 3e10, seed 1): particles 2.5e5, 1e6, 4e6 at 500 slices; slices
+    250, 500, 1000 at 1e6; turns: the 1e6 / 500 run taken to 20000. Pass: the sigma_delta ratio below at
+    1e6 particles, 500 slices, 10000 turns differs from the 4e6, the 1000-slice and the 20000-turn values by
+    less than the 3-seed std of the wake-off runs (the 800 MHz wake-off runs of the main grid, seeds 1 to 3,
+    run with the convergence set). A fail changes the run settings before the scan (new
+    design line). Needs `WAKE_SLICES` in `submit_tmci.sh`.
+- Metric (step 8, approved 2026-11-25): sigma_delta of each run over the wake-off run of the same group and
+  seed, mean over the last 20 % of turns. Onset level per group: 1 + max(3 seed std of the wake-off runs'
+  last-20 % sigma_delta, 0.48 %), the second term the step 7 map-lattice bound for sigma_delta (nothing below
+  it is attributed to physics on the map). Threshold N_th: per seed, first upward crossing of the onset
+  level, interpolated in log N; reported as seed mean and std. sigma_z ratio and emit_x reported.
+- Success (the scan answers the question): in each group the onset is crossed between two grid points in
+  every seed, and the wake-off runs hold sigma_delta within 0.41 % of Twiss (step 2 / study 1 instrument).
+  A group without a crossing reports "above 5e10" or "below 5e9", not a threshold.
+- Q' effect: N_th(Q' 0) - N_th(Q' 2) at 800 MHz with 2 combined seed std. Resolved when it exceeds that; a
+  resolved shift above the seed spread opens option D (both Q' on all frequencies) as a new analysis.
+- Frequency effect: N_th differences between frequencies with 2 combined seed std; reported, no verdict.
+- Not in scope, stated: the lattice (map only; a lattice check near the 800 MHz threshold is a separate
+  decision after the map result, as in study 1); IBS (it raises sigma_delta in this N range, R-0021; a
+  joint scan would be a new analysis); the same_count wake variant.
+- Cost: from the convergence runs (measured wall time per run), stated before the scan is submitted; v22 ran
+  the same size on CC. CRIANN, map jobs (1 x 4).
+
 ## Q' = 2 test
 
 Design (2026-12-11, written before any run; proposed, to approve). Step 9.6: at Q' = 2 the map r_y was 0.6 to
