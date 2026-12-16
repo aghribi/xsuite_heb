@@ -1685,7 +1685,7 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     (Rayleigh amplitude in x) give P(max < 4 sigma) = 1.2e-3 on a single turn, median max 4.54 sigma;
     after 5 tau_s the beam is at about 0.99 of the equilibrium emittance (v4: tau_x 3171, emittance
     damping 1585 turns, 7835 turns). "No loss": quantum lifetime tau_x / 2 e^xi / xi, xi = A^2 / 2
-    [UNVERIFIED source, Sands SLAC-121 recalled from memory] gives 40 losses at a 4.5 sigma aperture
+    [Sands, SLAC-R-121, confirmed on INSPIRE 2026-12-15 (References); the formula not checked against the text] gives 40 losses at a 4.5 sigma aperture
     (v4 minimum, off momentum) and 5 at 5 sigma (on momentum) over 7835 turns. D' as written is expected
     to fail on both. Run held for the user.
   - Lifetime estimate checked (scratchpad `step7/toy/qlife_check.py`): a turn-by-turn model (rotation,
@@ -2828,8 +2828,8 @@ Benchmark, proposed 2026-11-19, before any run (to approve):
     Proposal: close; correct the issue 20 text.
   - 9.3 Quadrupolar wakes: the wake table (`_inputs/heb_wake_total.csv`) holds time, longitudinal,
     dipole_x, dipole_y only, so map and lattice both omit them. For an axisymmetric chamber the
-    quadrupolar wake vanishes by symmetry (Yokoya form factors [UNVERIFIED reference, recalled: K. Yokoya,
-    Part. Accel. 41 (1993) 221]). Size unknown for non-round elements (bellows, BPMs). Proposal: document
+    quadrupolar wake vanishes by symmetry (Yokoya form factors [K. Yokoya,
+    Part. Accel. 41 (1993) 221, confirmed on INSPIRE 2026-12-15 (References); content not read]). Size unknown for non-round elements (bellows, BPMs). Proposal: document
     as a limit of the table, not of the map; ask K.H. Kim with the open <beta> and sign questions whether
     the components are round and whether quadrupolar terms exist.
   - 9.4 Space charge: lattice only (the map refuses it, `utilities62.py:646`), frozen at the injected
@@ -3018,8 +3018,48 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     quantities. All hold 0: IBS acts alike on both origins, the check gap is an SR-level offset that cancels in the
     study 1 ratios, the 1e11 and 2e11 rows are confirmed and the offset recorded with C1. Any excludes 0: the rows
     stay suspended and the IBS-specific cause is investigated.
+- Option 2 result 2026-12-15 (CRIANN 3493655 to 3493669, 15 of 15 completed, lattice 34 h 39 max, 20000 of 20000 alive;
+  `s10/opt2/`: opt2.py, opt2.log, opt2.png). Flat top, last 3307 turns, Welch 95 %, lattice - map:
+  - C1 (SR only, reported): emit_x -0.380 % [-0.745, -0.015] excludes 0; emit_y -0.190 % [-0.668, +0.289],
+    sigma_delta +0.023 % [-0.410, +0.456], sigma_z +0.024 % [-0.410, +0.457] hold 0.
+  - C2 (IBS / SR per seed): emit_x +0.606 % [-0.023, +1.236], emit_y -0.134 % [-2.368, +2.100], sigma_delta
+    +0.223 % [-0.104, +0.551], sigma_z +0.222 % [-0.096, +0.541]: all hold 0. PASS as written: the 1e11 and 2e11
+    rows of R-0021 confirmed by the rule written before the runs.
+  - Reported, against the reading attached to C2: the SR-only gap in sigma_delta and sigma_z is +0.02 %, so the
+    +0.25 % of the IBS check is not an SR-level offset; the point estimate of C2 (+0.22 %) carries almost all of
+    it. C2 holds 0 because its interval (half-width 0.33 %, 3 lattice seeds) is wider than the gap. The test
+    does not resolve an IBS-specific gap of this size; it bounds it below 0.55 % in sigma_delta (upper limit).
+  - Instrument note: the bunch series are float32; the Welch degrees of freedom underflow for emittances unless
+    cast to float64 (first pass gave NaN intervals for emit_x, emit_y; opt2.py casts).
+- Option 2 was underpowered for H2 against H3 (half-width 0.33 % against a 0.22 % point); the R-0023 seed spread
+  showed it before the runs. Not computed then.
+- Option 3, IBS amplification (approved by the user 2026-12-15), written before any run. With wake, damper and
+  space charge off, N acts only through IBS: raising N scales the IBS contribution and nothing else.
+  - Question: does the lattice - map gap in the IBS response grow with the IBS contribution (H2), or stay at the
+    SR-only level (H1, C1 +0.02 %) / noise (H3)?
+  - Runs: 20 GeV fixed (MODE=z, injection), matched bunch, 20000 particles, 8000 turns, current code, as step 3
+    (`submit_tmci.sh` ORIGIN, WAKE=0, DAMPER=0, CHROMA=1, BUNCH=matched, MOMENTS=0, COMPUTE_TUNES=0). Arms SR only
+    (IBS=0) and IBS at N 4e11; map seeds 1 to 12, lattice seeds 1 to 5, the same seeds per arm.
+  - Map first (pilot gate): R(4e11) = IBS / SR of sigma_delta on the map, mean of turns 7800 to 7999, seeds 1 to 3;
+    losses. If R - 1 < 1 the lattice arm lacks power (predicted gap below 0.55 %): reported, no lattice runs.
+  - Metric: per seed IBS / SR of sigma_delta, sigma_z, emit_x (mean of turns 7800 to 7999, as step 3); lattice -
+    map by Welch 95 %, % of the map ratio. Power: lattice ratio seed sd about 0.17 % (R-0026), half-width about
+    0.25 % with 5 seeds.
+  - Reading: sigma_delta interval excludes 0 with the sign of R-0026 (+): H2 supported, the IBS response differs
+    between origins, size given per unit (R - 1). Holds 0: H2 at the R-0026 size excluded when the predicted gap
+    0.22 % x (R(4e11) - 1) / 0.39 lies outside the interval; the IBS-specific gap at 1e11 bounded by the interval
+    scaled by 0.39 / (R(4e11) - 1). Excludes 0 with the opposite sign: reported, a new question.
+  - SR-only lattice - map reported (C1 at 20 GeV).
+  - Cost: lattice about 13 h on 4 x 28 (step 3, CC), 10 runs, about 14500 core-hours; map 24 runs, 4 x 2, 2 h limit.
+  - Map runs 2026-12-15: CRIANN 3523210 to 3523233 (jp-d99ef9), 24 of 24 completed, 8000 turns, no losses
+    (`s10/opt3/gate.py`, gate.log). R(4e11) = IBS / SR, mean of turns 7800 to 7999, 12 seeds: sigma_delta
+    1.6897 +- 0.0055 (sd 0.33 %), sigma_z 1.6908 +- 0.0056, emit_x 1.9890 +- 0.0125. Seeds 1 to 3: sigma_delta
+    R - 1 = 0.693 < 1: gate not met, no lattice runs (as written). Predicted H2 gap 0.22 % x 0.693 / 0.39 = 0.39 %;
+    with the map ratio sd 0.33 % (not the 0.17 % assumed from R-0026) 5 lattice seeds give a half-width of about
+    0.44 %. Option 3 as designed cannot separate H2 from H3. User decision on the next step.
+  - User 2026-12-16: no 1e12 campaign and no stop; understand the gap at low cost first. Design to propose.
 
-Study 2 design (2026-12-15, written before any run; proposed, to approve). Q' choice C (user, 2026-12-15).
+Study 2 design (2026-12-15, written before any run; approved by the user 2026-12-15). Q' choice C (user, 2026-12-15).
 Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, withdrawn by R-0010).
 - Question: at which bunch intensity does the longitudinal microwave instability set in at 20 GeV for
   RF 600, 650 and 800 MHz, at the production chromaticity; and does Q' move that intensity (800 MHz)?
@@ -3184,3 +3224,19 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
   fixed in v23.9.1 (R-0025); the map runs the transverse wake at Q' = 0 and 2.
 - <beta> normalisation of the wake table: settled at source for step 6 (2026-11-20, step 6 source
   check); the question to K.H. Kim stays open (and the bellows subtraction).
+
+## References
+
+Checked 2026-12-15 on INSPIRE and Crossref (existence, authors, ids). Content of each was not re-read.
+- M. Sands, The Physics of Electron Storage Rings: An Introduction, SLAC-R-121 (1970); INSPIRE lists it
+  under Conf. Proc. C 6906161, p. 257 (1969 school). No DOI.
+- G. Strang, On the Construction and Comparison of Difference Schemes, SIAM J. Numer. Anal. 5 (1968)
+  506-517, doi:10.1137/0705041.
+- A. W. Chao, Evaluation of Beam Distribution Parameters in an Electron Storage Ring, J. Appl. Phys. 50
+  (1979) 595, doi:10.1063/1.326070 (SLAC-PUB-2143).
+- K. Ohmi, K. Hirata, K. Oide, From the beam-envelope matrix to synchrotron-radiation integrals, Phys.
+  Rev. E 49 (1994) 751-765, doi:10.1103/PhysRevE.49.751.
+- G. Iadarola et al., Xsuite: An Integrated Beam Physics Simulation Framework, HB2023, JACoW (2024),
+  doi:10.18429/JACoW-HB2023-TUA2I1.
+- K. Yokoya, Resistive wall impedance of beam pipes of general cross-section, Part. Accel. 41 (1993) 221
+  (KEK preprint 93-196). No DOI.

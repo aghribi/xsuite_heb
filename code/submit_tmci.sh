@@ -55,6 +55,7 @@ PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 ENERGY_POINT=${ENERGY_POINT:-} # injection | extraction; empty = injection
 TAPER=${TAPER:-}               # 0 | 1; empty = TAPER key of the table
 WAKE_COLUMNS=${WAKE_COLUMNS:-}   # all | longitudinal; empty = all
+WAKE_SLICES=${WAKE_SLICES:-500}    # wake slices over the window
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints
@@ -99,6 +100,7 @@ else
         $INTENSITY_FLAG $V22_FLAGS \
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
+        --wake_slices $WAKE_SLICES \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
         --checkpoint-interval $CHECKPOINT_INTERVAL &
