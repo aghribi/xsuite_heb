@@ -3058,6 +3058,27 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     with the map ratio sd 0.33 % (not the 0.17 % assumed from R-0026) 5 lattice seeds give a half-width of about
     0.44 %. Option 3 as designed cannot separate H2 from H3. User decision on the next step.
   - User 2026-12-16: no 1e12 campaign and no stop; understand the gap at low cost first. Design to propose.
+- Low-cost design for the check gap (approved by the user 2026-12-16), written before any run. No tracking, no
+  lattice runs. Both origins use the same IBS kick from the lattice Twiss (`_set_ibs`, `ibs_kicks.py`), so H2
+  must come from how each origin responds to that kick.
+  - Test 1, envelope solve: the equilibrium Sigma = M Sigma M^T + D_SR + D_IBS(Sigma), iterated to a fixed point.
+    Lattice origin: one-turn matrix and SR noise of the lattice as the code builds it. Map origin: the map's own
+    one-turn Jacobian and noise. D_IBS: the code's Nagaitsev rates at the kick point, with the
+    dispersion-preserving delta kick. Points: 20 GeV and the V26.1 flat top, N 1e11 and 4e11.
+  - Instrument gate, before any reading: the map envelope gives the tracked map R(4e11) of sigma_delta at 20 GeV
+    (1.6897 +- 0.0055, option 3) and each origin's tracked SR-only sigma_delta (C1) within 1 %. A fail stops the
+    reading and is reported.
+  - Reading, flat top 1e11, lattice - map in sigma_delta: inside the measured [+0.06, +0.44] % (R-0023): H2
+    supported through linear optics and damping; the term is named by swapping M, D_SR and D_IBS between
+    origins one at a time. Below 0.02 % in size: linear H2 excluded; what remains is nonlinear (chromatic, RF
+    curvature) or H3. Anything else: reported, not resolved. 4e11 and 20 GeV reported for scaling.
+  - Test 2, re-read of existing runs (exploratory, labelled): lattice check 3476102 to 3476116 and option 2
+    3493655 to 3493669. Per 1000-turn window along the cycle, the lattice - map sigma_delta gap against the IBS
+    contribution (IBS-on / SR-only map ratio in the same window); per seed, the emit_x gap against the
+    sigma_delta gap. H2 predicts a gap that follows the IBS contribution; H3 a gap with no relation to it. No
+    verdict from test 2 alone.
+  - Next: lattice runs only if a test points to H1 or H2, designed against that prediction.
+  - Cost: laptop or one CRIANN debug job.
 
 Study 2 design (2026-12-15, written before any run; approved by the user 2026-12-15). Q' choice C (user, 2026-12-15).
 Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, withdrawn by R-0010).
