@@ -516,3 +516,18 @@ correlated noise W diag(g) W^T per segment) and 62ae0e1 (quadrupole radiation of
 `tests/test_map_conservation.py` (toy, cuts 1 and 8) and by tracking: quantum off, booster mean_z -33.84 against
 -33.73 um (old map -50.92), toy -0.08 against -0.03 um (old -35.56); quantum on with HQ, mean_z map - lattice
 +0.04 um booster (limit 0.48), +0.11 um toy (limit 0.39) (V23_PLAN.md step 7, logbook 2026-11-30).
+
+## 38. IBS kick strength depends on the particle count per MPI rank
+
+xfields 0.25.8 `line_density` (`ibs/_kicks.py:143`) bins the particles of the calling rank between their own
+minimum and maximum zeta, 50 slices, and scales each kick by the square root of that density.
+`_BunchState._on_bunch` (`_classes/ibs_kicks.py`) corrects the intensity across ranks and nothing else: the
+line density, and the bunch length, sigma_delta and emittances behind the coefficients, come from the rank's own
+particles. The density-weighted mean <rho> sigma_z 2 sqrt(pi) that sets the mean kick variance depends on the
+particle count per histogram: 1.00208 +- 0.00015 at 5000 particles, 0.99924 to 0.99937 at 20000 (400 Gaussian
+samples, `envelope.py` `rho_bias`). A lattice run on 4 ranks (5000 each) and a map run on 1 rank (20000) differ by
+0.27 % in IBS diffusion with the same physics. Size in study 1 test 1 (V23_PLAN.md): +0.041 % of the +0.060 %
+lattice - map sigma_delta gap at the flat top, N 1e11. The bias of the per-rank moments is not measured.
+Affected: every IBS run, and any comparison of IBS runs with different rank or particle counts (lattice check
+R-0023, options 2 and 3). Proposed fix: the zeta range, the histogram and the moments reduced over all ranks
+before the kick (allreduce), with a benchmark written first (V23_PLAN.md).

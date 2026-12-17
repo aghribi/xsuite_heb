@@ -3079,6 +3079,72 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     verdict from test 2 alone.
   - Next: lattice runs only if a test points to H1 or H2, designed against that prediction.
   - Cost: laptop or one CRIANN debug job.
+  - Method changes, made before any envelope result: at 20 GeV the longitudinal damping time is 7620 turns, so
+    the option 3 window (turns 7800 to 7999) is not an equilibrium; the envelope there is stepped turn by turn
+    from the run's own initial bunch (seed 1), and the flat top uses the fixed point. Instrument fixes, no
+    criterion changed: element copies on a CPU context (radiation Twiss), the map closed orbit by
+    `find_closed_orbit`, the kick Twiss check between origins at rtol 1e-8 (agreement 2e-10). Cost: 12 CRIANN
+    `2tcourt` jobs, 8 of them failed (7 on the instrument errors above, 3532115 at the 4e11 fixed point after the 1e11
+    reading). Scripts: CRIANN `~/fccee/scratch/v23_analysis/s10/env/` (`envelope.py`, `gate_env.py`,
+    `swap.py`).
+  - Test 1 result (2026-12-16, CRIANN 3530783, 3530988, 3532115). Gate passed: map R(4e11) of sigma_delta
+    envelope / tracked - 1 = +0.29 +- 0.10 % (12 seeds); SR-only flat top +0.059 % lattice (3 seeds), +0.062 %
+    map (12 seeds). Reading, flat top 1e11: lattice - map sigma_delta +0.0600 % at the kick point, +0.0594 % at
+    the line start. Swaps alone: M +0.016 %, D_SR +0.003 %, D_IBS +0.041 %. The written rule gives "H2
+    supported" at the fourth digit, frame dependent; recorded instead (user, 2026-12-17): linear gap +0.06 %,
+    two thirds from the rank-count bias of the IBS line density (KNOWN_ISSUES 38); linear physics (M plus D_SR)
+    +0.02 %, at the exclusion size; +0.19 % of the measured +0.25 % unexplained by the linear envelope
+    (nonlinear or H3).
+  - Scaling (2026-12-17, CC 466106 to 466109; CRIANN unreachable; flat-top configs rebuilt by
+    `run_simulation.build_config` from the `submit_ibs_ramp.sh lat` arguments, gate part 2 not re-read). The
+    rerun reproduces 3532115: SR-only envelopes identical to 7 digits, IBS fixed points within 2e-7. Flat top
+    4e11 (2000 steps allowed): lattice - map +0.067 %; swaps alone M +0.014 %, D_SR +0.004 %, D_IBS +0.049 %.
+    20 GeV (t = 0): the map fixed point does not converge (relative step stays at 1.0 from step 10 to 2000);
+    the lattice job did not run (dependency). Not read.
+  - 20 GeV, method change (user go 2026-12-17, written before the runs): no fixed point; each origin stepped
+    turn by turn over the cycle's 20 GeV plateau (turns 0 to 9260, energy and voltage constant), from its own
+    initial bunch (seed 1, as the lattice check), SR only and IBS at N 1e11 and 4e11. Reported, no verdict:
+    lattice - map sigma_delta per turn and at the plateau end (turns 9061 to 9260), and the IBS / SR ratio of
+    each origin. Cost: 2 CC jobs.
+  - 20 GeV result (CC 467066, 467067, 1 h 11 and 1 h 25; `compare20.py`, `compare20.png`): sigma_delta damps
+    from 1.0208e-3 at turn 0 (lattice - map +0.001 %) and is still moving at the plateau end. Lattice - map at
+    turns 9061 to 9260: SR only +0.025 % (growing linearly over the plateau), IBS 1e11 +0.041 %, IBS 4e11
+    +0.045 %. IBS / SR: 1e11 lattice 1.40066, map 1.40044; 4e11 1.84476, 1.84439.
+  - Test 2, scope while CRIANN is unreachable (2026-12-17, written before the read): the 15 lattice check files
+    are on the laptop (scratchpad `s10/lat/raw`); option 2 (SR only) is not, here or on CC, and the scan folders
+    hold no data. Run now: the lattice - map sigma_delta gap per 1000-turn window along the cycle (Welch 95 %,
+    3 lattice and 12 map seeds), with the cycle energy, and per seed (1 to 3, paired) the flat-top emit_x gap
+    against the sigma_delta gap. The IBS-contribution axis (IBS / SR map ratio per window) waits for option 2.
+    Exploratory, no verdict.
+  - Test 2 result (2026-12-17, scratchpad `s10/test2/`: test2.py, test2.log, test2.png). Lattice - map
+    sigma_delta per window: -0.13 to +0.26 % on the 20 GeV plateau and the ramp, -0.17 to +0.36 % on the
+    flat top; 22 of 25 Welch intervals hold 0 (two exclude it above, at turns 22000 to 23999, one below, at
+    20000 to 20999). Windows overlap in time constant (7620 turns at 20 GeV), so they are not independent.
+    The gap has no visible step with the IBS-heavy phases; the 20 GeV plateau end reads +0.19 % [-0.08,
+    +0.45] against +0.04 % from the envelope. Per seed, flat top: sigma_delta +0.30, +0.13, +0.44 %; emit_x
+    +0.51, -0.11, -0.08 % (map seed sd 0.18 % and 0.45 %): the emit_x gap does not follow the sigma_delta gap.
+
+KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; awaiting user approval)
+- Fix: in `_BunchState` (`_classes/ibs_kicks.py`), the line density and the moments behind the coefficients
+  from the whole bunch. zeta min and max by allreduce (MIN, MAX), the 50-bin histogram counts by allreduce
+  (SUM), normalised by the total count; each rank interpolates its particles on the common density, as
+  xfields does (`line_density` replaced in the kick's `track`, as the generator is now). Bunch length,
+  sigma_delta, emittances and sigma_px, sigma_py from summed first and second moments (allreduce). One rank:
+  unchanged code path.
+- Benchmark 1, exact (decides): one fixed 20000-particle bunch, tracked one turn through the kick on 1 rank
+  and split over 4 ranks (same particles; the random draws are not compared). Pass: kick coefficients and
+  per-particle line density equal to 1e-12 relative; before the fix they differ (measured, reported).
+- Benchmark 2, tracking: option 3 setup (map, 20 GeV, 4e11, 20000 particles, 8000 turns), seeds 1 to 12, on 1
+  rank and on 4 ranks with the fix. Pass: R(4e11) of sigma_delta, 1 rank - 4 ranks, Welch 95 % holds 0; the
+  4-rank value against the option 3 runs (3523210 to 3523233) reported.
+- Benchmark 3, envelope: `envelope.py` with the reduced bias on both origins; the D_IBS swap goes to 0 by
+  construction and the flat-top 1e11 linear gap reads M plus D_SR (+0.019 % today). Reported.
+- Not fixed: the bias with the total particle count (xfields binning between the extreme particles):
+  0.99937 at 20000, closer to 1 with more. Runs compared at equal total count share it. Reported upstream to
+  xfields only on user decision.
+- Past runs: not rerun; the rank-count bias (0.27 % in IBS diffusion, 4 against 1 rank at 20000) stands as a
+  stated systematic on lattice - map comparisons (R-0023, options 2 and 3).
+- Cost: benchmark 1 one CC test job; benchmark 2 24 map jobs, wall time from the option 3 runs (sacct, CRIANN).
 
 Study 2 design (2026-12-15, written before any run; approved by the user 2026-12-15). Q' choice C (user, 2026-12-15).
 Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, withdrawn by R-0010).
