@@ -1,8 +1,8 @@
-"""IBS kicks on a small electron ring: energy of a ramp, MPI intensity.
+"""IBS kicks on a small electron ring: energy of a ramp, MPI bunch.
 
 Needs xtrack, xfields, and PYTHONPATH=code. python
 tests/test_ibs_kicks.py for the energy checks, mpiexec -n 4 python
-tests/test_ibs_kicks.py for the MPI check.
+tests/test_ibs_kicks.py for the MPI check (1 against 4 ranks).
 """
 import os
 
@@ -120,38 +120,58 @@ def check_follows_energy_program():
           f"{bunch_gamma:.1f}, injection {E_LOW / ELECTRON:.1f}")
 
 
-def check_mpi_intensity():
-    """Bunch split over ranks: coefficients of the full bunch."""
+def check_mpi_whole_bunch():
+    """Bunch split over ranks: coefficients and line density of the
+    full bunch to 1e-12 (KNOWN_ISSUES 38, benchmark 1)."""
     from mpi4py import MPI
+    from xfields.ibs import _kicks
+
+    from _classes.ibs_kicks import _whole_bunch
+    line_density = _kicks.line_density
     comm = MPI.COMM_WORLD
     line, kick = configured(E_LOW, True)
     assert isinstance(kick, AnalyticalKick)
     kick.communicator = comm
     # D sigma_delta < sigma_x, as at the HEB kick
-    p = bunch(line, 400000, sd=1e-4)
+    p = bunch(line, 20000, sd=1e-4)
     _, stock_kick = configured(E_LOW, False)
     reference = coefficients(stock_kick, p)
+    rho_ref = line_density(p, 50)
     per_rank = len(p.x) // comm.size
     ids = p.particle_id
-    local = p.filter((ids >= comm.rank * per_rank)
-                     & (ids < (comm.rank + 1) * per_rank))
+    mine = (ids >= comm.rank * per_rank) & (ids < (comm.rank + 1) * per_rank)
+    local = p.filter(mine)
     saved = local.weight.copy()
     new = coefficients(kick, local)
     assert np.array_equal(local.weight, saved)
-    old = coefficients(stock_kick, local)
+    with _whole_bunch(comm):
+        rho = _kicks.line_density(local, 50)
+    # before the fix: the rank's own particles, intensity scaled
+    scaled = local.copy()
+    scaled.weight *= comm.size
+    old = coefficients(stock_kick, scaled)
+    rho_old = line_density(local, 50)
     on = reference > 0
-    ratio = comm.allreduce(new[on] / reference[on]) / comm.size
-    assert np.all(np.abs(ratio - 1) < 0.02), ratio  # mean over ranks
+    dev = comm.allreduce(np.abs(new[on] / reference[on] - 1).max(),
+                         op=MPI.MAX)
+    dev_rho = comm.allreduce(np.abs(rho / rho_ref[mine] - 1).max(),
+                             op=MPI.MAX)
+    old_dev = comm.allreduce(np.abs(old[on] / reference[on] - 1).max(),
+                             op=MPI.MAX)
+    old_rho = comm.allreduce(np.abs(rho_old / rho_ref[mine] - 1).max(),
+                             op=MPI.MAX)
     if comm.rank == 0:
-        print(f"MPI, {comm.size} ranks: corrected / full bunch, mean over "
-              f"ranks {np.array2string(ratio, precision=4)}; stock / full "
-              f"bunch, rank 0 "
-              f"{np.array2string(old[on] / reference[on], precision=4)}")
+        print(f"MPI, {comm.size} ranks, {len(p.x)} particles, max "
+              f"|ranks / one - 1| over ranks: coefficients {dev:.1e}, line "
+              f"density {dev_rho:.1e}; before the fix {old_dev:.1e}, "
+              f"{old_rho:.1e}")
+    assert dev < 1e-12 and dev_rho < 1e-12, (dev, dev_rho)
+
 
 
 if __name__ == "__main__":
     if "OMPI_COMM_WORLD_SIZE" in os.environ or "PMI_SIZE" in os.environ:
-        check_mpi_intensity()
+        check_mpi_whole_bunch()
     else:
         check_matches_twiss_at_energy("nagaitsev")
         check_matches_twiss_at_energy("kinetic")
