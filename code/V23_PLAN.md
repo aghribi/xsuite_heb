@@ -3145,6 +3145,14 @@ KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; awaiting
 - Past runs: not rerun; the rank-count bias (0.27 % in IBS diffusion, 4 against 1 rank at 20000) stands as a
   stated systematic on lattice - map comparisons (R-0023, options 2 and 3).
 - Cost: benchmark 1 one CC test job; benchmark 2 24 map jobs, wall time from the option 3 runs (sacct, CRIANN).
+- Approved by the user 2026-12-17. Fix 227eaab. Benchmark 1, laptop (xfields 0.25.8, mpiexec -n 4, 20000
+  particles): coefficients 2.2e-16, line density 0 (before the fix 6.8e-2 and 2.9, the latter at the tails):
+  pass; CC image (470622, 227eaab): the same numbers, pass. Benchmark 2 change before the runs: option 3's SR arms are on CRIANN
+  (unreachable), so both arms run at both rank counts on CC, 48 jobs (12 seeds x SR, IBS x 1 rank 8 threads,
+  4 ranks 2 threads), R per seed within each rank count.
+- Test 2 input rerun on CC (user, 2026-12-17, CRIANN down): option 2's 12 SR-only map runs with the same
+  arguments and seeds (`submit_ramp.sh`, map, V26.1 hold cycle, 20000 particles, 1e11); no IBS kick in them,
+  so the fix does not enter.
 
 Study 2 design (2026-12-15, written before any run; approved by the user 2026-12-15). Q' choice C (user, 2026-12-15).
 Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, withdrawn by R-0010).
