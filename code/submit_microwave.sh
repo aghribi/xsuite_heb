@@ -25,7 +25,8 @@ wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
                       *)     echo _inputs/wake_scaled/heb_wake_rf${1%e6}_same_gradient.csv;; esac; }
 RUN="ORIGIN=map MODE=z BUNCH=matched IBS=0 DAMPER=0 JITTER_T=0 GAUSSIAN_NOISE=1 MOMENTS=0 COMPUTE_TUNES=0"
 # TIME: long enough that no run resumes (a resume refuses a newer clone commit)
-JOB="--ntasks 4 --cpus 8 --mem 48G --time ${TIME:-3-00:00:00}"
+# 120G: v22 runs at 1e6 peaked at 100 GB; 48G was killed at 50 GB
+JOB="--ntasks 4 --cpus 8 --mem 120G --time ${TIME:-3-00:00:00}"
 
 submit() {   # $1 = xsh-submit options, then job parameters
     local cmd="$here/tools/xsh-submit $1 $here/code/submit_tmci.sh ${*:2}"
@@ -41,7 +42,7 @@ case "${1:?usage: submit_microwave.sh conv|scan}" in
     submit "$JOB --name v23_mw_conv" $c PARTICLES=250000 WAKE_SLICES=500 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=500 TURNS=20000
     # 150G: the CC normal QOS refuses 160G
-    submit "${JOB/48G/150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
+    submit "${JOB/120G/150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=250 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=1000 TURNS=10000
     for seed in $SEEDS; do   # the 800 MHz N 0 runs of the main grid

@@ -3235,6 +3235,15 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
   stream); the wake-off runs are the 800 MHz N 0 runs of the main grid.
   Submitted 2026-12-18 at 9f53ff3: CC 524594 to 524601 (jp-94fc69), wall 3 days, 4e6 run at 150G (CC QOS
   limit). `submit_microwave.sh` (conv, scan).
+  - 524594 (2.5e5) completed, 29 GB peak. The other 7 were killed out of memory after 7 to 8 minutes: 48G
+    for 1e6 (peak above 50 GB; v22 runs at 1e6, 10000 turns: 42 GB median, 100 GB max, 0.6 h), 150G for
+    4e6. Run folders in `/sps/m4cast/FCCee/scratch/v23_analysis/oom_20261218/`. The six 1e6 runs resubmitted
+    at the same commit with 120G: CC 529981 to 529983, 529986 to 529988.
+  - Chunk size (laptop, map, 20000 particles, 200 turns, seed 1): chunk 100 and 25 give 24 of 24 output
+    datasets bit-identical, peak 3.7 and 4.1 GB: physics-neutral, no memory gain. Peak at 5000 and 80000
+    particles (1 rank, 100 turns): 3.91 and 4.85 GB, 12.5 kB per particle on one rank. On CC (4 ranks) the
+    1e6 run needs more than 50 GB, so 4e6 needs more than about 130 GB, above what the normal QOS of
+    m4cast accepts (150G accepted, 160G refused; `nomemlimit` QOS not granted). 4e6 point: user decision.
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
