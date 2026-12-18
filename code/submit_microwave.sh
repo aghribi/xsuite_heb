@@ -1,0 +1,67 @@
+#!/bin/bash
+# ============================================================================
+# V23 step 10 study 2 (V23_PLAN.md): longitudinal microwave threshold at
+# 20 GeV, map, RF 600 / 650 / 800 MHz at Q' 2, and 800 MHz at Q' 0.
+# Wake on (all columns), SR with quantum excitation; IBS, damper, space
+# charge and jitter off. Submits submit_tmci.sh jobs.
+#
+#   bash submit_microwave.sh conv   # convergence, 800 MHz, N 3e10 seed 1, and the
+#                                   # 800 MHz wake-off runs (seeds 1-3), 20000 turns
+#   bash submit_microwave.sh scan   # main grid and Q' arm, without the conv wake-off runs
+#   DRY_RUN=1 ... prints the submit commands only
+# ============================================================================
+set -euo pipefail
+cd "$(dirname "$0")"
+
+here="$(cd .. && pwd)"
+SEEDS="1 2 3"
+FREQS="800e6 650e6 600e6"
+GRID="5e9 1e10 2e10 2.5e10 2.75e10 3e10 3.25e10 3.5e10 4e10 5e10"
+PARTICLES=${PARTICLES:-1000000}    # scan settings; changed only by the convergence result
+WAKE_SLICES=${WAKE_SLICES:-500}
+# matched sigma_z at 20 GeV, 64.25 MV (rf_scaling.operating_points)
+sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
+wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
+                      *)     echo _inputs/wake_scaled/heb_wake_rf${1%e6}_same_gradient.csv;; esac; }
+RUN="ORIGIN=map MODE=z BUNCH=matched IBS=0 DAMPER=0 JITTER_T=0 GAUSSIAN_NOISE=1 MOMENTS=0 COMPUTE_TUNES=0"
+JOB="--ntasks 4 --cpus 8 --mem 48G --time 1-00:00:00"
+
+submit() {   # $1 = xsh-submit options, then job parameters
+    local cmd="$here/tools/xsh-submit $1 $here/code/submit_tmci.sh ${*:2}"
+    echo "$cmd"
+    if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
+}
+
+rf() { echo "RF_FREQ=$1 SIGMAZ=$(sigmaz $1) WAKEFILE=$(wake $1)"; }
+
+case "${1:?usage: submit_microwave.sh conv|scan}" in
+  conv)
+    c="$RUN $(rf 800e6) CHROMA=1 WAKE=1 INTENSITY=3e10 SEED=1"
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=250000 WAKE_SLICES=500 TURNS=10000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=500 TURNS=20000
+    submit "${JOB/48G/160G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=250 TURNS=10000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=1000 TURNS=10000
+    for seed in $SEEDS; do   # the 800 MHz N 0 runs of the main grid
+      submit "$JOB --name v23_mw_800" $RUN $(rf 800e6) CHROMA=1 WAKE=0 INTENSITY=3e10 \
+             PARTICLES=1000000 TURNS=20000 SEED=$seed
+    done
+    ;;
+  scan)
+    for chroma in 1 0; do
+      for f in $FREQS; do
+        [ $chroma = 0 ] && [ $f != 800e6 ] && continue
+        for seed in $SEEDS; do
+          [ $chroma = 0 ] || [ $f != 800e6 ] && \
+            submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=0 \
+                   INTENSITY=3e10 PARTICLES=$PARTICLES TURNS=10000 SEED=$seed
+          for np in $GRID; do
+            submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=1 \
+                   INTENSITY=$np PARTICLES=$PARTICLES WAKE_SLICES=$WAKE_SLICES TURNS=10000 SEED=$seed
+          done
+        done
+      done
+    done
+    ;;
+  *) echo "unknown study: $1"; exit 1 ;;
+esac
