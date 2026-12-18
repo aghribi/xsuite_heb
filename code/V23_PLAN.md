@@ -3151,6 +3151,7 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     first job. Resubmitted at one commit, wall time 10 h (CC speed not measured; CRIANN pilot 2 h 12), so no
     run resumes; no deploy to the CC v23 clone until they end. Cancelled run folders in
     `/sps/m4cast/FCCee/scratch/v23_analysis/cancelled_20261218/`.
+  - Submitted 2026-12-18 at 9f53ff3: CC 524537 to 524593 (42 jobs, jp-44652c), wall 10 h.
 
 KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; approved 2026-12-18, v23.9.2)
 - Fix: in `_BunchState` (`_classes/ibs_kicks.py`), the line density and the moments behind the coefficients
@@ -3232,6 +3233,57 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
   4e6 / 500, 1e6 / 250, 1e6 / 1000; wake off (N 3e10 entered, no effect with wake, IBS and space charge off),
   1e6, seeds 1 to 3, 20000 turns. The 10000-turn values are read from the first 10000 turns (same seed, same
   stream); the wake-off runs are the 800 MHz N 0 runs of the main grid.
+  Submitted 2026-12-18 at 9f53ff3: CC 524594 to 524601 (jp-94fc69), wall 3 days, 4e6 run at 150G (CC QOS
+  limit). `submit_microwave.sh` (conv, scan).
+
+Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
+(`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
+- Question: at 20 GeV, for RF 600, 650 and 800 MHz, at which N does mode 0 meet mode -1 and the transverse
+  centroid start to grow, in x and y?
+- Physics: as v22 TMCI: all wake columns, SR with quantum excitation; IBS, damper, space charge, jitter off.
+  Q' 0 (CHROMA=0, Q'' kept; map validated at Q' 0 and 2 from v23.9.1). 20 GeV fixed (MODE=z), matched bunch
+  at the study 2 sigma_z. Moments and tunes on (MOMENTS=1, COMPUTE_TUNES=1), as v22.
+- Runs: origin map, v23 tag at submission, particles and wake slices from the study 2 convergence (1e6 and
+  500 unless it fails), seeds 1 to 3. N: 0 (wake off, reference of the group), 5e10, 1e11, 1.4e11, 1.8e11,
+  2.5e11, 3e11, 3.5e11. 3 x 8 x 3 = 72 jobs.
+- To decide (user):
+  - Turns: 15000 (the v22 scan) or 60000 (follow-up spec 2026-10-25, instabilities read after the
+    equilibrium). Proposal: 15000. The short-run test below covers the cheap side; 60000 only for the groups
+    that show no growth by 15000.
+  - Points above 3.5e11: v22 600 MHz crossings sat at the scan edge (R-0009). Proposal: 4e11 and 4.5e11 at
+    the three frequencies, 18 jobs more (90 in all).
+- Metrics and levels: step 8 (approved 2026-11-25). Growth fit over the growth phase, verdict at 3 standard
+  errors above 0 in every seed; followed mode-0 shift (Welch) and merge with mode -1; emit_x and emit_y over
+  the wake-off run of the group and seed, onset at 1 + max(3 seed std, 1.33 %) (emit_x step 7 bound).
+  Threshold per seed interpolated in log N; seed mean and std.
+- Checks run with the scan: 9.5 wake window, the highest N with the window doubled at the same slice width,
+  800 MHz, 3 seeds, pass if growth rate and mode-0 shift agree with the default within
+  2 sqrt(var_1 / 3 + var_2 / 3) (needs `WAKE_MARGIN` in `submit_tmci.sh`); short-run test as written above
+  (one group, 3 N, 3 seeds, kicked 0.1 sigma, 2000 turns). 9.7 not needed (one map, no 16-cut map).
+- Success: per group and plane, a threshold bracketed by two grid points in every seed, or "above the top
+  N" stated.
+- Cost and site: wall time from the study 2 convergence runs (same particles and wake), plus moments; 96G as
+  v22. CC unless CRIANN is back.
+
+Study 4 design, ramp with all collective effects (2026-12-18, written before any run; proposed, to approve).
+The journal re-run (STATUS 0b, user 2026-10-26: both cycle designs as separate runs).
+- Question: does the Z bunch go through each cycle at filling intensity with wake, IBS and damper on, and
+  what does the wake add to the extraction emittances, sigma_delta and sigma_z over SR and IBS (study 1)?
+- Physics: all wake columns, IBS (Nagaitsev, kick at minimum Hx), damper on, SR with quantum excitation,
+  Q' 2 (CHROMA=1); space charge off (lattice only, frozen; the map refuses it); jitter off. Matched bunch.
+- Runs: origin map, `cycle_Z_v261_hold4s` and `cycle_Z_overshoot_no_wigglers_v261c_hold4s`, seeds 1 to 3.
+  N 2.5e10 (table filling) and 5e10: both are study 1 grid points, so the study 1 rerun (v23.9.2) gives the
+  SR + IBS reference with the same cycle, N and seed. 2 x 2 x 3 = 12 jobs. Pilot first (one job, time).
+- Depends on study 2: v22 put the 20 GeV microwave threshold near 2.5e10 to 3.5e10 (withdrawn). Particles,
+  wake slices and the N grid wait for the study 2 convergence and threshold; if the threshold is below
+  5e10, the grid is the filling point and one point above the threshold.
+- To decide (user): a lattice check at one point as in study 1 (about 37 h of lattice per seed plus the
+  wake); proposal: no, the step 7 rung 5 bounds (booster Z ramp with wake) cover the map on the V26.1 cycle;
+  the overshoot cycle carries the study 1 limit.
+- Metric: per seed, full / study 1 of emit_x, emit_y, sigma_delta, sigma_z, turn by turn; at extraction
+  and along the hold, 3-seed mean and spread. Losses. Centroid growth fit (step 8) in x, y, z.
+- Reading: a ratio within the step 7 bounds (1.33 %, 0.48 %, 0.24 %) is not resolved on the map.
+- Success: curves and extraction values with seed spread for both cycles and both N.
 
 ## Q' = 2 test
 
