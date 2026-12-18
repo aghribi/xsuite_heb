@@ -22,7 +22,8 @@ OVERSHOOT=_inputs/cycle_Z_overshoot_no_wigglers_v261c_hold4s.pickle
 turns() { case $1 in "$UPSTREAM") echo 25286;; "$OVERSHOOT") echo 25261;; esac; }
 RUN="WAKE=0 DAMPER=0 CHROMA=1 BUNCH=matched JITTER_L=0 JITTER_T=0 GAUSSIAN_NOISE=1"
 # Pilot 3476048-49: IBS 2 h 12 min, SR only 32 min, 18.3 GB peak, on 4 x 8
-MAP="--ntasks 4 --cpus 8 --mem 32G --time 03:30:00 --name v23_ibsr_map"
+# MAP_TIME: longer on a site without a measured pilot, so that no run resumes
+MAP="--ntasks 4 --cpus 8 --mem 32G --time ${MAP_TIME:-03:30:00} --name v23_ibsr_map"
 # Lattice check, 20000 particles as step 7 rung 5 (35 to 37 h with wake);
 # the IBS kick adds to it, AUTO_RESUBMIT resumes past the wall time.
 LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 1-21:00:00 --name v23_ibsr_lat"

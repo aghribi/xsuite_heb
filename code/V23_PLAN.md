@@ -3146,6 +3146,11 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
   - Metric, level and success as the scan. Reported: per N and cycle, crossing turn and end-of-cycle emit_x,
     sigma_delta, sigma_z ratios, v23.9.2 - R-0021, against the seed spread. No threshold on the difference:
     the rerun replaces R-0021 whatever it gives.
+  - First submission (CC 524342 to 524385) cancelled after 10 to 20 minutes, with the study 2 convergence
+    runs: the CC clone moved on while they ran, and a resume refuses a code commit other than the run's
+    first job. Resubmitted at one commit, wall time 10 h (CC speed not measured; CRIANN pilot 2 h 12), so no
+    run resumes; no deploy to the CC v23 clone until they end. Cancelled run folders in
+    `/sps/m4cast/FCCee/scratch/v23_analysis/cancelled_20261218/`.
 
 KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; approved 2026-12-18, v23.9.2)
 - Fix: in `_BunchState` (`_classes/ibs_kicks.py`), the line density and the moments behind the coefficients

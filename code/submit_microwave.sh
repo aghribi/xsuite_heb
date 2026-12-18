@@ -24,7 +24,8 @@ sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 
 wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
                       *)     echo _inputs/wake_scaled/heb_wake_rf${1%e6}_same_gradient.csv;; esac; }
 RUN="ORIGIN=map MODE=z BUNCH=matched IBS=0 DAMPER=0 JITTER_T=0 GAUSSIAN_NOISE=1 MOMENTS=0 COMPUTE_TUNES=0"
-JOB="--ntasks 4 --cpus 8 --mem 48G --time 1-00:00:00"
+# TIME: long enough that no run resumes (a resume refuses a newer clone commit)
+JOB="--ntasks 4 --cpus 8 --mem 48G --time ${TIME:-3-00:00:00}"
 
 submit() {   # $1 = xsh-submit options, then job parameters
     local cmd="$here/tools/xsh-submit $1 $here/code/submit_tmci.sh ${*:2}"
