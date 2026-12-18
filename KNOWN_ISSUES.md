@@ -44,9 +44,11 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 35. Map chromatic phase without the Montague boundary terms | runs with origin map and wake, from e45a7b6 | 96aa674 (v23.7) |
 | 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | fixed in v23.9.1 (4d423b6), benchmark PASS (R-0025), approved 2026-12-15 |
 | 37. Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria | runs with origin map | e2d8e67, 62ae0e1 (v23.7) |
+| 38. IBS kick strength depends on the particle count per MPI rank | runs with IBS on more than one rank | 227eaab (v23.9.2), approved 2026-12-18 |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
-issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
+issue 37 in v23 step 7 (recorded 2026-12-15), issue 38 in study 1 test 1 (2026-12-17). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -531,3 +533,9 @@ lattice - map sigma_delta gap at the flat top, N 1e11. The bias of the per-rank 
 Affected: every IBS run, and any comparison of IBS runs with different rank or particle counts (lattice check
 R-0023, options 2 and 3). Proposed fix: the zeta range, the histogram and the moments reduced over all ranks
 before the kick (allreduce), with a benchmark written first (V23_PLAN.md).
+
+Fixed in 227eaab: `_whole_bunch` in `_classes/ibs_kicks.py` gives the xfields kick the intensity, moments and line
+density of the bunch on all ranks. Benchmark (V23_PLAN.md, 2026-12-17): 1 against 4 ranks, coefficients 2.2e-16 and
+line density identical (before 6.8e-2 and 2.9), laptop and CC image; tracking R(4e11) 1 - 4 ranks -0.0022 [-0.0066,
++0.0022] (CC 470658 to 470705). The bias with the total particle count stays (xfields binning). Approved
+2026-12-18, tag v23.9.2.

@@ -3123,8 +3123,18 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     The gap has no visible step with the IBS-heavy phases; the 20 GeV plateau end reads +0.19 % [-0.08,
     +0.45] against +0.04 % from the envelope. Per seed, flat top: sigma_delta +0.30, +0.13, +0.44 %; emit_x
     +0.51, -0.11, -0.08 % (map seed sd 0.18 % and 0.45 %): the emit_x gap does not follow the sigma_delta gap.
+  - Test 2, IBS-contribution axis (2026-12-17, the CC reruns of option 2's SR-only map runs, 470646 to
+    470657; they reproduce option 2's flat-top map sigma_delta, 3.759776e-4 against 3.759774e-4, 12 seeds;
+    `s10/test2/`: test2_full.log, test2_full.png). Map IBS / SR - 1 of sigma_delta per window: 0.009 at turn 0,
+    0.35 at the plateau end, 0.48 on the ramp, 0.17 after it, 0.39 on the flat top. Correlation of the window
+    gap with it: +0.59 (25 windows, not independent; time confounds on the plateau). Where the contribution
+    falls after the ramp (turns 11000 to 12999) the gap falls to -0.003 and +0.06 %, then rises with it. At
+    the saturated flat top (0.39) the gap scatters from -0.17 to +0.36 %. Exploratory: an association
+    consistent with H2 beyond the linear envelope (least-squares slope 0.54 % per unit, intercept -0.04 %;
+    linear envelope 0.15 % per unit, 0.05 % without the rank-count bias), not
+    separated from H3 with 3 lattice seeds. No verdict.
 
-KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; awaiting user approval)
+KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; approved 2026-12-18, v23.9.2)
 - Fix: in `_BunchState` (`_classes/ibs_kicks.py`), the line density and the moments behind the coefficients
   from the whole bunch. zeta min and max by allreduce (MIN, MAX), the 50-bin histogram counts by allreduce
   (SUM), normalised by the total count; each rank interpolates its particles on the common density, as
@@ -3153,6 +3163,14 @@ KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; awaiting
 - Test 2 input rerun on CC (user, 2026-12-17, CRIANN down): option 2's 12 SR-only map runs with the same
   arguments and seeds (`submit_ramp.sh`, map, V26.1 hold cycle, 20000 particles, 1e11); no IBS kick in them,
   so the fix does not enter.
+- Benchmark 2 result (CC 470658 to 470705, 48 of 48 completed, 8000 turns, no losses; scratchpad `s10/ki38/`:
+  bench2.py, bench2.log, bench2.png). R(4e11) of sigma_delta: 1 rank 1.6863 (sd 0.0046), 4 ranks 1.6885 (sd
+  0.0057); 1 - 4 = -0.0022 [-0.0066, +0.0022]: PASS. sigma_z -0.0022 [-0.0066, +0.0022]; emit_x +0.0025
+  [-0.0087, +0.0138]. 4 ranks with the fix - option 3 (old code, 4 ranks): -0.0012 (se 0.0016 each). The
+  rank-count bias predicted at about 0.0015 in R is below this benchmark's resolution; benchmark 1 decides.
+- Benchmark 3, from the test 1 swaps (no new run): with the same bias on both origins the D_IBS swap is 0 and
+  the flat-top linear gap is the LLP value, +0.019 % at 1e11, +0.018 % at 4e11.
+- All three benchmarks pass. Approved by the user 2026-12-18: tag v23.9.2.
 
 Study 2 design (2026-12-15, written before any run; approved by the user 2026-12-15). Q' choice C (user, 2026-12-15).
 Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, withdrawn by R-0010).
