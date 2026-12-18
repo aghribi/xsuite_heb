@@ -52,7 +52,7 @@ from runio import h5py, load_run, output_file   # runio sets HDF5_USE_FILE_LOCKI
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _classes.experiment_manager import code_version  # noqa: E402
 
-VERSION = 13         # bump when the summary content changes: every run is summarised again
+VERSION = 14         # bump when the summary content changes: every run is summarised again
 MONITOR_BG = "cb9bf60"   # simulation commit from which emit_nx uses the monitor beta0 gamma0 of each turn
 IBS_KICK_FIX = "7a9679d2"    # simulation commit from which IBS uses the full-bunch intensity and the energy of the turn
 MAP_IBS_FIX = "f920136b"     # simulation commit from which the map holds the IBS kick configured on the lattice
@@ -86,6 +86,7 @@ MAP_HQ_ORBIT_FIX = "12b482c"  # map ramp quadrupole radiation about the map orbi
 MAP_RAMP_NOISE_FIX = "5e5c4cb"  # map ramp quantum excitation from the lattice nodes
 MAP_MONTAGUE_FIX = "96aa674"  # map chromatic phase with the Montague terms
 MAP_FRAME_FIX = "4d423b6"    # map transverse collective elements with the lattice optics in delta (KI 36)
+IBS_RANKS_FIX = "227eaab"    # IBS kick with the moments and line density of the bunch on all ranks (KI 38)
 HEAD_TURNS = 1000    # every turn kept up to here (injection transient)
 MAX_POINTS = 2000    # samples after HEAD_TURNS
 SERIES = {"sigma_e": "1", "sigma_z": "m", "sigma_x": "m", "sigma_y": "m", "emit_x": "m", "emit_y": "m",
@@ -250,6 +251,11 @@ def known_issues(row, run: dict) -> str:
             if cyc:
                 out.append("5: IBS rates at the injection energy")
             out.append("6: IBS rates with N / (MPI ranks)")
+        ranks = num(row, "mpi_size")
+        if (origin != "map" or has_code(row, MAP_IBS_FIX)) and ranks != 1 \
+                and not has_code(row, IBS_RANKS_FIX):
+            out.append(f"38: IBS kick from the particles of each rank ({ranks:.0f} ranks)" if ranks
+                       else "38: IBS kick from the particles of each rank (rank count unknown)")
     origin = getattr(row, "origin", None)
     ranks = num(row, "mpi_size")
     if (flag(row, "wake") or flag(row, "damper")) and not has_code(row, WAKE_RANKS_FIX) and ranks != 1:
