@@ -3152,6 +3152,16 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     run resumes; no deploy to the CC v23 clone until they end. Cancelled run folders in
     `/sps/m4cast/FCCee/scratch/v23_analysis/cancelled_20261218/`.
   - Submitted 2026-12-18 at 9f53ff3: CC 524537 to 524593 (42 jobs, jp-44652c), wall 10 h.
+  - Result 2026-12-18 (journal R-0028; CC `/sps/m4cast/FCCee/scratch/v23_analysis/s10/scan2/`: s1.py,
+    s1.log, s1_rerun.png): 42 of 42 completed at 9f53ff3 (v23.9.2-7), 200000 alive on every run, 14 min
+    to 3 h 22. Crossing of the seed-mean emit_x ratio at 1.10, rerun - R-0021 (V26.1 / overshoot): 2e11
+    0 / +1, 1e11 +2 / +2, 5e10 +4 / +1, 2.5e10 +11 / +1, 1e10 +1 / 0 turns; seed spread of the crossing
+    22 to 75 turns (V26.1 1e10: 5587, seed 1 crosses on the peak before the flat top, as in R-0021); 5e9
+    never (max 1.086 / 1.090, as R-0021). Unheld end emit_x 1.038 to 1.674 (V26.1), 1.019 to 1.426
+    (overshoot); hold end emit_x +8.5 to +116 % / +9.0 to +121 %, sigma_delta and sigma_z +5.0 to +57 %,
+    emit_y at most +0.6 %, seed sd at most 0.6 %: the R-0021 values. Differences are inside the seed
+    spread at every N. R-0021 per-turn data are on CRIANN (unreachable); the comparison uses the R-0021
+    journal values. Consistent with the KNOWN_ISSUES 38 size at 50000 particles per rank (about 0.1 %).
 
 KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; approved 2026-12-18, v23.9.2)
 - Fix: in `_BunchState` (`_classes/ibs_kicks.py`), the line density and the moments behind the coefficients
@@ -3244,6 +3254,43 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     particles (1 rank, 100 turns): 3.91 and 4.85 GB, 12.5 kB per particle on one rank. On CC (4 ranks) the
     1e6 run needs more than 50 GB, so 4e6 needs more than about 130 GB, above what the normal QOS of
     m4cast accepts (150G accepted, 160G refused; `nomemlimit` QOS not granted). 4e6 point: user decision.
+  - Convergence runs read (2026-12-18). All six 1e6 runs completed at 120G: peak 79 to 96 GiB, wall
+    25 to 74 min. Surprise, recorded before any change: the bunch is not at equilibrium. The matched
+    bunch starts at sigma_z 3.943 mm, sigma_delta 1.004e-3 (injection values); the 20 GeV equilibrium is
+    sigma_delta 1.65e-4 (`sig_e_eq`). Wake off, sigma_delta falls to 5.4e-4 at turn 10000 and 3.1e-4 at
+    turn 20000, so the last 20 % of 10000 turns sits in the damping transient. With wake, the 20000-turn
+    run grows from turn about 16000 (sigma_delta 3.3e-4 to 8.0e-4) as the damped bunch crosses the
+    threshold. The wake-off 3-seed spread of the tail is 0.003 %, so the pass rule is degenerate; against
+    the 0.48 % floor the 10000-turn ratio (0.876) moves by +1.1 % (2.5e5 particles), -1.1 % (1000 slices),
+    +3.1 % (250 slices). The wake-on runs sit 12 % below wake off at turn 10000, not explained.
+    Conclusion: the design measures a transient; the success rule (wake off within 0.41 % of Twiss)
+    cannot hold. Scan not submitted; redesign is a user decision. Plot
+    CC `/sps/m4cast/FCCee/scratch/v23_analysis/s10/s2conv/` (conv.py, s2_conv_20261218.png).
+- Spec change, study 2 (user, 2026-12-18, written before any run of it): the bunch starts at the 20 GeV
+  equilibrium. SIGMAZ = linear-bucket sigma_z at sig_e_eq 1.649e-4 (`rf_scaling.rf_point`, injection V,
+  E, U0): 0.6504 / 0.7215 / 0.7510 mm at 800 / 650 / 600 MHz. The question becomes the threshold of the
+  equilibrium beam; the injection transient goes to study 4. Convergence pass rule: the differences
+  are compared with max(3-seed std of the wake-off tails, 0.48 %), as the onset level.
+  - Check (laptop, map, 800 MHz, wake off, 20000 particles, 3000 turns, seed 1): start at 0.6504 mm
+    holds sigma_delta at 1.0075 sig_e_eq over the last 20 % (1.0063 at turn 0, sampling noise of
+    20000 particles 0.5 %), sigma_z 0.654 mm flat; the injection start decays (5.15 sig_e_eq at turn
+    3000). CC `.../v23_analysis/s10/s2eq/` (eq.py, s2_eqcheck_20261218.png).
+  - Doubts that stop the scan until settled:
+    1. Wake validity. The upstream wakes are potentials of a 0.4 mm bunch (CST header `sigma_z=0.4`);
+       the scaled cavity term carries 0.49 / 0.53 mm at 650 / 600 MHz. The equilibrium bunch is 1.4 to
+       1.6 times that length (`rf_scaling.py` assumed sigma_z >= 2.6 mm). Microwave structure shorter
+       than the bunch is filtered, so a threshold from these wakes is biased high. Proposed test: the
+       reference point with the wake further smoothed to 0.6 mm; a move above 0.48 % means shorter-bunch
+       wakes are needed from upstream.
+    2. N grid. It was set for the injection bunch. Keil-Schnell scaling (N_th proportional to
+       sigma_delta^2 sigma_z at fixed ratio) from the onset seen at sigma_delta 3.3e-4, N 3e10, puts the
+       equilibrium threshold near 4e9, at or below the grid's first point. Rough: frequency dependence of
+       the impedance ignored. The convergence N (3e10) would sit far above threshold.
+  - Exploratory placement scan (labelled exploratory, decides no result, places the grid and the
+    convergence N): 800 MHz, equilibrium start, 2.5e5 particles, 500 slices, 10000 turns, seed 1, N
+    5e8, 1e9, 2e9, 4e9, 8e9, 1.6e10, 3e10 with wake, plus wake off. CC, 4 x 8, 48G (29 GB peak at 2.5e5),
+    3 h, submitted with xsh-submit at the clone's 9f53ff3 (no deploy while study 1 runs).
+    Submitted 2026-12-18: CC 536359 to 536365 (N ascending), 536366 wake off (jp-090282).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
