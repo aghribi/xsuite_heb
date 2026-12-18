@@ -39,7 +39,8 @@ case "${1:?usage: submit_microwave.sh conv|scan}" in
     c="$RUN $(rf 800e6) CHROMA=1 WAKE=1 INTENSITY=3e10 SEED=1"
     submit "$JOB --name v23_mw_conv" $c PARTICLES=250000 WAKE_SLICES=500 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=500 TURNS=20000
-    submit "${JOB/48G/150G} --name v23_mw_conv"   # CC normal QOS refuses 160G $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
+    # 150G: the CC normal QOS refuses 160G
+    submit "${JOB/48G/150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=250 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=1000 TURNS=10000
     for seed in $SEEDS; do   # the 800 MHz N 0 runs of the main grid
