@@ -3133,6 +3133,19 @@ Study 1 design (2026-12-12, written before any run; proposed, to approve). Repla
     consistent with H2 beyond the linear envelope (least-squares slope 0.54 % per unit, intercept -0.04 %;
     linear envelope 0.15 % per unit, 0.05 % without the rank-count bias), not
     separated from H3 with 3 lattice seeds. No verdict.
+- Check gap closed (user, 2026-12-18) as a documented limit: lattice - map sigma_delta and sigma_z at the
+  flat top, IBS at 1e11, +0.25 % [+0.06, +0.44], below the step 7 bounds (0.48 %, 0.24 % at the bound); the
+  IBS-specific part bounded below 0.55 % in sigma_delta (option 2 C2). Linear envelope +0.02 % (test 1, without
+  the rank-count bias); the rest associated with the IBS contribution (test 2), not separated from seed noise.
+  Map IBS results at 1e11 and above carry this limit. Separating H2 from H3 needs more lattice seeds (about 37 h
+  of lattice per seed); not run.
+- Rerun of the map scan at v23.9.2 (user, 2026-12-18), written before the runs. R-0021 was tracked before the
+  KNOWN_ISSUES 38 fix (4 ranks, 50000 particles per rank).
+  - Spec: the scan as above (`submit_ibs_ramp.sh scan`, 42 jobs, same cycles, N, seeds, 200000 particles,
+    4 x 8), code v23.9.2. Site CC (CRIANN unreachable since 2026-12-17); same image lock.
+  - Metric, level and success as the scan. Reported: per N and cycle, crossing turn and end-of-cycle emit_x,
+    sigma_delta, sigma_z ratios, v23.9.2 - R-0021, against the seed spread. No threshold on the difference:
+    the rerun replaces R-0021 whatever it gives.
 
 KNOWN_ISSUES 38 fix (design 2026-12-17, written before any code change; approved 2026-12-18, v23.9.2)
 - Fix: in `_BunchState` (`_classes/ibs_kicks.py`), the line density and the moments behind the coefficients
@@ -3208,6 +3221,12 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
   joint scan would be a new analysis); the same_count wake variant.
 - Cost: from the convergence runs (measured wall time per run), stated before the scan is submitted; v22 ran
   the same size on CC. CRIANN, map jobs (1 x 4).
+- Spec changes before any run (2026-12-18): code v23.9.2 in place of v23.9.1 (KNOWN_ISSUES 38 touches the IBS
+  kick only; IBS is off here, no physics change); site CC, 4 x 8 cores as the v22 microwave runs (CRIANN
+  unreachable). Convergence runs (8 jobs), 800 MHz: N 3e10 seed 1 at 2.5e5 / 500, 1e6 / 500 (20000 turns),
+  4e6 / 500, 1e6 / 250, 1e6 / 1000; wake off (N 3e10 entered, no effect with wake, IBS and space charge off),
+  1e6, seeds 1 to 3, 20000 turns. The 10000-turn values are read from the first 10000 turns (same seed, same
+  stream); the wake-off runs are the 800 MHz N 0 runs of the main grid.
 
 ## Q' = 2 test
 
