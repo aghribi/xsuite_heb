@@ -2734,8 +2734,6 @@ class _collective_():
         """
         tracking_context = self.context2 if self.kernel != 'cpu' else self.context
         active_line = self.line_map if self.origin == 'map' else self.line
-        particles_to_track = self.particles.copy(_context=tracking_context)
-
         if self.rank == 0:
             print(f"Rank 0: Starting {self.origin} tracking on {tracking_context.__class__.__name__}")
             if self.is_resumed:
@@ -2836,8 +2834,9 @@ class _collective_():
                     f"(this rank: {not finite}); turns up to "
                     f"{current_turn} written")
 
-            # Statistics on the CPU
-            if tracking_context != self.context:
+            # Statistics on the CPU. An OpenMP context is a second
+            # ContextCpu, already in host memory: no move.
+            if not isinstance(tracking_context, xo.ContextCpu):
                 mon.move(_context=self.context)
 
             pending.append(self._compute_statistics(mon, n_turns_chunk))
