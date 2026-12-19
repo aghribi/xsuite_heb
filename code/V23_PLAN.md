@@ -3332,6 +3332,17 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     about 185 GB (29 GB at 2.5e5, 96 GiB at 1e6 on 4 ranks), above the CC cap of 150G. Open: CRIANN,
     or a memory investigation (89 kB per particle on 4 ranks against 12.5 kB on 1 rank on the laptop).
   - Not in scope: the ramp after the plateau (study 4).
+  - Memory (2026-12-19): laptop, 4 ranks, cpu kernel, 1e5 particles: 7.1 / 7.0 / 7.2 GB at 100 / 1000 /
+    3000 turns (no growth with turns); 9.8 kB per particle on 4 ranks, 3.1 kB on 1. CC, 4 x 8, 2.5e5
+    particles, 300 turns: omp kernel (the `submit_tmci.sh` default) 24.8 GiB, 13 min 34; cpu kernel
+    11.5 GiB, 15 min 19; total CPU time the same (1 h 01 / 0 h 60), so omp gives no speed here and
+    doubles the memory. Outputs not bit-identical (thread reduction order): second moments differ by
+    at most 2.2e-4 relative after 300 turns, below the 0.48 % floor by a factor 20. CC 575957, 575958
+    (jp-3f2236).
+  - Convergence point 4e6 (design of 2026-12-15, kept): 800 MHz, N 3e10, seed 1, 500 slices, 9281
+    turns, KERNEL=cpu, 150G, wall 1 day. Compared on the plateau window with the 1e6 / 500 reference
+    (omp kernel; kernel difference as above). Memory at 4e6 not measured; an OOM leaves the particle
+    point open. Submitted 2026-12-19: CC 576498 (jp-e2bfd3).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
