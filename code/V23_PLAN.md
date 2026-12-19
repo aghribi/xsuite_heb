@@ -3358,7 +3358,8 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     579848, worktree at 41632f7). Latest xtrack (0.122.0) and xobjects (0.8.0) release notes carry no
     related fix. omp against cpu speed: 9 min 21 against 16 min 15 (one run each, different nodes);
     not established.
-  - 4e6 point resubmitted at 1afb025, KERNEL=cpu, 150G (estimate about 95 GiB from 2.5e5 and 1e6).
+  - 4e6 point resubmitted at 7f529ec (code as 1afb025), KERNEL=cpu, 150G (estimate about 95 GiB from 2.5e5
+    and 1e6): CC 593694 (jp-207851).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
