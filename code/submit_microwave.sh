@@ -26,7 +26,8 @@ WAKE_SLICES=${WAKE_SLICES:-500}
 sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
 wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
                       *)     echo _inputs/wake_scaled/heb_wake_rf${1%e6}_same_gradient.csv;; esac; }
-RUN="ORIGIN=map MODE=z BUNCH=matched IBS=0 DAMPER=0 JITTER_T=0 GAUSSIAN_NOISE=1 MOMENTS=0 COMPUTE_TUNES=0"
+# KERNEL=cpu: omp doubles the memory at the same CPU time (CC 575957-58)
+RUN="ORIGIN=map MODE=z BUNCH=matched IBS=0 DAMPER=0 JITTER_T=0 GAUSSIAN_NOISE=1 MOMENTS=0 COMPUTE_TUNES=0 KERNEL=cpu"
 # TIME: long enough that no run resumes (a resume refuses a newer clone commit)
 # 120G: v22 runs at 1e6 peaked at 100 GB; 48G was killed at 50 GB
 JOB="--ntasks 4 --cpus 8 --mem 120G --time ${TIME:-3-00:00:00}"
