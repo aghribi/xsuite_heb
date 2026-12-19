@@ -3343,6 +3343,22 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     turns, KERNEL=cpu, 150G, wall 1 day. Compared on the plateau window with the 1e6 / 500 reference
     (omp kernel; kernel difference as above). Memory at 4e6 not measured; an OOM leaves the particle
     point open. Submitted 2026-12-19: CC 576498 (jp-e2bfd3).
+  - 576498 tracked the 9281 turns in 7 h 40, then rank 0 was killed out of memory (150 GiB) in the
+    shorter last chunk (81 turns): a second ParticlesMonitor while the chunk monitor was still held. The
+    auto-resubmission (591037) was cancelled. Run folder kept.
+  - Memory fixes (user request 2026-12-19: KERNEL=cpu, and fix the omp issue). Monitor: 240 B per
+    particle and turn (xtrack 0.98.12), 24 kB per particle at 100-turn chunks, the main cost.
+    1. 0d9a193: with KERNEL=omp the monitor was moved between two ContextCpu objects every chunk.
+       Moved only off the host now.
+    2. 95c4cb7: each rank held the full bunch twice; now its own particles only.
+    3. 1afb025: the chunk monitor is released before the last-chunk monitor.
+    Outputs bit-identical before and after each fix (laptop, 4 ranks, 4e5 particles, 300 turns, both
+    context paths; 1e5 particles, 250 turns for fix 3). CC, 2.5e5 particles, 300 turns, after 1 and 2:
+    omp 12.9 GiB (24.8 before), cpu 12.4 GiB (11.5 before); cpu 1e6 28.8 GiB (CC 579844, 579846,
+    579848, worktree at 41632f7). Latest xtrack (0.122.0) and xobjects (0.8.0) release notes carry no
+    related fix. omp against cpu speed: 9 min 21 against 16 min 15 (one run each, different nodes);
+    not established.
+  - 4e6 point resubmitted at 1afb025, KERNEL=cpu, 150G (estimate about 95 GiB from 2.5e5 and 1e6).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
