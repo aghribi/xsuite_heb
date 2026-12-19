@@ -2748,8 +2748,10 @@ class _collective_():
         i_start = self.rank * p_per_rank
         i_end = total_p if self.rank == self.size - 1 else (self.rank + 1) * p_per_rank
 
-        mask = (particles_to_track.particle_id >= i_start) & (particles_to_track.particle_id < i_end)
-        particles_local = particles_to_track.filter(mask)
+        # Each rank keeps its own particles only.
+        mask = (self.particles.particle_id >= i_start) & (self.particles.particle_id < i_end)
+        particles_local = self.particles.filter(mask).copy(_context=tracking_context)
+        self.particles = None
 
         initial_particles = particles_local._num_active_particles
         if initial_particles == 0:
