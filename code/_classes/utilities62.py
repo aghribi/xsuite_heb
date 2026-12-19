@@ -2799,6 +2799,9 @@ class _collective_():
                 mon.start_at_turn = t1
                 mon.stop_at_turn = t2
             else:
+                # Released first: two monitors at once overflow the
+                # memory at 1e6 particles per rank (CC 576498).
+                self.monitor = mon = None
                 mon = xt.ParticlesMonitor(
                     _context=tracking_context,
                     start_at_turn=t1,
