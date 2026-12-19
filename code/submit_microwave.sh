@@ -2,6 +2,7 @@
 # ============================================================================
 # V23 step 10 study 2 (V23_PLAN.md): longitudinal microwave threshold at
 # 20 GeV, map, RF 600 / 650 / 800 MHz at Q' 2, and 800 MHz at Q' 0.
+# Injected bunch over the 20 GeV plateau of the Z cycles.
 # Wake on (all columns), SR with quantum excitation; IBS, damper, space
 # charge and jitter off. Submits submit_tmci.sh jobs.
 #
@@ -16,7 +17,9 @@ cd "$(dirname "$0")"
 here="$(cd .. && pwd)"
 SEEDS="1 2 3"
 FREQS="800e6 650e6 600e6"
-GRID="5e9 1e10 2e10 2.5e10 2.75e10 3e10 3.25e10 3.5e10 4e10 5e10"
+GRID="1e9 2e9 5e9 1e10 2e10 3e10 4e10 5e10 7e10 1e11"
+# 20 GeV plateau of both hold4s cycles (energy above 20 GeV from turn 9281)
+PLATEAU=9281
 PARTICLES=${PARTICLES:-1000000}    # scan settings; changed only by the convergence result
 WAKE_SLICES=${WAKE_SLICES:-500}
 # matched sigma_z at 20 GeV, 64.25 MV (rf_scaling.operating_points)
@@ -57,10 +60,10 @@ case "${1:?usage: submit_microwave.sh conv|scan}" in
         for seed in $SEEDS; do
           [ $chroma = 0 ] || [ $f != 800e6 ] && \
             submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=0 \
-                   INTENSITY=3e10 PARTICLES=$PARTICLES TURNS=10000 SEED=$seed
+                   INTENSITY=3e10 PARTICLES=$PARTICLES TURNS=$PLATEAU SEED=$seed
           for np in $GRID; do
             submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=1 \
-                   INTENSITY=$np PARTICLES=$PARTICLES WAKE_SLICES=$WAKE_SLICES TURNS=10000 SEED=$seed
+                   INTENSITY=$np PARTICLES=$PARTICLES WAKE_SLICES=$WAKE_SLICES TURNS=$PLATEAU SEED=$seed
           done
         done
       done

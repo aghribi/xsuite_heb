@@ -3291,6 +3291,47 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     5e8, 1e9, 2e9, 4e9, 8e9, 1.6e10, 3e10 with wake, plus wake off. CC, 4 x 8, 48G (29 GB peak at 2.5e5),
     3 h, submitted with xsh-submit at the clone's 9f53ff3 (no deploy while study 1 runs).
     Submitted 2026-12-18: CC 536359 to 536365 (N ascending), 536366 wake off (jp-090282).
+  - Placement scan read (exploratory; CC `.../v23_analysis/s10/s2eqx/`: eqx.py, eqx.log,
+    s2_eqx_20261218.png): 8 of 8 completed, no losses, 18 to 49 min, 24 to 30 GB. Wake off holds
+    sigma_delta at 1.003 sig_e_eq. With wake, sigma_delta / wake off over the last 20 %: 0.984 (5e8),
+    0.992 (1e9), 1.051 (2e9), 1.27 (4e9), 1.91 (8e9), 5.06 (1.6e10), 8.16 (3e10). From 2e9 the bunch
+    blows up in the first 100 to 300 turns (matched to the bare bucket, not to the potential well) and
+    is still damping at turn 10000: a transient again.
+  - Surprise, recorded before any change: the longitudinal damping time at 20 GeV is 4.61 s (15245
+    turns, `damp_s`), the 20 GeV plateau of both cycles 2.81 s (9281 turns), 0.61 damping times. The
+    beam never approaches the 20 GeV equilibrium in operation; the equilibrium threshold (between 1e9
+    and 2e9 on this one seed) is not an operating condition. The injection start with a window equal to
+    the plateau is the operating case; the spec change above answers a question the machine does not
+    ask. Back to the user before any further run.
+- Spec change, study 2 (user, 2026-12-19, option 1; written before any run of it). Replaces the
+  equilibrium start of 2026-12-18.
+  - Question: does the injected bunch go unstable on the 20 GeV plateau, and from which N, at RF 600,
+    650 and 800 MHz (Q' 2), and does Q' move it (800 MHz)?
+  - Runs: injection start as the design of 2026-12-15 (matched bunch, sigma_z 3.943 / 4.374 /
+    4.553 mm, sigma_delta 1e-3), 9281 turns (the plateau of both hold4s cycles), 1e6 particles,
+    500 slices, seeds 1 to 3. N 0 (wake off), 1e9, 2e9, 5e9, 1e10, 2e10, 3e10, 4e10, 5e10, 7e10,
+    1e11: 3 x 11 x 3 + Q' arm 33 = 132 jobs, 129 new (the 800 MHz wake-off runs are the conv runs
+    529986 to 529988, read on their first 9281 turns, same seed and stream). `submit_microwave.sh scan`.
+  - Metric: longitudinal emittance emit_s of each run over the wake-off run of the same group and
+    seed, turn by turn, mean over the last 200 turns of the plateau (6 synchrotron periods; analysis
+    convention, labelled). sigma_delta and sigma_z ratios reported with it. Reason, from the conv runs
+    read on the plateau (1e6, 500 slices, N 3e10, seed 1): sigma_delta 0.866, sigma_z 1.277, emit_s
+    1.189. The potential well lowers sigma_delta while the emittance grows, so a sigma_delta metric
+    (step 8) would read growth as stability. Change of the step 8 metric for this study, stated here.
+  - Onset level per group: 1 + max(3 seed std of the wake-off runs' emit_s, 0.72 %), the second term the
+    step 7 bounds of sigma_delta and sigma_z added (0.48 + 0.24 %, emit_s ~ sigma_delta sigma_z; labelled).
+    N_th per seed: first upward crossing, interpolated in log N; seed mean and std. The ratio curves
+    over the plateau are reported at every N: they separate a growth that starts at injection
+    (filamentation in the potential well) from one that develops on the plateau.
+  - Success: in each group the onset is crossed between two grid points in every seed. Otherwise
+    "below 1e9" or "above 1e11".
+  - Convergence on the plateau window (conv runs, first 9281 turns, against the 1e6 / 500 reference;
+    floor 0.72 % in emit_s, 0.48 % in sigma_delta): slices 1000 emit_s +0.09 %, sigma_delta +0.25 %:
+    pass; slices 250 +5.2 %, +4.7 %: 500 needed. Particles 2.5e5 emit_s +1.5 %, sigma_delta +1.4 %: the
+    1e6 value is not shown converged. A higher particle point is needed before the scan: 2e6 needs
+    about 185 GB (29 GB at 2.5e5, 96 GiB at 1e6 on 4 ranks), above the CC cap of 150G. Open: CRIANN,
+    or a memory investigation (89 kB per particle on 4 ranks against 12.5 kB on 1 rank on the laptop).
+  - Not in scope: the ramp after the plateau (study 4).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
