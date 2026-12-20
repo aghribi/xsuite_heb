@@ -3360,6 +3360,12 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     not established.
   - 4e6 point resubmitted at 7f529ec (code as 1afb025), KERNEL=cpu, 150G (estimate about 95 GiB from 2.5e5
     and 1e6): CC 593694 (jp-207851).
+  - 593694 out of memory again at the last chunk (150 GiB, 4 h 12; resume 607565 the same): xtrack keeps
+    the last monitor in `tracker.record_last_track`, so 1afb025 freed nothing. c6e8f4c drops it too.
+    Outputs bit-identical (laptop, 1e5 particles, 250 turns). CC, 1e6 particles, 250 turns (short last
+    chunk): 38.3 GiB at 7f529ec, 29.6 GiB at c6e8f4c (28.8 GiB at 300 turns, no short chunk); CC 607857,
+    607858. Chunk time at 4e6 with fixes 1 and 2: 2 min 40 per 100 turns (5 min before).
+  - 4e6 point resubmitted at c6e8f4c, KERNEL=cpu, 150G: CC 615542 (jp-e9a3dd).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
