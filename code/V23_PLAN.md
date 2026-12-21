@@ -3461,6 +3461,24 @@ Study 3 wake test (2026-12-21, written before any run; user go 2026-12-21). Also
   longitudinal, study 2) is below the bounds.
 - Pilot readings from the same jobs: wall time and MaxRSS with tunes on, to size the 90 jobs.
 
+Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
+the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
+- Question: does the damper damp the bunch centroid on the map as on the lattice? Not benchmarked so far
+  (R-0019, "not validated").
+- Expected: kick -g <px>, g = 1 - exp(-2 / 310); over the betatron phase the centroid amplitude damps in
+  310 turns on both origins, whatever beta and alpha at the kick (map: inside the ChromaticFrame pair; lattice:
+  at the line end).
+- Runs (CC, `submit_tmci.sh`): 20 GeV fixed, 800 MHz table RF, CHROMA=1 (Q' 2, as study 4), SR with quantum
+  excitation, wake, IBS and space charge off, matched bunch, JITTER_T=1 (1 sigma offset in x and y, normalised
+  coordinates, ab26ab4e), 20000 particles, 2000 turns, MOMENTS=0, COMPUTE_TUNES=0. Origins map and lattice,
+  damper on and off (off: decoherence alone), seeds 1 to 3: 12 jobs. Map 4 x 8, lattice 4 x 28.
+- Metric: centroid amplitude in normalised coordinates, sqrt(X^2 + P^2) with X = x / sqrt(beta),
+  P = (alpha x + beta px) / sqrt(beta) at the monitor (twiss of each origin), fitted A0 exp(-t / tau) over
+  turns 0 to 1500 (centroid noise of 20000 particles: 0.7 % of sigma). tau per plane, origin, damper, seed;
+  seed mean and standard error.
+- Pass: damper on, tau map within 2 sqrt(var_map / 3 + var_lat / 3) of tau lattice, in x and y. Reported:
+  tau against 310, and the damper-off decoherence on both origins.
+
 Study 4 design, ramp with all collective effects (2026-12-18, written before any run; proposed, to approve).
 The journal re-run (STATUS 0b, user 2026-10-26: both cycle designs as separate runs).
 - Question: does the Z bunch go through each cycle at filling intensity with wake, IBS and damper on, and
