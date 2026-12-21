@@ -3380,6 +3380,24 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     3e10 at the plateau end that the window will sample at every N near threshold. Not separated.
     Scan held; slice count and window: user decision. Run time 1000 slices not above 500 (CC 529983
     36 min, 529981 57 min, different nodes).
+  - Checks (user go 2026-12-21; designed before running: seeds 2 and 3 at 1e6 / 500 to see whether the step
+    moves with the seed, 2000 slices at seed 1 for slice convergence before the step): CC 664659 to 664661
+    (jp-2e1cab), c6e8f4c, KERNEL=cpu, 9281 turns, 1 h 06 to 1 h 11, MaxRSS 29 GiB each. Ratio to the wake-off
+    run of the same seed, 200-turn means:
+    - Seeds at 1e6 / 500: spread at most 0.16 % up to turn 9000, 0.30 % peak to peak in the window
+      (1.1886, 1.1903, 1.1866).
+    - Slices against 500 (seed 1): 1000 -0.52 / -1.00 / -1.29 %, 2000 -0.67 / -1.25 / -1.61 % at turns 6000 /
+      8000 / 9000. The gap per doubling falls by about 4 (1.29 then 0.32 % at 9000), second order: 2000 about
+      0.1 % from the extrapolated limit, 1000 about 0.4 %, 500 about 1.7 % (above the 0.72 % floor).
+    - The end step is in every run (seeds, particles, slices); its steepest slope falls at turns 9069 to 9249
+      and moves with the seed (9246, 9246, 9097 for seeds 1, 2, 3). Reading (hypothesis, not tested): the
+      bunch shortens through the plateau (SR damping, sigma_z 3.9 to 2.85 mm) until it crosses a bursting
+      threshold near the plateau end at 3e10; the noise sets the onset turn. The window then reads a real
+      onset with a seed jitter that the 3-seed spread carries. The step does not discriminate H1 from H2 as
+      worded: both act.
+    - Evidence `s10/s2conv4e6/` (checks.py, checks.log, s2_checks_20261221.png).
+    - Proposal: 2000 slices for the scan (same run time and memory as 500), window unchanged. Particles
+      1e6 (4e6 within 0.12 % before the step). User decision.
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
@@ -3429,6 +3447,33 @@ The journal re-run (STATUS 0b, user 2026-10-26: both cycle designs as separate r
   and along the hold, 3-seed mean and spread. Losses. Centroid growth fit (step 8) in x, y, z.
 - Reading: a ratio within the step 7 bounds (1.33 %, 0.48 %, 0.24 %) is not resolved on the map.
 - Success: curves and extraction values with seed spread for both cycles and both N.
+
+Campaign beyond studies 1 to 4 (outline 2026-12-21, user direction of the same day: fix every known issue, redo
+the past parameter studies on v23, then the updated impedance budget). Proposed; each study gets its own design
+(question, grid, seeds, metric, success) before any run, as studies 1 to 4.
+- Past studies to redo (inventory 2026-12-21: V22_PLAN.md, studies/*.yaml, v19 to v21 READMEs and notebooks,
+  pyhdt_heb notebooks and the FCC Week 2024 / 2025 talks):
+  - Beam-pipe radius scan (pyhdt_heb `inj90_scan_r`, resistive wall only, Cu 30 mm reference).
+  - Momentum compaction scan (pyhdt_heb `inj90_scan_alpha`; PA31.0, PA31.3 and 90 degree injection optics).
+  - Pipe material, copper against stainless steel (pyhdt_heb).
+  - Impedance margin, wake x1 and x2 (pyhdt_heb; v22 WP3 / WP4 `--wake_scale` 1, 1.5, 2, never built).
+  - Injected sigma_z and longitudinal emittance (pyhdt_heb mismatched beams; v19 longitudinal jitter).
+  - Interplay of wake, IBS and jitter (v21 interplay matrix) and space charge (v21, lattice, frozen).
+  The v19 to v21 xsuite runs carry KNOWN_ISSUES 9 to 12, 17, 20 and 39 (transverse wake x1000): none is
+  reused. The pyhdt_heb runs are another code (PyHEADTAIL, resistive wall only): a reference, not a baseline.
+- Inputs each needs, not in the repo:
+  - Radius and material: per-component wakes against radius, from the impedance model
+    (fcc_ee_booster_pywit_model; the resistive wall scales with radius, RF, BPM and bellows do not). The
+    updated budget repository is awaited from the user (STATUS, Waiting on).
+  - Momentum compaction: lattices or optics at other alpha_c (the map reads ALPHA_P and the optics of the
+    lattice file). A map override of alpha_c alone would break the lattice consistency the step 7 bounds rely
+    on: lattice files from the optics source, or the case is dropped.
+  - Injected sigma_z / emittance: none (BUNCH, SIGMAZ, EMIT_SCALE exist).
+- Order (proposal): studies 2 to 4 on the current budget, then the redo set on the same budget (comparable
+  with v22 and pyhdt_heb), then the updated budget on the scans that set limits (microwave and TMCI thresholds,
+  ramp at filling intensity). Each study reports its effect size against the step 7 bounds.
+- Not studied before, candidates: chromaticity scan beyond Q' 0 / 2, damper gain, RF voltage, wigglers
+  (`ramp_Z_overshoot_two_wigglers.pickle` present, unused).
 
 ## Q' = 2 test
 
@@ -3532,6 +3577,29 @@ Design (2026-12-14, written before any code or run; proposed, to approve).
   `a1/q0lat_cc`. Journal R-0025. Approval and tag: user.
 - Approved by the user 2026-12-15: tag v23.9.1 on 4d423b6. KNOWN_ISSUES 36 closed. Q' of the study 2 map runs to
   decide again (user, 2026-12-15).
+
+## KNOWN_ISSUES 3 and the rest of 21 (2026-12-21)
+
+User request 2026-12-21: fix the remaining known issues, test, approve. Tests written before running (laptop,
+4 ranks, HEAD a97adda in a worktree against the working tree; `CC v23_analysis/ki21_fixes`).
+- 3: no default cycle (it was the PA31 file); a ramp run without `--ramp_file` is refused in `_set_defaults`;
+  `submit_ramp.sh` requires `RAMP_FILE` and takes the turn count from the file. T2: ramp run without a file
+  stops with the refusal. PASS.
+- 21, 800 MHz reference wake 1 %: `rf_scaling.component` zeroed the 200 mm point (component grids end at
+  199.9975 mm); last step extrapolated, the five `wake_scaled` tables rewritten (8.9e-7 of the peak from the
+  upstream total; other rows change in the last digit), `wake_table.BETA_AVG` keys updated. T1 (800 MHz, N 3e10,
+  map, 1e5 particles, 300 turns, seed 1; pass: differences at roundoff): the 15 bunch datasets bit-identical,
+  wake sha256 a4a83a7f against 489cf70b. PASS.
+- 21, cycle energy: total energy, given to xtrack as kinetic (reference 511 keV high). T3 (map ramp, SR only,
+  `cycle_Z_v261_hold4s`, 2e4 particles, 300 turns, seed 1; expected: second moments within 1e-4): second
+  moments 2e-5 to 5e-5, PASS as written. Not foreseen in the design: the centroid. HEAD oscillates in z at
+  128 um (3 % of sigma_z), the fix at 40 um; 101 um predicted from the offset. The 40 um left is the bunch
+  starting 31.6 um off the fixed point, in both (open, not studied). Every ramp run had it; study 1 is wake
+  off and its ratios are not moved at that level. t3_ramp_energy_20261221.png.
+- 21, `NORM_EMITTANCE_Y_EXTRACTION`: not read by the code; upstream value, report to the table authors on
+  the user's go. PA31 V[0] 9 %: PA31 file only, no default now.
+- 39 recorded (transverse wake x1000 on v19 to v21 before 6dbc0828).
+- Approved by the user 2026-12-21.
 
 ## Decisions and open questions
 

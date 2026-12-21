@@ -9,7 +9,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | --- | --- | --- |
 | 1. MPI statistics divided by the number of ranks | v17, v18, v19, v20, v21 before f3a37f62 | f3a37f62 (v21, 2026-06-12) |
 | 2. Normalised emittance with the injection gamma during a ramp | v17 to v21, v22 before cb9bf60 | cb9bf60 (v22.23) |
-| 3. V26.1 ramp runs use the PA31 cycle file | v21, v22 | not fixed |
+| 3. V26.1 ramp runs use the PA31 cycle file | v21, v22 | V26.1 cycle files v22.30; no default cycle, a ramp run without one is refused (v23, to approve) |
 | 4. inputs/C = 0 in some HDF5 outputs | v21 (three runs, 2026-06-12 and 2026-07-03) | cause not found |
 | 5. IBS rates at the injection energy during a ramp | ramp runs with IBS, origin lattice, before 7a9679d2 | 7a9679d2 (v22.32) |
 | 6. IBS rates computed with N / (MPI ranks) | runs with IBS, origin lattice, on more than one rank, before 7a9679d2 | 7a9679d2 (v22.32) |
@@ -45,10 +45,12 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 36. Map optics at the wake kick fixed in delta | runs with origin map and transverse wake | fixed in v23.9.1 (4d423b6), benchmark PASS (R-0025), approved 2026-12-15 |
 | 37. Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria | runs with origin map | e2d8e67, 62ae0e1 (v23.7) |
 | 38. IBS kick strength depends on the particle count per MPI rank | runs with IBS on more than one rank | 227eaab (v23.9.2), approved 2026-12-18 |
+| 39. Transverse wake 1000 times too strong | runs with wake on v19, v20, and v21 before 6dbc0828 | 6dbc0828 (v21, 2026-06-03) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
-issue 37 in v23 step 7 (recorded 2026-12-15), issue 38 in study 1 test 1 (2026-12-17). Fixes, benchmarks and order: `code/V23_PLAN.md`.
+issue 37 in v23 step 7 (recorded 2026-12-15), issue 38 in study 1 test 1 (2026-12-17), issue 39 in the past-study
+inventory (recorded 2026-12-21; fixed 2026-06-03 without an entry). Fixes, benchmarks and order: `code/V23_PLAN.md`.
 
 ## 1. MPI statistics divided by the number of ranks
 
@@ -86,7 +88,10 @@ V26.1 cycle files on the V26.1 turn period (v22.30, `code/_inputs/make_cycle_v26
 (upstream FCC Week 2026 design, acc-models/fcc/fcc-ee-heb Energy_ramps d1a3309, no overshoot) and
 `cycle_Z_overshoot_no_wigglers_v261c.pickle` (overshoot design). xtrack's turn for entry n is n within 4e-10 turns
 (1.85 turns for `cycle_Z_overshoot_no_wigglers_v261.pickle`). The upstream file itself has three time steps
-(circumferences 90 649.99, 90 658.745, 90 677.99 m); the conversion resamples it. Not yet the default.
+(circumferences 90 649.99, 90 658.745, 90 677.99 m); the conversion resamples it.
+
+v23: there is no default cycle. A ramp run without `--ramp_file` (`RAMP_FILE=` in `submit_ramp.sh`) is refused at
+setup; `submit_ramp.sh` takes the turn count from the file. Every v23 cycle study passes its file.
 
 ## 5. IBS rates at the injection energy during a ramp
 
@@ -296,8 +301,14 @@ Q' = 0; V23_PLAN.md step 6, E4 follow-up). It cancels in tune shifts taken again
 
 - emit_s is computed about zero, not about the centroid; on ramps the centroid moves. Fixed in 3011f940 (v23.9),
   which also stores beta_s on `bunch/emit_s`.
-- PA31 cycle V[0] differs by 9 % from the table voltage at injection.
-- Turn 0 uses 511 keV as kinetic energy where total energy is meant (effect below 1e-4).
+- PA31 cycle V[0] differs by 9 % from the table voltage at injection. A property of the PA31 file; no default
+  cycle in v23 (issue 3), the V26.1 files are used.
+- The cycle files hold the total energy; the ramp gave it to xtrack as kinetic energy, so the reference sat
+  511 keV (2.6e-5) above the table from turn 0 on ramp runs. The bunch, made at the table energy, starts 2.6e-5
+  off momentum: a coherent synchrotron oscillation of the centroid, about 100 um at 20 GeV on the V26.1 map
+  (alpha_c C dE/E / (2 pi Qs) = 101 um; tracked 128 um against 40 um with the fix, 3 % and 1 % of sigma_z), damped
+  with the longitudinal damping time (15245 turns). Second moments 2e-5 to 5e-5. Affects every ramp run (study 1
+  R-0021, R-0028: wake off, emittance ratios not moved at that level). v23 (to approve): total energy.
 - Transverse jitter: offset A std(x) at the generation point gives an action (1 + alpha^2) A^2 eps / 2; on the
   map (alfx -2.63, alfy +1.19) 8.1 times (x) and 2.4 times (y) that of the lattice (measured, V23_PLAN.md B9c; was
   listed as 1.98). Fixed in ab26ab4e (v23.9): offset A in normalised coordinates, the same action on both origins.
@@ -305,13 +316,19 @@ Q' = 0; V23_PLAN.md step 6, E4 follow-up). It cancels in tune shifts taken again
   fixed in 513ee30 (v23.6), Q' matched to zero with the arc sextupoles.
 - Damper gain 1/310 gives an amplitude damping time of 619 turns; the 310 turns set after the coupled-bunch
   studies are an amplitude damping time (user, 2026-11-19). Fixed in aa85ff4a (v23.4): gain 1 - exp(-2 / 310).
-- The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`.
+- The 800 MHz reference wake differs by 1 % from `heb_wake_total.csv`. Cause: the component tables end at
+  199.9975 mm, the total grid at 200 mm, and `rf_scaling.component` set that last point to zero in every
+  `wake_scaled` table. Elsewhere the component sum equals the upstream total to 1e-14. v23 (to approve): last
+  step extrapolated, tables rewritten (8.9e-7 of the peak from the upstream total); tracking bit-identical
+  (800 MHz, 3e10, 1e5 particles, 300 turns): the wake window does not reach 200 mm.
 - IBS uses `numpy.random.default_rng()` without the run seed: IBS runs are not reproducible from their seed. Fixed
   in af60346d (v23.1).
 - Lost particles stay in the moments (monitor rows of zeros). Without an aperture a particle is lost only beyond
   |x| or |y| = 1 m (xtrack global limit), so only runs that blew up are affected. Fixed in 3011f940 (v23.9): moments
   over the particles alive, `bunch/n_alive` per turn.
-- Parameter table, Z: `NORM_EMITTANCE_Y_EXTRACTION` = 3.7e-11 does not follow from `EQ_EMITTANCE_Y_EXTRACTION`.
+- Parameter table, Z: `NORM_EMITTANCE_Y_EXTRACTION` = 3.7e-11 does not follow from `EQ_EMITTANCE_Y_EXTRACTION`;
+  in the other modes it equals it, without gamma. Not read by the code (`EQ_EMITTANCE_Y_EXTRACTION` x gamma). An
+  upstream table value (acc-models fcc-ee-heb, provenance.json): to report upstream; the local copy stays as fetched.
 
 ## 22. Tunes lowered by the lattice slicing
 
@@ -539,3 +556,12 @@ density of the bunch on all ranks. Benchmark (V23_PLAN.md, 2026-12-17): 1 agains
 line density identical (before 6.8e-2 and 2.9), laptop and CC image; tracking R(4e11) 1 - 4 ranks -0.0022 [-0.0066,
 +0.0022] (CC 470658 to 470705). The bias with the total particle count stays (xfields binning). Approved
 2026-12-18, tag v23.9.2.
+
+## 39. Transverse wake 1000 times too strong
+
+`xwakes.read_headtail_file` reads the dipolar columns as V/pC/mm (HEADTAIL convention); the HEB tables
+(`heb_wake_total.csv`, `legacy/heb_wake_round_cu_30.0mm.csv`) are V/pC/m (`_inputs/upstream.yaml`,
+`analysis_wake_comparison.ipynb`). The transverse wake was 1000 times too strong in every run with wake on v19
+(`utilities60`), v20 (`utilities61`) and v21 before 6dbc0828 (2026-06-03, `dipole_x`, `dipole_y` times 1e-3). From v23.5
+(7bf0dad6) one reader converts every column (`wake_table.read_wake_table`). v17 and v18 read wakes another way: not
+checked. Found 2026-06-03, recorded here 2026-12-21.
