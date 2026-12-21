@@ -3397,7 +3397,8 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
       worded: both act.
     - Evidence `s10/s2conv4e6/` (checks.py, checks.log, s2_checks_20261221.png).
     - Proposal: 2000 slices for the scan (same run time and memory as 500), window unchanged. Particles
-      1e6 (4e6 within 0.12 % before the step). User decision.
+      1e6 (4e6 within 0.12 % before the step). Approved by the user 2026-12-21: scan at v23.9.3 (fixed-energy
+      runs bit-identical to c6e8f4c), `submit_microwave.sh` WAKE_SLICES 2000, 48G, 8 h.
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
@@ -3409,12 +3410,24 @@ Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve).
 - Runs: origin map, v23 tag at submission, particles and wake slices from the study 2 convergence (1e6 and
   500 unless it fails), seeds 1 to 3. N: 0 (wake off, reference of the group), 5e10, 1e11, 1.4e11, 1.8e11,
   2.5e11, 3e11, 3.5e11. 3 x 8 x 3 = 72 jobs.
-- To decide (user):
-  - Turns: 15000 (the v22 scan) or 60000 (follow-up spec 2026-10-25, instabilities read after the
-    equilibrium). Proposal: 15000. The short-run test below covers the cheap side; 60000 only for the groups
-    that show no growth by 15000.
-  - Points above 3.5e11: v22 600 MHz crossings sat at the scan edge (R-0009). Proposal: 4e11 and 4.5e11 at
-    the three frequencies, 18 jobs more (90 in all).
+- Decided (user, 2026-12-21):
+  - Purpose: TMCI and its modes at fixed energy, integrated over many turns; the operating threshold is read
+    on the ramp (study 4). Turns: 1.5 to 2 transverse damping times (user: the usual span for
+    non-destructive instabilities). At 20 GeV the transverse amplitude damping time is 9.22 s, 30490 turns
+    (table, `DAMPING_TIME_X_INJECTION`); the longitudinal one is half (15245 turns; emit_s fit on the wake-off
+    run 529986: emittance time 7620 turns). 61000 turns (2.0), confirmed by the user 2026-12-21 (replaces the
+    15000 / 60000 choice).
+  - 4e11 and 4.5e11 added at the three frequencies: 90 jobs.
+- Consequences to settle before the scan:
+  - Over 61000 turns the bunch damps from the injected 3.9 to 4.6 mm toward the 20 GeV equilibrium (0.65 to
+    0.75 mm at low N; longer at TMCI intensities from potential well and microwave). The wake doubt of
+    study 2 (0.4 mm wake potentials) then applies here: the 0.6 mm smoothing test runs at one point first
+    (user go 2026-12-21; test design below, written before running).
+  - Particles and slices from the study 2 convergence: 1e6, 2000 slices (proposed 2026-12-21, user
+    decision pending); the slice convergence was read on the longitudinal plane only.
+  - Cost: study 2 runs take 1 h 10 per 9281 turns at 1e6 (CC, 4 x 8, cpu kernel), so about 8 h per job plus
+    moments and tunes; 90 jobs about 24 000 core-hours. Memory with tunes on (chunk 100) to measure in the
+    pilot.
 - Metrics and levels: step 8 (approved 2026-11-25). Growth fit over the growth phase, verdict at 3 standard
   errors above 0 in every seed; followed mode-0 shift (Welch) and merge with mode -1; emit_x and emit_y over
   the wake-off run of the group and seed, onset at 1 + max(3 seed std, 1.33 %) (emit_x step 7 bound).
