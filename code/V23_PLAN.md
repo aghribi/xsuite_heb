@@ -3440,6 +3440,60 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     "below 4e10" or "above 1e11".
   - Not in scope: the burst onset turn, the burst dynamics (spectrum, bunch profile).
 
+Diagnostic K, K. H. Kim's bare-Cu TMCI scan (2026-12-21, user go for diagnostic runs; written before any run).
+- Observation (exploratory, his outputs read only: CC kkim/FCC_France_HEB_Tracking, jobs 64766153 to 64766165,
+  results /sps/m4cast/FCCee/_results/fcc_ee_booster_pywit_model/xsuite_heb_v22/): our v21 driver patched by
+  `stage_fcc_france.py`, V26.2 map at ds_cell_exp.235, bare-Cu tracking wake (budget 4161ccc), 20 GeV,
+  1e6 particles, 40000 turns, Q' +2 (V26.2 natural chromaticity, computed: dqx = dqy = 2.000), damper, IBS,
+  unmatched bunch, 1 rank, omp. Same xwakes 0.2.6 and xtrack 0.98.12 as ours.
+  - 1e10, 2e10: stable. From 1e11 to 5e11: both planes jump within 20 to 300 turns (centroid above 10 um at
+    turn 21 to 84 in x, 26 to 110 in y; emit_x x107 to x830, emit_y x35 to x460; sigma_delta 1e-3 to 3.5e-3),
+    then damp at the SR rate (emit_y time about 15500 turns, amplitude 30490). 5e10: vertical only (emit_y
+    x560, emit_x x1.9), single event near turn 4000.
+  - His conversion checks out: units (ns, V/pC, V/(pC mm) to SI), loss-positive sign, tracking table = ring
+    table x 1.4927 (x), 0.4606 (y). The tables end at 20 mm with W_x 6.8 V/(pC mm); his slicing spans the bunch
+    extent widened by 50 %, so the wake is cut inside the bunch.
+  - Evidence: keon_tmci_evidence_20261221.png (to CC v23_analysis/keon/).
+- Question: what makes the bunch blow up at injection from 1e11 (and at 5e10 in y), and does it carry over to
+  our code?
+- Hypotheses:
+  - H1 applied transverse wake too strong in his chain (reader, WakeFromTable configuration, driver).
+  - H2 injection transient of the unmatched bunch (4 mm, sigma_delta 1e-3, loss of about 4 MeV per turn at
+    1e11 from the wake): longitudinal mismatch to the potential well, sigma_delta jump, transverse coupling
+    of that transient.
+  - H3 v21 map deficiencies fixed since (KNOWN_ISSUES 21 damper 619 turns, 22, 28, 35, 36, 37).
+  - H4 the wake cut at 20 mm.
+  - H5 the new bare-Cu budget is stronger than the V26.1 tables where it matters.
+  y before x at 5e10: beta x kick factor (4 mm) at the kick point is 512 V/pC in y against 435 in x
+  (149.8 x 3.42, 39.2 x 11.10); reading, not tested.
+- Runs and checks:
+  - R1 (laptop, no tracking): one pass of a rigid Gaussian bunch (4 mm, offset 1 um in x and y) through his
+    `read_wake` and `WakeFromTable` configuration and through our `read_wake_table` path. Measured mean kick
+    against q N k_perp offset / p0c from the table's 4 mm kick factor. Pass: within 2 %. Fail supports H1.
+  - R2 (running, no new job): our study 3 pilot (v23, V26.1, 1e11 and 2.5e11, Q' 0, matched, no damper or
+    IBS). An injection jump of the same kind supports H2 or H5 against H3.
+  - R3 (CC, map, v23, V26.1, our 800 MHz table): his settings otherwise (Q' 2, damper, IBS, unmatched,
+    1e6 particles, 5000 turns), N 5e10, 1e11, 2e11, seed 1; and the same with BUNCH=matched. Reproduces his
+    jump: H2 (matched removes it) or H5; does not: H3.
+  - R4: R3 unmatched with our table cut at 20 mm (zero beyond), 5e10 and 1e11. Against R3: H4.
+  - R5: R4 with the new bare-Cu ring table (cut by construction), 5e10 and 1e11. Against R4: H5. Needs the
+    unit-aware reader (fix 6: units and <beta> from the ECSV header).
+  - Reader check, correction recorded 2026-12-21 before R5 runs: the 1e-3 test against the published 4 mm
+    factors was set after 1 % gaps had been seen and cannot hold (wake integral cut at 20 mm against an
+    impedance integral). Replaced by: T1 legacy tables read bit-identically (8 of 8), T2 budget table equal to
+    the hand conversion (ns, V/pC, V/(pC mm) to SI; exact), T3 one-pass kick of a 4 mm bunch within 0.2 % of
+    the table's kick factor (x and y 0.9989), T5 cut table equal to the reference to 20 mm and zero beyond.
+    All pass. Reported: from the wake, bare Cu 4 mm loss 266.73 V/pC, x 7.433, y 7.429 V/(pC mm) against the
+    published 251.94, 7.4985, 7.4127 (+5.9, -0.9, +0.2 %); open, a question on the budget export.
+  V26.1 in R3 to R5: v23 does not run V26.2 yet (alpha_c 8.948e-6 against 9.2375e-6 fails the table check);
+  the lattice difference is a stated confounder, his runs stay the V26.2 reference.
+- Plots: per run emit_x, emit_y, centroids, sigma_delta, sigma_z over the first 1000 turns and the run;
+  R1 kick bars; one figure per hypothesis pair.
+- Correction by outcome: H1 fix the chain; H2 matched injection in his runs and ours; H3 his runs move to v23;
+  H4 wakes to 200 mm (budget export from the impedance, or from the component tables) and slicing within the
+  wake length; H5 a budget result, reported.
+- Cost: R3 to R5 10 map jobs (6, 2, 2) of about 1 h at 1e6 particles, 5000 turns (CC, 4 x 8, 48G).
+
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
 - Question: at 20 GeV, for RF 600, 650 and 800 MHz, at which N does mode 0 meet mode -1 and the transverse
@@ -3565,6 +3619,24 @@ the past parameter studies on v23, then the updated impedance budget). Proposed;
   ramp at filling intensity). Each study reports its effect size against the step 7 bounds.
 - Not studied before, candidates: chromaticity scan beyond Q' 0 / 2, damper gain, RF voltage, wigglers
   (`ramp_Z_overshoot_two_wigglers.pickle` present, unused).
+- Decided (user, 2026-12-21):
+  - No campaign run before every known issue is fixed. Designs are written now.
+  - Updated budget: CERN GitLab acc-models/fcc/fcc-impedance, `heb_fccee/` (mirror of
+    KeonHKim/fcc_ee_booster_pywit_model v26_2_1 at f674c4c; bare Cu and NEG/Cu walls, 30 mm, 0.4 mm wakes).
+  - Optics: move to v26_2 for the updated-budget studies, recorded in each run's result metadata (optics
+    version and file sha256).
+  - RF frequency (corrected by the user the same day): the past simulations ran at 800 MHz, the old frequency
+    for the reruns; 600 and 650 MHz are the new frequencies, which one depending on the mode. The v26_2 table
+    gives 800 MHz in every mode: the mode to frequency assignment is asked.
+  - Momentum compaction: a map parameter change (ALPHA_P), map runs only; replaces the lattice-file
+    requirement above.
+  - Radius: resistive wall only, scaled from the known wake at r_ref to r_pipe, longitudinal x (r_ref / r_pipe),
+    transverse x (r_ref / r_pipe)^3 (pyhdt_heb `code/v23/functions_v3_6.py`, `wake_()`, r_ref 25 mm; there
+    commented out). Not in xsuite_heb: to port, on the resistive-wall component only. Validity to show before
+    use: these are the thick-wall long-range laws; the short-range wake (s below s0 = (2 b^2 / (Z0 sigma_c))^(1/3),
+    44 um at 30 mm, Cu 58 MS/m) scales otherwise. Check: the scaled 30 mm wall against the wall computed at 25 and
+    35 mm (IW2D or TLWall, as the budget), loss and kick factors at 4 mm.
+  - ML4CollEffects (github SantiagoM1227/ML4CollEffects): a later step, kept aside.
 
 ## Q' = 2 test
 
