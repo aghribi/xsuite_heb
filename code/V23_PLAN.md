@@ -3399,6 +3399,46 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     - Proposal: 2000 slices for the scan (same run time and memory as 500), window unchanged. Particles
       1e6 (4e6 within 0.12 % before the step). Approved by the user 2026-12-21: scan at v23.9.3 (fixed-energy
       runs bit-identical to c6e8f4c), `submit_microwave.sh` WAKE_SLICES 2000, 48G, 8 h.
+  - Scan submitted 2026-12-21 at ead2f37: CC 675638 to 675772 (jp-421f2e). 115 completed; 14 failed at
+    12 to 16 min with ENOSPC on `/pbs/throng` (m4cast group quota 100G; run state there, results on
+    `/sps`). Likely cause, not proven: each run keeps checkpoint, previous checkpoint and the one being
+    written (81 MB each at 1e6), about 31 GB for 129 synchronised runs on top of about 59 GB in use. The
+    14 rerun unchanged at ead2f37: CC 690856 to 690869 (jp-3b73c0), all completed, 1 h 12 to 1 h 27,
+    29 GiB. 129 of 129 hold 9281 turns, no particle lost.
+  - Result under the approved rule (emit_s ratio, last 200 turns; wake-off seed spread 0.009 to 0.021 %,
+    so the onset level is the 0.72 % floor, 1.0072, in every group). Crossed between 2e9 and 5e9 in every
+    seed of every group: success as defined. N_th seed mean and std: 600 MHz Q' 2 4.35e9 +- 0.04e9;
+    650 MHz Q' 2 4.28e9 +- 0.24e9; 800 MHz Q' 2 4.28e9 +- 0.12e9; 800 MHz Q' 0 4.35e9 +- 0.17e9.
+    Q' effect at 800 MHz +0.07e9 against 2 combined std 0.41e9: not resolved. Frequency differences
+    below 0.1e9, below their 2 combined std: none resolved.
+  - Surprise, recorded before any change. Two regimes on the plateau curves:
+    1. From about 5e9 to 5e10: emit_s grows slowly over the plateau (+0.8 % at 5e9, +3 % at 1e10,
+       +15 to 19 % at 3e10, +33 to 41 % at 5e10) with sigma_delta below wake off (0.82 to 0.88) and
+       sigma_z above: potential-well lengthening with slow emittance growth, no microwave signature.
+    2. At 7e10 and 1e11 in every group and seed (and 650 MHz seed 3 at 5e10): emit_s jumps by 1.3 to 2
+       within a few hundred turns at a seed-dependent turn, sigma_delta 1.21 to 1.52 of wake off: the
+       microwave signature. sigma_delta crosses 1 between 5e10 and 7e10 (one grid interval).
+    The approved rule fires in regime 1, and on a smooth curve its location is set by the labelled 0.72 %
+    floor. The values above are therefore "emit_s growth above 0.72 % within the plateau", not a
+    microwave threshold. A rule for regime 2 is a new analysis: user decision.
+  - Evidence CC `/sps/m4cast/FCCee/scratch/v23_analysis/s10/s2scan/` (scan.py, scan.log,
+    s2_scan_20261221.png, rerun sel.txt and submit.log).
+- Study 2, regime 2 (user, 2026-12-21; new analysis, written before any run of it). The emit_s rule above is
+  kept and reported as "emit_s growth above 0.72 % within the plateau".
+  - Question: from which N does the injected bunch burst on the plateau (microwave), per group?
+  - Metric: sigma_delta of each run over the wake-off run of the same group and seed, mean over the last
+    200 plateau turns. Onset level per group 1 + max(3 seed std of the wake-off runs' sigma_delta window
+    values, 0.48 %). The floor does not place the crossing: below the burst the ratio is 0.82 to 0.88,
+    above it 1.21 to 1.52.
+  - N_th,burst per seed: first upward crossing on the full grid (scan plus the points below), interpolated
+    in log N; seed mean and std. Q' effect at 800 MHz and frequency differences with 2 combined std, as
+    the design of 2026-12-19.
+  - Runs: the four groups, N 4.5e10, 5.5e10, 6e10, 6.5e10, seeds 1 to 3, scan settings otherwise
+    (1e6 particles, 2000 slices, 9281 turns, KERNEL=cpu, 48G, 8 h): 48 jobs, `submit_microwave.sh fine`.
+    The wake-off references are the scan's.
+  - Success: in each group the level is crossed between two grid points in every seed. Otherwise
+    "below 4e10" or "above 1e11".
+  - Not in scope: the burst onset turn, the burst dynamics (spectrum, bunch profile).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
