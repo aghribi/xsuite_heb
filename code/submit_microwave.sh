@@ -21,7 +21,7 @@ GRID="1e9 2e9 5e9 1e10 2e10 3e10 4e10 5e10 7e10 1e11"
 # 20 GeV plateau of both hold4s cycles (energy above 20 GeV from turn 9281)
 PLATEAU=9281
 PARTICLES=${PARTICLES:-1000000}    # scan settings; changed only by the convergence result
-WAKE_SLICES=${WAKE_SLICES:-500}
+WAKE_SLICES=${WAKE_SLICES:-2000}  # 500 not converged (V23_PLAN.md study 2 checks)
 # matched sigma_z at 20 GeV, 64.25 MV (rf_scaling.operating_points)
 sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
 wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
@@ -29,8 +29,8 @@ wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
 # KERNEL=cpu: omp doubles the memory at the same CPU time (CC 575957-58)
 RUN="ORIGIN=map MODE=z BUNCH=matched IBS=0 DAMPER=0 JITTER_T=0 GAUSSIAN_NOISE=1 MOMENTS=0 COMPUTE_TUNES=0 KERNEL=cpu"
 # TIME: long enough that no run resumes (a resume refuses a newer clone commit)
-# 120G: v22 runs at 1e6 peaked at 100 GB; 48G was killed at 50 GB
-JOB="--ntasks 4 --cpus 8 --mem 120G --time ${TIME:-3-00:00:00}"
+# 1e6, 9281 turns, cpu kernel, 2000 slices: 1 h 09, 29 GiB (CC 664661)
+JOB="--ntasks 4 --cpus 8 --mem ${MEM:-48G} --time ${TIME:-08:00:00}"
 
 submit() {   # $1 = xsh-submit options, then job parameters
     local cmd="$here/tools/xsh-submit $1 $here/code/submit_tmci.sh ${*:2}"
@@ -46,7 +46,7 @@ case "${1:?usage: submit_microwave.sh conv|scan}" in
     submit "$JOB --name v23_mw_conv" $c PARTICLES=250000 WAKE_SLICES=500 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=500 TURNS=20000
     # 150G: the CC normal QOS refuses 160G
-    submit "${JOB/120G/150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
+    submit "${JOB/--mem ${MEM:-48G}/--mem 150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=250 TURNS=10000
     submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=1000 TURNS=10000
     for seed in $SEEDS; do   # the 800 MHz N 0 runs of the main grid
