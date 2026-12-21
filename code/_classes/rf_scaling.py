@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.constants import c, e, m_e
+from scipy.ndimage import gaussian_filter1d
 
 ME_EV = m_e * c**2 / e
 F_REF = 800e6
@@ -122,6 +123,16 @@ class WakeSet:
         assert np.array_equal(self.s_mm, other.s_mm)
         return WakeSet(self.s_mm, self.W_long + other.W_long, self.W_x + other.W_x,
                        self.W_y + other.W_y, self.smooth_mm, f"{self.label}+{other.label}")
+
+    def smoothed(self, to_mm: float) -> "WakeSet":
+        """Wake potentials of a longer Gaussian bunch: convolution with a Gaussian of
+        sqrt(to_mm^2 - smooth_mm^2) on the uniform grid (zero outside it)."""
+        ds = np.diff(self.s_mm)
+        assert np.allclose(ds, ds[0]) and to_mm > self.smooth_mm
+        sig = np.sqrt(to_mm**2 - self.smooth_mm**2) / ds[0]
+        f = lambda w: gaussian_filter1d(w, sig, mode="constant")
+        return WakeSet(self.s_mm, f(self.W_long), f(self.W_x), f(self.W_y), to_mm,
+                       f"{self.label}_s{to_mm:g}")
 
     def write_ecsv(self, path: Path, comment: str = "") -> Path:
         """Same format as heb_wake_total.csv: time [ns], longitudinal [V/pC], dipole_x/y [V/pC/m]."""
@@ -281,9 +292,10 @@ def ibs_rate_ratio(sigma_z_new: float, sigma_z_ref: float, sigma_delta_new: floa
 WAKE_OUT = INPUTS / "wake_scaled"
 
 
-def wake_filename(f_rf: float, variant: str) -> Path:
+def wake_filename(f_rf: float, variant: str, smooth_mm: float = SIGMA_SMOOTH_MM) -> Path:
     tag = "ref" if f_rf == F_REF else variant
-    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}.csv"
+    s = "" if smooth_mm == SIGMA_SMOOTH_MM else f"_s{smooth_mm:g}"
+    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}.csv"
 
 
 if __name__ == "__main__":
@@ -293,11 +305,17 @@ if __name__ == "__main__":
     ap.add_argument("--f_rf", type=float, nargs="+", default=[800e6, 650e6, 600e6])
     ap.add_argument("--variant", nargs="+", default=["same_gradient", "same_count"],
                     choices=["same_gradient", "same_count"])
+    ap.add_argument("--smooth_mm", type=float, default=SIGMA_SMOOTH_MM,
+                    help="bunch length of the written wake potentials [mm] (upstream 0.4)")
     args = ap.parse_args()
     for f in args.f_rf:
         for var in ([args.variant[0]] if f == F_REF else args.variant):
             ws = total(model(f, var))
-            out = ws.write_ecsv(wake_filename(f, var),
+            note = ""
+            if args.smooth_mm != SIGMA_SMOOTH_MM:
+                ws = ws.smoothed(args.smooth_mm)
+                note = f", smoothed to a {args.smooth_mm:g} mm bunch"
+            out = ws.write_ecsv(wake_filename(f, var, args.smooth_mm),
                                 comment=f"RW+BPM+bellows (upstream) + RF cavities scaled to {f/1e6:.0f} MHz, "
-                                        f"{var}, n_cav={n_cav(f, var):.1f}")
+                                        f"{var}, n_cav={n_cav(f, var):.1f}{note}")
             print(f"wrote {out.relative_to(_CODE_DIR)}")
