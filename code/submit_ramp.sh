@@ -4,7 +4,8 @@
 # ============================================================================
 # FCCee Collective Effects — Energy ramp study (v21)
 # 20 → 45.6 GeV, Z mode, lattice origin
-# Uses cycle_Z_overshoot_no_wigglers.pickle (12 032 turns: plateau+ramp+flat-top)
+# RAMP_FILE (required): cycle pickle, e.g. _inputs/cycle_Z_v261_hold4s.pickle;
+# TURNS defaults to the whole cycle
 #
 # Physics matrix:
 #   SR only              : WAKE=0 IBS=0 JITTER_L=0 JITTER_T=0
@@ -15,12 +16,12 @@
 #   SR+Wake+IBS+Both     : WAKE=1 IBS=1 JITTER_L=1 JITTER_T=1
 #
 # Launch matrix:
-#   tools/xsh-submit code/submit_ramp.sh WAKE=0 IBS=0
-#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=0
-#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1
-#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1 JITTER_L=1
-#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1 JITTER_T=1
-#   tools/xsh-submit code/submit_ramp.sh WAKE=1 IBS=1 JITTER_L=1 JITTER_T=1
+#   tools/xsh-submit code/submit_ramp.sh RAMP_FILE=<cycle> WAKE=0 IBS=0
+#   tools/xsh-submit code/submit_ramp.sh RAMP_FILE=<cycle> WAKE=1 IBS=0
+#   tools/xsh-submit code/submit_ramp.sh RAMP_FILE=<cycle> WAKE=1 IBS=1
+#   tools/xsh-submit code/submit_ramp.sh RAMP_FILE=<cycle> WAKE=1 IBS=1 JITTER_L=1
+#   tools/xsh-submit code/submit_ramp.sh RAMP_FILE=<cycle> WAKE=1 IBS=1 JITTER_T=1
+#   tools/xsh-submit code/submit_ramp.sh RAMP_FILE=<cycle> WAKE=1 IBS=1 JITTER_L=1 JITTER_T=1
 #
 # Resume:
 #   tools/xsh-submit code/submit_ramp.sh RESUME=<exp_id>
@@ -40,10 +41,12 @@ JITTER_L_AMP=${JITTER_L_AMP:-1.0}
 JITTER_T=${JITTER_T:-0}
 JITTER_T_AMP=${JITTER_T_AMP:-1.0}
 ORIGIN=${ORIGIN:-}           # empty = use scenario default (lattice); set to 'map' to override
-RAMP_FILE=${RAMP_FILE:-}     # empty = use default pickle; set to override (e.g. _inputs/cycle_Z_overshoot_no_wigglers_v261.pickle)
+RAMP_FILE=${RAMP_FILE:-}     # cycle pickle; required unless RESUME
 PARTICLES=${PARTICLES:-1000000}
 INTENSITY=${INTENSITY:-}     # particles per bunch; empty = table value
-TURNS=${TURNS:-12032}        # full cycle: plateau + ramp + flat-top
+if [ -z "$RESUME" ] && [ -z "$RAMP_FILE" ]; then echo "RAMP_FILE is required"; exit 2; fi
+# whole cycle: last turn of the file
+[ -n "$RAMP_FILE" ] && TURNS=${TURNS:-$(python3 -c "import pickle, sys; print(len(pickle.load(open(sys.argv[1], 'rb'))['turn']['turn_ramp']) - 1)" "$RAMP_FILE")}
 MODE=${MODE:-z}
 OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
 PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
@@ -72,8 +75,6 @@ if [ -n "$RESUME" ]; then
 else
     ORIGIN_FLAG=""
     [ -n "$ORIGIN" ]    && ORIGIN_FLAG="--origin $ORIGIN"
-    RAMP_FILE_FLAG=""
-    [ -n "$RAMP_FILE" ] && RAMP_FILE_FLAG="--ramp_file $RAMP_FILE"
     INTENSITY_FLAG=""
     [ -n "$INTENSITY" ] && INTENSITY_FLAG="--intensity $INTENSITY"
     FILE_FLAGS=""
@@ -87,7 +88,7 @@ else
         --wake_slices $WAKE_SLICES --wake_margin $WAKE_MARGIN \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
-        $ORIGIN_FLAG $RAMP_FILE_FLAG $INTENSITY_FLAG $FILE_FLAGS \
+        $ORIGIN_FLAG --ramp_file $RAMP_FILE $INTENSITY_FLAG $FILE_FLAGS \
         --particles $PARTICLES --turns $TURNS \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
         --gaussian_noise $GAUSSIAN_NOISE \

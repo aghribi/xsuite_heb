@@ -37,15 +37,15 @@ _V26_1 = (58.21849821124, 68.09186383445)
 BETA_AVG = {
     "e77c7d6949d33da4a95cf16052dfaae29ae4c9ef8eb29628d88f4001249e4df0":
         _V26_1,  # heb_wake_total.csv
-    "0d1e53e4d2fa5a4895baa748e174bd1be507ad1db6b95abcc504900a1c5f5b10":
+    "fada579eae999acf9ba3d5fc052cc15f772074f2125501b89dbabde0d6ebf530":
         _V26_1,  # wake_scaled/heb_wake_rf600_same_count.csv
-    "8d55fc511157a1a111777ba09b3f7d56b85cf409d084f359d292d1b2e5003354":
+    "6f3a55961b62645ad082a1a1561473a14e799a98de020a1cca3ae3905e6c2a2b":
         _V26_1,  # wake_scaled/heb_wake_rf600_same_gradient.csv
-    "700c8c1648cfd1539da3cfcd7f0c9b892deb5f4d0d901c8497d5136780a75ee0":
+    "edd6578c6f4f29da677d5919e00fb5920b7e154ac37dc33eda399e7ae0d49186":
         _V26_1,  # wake_scaled/heb_wake_rf650_same_count.csv
-    "60b1e5223663118eb4515bde998769ae8597887b4c157948fbb105427dd26864":
+    "0f25496c408d3e45e67fa4f9ec00981762f20429b9b46217c0e42bca9607c2e1":
         _V26_1,  # wake_scaled/heb_wake_rf650_same_gradient.csv
-    "a4a83a7ff1a7a0036e0b8b592e29d03ef4d92011ee63347c917e97f79b99d46f":
+    "489cf70b08b0396eac40a49009cbe97715a5c63ba0d53deb9049bffff089b0c6":
         _V26_1,  # wake_scaled/heb_wake_rf800_ref.csv
 }
 

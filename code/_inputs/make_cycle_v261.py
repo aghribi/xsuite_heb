@@ -1,7 +1,7 @@
 """
 Build the V26.1 Z cycle files on the V26.1 turn period (KNOWN_ISSUES.md, issue 3).
 
-The simulation gives time_ramp_s, energy_ramp_eV (as kinetic energy) and voltage_ramp_V to xtrack
+The simulation gives time_ramp_s, energy_ramp_eV (total energy) and voltage_ramp_V to xtrack
 (utilities62._set_ramp). xtrack maps turn n to the time t with n = integral of beta c dt / C, C the tracked line
 length. Each output samples its source programme at the times of turns 0, 1, ... of the ring of circumference C
 (Booster_parameter_table.json, Z mode), so that turn n of the simulation reads entry n of the file.
@@ -15,7 +15,8 @@ Outputs (_inputs/):
   cycle_Z_overshoot_no_wigglers_v261c.pickle
       Overshoot design: cycle_Z_overshoot_no_wigglers_v261.pickle (PA31 energy programme, voltage from
       remap_voltage_ramp.py), resampled. Its source turn period corresponds to the PA31 circumference.
-Both keep the source energy unchanged (the simulation reads it as kinetic energy; both sources start at 20.000 GeV).
+Both keep the source energy unchanged (total energy; both sources start at 20.000 GeV). The turn times take
+gamma = 1 + E / m (kinetic reading, as when the files were made): 1e-14 of a turn from E / m.
   cycle_Z_v261_hold4s.pickle, cycle_Z_overshoot_no_wigglers_v261c_hold4s.pickle
       The two cycles above with the flat top held for HOLD_S at the last energy and voltage. phi_s is not read by the
       simulation and is kept at its last value.

@@ -174,10 +174,9 @@ Examples:
     parser.add_argument('--wakefile', type=str, default=None,
                         help='Path to wake file (overrides default). E.g. _inputs/legacy/heb_wake_round_cu_30.0mm.csv')
 
-    # Override ramp file (default: cycle_Z_overshoot_no_wigglers.pickle)
     parser.add_argument('--ramp_file', type=str, default=None,
-                        help='Path to ramp cycle pickle (overrides default). '
-                             'E.g. _inputs/cycle_Z_overshoot_no_wigglers_v261.pickle')
+                        help='Cycle pickle, required for a ramp run. '
+                             'E.g. _inputs/cycle_Z_v261_hold4s.pickle')
 
     # TMCI: physical bunch intensity override
     parser.add_argument('--intensity', type=float, default=None,
@@ -335,7 +334,7 @@ def build_config(args) -> dict:
         'param_file': args.param_file,
         'taper_override': None if args.taper == 'table' else args.taper == '1',
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
-        'ramp_file': args.ramp_file, # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
+        'ramp_file': args.ramp_file,
         'chromaticity': args.chromaticity,  # 1=natural, 0=Q' matched to zero
         'wake_slices': args.wake_slices,
         'wake_margin': args.wake_margin,
@@ -467,7 +466,7 @@ def main():
         'param_file': config.get('param_file'),
         'taper_override': config.get('taper_override'),
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
-        'ramp_file': config.get('ramp_file'), # None → _set_defaults() uses cycle_Z_overshoot_no_wigglers.pickle
+        'ramp_file': config.get('ramp_file'),
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=Q' matched to zero
         'n_slices_wake': config.get('wake_slices', 500),
         'fixed_cuts_perc_min_max': config.get('wake_margin', 0.5),

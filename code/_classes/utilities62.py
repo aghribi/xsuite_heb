@@ -916,8 +916,8 @@ class _collective_():
             self.q0 = -1 # charge of the particle
         if not hasattr(self, 'wakefile') or self.wakefile is None:
             self.wakefile = self.input_dir + 'heb_wake_total.csv' # full wake (all components)
-        if not hasattr(self, 'ramp_file') or self.ramp_file is None:
-            self.ramp_file = self.input_dir + 'cycle_Z_overshoot_no_wigglers.pickle'
+        if not hasattr(self, 'ramp_file'):
+            self.ramp_file = None
         if not hasattr(self, 'output_xsuite_file'):
             self.output_xsuite_file = self.input_dir + 'xsuite_inputs.json' # output file for xsuite inputs
         # slicing parameters
@@ -1001,6 +1001,9 @@ class _collective_():
             self.jitter_amplitude = self.jitter_l_amplitude
         if not hasattr(self, 'ramp'):
             self.ramp = False
+        if self.ramp and self.ramp_file is None:
+            # No default cycle: the old one was the PA31 file (KNOWN_ISSUES 3)
+            raise ValueError("❌ Ramp run without a cycle file: pass --ramp_file")
         # v62: frozen space charge
         if not hasattr(self, 'num_spacecharge_interactions'):
             self.num_spacecharge_interactions = 360
@@ -1461,9 +1464,11 @@ class _collective_():
         # Step 4: Create energy program on ALL ranks
         # The EnergyProgram handles the reference energy shift turn-by-turn
         try:
+            # The cycle files hold the total energy, as the parameter
+            # table (KNOWN_ISSUES 21); xtrack takes the kinetic one.
             self.energy_program = xt.EnergyProgram(
                 t_s=t_s,
-                kinetic_energy0=energy_ramp_eV
+                kinetic_energy0=np.array(energy_ramp_eV) - self.mass
             )
         except Exception as e:
             raise RuntimeError(f"❌ Failed to create energy program: {e}")
@@ -1486,7 +1491,7 @@ class _collective_():
             # lattice along the cycle (_lattice_orbit), which moves (toy ring: Jx
             # -0.33 %, horizontal diffusion -0.2 % from injection to top).
             ref = self.line.particle_ref
-            energy = np.array(energy_ramp_eV) + ref.mass0
+            energy = np.array(energy_ramp_eV)
             self.ramp_t_s = t_s
             self.ramp_scale = scale = energy / float(ref.energy0[0])
             follow = partial(self._follow, active_line)

@@ -161,6 +161,10 @@ def component(name: str, s_mm: np.ndarray | None = None) -> WakeSet:
     for i, fn in enumerate(files[:3]):
         si, wi = _load(fn)
         w = np.interp(s_mm, si, wi, left=0.0, right=0.0)
+        # Component grids stop 0.0025 mm short of the 200 mm end of the
+        # total grid: extrapolate the last step there instead of zero.
+        end = (s_mm > si[-1]) & (s_mm <= 2 * si[-1] - si[-2])
+        w[end] = wi[-1] + (wi[-1] - wi[-2]) * (s_mm[end] - si[-1]) / (si[-1] - si[-2])
         out.append(w * files[3] if i == 0 else w)   # transverse '_bw' files already include n
     return WakeSet(s_mm, *out, label=name)
 
