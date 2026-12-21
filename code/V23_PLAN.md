@@ -3441,6 +3441,26 @@ Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve).
 - Cost and site: wall time from the study 2 convergence runs (same particles and wake), plus moments; 96G as
   v22. CC unless CRIANN is back.
 
+Study 3 wake test (2026-12-21, written before any run; user go 2026-12-21). Also the study 3 pilot.
+- Question: over 61000 turns the bunch damps toward 0.65 mm (800 MHz, low N). Do the study 3 results depend
+  on wake structure shorter than the 0.4 mm table smoothing reaches?
+- Instrument: `rf_scaling.py --f_rf 800e6 --smooth_mm 0.6` writes `heb_wake_rf800_ref_s0.6.csv`, the same model
+  convolved with a Gaussian of sqrt(0.6^2 - 0.4^2) mm. Loss and kick factors of Gaussian bunches from 4 to 0.45 mm
+  agree with the 0.4 mm table to 5e-5 (convolution check), so the two tables differ only in structure below
+  about 0.6 mm, which only tracking reads.
+- Runs: study 3 settings (800 MHz, map, CHROMA=0, all wake columns, SR with quantum excitation, IBS, damper,
+  space charge and jitter off, matched injected bunch 3.943 mm, 1e6 particles, 2000 slices, MOMENTS=1,
+  COMPUTE_TUNES=1, KERNEL=cpu, 61000 turns, seed 1), N 1e11 and 2.5e11, each with both tables: 4 jobs.
+  64G, 1 day 12 h (no measured run with tunes at 1e6; study 2 gives about 7.6 h for 61000 turns without
+  tunes).
+- Metric: 0.6 mm run over 0.4 mm run, same N and seed: emit_x, emit_y, sigma_delta, sigma_z, mean of the last
+  2000 turns; step 8 growth verdict in x and y; sigma_z along the run (which bunch length is reached).
+- Pass: every ratio within the step 7 bounds (emit_x and emit_y 1.33 %, sigma_delta 0.48 %, sigma_z
+  0.24 %) and the same growth verdict at both N. Pass: the 0.4 mm tables serve study 3. Fail: wakes of shorter
+  bunches are needed from upstream (K.H. Kim); study 3 waits. One seed: the 1e6 seed spread (0.16 %
+  longitudinal, study 2) is below the bounds.
+- Pilot readings from the same jobs: wall time and MaxRSS with tunes on, to size the 90 jobs.
+
 Study 4 design, ramp with all collective effects (2026-12-18, written before any run; proposed, to approve).
 The journal re-run (STATUS 0b, user 2026-10-26: both cycle designs as separate runs).
 - Question: does the Z bunch go through each cycle at filling intensity with wake, IBS and damper on, and
