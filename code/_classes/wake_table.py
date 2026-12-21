@@ -26,6 +26,7 @@ import hashlib
 
 import numpy as np
 import pandas as pd
+from astropy import units as u
 from astropy.io import ascii
 
 COLUMNS = ("longitudinal", "dipole_x", "dipole_y")
@@ -49,12 +50,20 @@ BETA_AVG = {
         _V26_1,  # wake_scaled/heb_wake_rf800_ref.csv
     "482f9c905147c67457787cedb1fd2a22b887255690531cf792c281714c5c5c31":
         _V26_1,  # wake_scaled/heb_wake_rf800_ref_s0.6.csv
+    "c89e1000a1ccc1f2e5a0c5c47aee58803c989875a1f90725e6dc7a02f3fd06ea":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_c20.csv
 }
 
 
 def beta_avg(path):
     """<beta_x>, <beta_y> [m] to which the dipolar columns of the table
-    at path are weighted; KeyError for a table without a known one."""
+    at path are weighted: from the table header (budget v26_2 tables,
+    `beta_reference_x_m`, `beta_reference_y_m`), else by the sha256 of
+    the file; KeyError for a table without a known one."""
+    meta = ascii.read(path).meta
+    if "beta_reference_x_m" in meta:
+        return (float(meta["beta_reference_x_m"]),
+                float(meta["beta_reference_y_m"]))
     with open(path, "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
     if sha not in BETA_AVG:
@@ -64,13 +73,30 @@ def beta_avg(path):
     return BETA_AVG[sha]
 
 
+# Units of the tables without unit metadata (heb_wake_total.csv,
+# wake_scaled/, legacy/); the budget v26_2 tables declare theirs.
+LEGACY_UNITS = {"time": "ns", "longitudinal": "V/pC",
+                "dipole_x": "V/(pC m)", "dipole_y": "V/(pC m)"}
+SI_UNITS = {"time": "s", "longitudinal": "V/C",
+            "dipole_x": "V/(C m)", "dipole_y": "V/(C m)"}
+
+
 def read_wake_table(path):
-    """Wake table in SI units (s, V/C, V/C/m) and xwakes signs."""
+    """Wake table in SI units (s, V/C, V/C/m) and xwakes signs.
+
+    Column units from the ECSV header when declared, else LEGACY_UNITS.
+    The longitudinal column has the CST sign (gain positive, KNOWN_ISSUES
+    11) unless the header names another convention, which is refused.
+    """
     table = ascii.read(path)
-    return pd.DataFrame({
-        "time": np.asarray(table["time"], dtype=np.float64) * 1e-9,
-        "longitudinal": -np.asarray(table["longitudinal"],
-                                    dtype=np.float64) * 1e12,
-        "dipole_x": np.asarray(table["dipole_x"], dtype=np.float64) * 1e12,
-        "dipole_y": np.asarray(table["dipole_y"], dtype=np.float64) * 1e12,
-    })
+    convention = table.meta.get("longitudinal_convention", "CST")
+    if convention != "CST":
+        raise ValueError(f"{path}: longitudinal_convention "
+                         f"{convention!r}; only CST tables are read")
+    out = {}
+    for col, si in SI_UNITS.items():
+        unit = table[col].unit or u.Unit(LEGACY_UNITS[col])
+        out[col] = (np.asarray(table[col], dtype=np.float64)
+                    * unit.to(si))
+    out["longitudinal"] = -out["longitudinal"]
+    return pd.DataFrame(out)

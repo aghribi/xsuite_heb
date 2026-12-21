@@ -64,6 +64,20 @@ sources:
           Header provenance: origin=CST+IW2D, author=Keon Hee Kim, date=2026/05/15.
           Replaces heb_wake_round_cu_30.0mm.csv (single component, also V/pC/m).
 
+  wake_budget_v26_2_1:
+    description: "HEB impedance budget v26_2_1, ring wakes of the two wall options (0.4 mm bunch)"
+    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git
+    branch: master
+    auth_env: CERN_GITLAB_TOKEN
+    files:
+      - remote: heb_fccee/fcc_ee_booster_pywit_model/data/total/bare_cu/wake_sigma0p4mm_ring.ecsv
+        local: _inputs/wake_budget/heb_v26_2_1_bare_cu_wake_sigma0p4mm_ring.ecsv
+        notes: >
+          Commit ee663db3 (mirror of KeonHKim/fcc_ee_booster_pywit_model v26_2_1 at f674c4c), sha256
+          2b10c13f. ECSV with column units (ns, V/pC, V/(pC mm)), longitudinal CST sign, dipoles at the
+          budget betas in the header (beta_reference_x_m 58.582, beta_reference_y_m 68.973); read by
+          wake_table.read_wake_table. Ends at 20 mm behind the source (V23_PLAN.md diagnostic K).
+
   wake_components:
     description: "Per-component HEB wake potentials (0.4 mm bunch) — used to rescale the RF-cavity term (v22)"
     repo: https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git

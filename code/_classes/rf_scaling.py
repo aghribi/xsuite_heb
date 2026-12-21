@@ -134,6 +134,14 @@ class WakeSet:
         return WakeSet(self.s_mm, f(self.W_long), f(self.W_x), f(self.W_y), to_mm,
                        f"{self.label}_s{to_mm:g}")
 
+    def cut(self, at_mm: float) -> "WakeSet":
+        """The same wake set zero beyond at_mm behind the source (wake
+        tables that end inside the bunch; V23_PLAN.md diagnostic K)."""
+        keep = self.s_mm <= at_mm
+        return WakeSet(self.s_mm, self.W_long * keep, self.W_x * keep,
+                       self.W_y * keep, self.smooth_mm,
+                       f"{self.label}_c{at_mm:g}")
+
     def write_ecsv(self, path: Path, comment: str = "") -> Path:
         """Same format as heb_wake_total.csv: time [ns], longitudinal [V/pC], dipole_x/y [V/pC/m]."""
         path = Path(path)
@@ -292,10 +300,12 @@ def ibs_rate_ratio(sigma_z_new: float, sigma_z_ref: float, sigma_delta_new: floa
 WAKE_OUT = INPUTS / "wake_scaled"
 
 
-def wake_filename(f_rf: float, variant: str, smooth_mm: float = SIGMA_SMOOTH_MM) -> Path:
+def wake_filename(f_rf: float, variant: str, smooth_mm: float = SIGMA_SMOOTH_MM,
+                  cut_mm: float | None = None) -> Path:
     tag = "ref" if f_rf == F_REF else variant
     s = "" if smooth_mm == SIGMA_SMOOTH_MM else f"_s{smooth_mm:g}"
-    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}.csv"
+    cut = "" if cut_mm is None else f"_c{cut_mm:g}"
+    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}{cut}.csv"
 
 
 if __name__ == "__main__":
@@ -307,6 +317,8 @@ if __name__ == "__main__":
                     choices=["same_gradient", "same_count"])
     ap.add_argument("--smooth_mm", type=float, default=SIGMA_SMOOTH_MM,
                     help="bunch length of the written wake potentials [mm] (upstream 0.4)")
+    ap.add_argument("--cut_mm", type=float, default=None,
+                    help="set the wakes to zero beyond this distance behind the source [mm]")
     args = ap.parse_args()
     for f in args.f_rf:
         for var in ([args.variant[0]] if f == F_REF else args.variant):
@@ -315,7 +327,10 @@ if __name__ == "__main__":
             if args.smooth_mm != SIGMA_SMOOTH_MM:
                 ws = ws.smoothed(args.smooth_mm)
                 note = f", smoothed to a {args.smooth_mm:g} mm bunch"
-            out = ws.write_ecsv(wake_filename(f, var, args.smooth_mm),
+            if args.cut_mm is not None:
+                ws = ws.cut(args.cut_mm)
+                note += f", zero beyond {args.cut_mm:g} mm"
+            out = ws.write_ecsv(wake_filename(f, var, args.smooth_mm, args.cut_mm),
                                 comment=f"RW+BPM+bellows (upstream) + RF cavities scaled to {f/1e6:.0f} MHz, "
                                         f"{var}, n_cav={n_cav(f, var):.1f}{note}")
             print(f"wrote {out.relative_to(_CODE_DIR)}")
