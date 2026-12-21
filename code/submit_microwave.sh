@@ -9,6 +9,7 @@
 #   bash submit_microwave.sh conv   # convergence, 800 MHz, N 3e10 seed 1, and the
 #                                   # 800 MHz wake-off runs (seeds 1-3), 20000 turns
 #   bash submit_microwave.sh scan   # main grid and Q' arm, without the conv wake-off runs
+#   bash submit_microwave.sh fine   # burst points between 4e10 and 7e10, wake on only
 #   DRY_RUN=1 ... prints the submit commands only
 # ============================================================================
 set -euo pipefail
@@ -18,6 +19,7 @@ here="$(cd .. && pwd)"
 SEEDS="1 2 3"
 FREQS="800e6 650e6 600e6"
 GRID="1e9 2e9 5e9 1e10 2e10 3e10 4e10 5e10 7e10 1e11"
+FINE="4.5e10 5.5e10 6e10 6.5e10"   # regime 2 (V23_PLAN.md study 2)
 # 20 GeV plateau of both hold4s cycles (energy above 20 GeV from turn 9281)
 PLATEAU=9281
 PARTICLES=${PARTICLES:-1000000}    # scan settings; changed only by the convergence result
@@ -54,15 +56,16 @@ case "${1:?usage: submit_microwave.sh conv|scan}" in
              PARTICLES=1000000 TURNS=20000 SEED=$seed
     done
     ;;
-  scan)
+  scan|fine)
+    grid=$GRID; [ $1 = fine ] && grid=$FINE
     for chroma in 1 0; do
       for f in $FREQS; do
         [ $chroma = 0 ] && [ $f != 800e6 ] && continue
         for seed in $SEEDS; do
-          [ $chroma = 0 ] || [ $f != 800e6 ] && \
+          [ $1 = scan ] && { [ $chroma = 0 ] || [ $f != 800e6 ]; } && \
             submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=0 \
                    INTENSITY=3e10 PARTICLES=$PARTICLES TURNS=$PLATEAU SEED=$seed
-          for np in $GRID; do
+          for np in $grid; do
             submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=1 \
                    INTENSITY=$np PARTICLES=$PARTICLES WAKE_SLICES=$WAKE_SLICES TURNS=$PLATEAU SEED=$seed
           done
