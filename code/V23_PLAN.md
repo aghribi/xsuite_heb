@@ -3366,6 +3366,20 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
     chunk): 38.3 GiB at 7f529ec, 29.6 GiB at c6e8f4c (28.8 GiB at 300 turns, no short chunk); CC 607857,
     607858. Chunk time at 4e6 with fixes 1 and 2: 2 min 40 per 100 turns (5 min before).
   - 4e6 point resubmitted at c6e8f4c, KERNEL=cpu, 150G: CC 615542 (jp-e9a3dd).
+  - 615542 completed: 4 h 44, MaxRSS 100.5 GiB. Plateau window, last 200 turns, against 1e6 / 500:
+    emit_s -0.42 %, sigma_delta -0.41 %, sigma_z -0.12 %, within the floors (0.72 %, 0.48 %). Along
+    the plateau (emit_s, 200-turn means) 4e6 stays within +0.09 / -0.12 % of 1e6 up to turn 9000.
+    Particles: 1e6 passes, one seed. Evidence `s10/s2conv4e6/` (s2_conv4e6_20261220.png).
+  - Surprise (2026-12-20, not in the design): from turn about 9050 the 1e6 runs (500 and 1000 slices)
+    show a step in emit_s / wake off of +1.5 to +2.5 % in 150 turns; 4e6 shows a smaller one. The
+    last-200-turn window falls on it. Before the step, 1000 slices against 500 reads -0.52 % (turn
+    6000), -1.00 % (8000), -1.29 % (9000), above the 0.72 % floor; the window value (+0.09 %) is the
+    step cancelling the gap. The "slices 1000 pass" above holds only at the window and is withdrawn:
+    500 slices is not shown converged in slices. Evidence s2_conv_endzoom_20261220.png. Rivals for the
+    step: a noise-seeded burst whose onset depends on the macroparticle count, or a real onset near
+    3e10 at the plateau end that the window will sample at every N near threshold. Not separated.
+    Scan held; slice count and window: user decision. Run time 1000 slices not above 500 (CC 529983
+    36 min, 529981 57 min, different nodes).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
