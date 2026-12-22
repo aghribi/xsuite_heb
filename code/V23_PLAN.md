@@ -3603,6 +3603,20 @@ Study 3 wake test (2026-12-21, written before any run; user go 2026-12-21). Also
     The fail stands as written; whether it is the table is not shown.
   - Pilot: 6 h 10 to 7 h 37 for 61000 turns with tunes, MaxRSS 32 to 33 GiB (64G requested).
   - Evidence: s3_wake_test_20261223.png, wake_test.py (CC `v23_analysis/s3wake/`).
+- Wake test with seeds (user, 2026-12-23: rerun with seeds; if needed, re-extract the wakes for a shorter
+  bunch). New analysis, written before any run of it.
+  - Question unchanged. Runs: the settings above, both tables, N 1e11 and 2.5e11, seeds 1 to 3, all at one
+    commit (ff8081f or later): 12 jobs. Seed 1 repeats 675822 to 675824: bit-identical expected (same seed,
+    code changes since 27ac178 only in paths these runs do not use, T1 for the reader); reported.
+  - Metric per quantity (emit_x, emit_y, sigma_delta, sigma_z, last 2000 turns) and N: table effect
+    d = mean_0.6 / mean_0.4 - 1 over seeds; seed noise e = 2 sqrt(var_0.6 / 3 + var_0.4 / 3) / mean_0.4.
+    Growth verdict (x and y centroid above 10 um, first turn) per run.
+  - Pass: in every quantity at both N, |d| within the step 7 bound, or |d| <= e (no table effect resolved).
+    e is reported; above 10 % the test is underpowered for that quantity, stated as such (user decision).
+  - Fail (|d| above both in any quantity): structure below 0.6 mm matters. Wakes re-extracted for a shorter
+    bunch (0.2 mm, under a third of the 0.65 mm equilibrium) from the impedance model, since `rf_scaling.py`
+    can only lengthen; source to identify (budget repository or K. H. Kim); then 0.2 against 0.4 mm, same test.
+  - Cost: 12 jobs, 4 x 8, 64G (33 GiB measured), 12 h (7.6 h measured), CC, after the run-state move.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
