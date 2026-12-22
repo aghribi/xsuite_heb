@@ -3591,6 +3591,18 @@ Study 3 wake test (2026-12-21, written before any run; user go 2026-12-21). Also
   bunches are needed from upstream (K.H. Kim); study 3 waits. One seed: the 1e6 seed spread (0.16 %
   longitudinal, study 2) is below the bounds.
 - Pilot readings from the same jobs: wall time and MaxRSS with tunes on, to size the 90 jobs.
+- Result (2026-12-23). CC 675822 to 675824 completed (61000 turns); 675821 (1e11, 0.4 mm) failed at start on
+  the full `/pbs/throng`, so only 2.5e11 has a pair. 0.6 over 0.4 mm, last 2000 turns: emit_x +1.55 %,
+  emit_y +3.21 %, sigma_delta -28.9 %, sigma_z -14.2 %: all four outside the bounds. FAIL as written.
+  Both tables give an x jump in the first turns (x>10 um at turn 22 and 21, emit_x x717 and x706).
+  The curves differ in kind: 0.4 mm keeps a high sigma_delta (1.7e-3, 7.5 mm) without relaxation cycles;
+  0.6 mm shows sawtooth bursts around 1.2e-3 and 6.4 mm.
+  - Surprise, recorded before any change: the design took one seed because the 1e6 seed spread is 0.16 %
+    (study 2, below the burst). Above the burst the seed spread is tens of % (regime 2: sigma_delta ratio
+    1.17 to 1.62 across seeds at the same N), so one seed cannot separate the table from the seed here.
+    The fail stands as written; whether it is the table is not shown.
+  - Pilot: 6 h 10 to 7 h 37 for 61000 turns with tunes, MaxRSS 32 to 33 GiB (64G requested).
+  - Evidence: s3_wake_test_20261223.png, wake_test.py (CC `v23_analysis/s3wake/`).
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
