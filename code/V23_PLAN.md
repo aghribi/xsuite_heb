@@ -3439,6 +3439,21 @@ Replaces the v22 microwave scan (`submit_rf_campaign.sh mw`, R-0002, R-0008, wit
   - Success: in each group the level is crossed between two grid points in every seed. Otherwise
     "below 4e10" or "above 1e11".
   - Not in scope: the burst onset turn, the burst dynamics (spectrum, bunch profile).
+  - Result (2026-12-22). CC 707469 to 707516 (jp-a37f34), 48 of 48 completed, 9281 turns, no particle lost.
+    Wake-off sigma_delta seed spread 0.004 to 0.011 %, so the level is the 0.48 % floor, 1.0048, in every
+    group. Crossed between two grid points in every seed of every group: success as defined.
+    N_th,burst seed mean and std: 600 MHz Q' 2 5.16e10 +- 0.02e10; 650 MHz Q' 2 5.00e10 +- 0.24e10;
+    800 MHz Q' 0 5.32e10 +- 0.29e10; 800 MHz Q' 2 5.48e10 +- 0.28e10. Q' effect at 800 MHz +0.16e10
+    against 2 combined std 0.80e10; frequency differences -0.32e10 (600 - 800), -0.48e10 (650 - 800),
+    +0.16e10 (600 - 650), each below its 2 combined std: none resolved. Below the burst the ratio falls
+    to 0.82 to 0.87; above it 1.17 to 1.62.
+  - Caveat, read from the curves: the burst comes at a seed- and N-dependent turn, from the first few
+    hundred turns (1e11 at 800 MHz) to about 9100 (800 MHz Q' 2 seed 1 at 5.5e10), while the bunch is
+    still shortening toward
+    equilibrium. The values are "burst within 9281 turns of injection", not a threshold of the
+    equilibrium bunch; a lower N may burst later.
+  - Evidence CC `/sps/m4cast/FCCee/scratch/v23_analysis/s10/s2fine/` (regime2.py, regime2.log,
+    s2_regime2_20261222.png).
 
 Diagnostic K, K. H. Kim's bare-Cu TMCI scan (2026-12-21, user go for diagnostic runs; written before any run).
 - Observation (exploratory, his outputs read only: CC kkim/FCC_France_HEB_Tracking, jobs 64766153 to 64766165,
@@ -3493,6 +3508,28 @@ Diagnostic K, K. H. Kim's bare-Cu TMCI scan (2026-12-21, user go for diagnostic 
   H4 wakes to 200 mm (budget export from the impedance, or from the component tables) and slicing within the
   wake length; H5 a budget result, reported.
 - Cost: R3 to R5 10 map jobs (6, 2, 2) of about 1 h at 1e6 particles, 5000 turns (CC, 4 x 8, 48G).
+- Result (2026-12-22). R3 CC 709713 to 709719 (jp-b5082e, worktree at 02e6ced), R4 and R5 710140 to 710143
+  (b1465d4), all completed, 5000 turns, seed 1. R2 read from the study 3 wake test 675822 to 675824.
+  Per run: max emit / turn 0 (x, y), first turn with |centroid| above 10 um (x, y).
+  - R3 our 800 MHz table, unmatched: 5e10 x210 / x1.00, 134 / none; 1e11 x210 / x1.00, 45 / none;
+    2e11 x520 / x1.01, 24 / none. Matched: 5e10 x206, 134; 1e11 x195, 43; 2e11 x482, 24; y none.
+  - R4 cut at 20 mm: 5e10 x209, 134; 1e11 x201, 46; y none. Same as R3.
+  - R5 bare-Cu budget: 5e10 x1.00 / x1.08, none / 4835; 1e11 x99 / x59, 86 / 122.
+    Keon (v21, V26.2, same table): 5e10 x1.00 / x555, none / 3839; 1e11 x107 / x50, 84 / 110.
+  - R2 (v23, Q' 0, no damper, no IBS, matched): 1e11 (0.6 mm table) x257, 43; 2.5e11 x717 (0.4 mm) and
+    x706 (0.6 mm), 22 and 21; y none.
+  - Reading: H1 ruled out (R1), and v23 reproduces his 1e11 run with his table (H3 does not explain it;
+    V26.1 against V26.2 changes it little at 1e11). H2 ruled out: matched jumps as unmatched. H4 ruled out:
+    the cut changes nothing. H5: the table sets the plane: our 800 MHz table drives x only, the budget drives
+    both, y first at low N, as beta x k_perp predicts (budget 512 y against 435 x). Q', damper and IBS do not
+    remove the jump (R2). The 5e10 vertical event comes late (3839, 4835 turns) and is not compared further.
+  - New observation, consistent with a fast transverse instability (mode coupling not shown, no tune
+    spectrum read): with our 800 MHz table the x centroid grows from 5e10 within 134 turns, at Q' 0 and 2,
+    with or without damper. The study 3 grid starts at 5e10: its first wake-on point is already unstable in
+    x, so the TMCI threshold at 800 MHz lies below the grid. Study 3 grid to revise before its scan.
+  - Correction by outcome: none on Keon's chain or ours. A budget result, to report: the budget wake
+    moves the instability to both planes, y first. Wakes beyond 20 mm not needed for this effect.
+  - Evidence CC `/sps/m4cast/FCCee/scratch/v23_analysis/diagk/` (diagk.py, diagk.log, diagk_20261222.png).
 
 Study 3 design, TMCI (2026-12-18, written before any run; proposed, to approve). Replaces the v22 TMCI scan
 (`submit_rf_campaign.sh tmci`, R-0003 to R-0007, R-0009, withdrawn by R-0010).
@@ -3572,6 +3609,13 @@ the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
   seed mean and standard error.
 - Pass: damper on, tau map within 2 sqrt(var_map / 3 + var_lat / 3) of tau lattice, in x and y. Reported:
   tau against 310, and the damper-off decoherence on both origins.
+- Runs (2026-12-22 reading): CC 676238 to 676258 (jp-4cb248). Completed: map d0 s2, s3; lattice d1 s1 to
+  s3 (9 h 51 to 9 h 55). Failed at start, 2026-12-21 10:58 to 11:01, ENOSPC on `/pbs/throng` and the
+  kernel build files lost with it: map d1 s1 to s3, map d0 s1, lattice d0 s2 (same minutes as 675821,
+  study 3 wake test 0.4 mm at 1e11). Lattice d0 s1 exit 2 on one rank at turn 1900 of 2000 after
+  11 h 39 (cause not in the logs); lattice d0 s3 cut at the 12 h limit. Pass test not computable: no
+  map damper-on run. Rerun needed: map d1 s1 to s3 and d0 s1 (about 10 min each); lattice d0 s1 to s3
+  at 16 h. After the run-state move to `/sps`.
 
 Study 4 design, ramp with all collective effects (2026-12-18, written before any run; proposed, to approve).
 The journal re-run (STATUS 0b, user 2026-10-26: both cycle designs as separate runs).
