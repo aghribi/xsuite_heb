@@ -24,6 +24,10 @@ site="${XSH_SITE:-$(cat "$root/sites/.site" 2>/dev/null || true)}"
 [ -f "$root/sites/$site.env" ] || die "unknown site '$site' (no sites/$site.env)"
 source "$root/sites/$site.env"
 [ -f "$root/sites/$site.local.env" ] && source "$root/sites/$site.local.env"
+# A jobping tag without a mail address waits for a mail that never comes
+# (sites/<site>.local.env is untracked: absent from new worktrees).
+[ -n "${XSH_NAME_PREFIX:-}" ] && [ -z "${XSH_MAIL:-}" ] \
+  && die "XSH_NAME_PREFIX set but no XSH_MAIL: copy sites/$site.local.env here"
 
 cls="${XSH_CLASS:-prod}" time="" mem="" ntasks="" cpus="" name="" after="" dry=0
 while [ $# -gt 0 ]; do

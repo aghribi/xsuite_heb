@@ -102,7 +102,7 @@ Changing a version (for example a new xtrack): edit `fccee_sim.pip.txt`, push, w
 ## Experiment tracking
 
 Each run creates:
-- Lightweight metadata + checkpoint: `$XSH_RUN_STATE/<exp_id>/` (CC: `/pbs/throng/m4cast/projects/fcc-ee/experiments/`)
+- Lightweight metadata + checkpoint: `$XSH_RUN_STATE/<exp_id>/` (CC: `/sps/m4cast/FCCee/_run_state/`)
 - HDF5 statistics: `$XSH_RESULTS/<exp_id>/data/output_combined.h5` (CC: `/sps/m4cast/FCCee/_results/_results_ccin2p3/`)
 - Tracking file: `code/_experiments/exp_id_<job id>` (runtime only, not tracked by git)
 
