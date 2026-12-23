@@ -3617,6 +3617,59 @@ Study 3 wake test (2026-12-21, written before any run; user go 2026-12-21). Also
     bunch (0.2 mm, under a third of the 0.65 mm equilibrium) from the impedance model, since `rf_scaling.py`
     can only lengthen; source to identify (budget repository or K. H. Kim); then 0.2 against 0.4 mm, same test.
   - Cost: 12 jobs, 4 x 8, 64G (33 GiB measured), 12 h (7.6 h measured), CC, after the run-state move.
+  - Runs (2026-12-23): CC 790392 to 790403 (jp-e96ee2, ff8081f). All reached the 12 h limit at turns 54700
+    to 56900 (71 s per 100 turns, not the 7.6 h measured before) and resumed by themselves (811066 to
+    811119, generation 1), all completed. Reading: `v23_analysis/s3wake` (wake_seeds.py, wake_seeds.log,
+    s3_wake_seeds_20261223.png, resume.txt). Next runs of this size: 16 h.
+  - Result, d (e): 2.5e11: emit_x -5.7 % (10.6 %), emit_y +1.7 % (3.6 %), sigma_delta -29.5 % (3.4 %),
+    sigma_z -14.0 % (1.8 %). 1e11: emit_x -15.3 % (21.2 %), emit_y -0.1 % (14.1 %), sigma_delta +10.7 %
+    (25.6 %), sigma_z +3.4 % (9.6 %). FAIL: at 2.5e11 the table effect on sigma_delta and sigma_z is resolved,
+    8 to 9 times the seed noise and far above the bounds. At 1e11 three of four quantities are underpowered
+    (e above 10 %); the curves differ in kind there too (0.6 mm: sawtooth bursts, 0.4 mm: small oscillation).
+  - Growth: every run has x above 10 um by turn 19 to 53, both tables; y only 1e11 seed 3 (turn 99, both
+    tables). emit_x grows from 0.51 nm to about 100 nm (1e11) and 250 nm (2.5e11). Consistent with the
+    diagnostic K finding: this table is unstable in x from 5e10.
+  - Bunch length: sigma_z never goes below the injected 3.94 mm in these runs (minimum 3.94 mm at turn 32 at
+    1e11; 2.5e11 ends at 7.6 mm). The question's premise (damping toward 0.65 mm) does not hold above the
+    threshold; the table matters through the structure the instability builds inside a 4 to 8 mm bunch.
+  - Seed 1 against 675822 to 675824: not bit-identical. The turn-0 bunch differs in the last float32 digit
+    (about 1e-7 relative), inputs and environment identical, so the difference is floating-point rounding in
+    the bunch generation; old runs on ccwslurm0373 and 2081, new on 0086, 0095, 0104 (other node type,
+    64 against 512 cores). Not the resume (differs from turn 0). Same-node reproduction not tested. The
+    expectation "bit-identical" was wrong for runs on different node types.
+  - Next, as designed: wakes for a 0.2 mm bunch from the impedance model, then 0.2 against 0.4 mm. The budget
+    repository gives impedances to 50 GHz only; a 0.2 mm Gaussian still has 98 % of its amplitude at 50 GHz,
+    so the 0.2 mm wake needs the model itself (pywit model of K. H. Kim) or impedances to higher frequency.
+    Slicing resolves it (2000 slices over 39 to 77 mm: 0.02 to 0.04 mm).
+  - Source of a 0.2 mm wake (2026-12-23, exploratory; `v23_analysis/s3wake/rw02`). Upstream model
+    KeonHKim/fcc_ee_booster_pywit_model at b6ba381c. RF cavities, BPM and bellows: CST wake potentials of a
+    0.4 mm bunch (`cpw=15; sigma_z=0.4` headers) and impedances of 3 mm runs; a 0.2 mm wake of these needs new
+    CST runs (0.4 to 0.2 mm cannot be deconvolved). Resistive wall (NEG 150 nm on Cu, 30 mm): IW2D impedance
+    to 100 THz (`*_high.dat`) and point-charge wakes. Convolving the point-charge wakes with a 0.4 mm Gaussian
+    rebuilds the upstream 0.4 mm RW wakes (= our component files) to 4e-14 of the peak (long) and 1e-14
+    (dipole x): the route to 0.2 mm is the one upstream used. Peaks at 0.2 mm: long 9.5e4 V/pC against 2.5e4,
+    dipole x 6.9e4 against 3.9e4 V/pC/m.
+  - Which component carries the 0.4 to 0.6 mm difference (L2 of W(0.4) - W(0.6) over s in -1 to 30 mm): RW
+    102 % long, 104 % x, 102 % y of the total difference; RF, BPM, bellows 0 to 5 % each. In the RW long wake
+    52 % of the L2 sits below 0.6 mm. The table effect is the resistive wall. The geometric share at 0.2 mm is
+    not known without CST; from 0.4 to 0.6 mm it is at most 5 %.
+  - Not checked: the conductivity model of the IW2D run at hundreds of GHz (DC or AC conductivity, NEG
+    properties) [UNVERIFIED]. The updated budget (`neg_cu_rough`, 0.30 um roughness) adds high-frequency
+    impedance: the same check applies when the campaign moves to it.
+
+Wake smoothing ladder, study 3 (2026-12-23, written before any run; proposed, to approve).
+- Question: does the study 3 result converge as the RW wake is resolved below 0.4 mm?
+- Tables: T0.4 = `heb_wake_rf800_ref.csv` (runs 790392 to 790400 reused); T0.2 = the same with the RW term
+  rebuilt at 0.2 mm from the upstream point-charge wakes, RF, BPM and bellows kept at 0.4 mm (labelled hybrid:
+  geometric structure below 0.4 mm absent). One factor changes: the RW smoothing.
+- Code: `rf_scaling.py` option for the RW term from the point-charge wakes at a given sigma (the three
+  point-charge files added to `_inputs/wake_components` with their sha256 and source commit); `wake_table.py`
+  entry for T0.2 (same <beta>, same components). Check before any run: the option at 0.4 mm writes a table
+  equal to `heb_wake_rf800_ref.csv` to rounding.
+- Runs: T0.2, N 1e11 and 2.5e11, seeds 1 to 3, study 3 settings as the wake test: 6 jobs, 4 x 8, 64G, 16 h.
+- Metric and pass: as the wake test, T0.2 against T0.4 (d, e, step 7 bounds, growth). Pass: converged at
+  0.4 mm, study 3 uses T0.4. Fail: not converged; 0.1 mm next (same route), and the CST question for the
+  geometric terms goes to K. H. Kim. Underpowered cells (e > 10 %) reported as such.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
@@ -3642,6 +3695,27 @@ the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
   11 h 39 (cause not in the logs); lattice d0 s3 cut at the 12 h limit. Pass test not computable: no
   map damper-on run. Rerun needed: map d1 s1 to s3 and d0 s1 (about 10 min each); lattice d0 s1 to s3
   at 16 h. After the run-state move to `/sps`.
+- Reruns (2026-12-23): CC 790375 to 790381 (jp-3e1493, at ff8081f), all completed; lattice d0 11 h 57 to
+  12 h 10. Reading: `v23_analysis/damper` (damper.py, damper.log, damper_20261223.png).
+- Instrument: beta and alpha at the monitor are not in the output. First taken from the turn-0 dump: it holds
+  the generated bunch, the same on both origins (damper_v1_dumptwiss.log). Used: the centroid ellipse of the
+  damper-off run of the same origin and seed, turns 0 to 100: beta_x 77.8 m, beta_y 71.9 m, alpha 0.00 on
+  both origins. tau changes by less than 0.1 turn between the two. Check: damped-cosine fit of mean_x, mean_y
+  (as `bench_wake_ranks.py`), turns 0 to 1500.
+- Result, damper on, seed mean and standard error: x map 201.3 +- 0.5, lattice 202.0 +- 0.7 turns, diff -0.7
+  (limit 1.6); y map 235.2 +- 1.0, lattice 236.4 +- 1.1, diff -1.1 (limit 3.0). PASS. Check instrument: y
+  passes; x diff +1.6 against a limit of 1.3 (0.8 %, opposite sign to the design instrument: the fit model
+  difference is larger than the seed spread). Damper off: x map 530 +- 3, lattice 520 +- 2 turns; y map
+  725 +- 4, lattice 731 +- 4.
+- Against 310: the fitted tau combines damper and decoherence (Q' 2) and the curve is not one exponential
+  (y has a knee near turn 500). 1 / tau_on - 1 / tau_off gives 327 turns in x and 349 in y, an estimate
+  only since decoherence is not exponential.
+- Finding: the lattice has a static horizontal centroid offset at the monitor, -4.5 um damper off and
+  -3.3 um damper on (sigma_x 200 um, turns 1500 to 2000); the map has none, y has none on either origin.
+  It sets the late x floor of the lattice (1.5 to 2 % of the start amplitude) and the fast swing of the
+  normalised amplitude. Cause not established; candidate: the closed orbit from the SR energy sawtooth
+  (taper off), absent from the map. The damper changes the static offset, so it acts on a DC component.
+  Does not move tau over turns 0 to 1500.
 
 Study 4 design, ramp with all collective effects (2026-12-18, written before any run; proposed, to approve).
 The journal re-run (STATUS 0b, user 2026-10-26: both cycle designs as separate runs).
