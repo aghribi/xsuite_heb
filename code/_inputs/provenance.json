@@ -296,5 +296,38 @@
       "_inputs/cycle_toy_ramp.pickle"
     ],
     "note": "toy ramp cycle and table at its injection energy, written by make_ramp_cycle.py; the run's code_commit pins them"
+  },
+  "wake_rw_short/W_rw_long_s0.2.txt": {
+    "source_name": "wake_rw_short",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git",
+    "branch": "heb-rw-short-bunch-wakes",
+    "commit": "4689853",
+    "remote_path": "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_long (sigma 0.2 mm).txt",
+    "local_path": "_inputs/wake_components/W_rw_long_s0.2.txt",
+    "sha256": "0fbe74c0288dafe21226477f82d3e9b987450e7baff663e5f2de910cc1d65b89",
+    "extracted_files": [],
+    "fetched_at": "2026-12-23T14:01:28.444122Z"
+  },
+  "wake_rw_short/W_rw_dipx_s0.2.txt": {
+    "source_name": "wake_rw_short",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git",
+    "branch": "heb-rw-short-bunch-wakes",
+    "commit": "4689853",
+    "remote_path": "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_x_dipole (sigma 0.2 mm).txt",
+    "local_path": "_inputs/wake_components/W_rw_dipx_s0.2.txt",
+    "sha256": "8f54f89a5bf165ed6ab3f3ae767ce35d8cab9a2861e80724ac688aabd070054d",
+    "extracted_files": [],
+    "fetched_at": "2026-12-23T14:01:28.447467Z"
+  },
+  "wake_rw_short/W_rw_dipy_s0.2.txt": {
+    "source_name": "wake_rw_short",
+    "repo": "https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git",
+    "branch": "heb-rw-short-bunch-wakes",
+    "commit": "4689853",
+    "remote_path": "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_y_dipole (sigma 0.2 mm).txt",
+    "local_path": "_inputs/wake_components/W_rw_dipy_s0.2.txt",
+    "sha256": "9ec93fb8dec616365e24d46dbf3b110cb4eaa1399a7326afd4885501070983de",
+    "extracted_files": [],
+    "fetched_at": "2026-12-23T14:01:28.450263Z"
   }
 }

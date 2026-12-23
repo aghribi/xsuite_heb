@@ -78,6 +78,24 @@ sources:
           budget betas in the header (beta_reference_x_m 58.582, beta_reference_y_m 68.973); read by
           wake_table.read_wake_table. Ends at 20 mm behind the source (V23_PLAN.md diagnostic K).
 
+  wake_rw_short:
+    description: "Resistive-wall wake potentials of a 0.2 mm bunch (NEG 150 nm, 30 mm), for wake_scaled/*_rw0.2"
+    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git
+    branch: heb-rw-short-bunch-wakes
+    auth_env: CERN_GITLAB_TOKEN
+    files:
+      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_long (sigma 0.2 mm).txt"
+        local: _inputs/wake_components/W_rw_long_s0.2.txt
+      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_x_dipole (sigma 0.2 mm).txt"
+        local: _inputs/wake_components/W_rw_dipx_s0.2.txt
+      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_y_dipole (sigma 0.2 mm).txt"
+        local: _inputs/wake_components/W_rw_dipy_s0.2.txt
+        notes: >
+          Commit 4689853 of branch heb-rw-short-bunch-wakes (README.md in that folder): the point-charge RW
+          wakes of the same model convolved with a 0.2 mm Gaussian, on the grid, units and sign of the
+          0.4 mm files (W_rw_long.txt, W_rw_dipx.txt, W_rw_dipy.txt here); the same convolution rebuilds
+          those to 4e-11 (long) and 7e-10 (dipole) of the peak for s <= 198 mm. Valid for s <= 199 mm.
+
   wake_components:
     description: "Per-component HEB wake potentials (0.4 mm bunch) — used to rescale the RF-cavity term (v22)"
     repo: https://github.com/ImpedanCEI/fcc_ee_booster_pywit_model.git

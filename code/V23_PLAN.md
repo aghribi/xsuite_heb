@@ -3670,6 +3670,18 @@ Wake smoothing ladder, study 3 (2026-12-23, written before any run; proposed, to
 - Metric and pass: as the wake test, T0.2 against T0.4 (d, e, step 7 bounds, growth). Pass: converged at
   0.4 mm, study 3 uses T0.4. Fail: not converged; 0.1 mm next (same route), and the CST question for the
   geometric terms goes to K. H. Kim. Underpowered cells (e > 10 %) reported as such.
+- Approved by Adnan Ghribi 2026-12-23 (impedance work in the impedance repository, new branch with README).
+- 0.2 mm RW wakes: fcc-impedance branch `heb-rw-short-bunch-wakes`, commit 4689853
+  (`heb_fccee/Example/rw_short_bunch_wakes.py`, outputs and README in `.../neg150nm/short_bunch/`). The
+  script rebuilds the published 0.4 mm RW files first: 4e-11 (long) and 7e-10 (dipole) of the peak for
+  s <= 198 mm; the point-charge wakes end at 200 mm, so the last 5 sigma lack the source beyond (files valid
+  for s <= 199 mm, far outside the slicing window).
+- Code: `rf_scaling.py --rw_sigma_mm 0.2` (RW from `W_rw_*_s0.2.txt`, other terms at 0.4 mm; refused with
+  `--smooth_mm`); inputs in `upstream.yaml` (source `wake_rw_short`) and `provenance.json`; T0.2 =
+  `wake_scaled/heb_wake_rf800_ref_rw0.2.csv` (sha256 35686fd6), <beta> entry in `wake_table.py`.
+- Checks before any run: the default rebuilds `heb_wake_rf800_ref.csv` bit-identical; T0.2 - T0.4 equals the
+  RW change to 6e-16 of the peak; loss and kick factors of Gaussian bunches (each term deconvolved by its own
+  length) agree to 1.3e-7 at 4 mm and 1.0e-6 at 0.5 mm: the tables differ only below 0.4 mm.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
