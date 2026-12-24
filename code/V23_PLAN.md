@@ -3682,6 +3682,35 @@ Wake smoothing ladder, study 3 (2026-12-23, written before any run; proposed, to
 - Checks before any run: the default rebuilds `heb_wake_rf800_ref.csv` bit-identical; T0.2 - T0.4 equals the
   RW change to 6e-16 of the peak; loss and kick factors of Gaussian bunches (each term deconvolved by its own
   length) agree to 1.3e-7 at 4 mm and 1.0e-6 at 0.5 mm: the tables differ only below 0.4 mm.
+- Runs: CC 821993 to 821998 (jp-60af77, at 063ceb5), all completed in 6 h 42 to 9 h 08, no resume.
+  Reading: `v23_analysis/s3wake/ladder` (ladder.py, ladder.log, s3_ladder_20261224.png); local copies
+  checked against the CC sha256.
+- Result, d = T0.2 / T0.4 - 1 (e = seed noise): 1e11 sigma_delta +110.5 % (2.6), sigma_z +45.7 % (0.9),
+  emit_x -34.8 % (34.6, underpowered), emit_y +2.3 % (12.9, underpowered); 2.5e11 sigma_delta +43.0 % (9.9),
+  sigma_z +28.7 % (7.7), emit_x -14.8 % (9.7), emit_y +0.6 % (2.0). FAIL: not converged at 0.4 mm. At 1e11
+  sigma_delta settles at 1.52e-3 (T0.4: 0.75e-3) and sigma_z at 6.3 mm (4.3 mm); the gap opens in the first
+  few hundred turns, before the 12 h resume of the T0.4 runs. x growth onset unchanged (41 to 53 turns at
+  1e11, 19 to 26 at 2.5e11). Same direction as T0.6 (sigma_delta -29.5 % at 2.5e11): the sharper the RW
+  wake, the larger the blow-up.
+- Rival explanations: (a) physical, the RW wake below 0.4 mm drives the longitudinal blow-up; (b) numerical,
+  slicing too coarse for the sharper wake; (c) the IW2D conductivity model at hundreds of GHz (not checked,
+  tracking cannot test it). Slicing: fixed cuts from the turn-0 bunch with a 50 % margin each side
+  (`utilities62.py` `_set_wake`), estimated window 77 mm, 0.039 mm per slice at 2000 slices: about 10
+  slices per sigma at 0.4 mm, 5 at 0.2 mm, 2.6 at 0.1 mm (estimate from the code, not read from the output).
+  The 0.1 mm step at 2000 slices would not separate (a) from (b): held until the slice check.
+- Not checked: at 2.5e11 sigma_z reaches 15 mm against an estimated half window of 38 mm (2.6 sigma);
+  particles outside the cuts get no wake kick. Affects both tables and the study 3 runs; needs a count of
+  particles outside the window.
+
+Slice check at 0.2 mm, study 3 (2026-12-24, written before any run; approved by Adnan Ghribi 2026-12-24).
+- Question: is the T0.2 result resolved by 2000 slices?
+- Runs: T0.2, N 1e11, seeds 1 to 3, WAKE_SLICES=4000, all else as the ladder (map, matched, Q' 0, 1e6
+  particles, 61000 turns): 3 jobs, 4 x 8, 64G, 16 h, worktree `xsuite_heb.v23-ladder` at 063ceb5.
+- Metric: as the ladder, 4000 slices against 821993 to 821995 (d, e, step 7 bounds) for sigma_delta and
+  sigma_z; emit_x and emit_y reported.
+- Pass: the slicing resolves 0.2 mm; the blow-up stands as physical for this wake model, 0.1 mm next with
+  8000 slices, and the CST question goes to K. H. Kim. Fail: slicing not converged at 0.2 mm; study 3 first
+  needs a slice convergence study.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
