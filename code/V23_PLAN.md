@@ -3711,6 +3711,16 @@ Slice check at 0.2 mm, study 3 (2026-12-24, written before any run; approved by 
 - Pass: the slicing resolves 0.2 mm; the blow-up stands as physical for this wake model, 0.1 mm next with
   8000 slices, and the CST question goes to K. H. Kim. Fail: slicing not converged at 0.2 mm; study 3 first
   needs a slice convergence study.
+- Runs: CC 849874 to 849876 (jp-1292b2, at 063ceb5), all completed in 12 h 41 to 13 h 20 (2000 slices:
+  6 h 52 to 9 h 08). Reading: `v23_analysis/s3wake/slices` (slices.py, slices.log, s3_slices_20261224.png);
+  local copies checked against the CC sha256.
+- Result, d = 4000 / 2000 slices - 1 (e = seed noise): sigma_delta +0.15 % (0.24), sigma_z +0.13 % (0.21),
+  both within the step 7 bounds (0.48 %, 0.24 %); emit_x +19 % (66, underpowered), emit_y -0.8 % (11,
+  underpowered). x growth onset identical per seed (42, 41, 53). PASS: 2000 slices resolve the T0.2 run;
+  explanation (b) ruled out at 0.2 mm. The blow-up stands as physical for this wake model; (c) stays open.
+- Approved by Adnan Ghribi 2026-12-25: 0.1 mm step (RW at 0.1 mm, 8000 slices, 6 jobs); the RW limits of 0.4 against 0.2 mm discussed before the message to K. H. Kim.
+- Consequence: at 1e11 and 2.5e11 the study 3 equilibrium depends on the RW wake below 0.4 mm, which T0.4
+  smooths away; other wake-on runs on T0.4 to be listed and checked. Next per the design: 0.1 mm with 8000 slices, and the CST question to K. H. Kim.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
