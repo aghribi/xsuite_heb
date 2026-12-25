@@ -3783,6 +3783,13 @@ Wall comparison matrix, study 3 (2026-12-25, written before any run; approved by
   `_high.dat` files at the same frequencies within 1e-6 (same code, same inputs); failure stops the check.
   Grids: linear 1 GHz steps from 1 GHz to 3 THz (subset of the published grid), and log 1e8 to 1e14 Hz,
   20 points per decade (outside the V1 band, reported only).
+  Result (2026-12-25; `rw_wall_variants.py --iw2d_inputs / --iw2d_check`, outputs in
+  `/sps/m4cast/FCCee/scratch/v23_analysis/iw2d_walls`): gate R 3.9e-9 (long), 9.1e-11 (x, y), pass. Model
+  against IW2D, 1 GHz to 3 THz, long / x,y: Cu 3.4e-3 / 7.7e-4, 50 nm 3.7e-3 / 5.7e-4, 150 nm 4.1e-3 / 6.9e-4,
+  300 nm 4.3e-3 / 7.4e-4: pass, route (a) wakes stand. Outside the band the error passes 1 % above about 5 THz
+  (long) and 10 THz (x, y), up to 2.5 and 0.82 at 100 THz, the same for every wall (cause not identified).
+  Diagnostic added after the band check: error weighted by the 0.4 / 0.1 mm bunch spectrum below 1.3e-3 for
+  every wall and plane. Laptop FLINT not installed (not needed).
 - xsuite_heb: `rf_scaling.py --wall {neg150nm,cu,neg50nm,neg300nm} --rw_only`; inputs source `wake_rw_walls`
   (27 files, checked against SHA256SUMS); 21 tables `heb_wake_rf800_ref_<wall>[_rwonly][_rw<s>].csv`, <beta>
   entries in `wake_table.py`. Checks before runs: existing tables rebuilt bit-identical; every table equals the
