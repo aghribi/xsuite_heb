@@ -3719,6 +3719,17 @@ Slice check at 0.2 mm, study 3 (2026-12-24, written before any run; approved by 
   underpowered). x growth onset identical per seed (42, 41, 53). PASS: 2000 slices resolve the T0.2 run;
   explanation (b) ruled out at 0.2 mm. The blow-up stands as physical for this wake model; (c) stays open.
 - Approved by Adnan Ghribi 2026-12-25: 0.1 mm step (RW at 0.1 mm, 8000 slices, 6 jobs); the RW limits of 0.4 against 0.2 mm discussed before the message to K. H. Kim.
+- 0.1 mm step, implementation: RW wakes at 0.1 mm on fcc-impedance `heb-rw-short-bunch-wakes` 83089a2 (same
+  script and 0.4 mm rebuild check; files valid for s <= 199.5 mm). Peaks: long 5.30e5 V/pC (0.2 mm: 9.52e4),
+  dipole 1.47e5 V/pC/m (6.94e4). The 0.1 mm wakes carry a damped oscillation of period about 0.35 mm (about
+  0.9 THz) over the first 1.5 mm, absent at 0.4 mm: the step tests the RW model where its conductivity model
+  is least checked. T0.1 = `wake_scaled/heb_wake_rf800_ref_rw0.1.csv` (sha256 c945738e), <beta> entry in
+  `wake_table.py`. Checks before runs: default and T0.2 rebuilt bit-identical; T0.1 - T0.4 equals the RW
+  change to 2e-16 of the peak; loss and kick factors of 4 to 0.5 mm bunches agree to 1.3e-6.
+- 0.1 mm step, runs: T0.1, N 1e11 and 2.5e11, seeds 1 to 3, WAKE_SLICES=8000 (about 10 slices per sigma, 36
+  per oscillation period, estimate), all else as the ladder: 6 jobs, 4 x 8, 64G, 36 h (4000 slices took
+  13 h). Metric and pass as the ladder, T0.1 against T0.2 (821993 to 821998). Pass: converged at 0.2 mm.
+  Fail: not converged; the result depends on the RW model above about 0.5 THz.
 - Consequence: at 1e11 and 2.5e11 the study 3 equilibrium depends on the RW wake below 0.4 mm, which T0.4
   smooths away; other wake-on runs on T0.4 to be listed and checked. Next per the design: 0.1 mm with 8000 slices, and the CST question to K. H. Kim.
 
