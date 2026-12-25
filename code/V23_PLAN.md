@@ -3732,6 +3732,41 @@ Slice check at 0.2 mm, study 3 (2026-12-24, written before any run; approved by 
   Fail: not converged; the result depends on the RW model above about 0.5 THz.
 - Consequence: at 1e11 and 2.5e11 the study 3 equilibrium depends on the RW wake below 0.4 mm, which T0.4
   smooths away; other wake-on runs on T0.4 to be listed and checked. Next per the design: 0.1 mm with 8000 slices, and the CST question to K. H. Kim.
+- RW impedance against the smoothing (exploratory, 2026-12-25; `v23_analysis/s3wake/zspec`): a two-layer
+  surface-impedance model (NEG 150 nm on thick Cu, DC conductivities, round pipe) matches the IW2D
+  longitudinal impedance to 0.4 % from 1 GHz to 3 THz. From 100 to 400 GHz the NEG raises Im Z 2.5 to 4.7
+  times and Re Z 1.05 to 1.6 times over bare Cu; resonance at 0.9 THz (bare Cu 1.9 THz). Ring |Z/n| stays near
+  3 mOhm up to the resonance (bare Cu falls as f^-1/2). Boussard threshold at 1e11: 1.5 mOhm (T0.4
+  equilibrium), 8.8 mOhm (T0.2). The smoothed |Z/n| stays above 1.5 mOhm up to 148, 285 and 894 GHz for 0.4,
+  0.2 and 0.1 mm. Without wake the bunch would damp to sigma_delta 1.6e-4, sigma_z 0.65 mm (I2, I3 of the
+  parameter file, I4 neglected): T0.4 already holds it 5 to 6 times above. Prediction for the 0.1 mm step:
+  more blow-up than T0.2 (window reaches the 0.9 THz peak, about 9 mOhm).
+- Wall stack of the model (IW2D inputs, `FCC_ee_heb_IW_2026_RWPipe_negTest.ipynb`): NEG 150 nm (1e-6 Ohm m),
+  Cu 2 mm (1.66e-8), 6 mm insulating gap, thick outer layer (6.89e-7, mu_r 2); relaxation times 0. Above
+  about 1 MHz the Cu is thick: NEG and Cu set the wake at the mm scale.
+
+Wall comparison matrix, study 3 (2026-12-25, written before any run; approved by Adnan Ghribi 2026-12-25).
+- Question: do the T0.2 blow-up and the missing convergence come from the NEG coating? Like with like: bare
+  Cu against NEG on Cu, RW alone and with the other terms, at three smoothings.
+- Walls: bare Cu (the model pipe without NEG), NEG on Cu 50, 150, 300 nm; other layers as the model.
+- Contents: RW only (longitudinal and dipolar); RW + RF, BPM, bellows (those at 0.4 mm in every cell, CST).
+- Smoothing of the RW term 0.4, 0.2, 0.1 mm; WAKE_SLICES 2000, 2000, 8000. N 1e11, seeds 1 to 3, study 3
+  settings as the ladder; 2.5e11 later for the cells that matter.
+- Cells reused: NEG 150 RW + others at 0.4 (790392 to 790394), 0.2 (821993 to 821995), 0.1 (903531 to 903533).
+  Batch 1: bare Cu both contents, NEG 150 RW only (27 jobs). Batch 2: NEG 50 and 300 nm, both contents (36).
+- RW wakes, route (a): the two-layer model gives longitudinal and dipolar impedance per metre; times the RW
+  length of the model; point-charge wakes on the upstream grid; bunch wakes by the impedance-repo convolution.
+  Validation before any table, against the IW2D NEG 150 nm files: (V1) impedance per metre, 1 GHz to 3 THz,
+  three planes, within 1 %; (V2) the model point-charge wakes convolved at 0.4 mm against the published
+  0.4 mm files, within 1 % of the peak for s <= 198 mm. Failure of V1 or V2: route (a) dropped, IW2D only.
+- Cross-check, route (b): IW2D (CERN GitLab IRIS/IW2D, with IRIS/pywit) for the four walls, same layers; the
+  route (a) impedance against it within 1 % from 1 GHz to 3 THz. wakis (3D FDTD) cannot mesh a 150 nm layer
+  in a 30 mm pipe; it is a candidate for the RF, BPM and bellows terms below 0.4 mm instead.
+- Metric: per row, d and e between successive smoothings (0.2 against 0.4, 0.1 against 0.2) for sigma_delta
+  and sigma_z, step 7 bounds; across rows at fixed smoothing, bare Cu against NEG. Converged row: 0.1 against
+  0.2 within the bound or the seed noise. Equilibria table and plot per row.
+- Prediction (before runs): bare Cu converges at a larger smoothing than NEG on Cu; the blow-up grows with
+  the NEG thickness.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
