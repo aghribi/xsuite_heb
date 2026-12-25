@@ -42,6 +42,9 @@ SIGMA_SMOOTH_MM = 0.4
 # wall_variants (two-layer model, heb-rw-short-bunch-wakes)
 WALL_REF = "neg150nm"
 WALLS = ("neg150nm", "cu", "neg50nm", "neg300nm")
+# grid of the written tables: upstream total wake (0.030 mm) or the RW
+# source files (0.003 mm), which keeps the RW term unresampled
+GRID_FILES = {"upstream": "W_total_long.txt", "rw": "W_rw_long.txt"}
 # Upstream longitudinal wake potentials are negative for energy loss; effective quantities use
 # the usual "positive = loss" convention. Written ECSV files keep the upstream convention.
 LONG_SIGN = -1.0
@@ -168,8 +171,8 @@ class WakeSet:
         return path
 
 
-def common_grid() -> np.ndarray:
-    s, _ = _load("W_total_long.txt")
+def common_grid(grid: str = "upstream") -> np.ndarray:
+    s, _ = _load(GRID_FILES[grid])
     return s
 
 
@@ -231,8 +234,9 @@ def scaled_rf(f_rf: float, variant: str = "same_gradient", s_mm: np.ndarray | No
 
 def model(f_rf: float = F_REF, variant: str = "same_gradient",
           rw_sigma_mm: float = SIGMA_SMOOTH_MM, wall: str = WALL_REF,
-          rw_only: bool = False) -> dict[str, WakeSet]:
-    s = common_grid()
+          rw_only: bool = False,
+          grid: str = "upstream") -> dict[str, WakeSet]:
+    s = common_grid(grid)
     rw = component("rw", s, rw_sigma_mm, wall)
     if rw_only:
         return {"rw": rw}
@@ -331,14 +335,15 @@ WAKE_OUT = INPUTS / "wake_scaled"
 def wake_filename(f_rf: float, variant: str, smooth_mm: float = SIGMA_SMOOTH_MM,
                   cut_mm: float | None = None,
                   rw_sigma_mm: float = SIGMA_SMOOTH_MM, wall: str = WALL_REF,
-                  rw_only: bool = False) -> Path:
+                  rw_only: bool = False, grid: str = "upstream") -> Path:
     tag = "ref" if f_rf == F_REF else variant
     s = "" if smooth_mm == SIGMA_SMOOTH_MM else f"_s{smooth_mm:g}"
     rw = "" if rw_sigma_mm == SIGMA_SMOOTH_MM else f"_rw{rw_sigma_mm:g}"
     w = "" if wall == WALL_REF else f"_{wall}"
     only = "_rwonly" if rw_only else ""
     cut = "" if cut_mm is None else f"_c{cut_mm:g}"
-    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}{w}{only}{rw}{cut}.csv"
+    g = "" if grid == "upstream" else f"_g{grid}"
+    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}{w}{only}{rw}{g}{cut}.csv"
 
 
 if __name__ == "__main__":
@@ -359,18 +364,23 @@ if __name__ == "__main__":
                     help="resistive wall (default: upstream NEG 150 nm on Cu)")
     ap.add_argument("--rw_only", action="store_true",
                     help="resistive-wall term alone, without RF, BPM, bellows")
+    ap.add_argument("--grid", default="upstream", choices=list(GRID_FILES),
+                    help="table grid: upstream total wake (0.030 mm) or the "
+                         "RW source files (0.003 mm)")
     args = ap.parse_args()
     if args.rw_sigma_mm != SIGMA_SMOOTH_MM and args.smooth_mm != SIGMA_SMOOTH_MM:
         ap.error("--smooth_mm needs one bunch length for all terms; not with --rw_sigma_mm")
     for f in args.f_rf:
         for var in ([args.variant[0]] if f == F_REF else args.variant):
             ws = total(model(f, var, args.rw_sigma_mm, args.wall,
-                             args.rw_only))
+                             args.rw_only, args.grid))
             note = "" if args.wall == WALL_REF else f", RW wall {args.wall}"
             if args.rw_sigma_mm != SIGMA_SMOOTH_MM:
                 note += f", RW term at a {args.rw_sigma_mm:g} mm bunch"
                 if not args.rw_only:
                     note += f", RF, BPM, bellows at {SIGMA_SMOOTH_MM:g} mm"
+            if args.grid != "upstream":
+                note += f", grid of {GRID_FILES[args.grid]}"
             if args.smooth_mm != SIGMA_SMOOTH_MM:
                 ws = ws.smoothed(args.smooth_mm)
                 note += f", smoothed to a {args.smooth_mm:g} mm bunch"
@@ -382,6 +392,6 @@ if __name__ == "__main__":
                     f"{f/1e6:.0f} MHz, {var}, n_cav={n_cav(f, var):.1f}")
             out = ws.write_ecsv(wake_filename(f, var, args.smooth_mm, args.cut_mm,
                                               args.rw_sigma_mm, args.wall,
-                                              args.rw_only),
+                                              args.rw_only, args.grid),
                                 comment=what + note)
             print(f"wrote {out.relative_to(_CODE_DIR)}")

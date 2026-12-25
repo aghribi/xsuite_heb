@@ -98,6 +98,10 @@ BETA_AVG = {
         _V26_1,  # wake_scaled/heb_wake_rf800_ref_rwonly_rw0.1.csv
     "9ea9dc0ef7a407503dbff44fabcaae5aa81667d4177a663c6765d211a5b2e7f7":
         _V26_1,  # wake_scaled/heb_wake_rf800_ref_rwonly_rw0.2.csv
+    "0a3b562931a341677eed89f3c87357166f2e12540b48d0355189360ffe446e58":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_rw0.2_grw.csv
+    "986b41970569bd026130aa3c1383a00b50a4c8cb0605c47aa73849b7cf368380":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_rw0.1_grw.csv
 }
 
 

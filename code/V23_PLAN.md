@@ -3887,6 +3887,21 @@ tracking; no rule is written before both). Full page: Evidence Board, `public/ev
   a second arm. T2 unchanged (noise 11 % at 0.1 mm and 1e6). T3 unchanged (window transient at 2.5e11).
   Candidate KNOWN_ISSUES: wake tables on the 0.030 mm grid filter the 0.1 mm resistive wall (7.5e-3 at
   k = 1 / sigma_w, 2.9e-2 at 2 / sigma_w); fix: tables on the source grid; benchmark and approval first.
+- User decisions 2026-12-25 (after phase M): T1 revised with fine-grid tables (yes); KNOWN_ISSUES 41 opened with
+  its benchmark (yes); T2 and T3 submitted now, as designed (yes).
+  T1 revised (written before any T1 run): tables `heb_wake_rf800_ref_rw0.2_grw.csv` and `_rw0.1_grw.csv`
+  (`rf_scaling.py --grid rw`, the RW source grid, 0.003 mm). sigma_w 0.2 mm: 1000, 2000, 4000, 8000 slices (m about
+  2.6, 5.3, 10.5, 21); sigma_w 0.1 mm: 4000, 8000 (m 5.3, 10.5); 1e11, seeds 1 to 3: 18 jobs. Pass as written: (a)
+  the difference between successive m falls with m and is within e from m 5 to 10 at both sigma_w; (b) at equal m,
+  the 0.2 and 0.1 mm differences agree within e. Second arm, production tables (existing): 0.2 mm 2000, 4000
+  (821993 to 821995, 849874 to 849876); 0.1 mm 8000 (903531 to 903533). KNOWN_ISSUES 41 benchmark from the same
+  runs: fine-grid against production table at equal slices (0.2 mm 2000, 4000; 0.1 mm 8000), d and e of
+  sigma_delta and sigma_z, reported; the fix (default grid rw) and its tag on user approval.
+  Implementation: `rf_scaling.py --grid {upstream,rw}` (default upstream: existing tables rebuilt bit-identical);
+  fine tables equal the production tables at the upstream points to 4e-16 of the peak, factors 4 to 0.5 mm to 7e-6;
+  <beta> entries in `wake_table.py`. `submit_tmci.sh` passes WAKE_MARGIN to `--wake_margin` (T3).
+  T2 and T3 as designed: T2 0.1 mm production table, 8000 slices, PARTICLES 2.5e5 and 4e6, seeds 1 to 3 (6 jobs,
+  36 h and 96 h); T3 2.5e11, 0.2 mm production table, WAKE_MARGIN 1.5, 4000 slices, seeds 1 to 3 (3 jobs, 24 h).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20

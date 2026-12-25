@@ -47,6 +47,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 38. IBS kick strength depends on the particle count per MPI rank | runs with IBS on more than one rank | 227eaab (v23.9.2), approved 2026-12-18 |
 | 39. Transverse wake 1000 times too strong | runs with wake on v19, v20, and v21 before 6dbc0828 | 6dbc0828 (v21, 2026-06-03) |
 | 40. Parameter table: mode labels w and h swapped | runs with MODE=w or MODE=h (V24 to V26.2 tables) | open |
+| 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark designed (V23_PLAN.md study 3) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -585,3 +586,22 @@ impedance budget repository (`Booster_parameter_table_corrected(1).json`) has w 
 `energy_ramps/results_{WW,ZH}mode_V26_1_inner_side.pickle`) reach 80.8 GeV for WW and 121.2 GeV for ZH; the
 upstream tables of V26.1_inner_side and V26.2_inner_side are identical and keep w = 120 GeV, h = 80 GeV, RF 800 MHz
 in every mode.
+
+## 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall
+
+`rf_scaling.py` writes every table on the grid of the upstream total wake (`W_total_long.txt`, 0.030 mm), including
+the tables with the resistive wall at 0.2 and 0.1 mm, whose sources are on 0.003 mm (impedance_investigations
+`data/short_bunch`, `data/wall_variants`). xwakes interpolates the table linearly at the slice spacing
+(`ComponentFromArrays.function_vs_t`), which filters a density ripple at k by about sinc^2(k ds / 2). Study 3
+phase M (CC 907059, run image): with the 0.1 mm table the response error at k = 1 / sigma_w is 7.5e-3 at 8000
+slices and 7.7e-3 at 15000 (2.9e-2 at k = 2 / sigma_w), against 9.0e-4 with the same model on 0.003 mm; at 0.2 mm
+and 2000 slices 4.9e-3 against 3.2e-3. The slice count cannot remove it. Affected: the 0.1 mm step (903531 to
+903536) and the 0.2 and 0.1 mm cells of the wall matrix (904510 to 904536, 906020 to 906055); the 0.4 mm tables
+carry 13 grid points per sigma_w (1.9e-3 at k = 1 / sigma_w, below the slice term at 2000 slices). Size in sigma_delta
+not known. Found 2026-12-25.
+
+Instrument: `rf_scaling.py --grid rw` writes the same model on the grid of the RW source files (`*_grw.csv`): at the
+upstream points it equals the production table to 4e-16 of the peak; loss and kick factors of 4 to 0.5 mm bunches
+agree to 7e-6. Proposed fix: `rw` as the default grid. Benchmark (V23_PLAN.md study 3, T1): the fine-grid tables
+against the production tables at 0.2 and 0.1 mm, same slices and seeds; the fix and its tag after approval.
+
