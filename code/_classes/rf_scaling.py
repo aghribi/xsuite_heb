@@ -77,10 +77,12 @@ def rf_point(f_rf: float, V: float, E: float, U0: float, p: dict,
     # separatrix half-height: delta_max^2 = eV/(pi beta^2 E h |eta|) * |2 cos phis - (pi - 2 phis) sin phis|
     Y2 = abs(2 * np.cos(phis) - (np.pi - 2 * phis) * np.sin(phis))
     delta_max = np.sqrt(V / (np.pi * beta**2 * E * h * abs(eta)) * Y2)
-    return dict(f_rf=f_rf, h_exact=h_exact, h=h, V=V, E=E, U0=U0,
-                phis_deg=np.degrees(phis), phis_table_deg=180 - np.degrees(phis),
-                Qs=Qs, sigma_z=sigma_z, sigma_delta=sigma_delta, delta_max=delta_max,
-                quantum_xi=delta_max**2 / (2 * sigma_delta**2), eta=eta, gamma=gamma)
+    return {"f_rf": f_rf, "h_exact": h_exact, "h": h, "V": V, "E": E, "U0": U0,
+            "phis_deg": np.degrees(phis), "phis_table_deg": 180 - np.degrees(phis),
+            "Qs": Qs, "sigma_z": sigma_z, "sigma_delta": sigma_delta,
+            "delta_max": delta_max,
+            "quantum_xi": delta_max**2 / (2 * sigma_delta**2), "eta": eta,
+            "gamma": gamma}
 
 
 def operating_points(mode: str, f_rf: float, p: dict | None = None) -> dict:
@@ -102,7 +104,7 @@ def filamentation_growth(sigma_z_inj: float, sigma_z_matched: float) -> float:
 
 def bucket_grid_spacing_ns(f_booster: float, f_collider: float) -> float:
     """Smallest bunch spacing that is a whole number of buckets in both rings (1/gcd of frequencies)."""
-    g = np.gcd(int(round(f_booster)), int(round(f_collider)))
+    g = np.gcd(round(f_booster), round(f_collider))
     return 1e9 / g
 
 
@@ -123,12 +125,12 @@ class WakeSet:
     smooth_mm: float = SIGMA_SMOOTH_MM
     label: str = ""
 
-    def __add__(self, other: "WakeSet") -> "WakeSet":
+    def __add__(self, other: WakeSet) -> WakeSet:
         assert np.array_equal(self.s_mm, other.s_mm)
         return WakeSet(self.s_mm, self.W_long + other.W_long, self.W_x + other.W_x,
                        self.W_y + other.W_y, self.smooth_mm, f"{self.label}+{other.label}")
 
-    def smoothed(self, to_mm: float) -> "WakeSet":
+    def smoothed(self, to_mm: float) -> WakeSet:
         """Wake potentials of a longer Gaussian bunch: convolution with a Gaussian of
         sqrt(to_mm^2 - smooth_mm^2) on the uniform grid (zero outside it)."""
         ds = np.diff(self.s_mm)
@@ -138,7 +140,7 @@ class WakeSet:
         return WakeSet(self.s_mm, f(self.W_long), f(self.W_x), f(self.W_y), to_mm,
                        f"{self.label}_s{to_mm:g}")
 
-    def cut(self, at_mm: float) -> "WakeSet":
+    def cut(self, at_mm: float) -> WakeSet:
         """The same wake set zero beyond at_mm behind the source (wake
         tables that end inside the bunch; V23_PLAN.md diagnostic K)."""
         keep = self.s_mm <= at_mm
