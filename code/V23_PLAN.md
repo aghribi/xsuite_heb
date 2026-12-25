@@ -3797,6 +3797,13 @@ Wall comparison matrix, study 3 (2026-12-25, written before any run; approved by
   factors of 4 to 0.5 mm bunches agree to 8.9e-6. RW-only factors at a 4 mm bunch against NEG 150 nm:
   longitudinal 0.999 (Cu), 0.998 (50 nm), 1.007 (300 nm); x kick 0.800, 0.867, 1.199.
 
+Impedance investigation repository (user decision 2026-12-25): the study 3 resistive-wall work moved
+from the branch heb-rw-short-bunch-wakes of the official budget repository (acc-models/fcc/fcc-impedance) to
+gitlab.cern.ch/fcc-ee_collective_effects/heb/impedance_investigations (budget as submodule at 12e8596,
+`scripts/`, `data/`). Commits 4689853, 83089a2, a088085, 66005b7 there are b5eb78e, 1df039e, a40c90e, ff28ae6
+here; move commit dcd0e7d, outputs byte-identical on rerun. Sources wake_rw_short and wake_rw_walls repointed:
+33 files, SHA256 unchanged, tables unchanged. The budget-repository branch is removed after the move.
+
 Study 3, numerical convergence of the wake model: slices, macroparticles, window (design 2026-12-25,
 written before the analysis and the runs; user request 2026-12-25: mathematical analysis first, verified by
 tracking; no rule is written before both). Full page: Evidence Board, `public/evidence/s3_smoothing.html`.

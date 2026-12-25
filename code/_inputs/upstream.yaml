@@ -80,21 +80,21 @@ sources:
 
   wake_rw_short:
     description: "Resistive-wall wake potentials of 0.2 and 0.1 mm bunches (NEG 150 nm, 30 mm), for wake_scaled/*_rw0.2, *_rw0.1"
-    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git
-    branch: heb-rw-short-bunch-wakes
+    repo: https://gitlab.cern.ch/fcc-ee_collective_effects/heb/impedance_investigations.git
+    branch: main
     auth_env: CERN_GITLAB_TOKEN
     files:
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_long (sigma 0.2 mm).txt"
+      - remote: "data/short_bunch/W_rw_long (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_long_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_x_dipole (sigma 0.2 mm).txt"
+      - remote: "data/short_bunch/W_rw_x_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_y_dipole (sigma 0.2 mm).txt"
+      - remote: "data/short_bunch/W_rw_y_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_long (sigma 0.1 mm).txt"
+      - remote: "data/short_bunch/W_rw_long (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_long_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_x_dipole (sigma 0.1 mm).txt"
+      - remote: "data/short_bunch/W_rw_x_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/neg150nm/short_bunch/W_rw_y_dipole (sigma 0.1 mm).txt"
+      - remote: "data/short_bunch/W_rw_y_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_s0.1.txt
         notes: >
           Branch heb-rw-short-bunch-wakes (README.md in that folder; 0.2 mm from 4689853, 0.1 mm from
@@ -105,63 +105,63 @@ sources:
 
   wake_rw_walls:
     description: "Resistive-wall wake potentials of other walls (bare Cu, NEG 50 and 300 nm on Cu; 30 mm), 0.4, 0.2, 0.1 mm bunches, for wake_scaled/*_<wall>*"
-    repo: https://gitlab.cern.ch/acc-models/fcc/fcc-impedance.git
-    branch: heb-rw-short-bunch-wakes
+    repo: https://gitlab.cern.ch/fcc-ee_collective_effects/heb/impedance_investigations.git
+    branch: main
     auth_env: CERN_GITLAB_TOKEN
     files:
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_long (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_long (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_long_cu.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_long (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_long (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_long_cu_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_long (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_long (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_long_cu_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_x_dipole (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_x_dipole (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_cu.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_x_dipole (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_x_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_cu_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_x_dipole (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_x_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_cu_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_y_dipole (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_y_dipole (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_cu.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_y_dipole (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_y_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_cu_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/cu/W_rw_y_dipole (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/cu/W_rw_y_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_cu_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_long (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_long (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_long_neg50nm.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_long (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_long (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_long_neg50nm_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_long (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_long (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_long_neg50nm_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_x_dipole (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_x_dipole (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_neg50nm.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_x_dipole (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_x_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_neg50nm_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_x_dipole (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_x_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_neg50nm_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_y_dipole (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_y_dipole (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_neg50nm.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_y_dipole (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_y_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_neg50nm_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg50nm/W_rw_y_dipole (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/neg50nm/W_rw_y_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_neg50nm_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_long (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_long (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_long_neg300nm.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_long (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_long (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_long_neg300nm_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_long (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_long (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_long_neg300nm_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_x_dipole (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_x_dipole (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_neg300nm.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_x_dipole (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_x_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_neg300nm_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_x_dipole (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_x_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipx_neg300nm_s0.1.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_y_dipole (sigma 0.4 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_y_dipole (sigma 0.4 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_neg300nm.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_y_dipole (sigma 0.2 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_y_dipole (sigma 0.2 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_neg300nm_s0.2.txt
-      - remote: "heb_fccee/fcc_ee_booster_pywit_model/data/elliptic_elements/base_30mm/wall_variants/neg300nm/W_rw_y_dipole (sigma 0.1 mm).txt"
+      - remote: "data/wall_variants/neg300nm/W_rw_y_dipole (sigma 0.1 mm).txt"
         local: _inputs/wake_components/W_rw_dipy_neg300nm_s0.1.txt
         notes: >
           Commit a088085 of branch heb-rw-short-bunch-wakes (wall_variants/README.md): two-layer surface
