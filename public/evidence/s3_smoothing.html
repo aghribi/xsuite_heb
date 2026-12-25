@@ -102,6 +102,7 @@ img { max-width: 100%; }
       <li><a href="#walls">Wall matrix: bare Cu, NEG 50, 150, 300 nm; IW2D cross-check</a></li>
       <li><a href="#length">Finding: resistive-wall length of the published wakes</a></li>
       <li><a href="#convergence">Plan: numerical convergence in slices, macroparticles and window</a></li>
+      <li><a href="#phase-m">Phase M result: slices, table grid, shot noise, window</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
   </nav>
@@ -234,6 +235,31 @@ img { max-width: 100%; }
       <li>1e11 unless stated, NEG 150 nm with RF, BPM, bellows, seeds 1 to 3, last 2000 turns.</li>
       <li>A slicing rule (slice width from the table spectrum, window-loss monitor, two-point check) is written only after a pass.</li>
       <li>Then: the macroparticle test near threshold, to separate the two open rivals of study 2 (noise-seeded burst against a real onset near 3e10).</li>
+    </ul></div>
+  </article>
+
+  <article id="phase-m">
+    <div class="entry-head"><div><span class="eyebrow">phase M · CC 907059 in the run image · 2026-12-25 · criteria 3898fd6 before the results</span>
+      <h2>The error depends on slices per σ<sub>w</sub> only once the table is fine; the 0.030 mm table grid limits the 0.1 mm runs; shot noise reaches 11 % of the kick at 0.1 mm</h2></div>
+      <span class="verdict v-warn">ANALYSIS DONE · TRACKING TO DECIDE</span></div>
+    <figure><div class="plot"><img src="s3_conv_m.png" alt="Top: response error against k sigma_w for 0.4, 0.2, 0.1 mm smoothing, m 2.5 to 20, production 0.030 mm table (solid) and 0.003 mm table (dotted), analytic crosses; at 0.1 mm the solid curves for m 10 and 20 overlap well above the dotted ones. Bottom: shot-noise kick against macroparticle count falling as one over root N, 0.1 mm highest; M3 constant C per group, not constant; Gaussian fraction outside the window at 2.5e11 along the runs."></div>
+      <figcaption>xfields 0.25.8 / xwakes 0.2.6 of the runs, Gaussian bunch of 4.3 mm, window ±37.9 mm (estimate). M2: response to a density ripple against a reference with the table on 0.003 mm and 40 slices per σ<sub>w</sub> (floor about 5e-4). M4: 5 draws per point. Script and log: CC <span class="num">/sps/m4cast/FCCee/scratch/v23_analysis/s3conv</span>.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Kick scheme of the runs: nearest-slice deposit, slice value back to each particle, table linearly interpolated, particles outside the window ignored</td><td><span class="chip c-src">source</span></td><td>M1, xfields / xwakes in the image</td></tr>
+        <tr><td>Response error follows sinc²(kΔz/2) sinc²(k ds/2)</td><td><span class="chip c-meas">measured</span></td><td>within about 10 % above the floor, all σ<sub>w</sub>, m</td></tr>
+        <tr><td>With a 0.003 mm table the error depends on m = σ<sub>w</sub>/Δz only</td><td><span class="chip c-meas">measured</span></td><td>k σ<sub>w</sub> = 1, m 5: 3.5e-3 / 3.2e-3 / 3.4e-3 (0.4 / 0.2 / 0.1 mm)</td></tr>
+        <tr><td>The 0.030 mm table grid sets the error at 0.1 mm, whatever the slice count</td><td><span class="chip c-meas">measured</span></td><td>7.5e-3 (m 10), 7.7e-3 (m 20) at k σ<sub>w</sub> = 1; 2.9e-2 at 2</td></tr>
+        <tr><td>Keil-Schnell link with the mode-0 impedance (criterion ±25 %)</td><td><span class="chip c-no">rejected</span></td><td>max deviation 0.69; no predicted σ<sub>δ</sub> magnitude</td></tr>
+        <tr><td>Shot-noise kick / kick at 1e6 macroparticles</td><td><span class="chip c-meas">measured</span></td><td>1.1e-2 (0.4 mm), 2.6e-2 (0.2 mm), 1.1e-1 (0.1 mm); emulation and variance formula within 10 %</td></tr>
+        <tr><td>Noise scales as 1 / (N<sub>mp</sub> σ<sub>w</sub>) (design statement)</td><td><span class="chip c-no">fails</span></td><td>follows ∫W²λ of each table: ×2.7 and ×4.05 per halving of σ<sub>w</sub></td></tr>
+        <tr><td>Window at 1e11</td><td><span class="chip c-meas">negligible</span></td><td>below 1e-5 (Gaussian bound), 0 counted</td></tr>
+        <tr><td>Window at 2.5e11</td><td><span class="chip c-no">open</span></td><td>counted at the end 4e-6 to 1.9e-4; Gaussian bound up to 0.18 in the first 1000 turns (T3)</td></tr>
+      </tbody></table></div>
+    <div class="reading"><ul>
+      <li>Consequence for T1: with the production tables the equal-m test at 0.2 and 0.1 mm fails by construction; testing the m-only rule needs tables on 0.003 mm (proposal, user decision).</li>
+      <li>Candidate KNOWN_ISSUES: tables on the 0.030 mm grid filter the 0.1 mm resistive wall; fix by building tables on the source grid, after benchmark and approval.</li>
     </ul></div>
   </article>
 

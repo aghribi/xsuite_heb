@@ -3858,6 +3858,35 @@ tracking; no rule is written before both). Full page: Evidence Board, `public/ev
   mode-0 weight sees the bunch spectrum, where the 0.4 and 0.2 mm tables agree to 9e-6.
   M5 window: cuts estimated at +-9.62 sigma_z0 (37.9 mm; range 9.4 to 10.0 sigma_z0) around the turn-0
   centre (extremes not stored); counts from the final checkpoints (1e6 particles).
+  Results (job 907059, 1 min 06 s; log and figure `s3conv/s3conv_m.{log,png}`):
+  M2 (response error to a density ripple at k, against 0.003 mm table and 40 slices per sigma_w; instrument
+  floor about 5e-4): emulation follows sinc^2(k dz / 2) sinc^2(k ds / 2) within about 10 % above the floor.
+  With the 0.003 mm table the error depends on m only: at k sigma_w = 1, m 2.5: 1.35e-2 / 1.31e-2 / 1.34e-2,
+  m 5: 3.5e-3 / 3.2e-3 / 3.4e-3 (0.4 / 0.2 / 0.1 mm). With the production 0.030 mm table, 0.1 mm stays at
+  7.5e-3 (m 10) and 7.7e-3 (m 20) at k sigma_w = 1, 2.9e-2 at 2: the table grid sets the error; at 0.2 mm,
+  m 5: 4.9e-3 (table) against 3.2e-3 (fine table). Residual inside a slice (each particle takes the slice
+  value): k dz / sqrt(12), 0.11 / 0.057 / 0.030 / 0.017 for m 2.5 / 5 / 10 / 20 at k sigma_w = 1, as derived.
+  M3: C = 5.1e-19, 1.2e-18, 2.4e-18, 2.5e-18 (0.4 mm 1e11, 2.5e11; 0.2 mm 1e11, 2.5e11); max deviation 0.69,
+  rejected, M3 dropped: phase T has no predicted sigma_delta magnitude. The equilibria sit far above the
+  Boussard threshold with the mode-0 impedance (1.4 to 13 mOhm against 44 to 86 mOhm).
+  M4: noise kick / coherent kick (rms, core, one pass), emulated against multinomial variance, agree within
+  10 %, both as N_mp^-1/2: at 1e6, 1.1e-2 (0.4 mm, 2000 slices), 2.6e-2 (0.2 mm, 2000), 1.1e-1 (0.1 mm,
+  8000). Var K = (1 / N_mp) integral W(s)^2 lambda(z + s) ds (derived), independent of dz once W is resolved:
+  it follows the integral of W^2 of each table. The design statement (in-band noise as 1 / (N_mp sigma_w),
+  sqrt(2) per halving) fails: measured 2.7 (0.4 to 0.2 mm) and 4.05 (0.2 to 0.1 mm). The 0.4 mm noise level
+  at 0.1 mm needs about 1.2e8 macroparticles, the 0.2 mm level about 1.6e7. x growth rate per turn: 0.076 to
+  0.085 at 1e11, 0.136 to 0.163 at 2.5e11, the same for both tables; predicted onset shift 1e6 -> 4e6:
+  8 to 9 turns at 1e11, 4 to 5 at 2.5e11 (seed spread of the onset 41 to 53 turns: underpowered with 3 seeds).
+  M5: 1e11: Gaussian estimate below 1e-5 at all turns, 0 counted. 2.5e11: counted at the final checkpoint
+  4e-6 to 1.9e-4 (0.2 mm) and 0 (0.4 mm); the Gaussian estimate at the same turn is 10 to 300 times larger
+  (lighter tails than a Gaussian). Gaussian estimate along the run, an upper bound: up to 0.10 (0.4 mm) and
+  0.18 (0.2 mm) in the first 1000 turns, where sigma_z and mean_z swing.
+- Consequences for phase T (proposed, user decision before submission):
+  T1 (b) fails by construction with the production tables (table grid at 0.1 mm); the m-only test needs
+  tables on the 0.003 mm grid. Proposal: T1 with 0.003 mm tables (study inputs), the production-table runs as
+  a second arm. T2 unchanged (noise 11 % at 0.1 mm and 1e6). T3 unchanged (window transient at 2.5e11).
+  Candidate KNOWN_ISSUES: wake tables on the 0.030 mm grid filter the 0.1 mm resistive wall (7.5e-3 at
+  k = 1 / sigma_w, 2.9e-2 at 2 / sigma_w); fix: tables on the source grid; benchmark and approval first.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
