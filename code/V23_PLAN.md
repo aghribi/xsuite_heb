@@ -3775,8 +3775,14 @@ Wall comparison matrix, study 3 (2026-12-25, written before any run; approved by
   subtracted) and the file headers say so, but that length gives 0.98345 of the files. The variants use
   90644.836 m (like with like); the RW term of every v23 table carries 1500 m of pipe also counted in the
   bellows wake (1.7 % of the RW term), to report to K. H. Kim.
-- IW2D (route b): IRIS/IW2D at f74256a cloned; the build needs the Arb library (FLINT 3), not installed:
-  waits for a go to install it.
+- IW2D (route b): IRIS/IW2D at f74256a, built on CC (user go 2026-12-25: CC, lxplus, Jean Zay or CRIANN
+  first; FLINT on the laptop as fallback). conda-forge env `/pbs/throng/m4cast/environment/env_iw2d` (gsl,
+  mpfr, gmp, arb 2.14), clone `cloned_repo/IW2D`, `roundchamber.x` from `Makefile_system_GMP_MPFR`. Inputs:
+  the notebook stack (gamma of 20 GeV, 30 mm, length 1 m, Yokoya 1 1 1 0 0), NEG layer changed per wall,
+  dropped for bare Cu. Gate (R), before any comparison: the NEG 150 nm run reproduces the published
+  `_high.dat` files at the same frequencies within 1e-6 (same code, same inputs); failure stops the check.
+  Grids: linear 1 GHz steps from 1 GHz to 3 THz (subset of the published grid), and log 1e8 to 1e14 Hz,
+  20 points per decade (outside the V1 band, reported only).
 - xsuite_heb: `rf_scaling.py --wall {neg150nm,cu,neg50nm,neg300nm} --rw_only`; inputs source `wake_rw_walls`
   (27 files, checked against SHA256SUMS); 21 tables `heb_wake_rf800_ref_<wall>[_rwonly][_rw<s>].csv`, <beta>
   entries in `wake_table.py`. Checks before runs: existing tables rebuilt bit-identical; every table equals the
