@@ -83,7 +83,7 @@ img { max-width: 100%; }
   <header>
     <span class="eyebrow">xsuite_heb · branch v23 · correctness release</span>
     <h1>V23 Evidence Board</h1>
-    <p class="meta">Updated 2026-12-15 · newest entry first · every stated behaviour shown with its plot · each entry carries a status line of 2026-12-14</p>
+    <p class="meta">Updated 2026-12-25 · newest entry first · every stated behaviour shown with its plot · each entry carries a status line of 2026-12-14</p>
     <p class="meta"><a href="https://aghribi.github.io/xsuite_heb/">v23 tracker</a> · figures and logs of the entries from 2026-11-30 on CRIANN <span class="num">~/fccee/scratch/v23_analysis</span> (path in each caption) · figures of the entries up to 2026-11-29 on CRIANN <span class="num">~/fccee/scratch/v23_analysis/board_20261129</span>; their reader scripts (step7/…) were session files and are not archived</p>
     <div class="legend">
       <span><span class="sw" style="background: var(--accent)"></span>lattice</span>
@@ -98,6 +98,7 @@ img { max-width: 100%; }
   <nav class="toc">
     <h3>Entries</h3>
     <ol>
+      <li><a href="#s3-smoothing">Study 3, wake smoothing: 0.2 mm blows the bunch up (σ<sub>δ</sub> +110 % at 1e11), resolved in slices; resistive-wall wakes for four walls checked against IW2D; convergence plan</a> <span class="meta">v23</span></li>
       <li><a href="#a1-bench">KNOWN_ISSUES 36 fix A1: map and lattice agree in y at Q' = 2 (−0.006 m) and Q' = 0 (+0.016 m)</a> <span class="meta">v19</span></li>
       <li><a href="#s10-latcheck">Study 1 lattice check: σδ, σz 0.25 % higher on the lattice with IBS at 1e11; option 1 excluded</a> <span class="meta">v18</span></li>
       <li><a href="#q2-review">Q' = 2 review: map optics at the wake kick fixed in δ, predicted −0.051 m (KNOWN_ISSUES 36)</a> <span class="meta">v18</span></li>
@@ -128,6 +129,33 @@ img { max-width: 100%; }
     </ol>
     <p class="meta">Version 19 · 2026-12-15 · v19 A1 benchmark; rungs 2, 3, F v2 and 2 top, figures redrawn from the archived runs (CC v23_20261207). v18 status line on every entry; eight entries from rung 4 to the study 1 lattice check; standalone page for GitHub Pages, caption paths on CRIANN. v17 map correction hunt; v16 M-cuts E, Σ L² scaling; v15 booster M-cuts; v14 R1-q0, M-cuts, new per-turn criterion; v13 rung 1; v12 rung F-q0; v11 toy D' loss test; v10 E9 panel (b) turn axis; v9 contents list; v8 rerun submitted; v7 rung F follow-ups; v6 rung F; v5 toy vote 5. Versions before v5 by the previous session.</p>
   </nav>
+
+  <article id="s3-smoothing">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Study 3 · CC 790392 to 906055 · 2026-12-25</span>
+        <h2>The 0.4 mm wake table is not converged: the 0.2 mm resistive wall doubles σ<sub>δ</sub> at 1e11</h2>
+      </div>
+      <span class="verdict v-warn">OPEN · INVESTIGATION RUNNING</span>
+    </div>
+    <p class="status">Status 2026-12-25: full analysis on its own page, <a href="s3_smoothing.html">Study 3: wake smoothing, resistive wall and numerical convergence</a>. Wall matrix and 0.1 mm step running; convergence plan (analysis, then tracking) waiting for approval.</p>
+    <figure>
+      <div class="plot"><img src="s3_ladder.png" alt="Equilibrium sigma delta, sigma z and emittances against turn for the 0.4 and 0.2 mm tables at N 1e11 and 2.5e11; the 0.2 mm runs settle well above the 0.4 mm runs."></div>
+      <figcaption>0.4 mm table (blue) against 0.2 mm resistive wall (red), N 1e11 and 2.5e11, 2000 slices, 1e6 macroparticles, seeds 1 to 3. Readers and logs on CC <span class="num">/sps/m4cast/FCCee/scratch/v23_analysis/s3wake</span>.</figcaption>
+    </figure>
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>0.2 against 0.4 mm within the step 7 bounds (written before the runs)</td><td><span class="chip c-no">fail</span></td><td>1e11: σ<sub>δ</sub> +110 %, σ<sub>z</sub> +46 %</td></tr>
+          <tr><td>4000 slices equal 2000 at 0.2 mm</td><td><span class="chip c-meas">pass</span></td><td>σ<sub>δ</sub> +0.15 %, e 0.24 %</td></tr>
+          <tr><td>Resistive-wall model within 1 % of IW2D for bare Cu, NEG 50, 150, 300 nm (1 GHz to 3 THz)</td><td><span class="chip c-meas">pass</span></td><td>4.3e-3 at worst; IW2D built on CC reproduces the published files to 4e-9</td></tr>
+          <tr><td>Published resistive-wall wakes carry the full circumference (1.7 % above the stated length)</td><td><span class="chip c-src">source</span></td><td>model × 90644.836 m equals the files in three planes</td></tr>
+          <tr><td>Converged in slices, macroparticles and window</td><td><span class="chip c-no">open</span></td><td>plan: analysis M1 to M5, then tracking T1 to T3 (18 jobs)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
 
   <article id="a1-bench">
     <div class="entry-head">

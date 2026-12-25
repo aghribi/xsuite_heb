@@ -3797,6 +3797,61 @@ Wall comparison matrix, study 3 (2026-12-25, written before any run; approved by
   factors of 4 to 0.5 mm bunches agree to 8.9e-6. RW-only factors at a 4 mm bunch against NEG 150 nm:
   longitudinal 0.999 (Cu), 0.998 (50 nm), 1.007 (300 nm); x kick 0.800, 0.867, 1.199.
 
+Study 3, numerical convergence of the wake model: slices, macroparticles, window (design 2026-12-25,
+written before the analysis and the runs; user request 2026-12-25: mathematical analysis first, verified by
+tracking; no rule is written before both). Full page: Evidence Board, `public/evidence/s3_smoothing.html`.
+- Questions. (Q1) Slices: does the error of the wake kick depend only on m = sigma_w / dz (sigma_w the
+  smoothing length of the table, dz the slice width), and from which m is the equilibrium converged?
+  (Q2) Macroparticles: does the equilibrium depend on the macroparticle count N_mp at fixed smoothing, and
+  does the numerical noise in the band of the table scale as 1 / (N_mp sigma_w)? (Q3) Window: which fraction
+  of the bunch leaves the fixed slicing window, and what does it change?
+- Facts at design time: all wake runs use N_mp = 1e6; window = turn-0 bunch extremes extended by 50 % of
+  their span on each side (`--wake_margin 0.5`, about +-38.6 mm, estimate); dz about 0.039 mm at 2000 slices;
+  m about 10 (0.4 mm), 5 (0.2 mm), 10 (0.1 mm, 8000 slices). Stored per turn: sigma_e, sigma_z, mean_z,
+  centroids, emittances, n_alive; no line-density spectrum, no count outside the window. The x growth onset
+  (first turn |centroid| > 10 um) is the same per seed within one turn across smoothing and slice count (41 to
+  53 turns).
+  xfields 0.25.8, xwakes 0.2.6 (laptop venv; the CC image to be read from the run metadata).
+- Phase M, analysis (laptop, before any run; every result labelled derived):
+  M1 Source of the installed xfields / xwakes: charge deposition into slices, interpolation of the slice kick
+  to the particles, convolution method, treatment of particles outside the window.
+  M2 Slice error: transfer function of M1 times the table spectrum Z(k) exp(-(k sigma_w)^2 / 2); relative
+  error of the effective impedance in the band, eps(m, sigma_w), for m 2.5, 5, 10, 20 and sigma_w 0.4, 0.2,
+  0.1 mm, on the tables of the runs (NEG 150 nm with others; the wall matrix tables reported).
+  M3 Link to the observable: above the microwave threshold, the Keil-Schnell / Boussard criterion with
+  sigma_z proportional to sigma_delta gives sigma_delta proportional to (N |Z/n|_eff)^(1/3). Derivation
+  written, then checked on the existing runs (1e11 and 2.5e11, T0.4 and T0.2, the grid of study 3) before
+  use; prediction d sigma_delta / sigma_delta = eps / 3 per step in m. If the check fails, M3 is dropped and
+  phase T stands without a predicted magnitude.
+  M4 Noise: shot noise of the line density, 1 / N_mp per mode (white), times the M1 transfer function;
+  in-band noise proportional to 1 / (N_mp sigma_w). Predictions: above threshold the equilibrium does not
+  depend on N_mp; the growth onset moves by ln(N2 / N1) / (2 Gamma) turns, Gamma fitted on the growth phase
+  of the existing runs.
+  M5 Window: fraction of the bunch outside the window at the measured equilibrium sigma_z (Gaussian
+  estimate first: at 2.5e11, T0.2, sigma_z reaches 15 to 16 mm in the first 10000 turns and settles near
+  10 mm; against +-38.6 mm a Gaussian leaves about 1 % at 15 mm, about 1e-4 at 10 mm), and its effect on the
+  kick from M1.
+  The predictions (numbers) are added to this entry before phase T is submitted.
+- Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
+  2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
+  T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
+  (8000, new). sigma_w 0.1 mm: m 5 (4000, new), 10 (903531 to 903533). 9 new jobs. Pass: (a) the difference
+  between successive m falls with m and is within e from m 5 to 10 at both sigma_w; (b) at equal m, the
+  differences at 0.2 and 0.1 mm agree within e (error set by m alone). Reported: measured against M2 and M3.
+  Failure of (b): no slicing rule in m alone.
+  T2 Macroparticles. sigma_w 0.1 mm, m 10: N_mp 2.5e5 and 4e6 (new), 1e6 (903531 to 903533). 6 new jobs.
+  Pass: sigma_delta and sigma_z at 4e6 equal 1e6 within e. Reported: onset shift against M4, the 2.5e5 trend.
+  Failure: N_mp scales as 1 / sigma_w and the 0.1 mm cells of the wall matrix are rerun.
+  T3 Window. 2.5e11, sigma_w 0.2 mm: margin 0.5 (821996 to 821998) against 1.5 (window x 2, slices x 2,
+  same dz). 3 new jobs. Needs `submit_tmci.sh` to pass WAKE_MARGIN to the existing `--wake_margin`
+  (approval first; new worktree, the running clones stay frozen). Pass: equal within e; else the 2.5e11
+  results at margin 0.5 carry a window bias.
+- Cost: 18 new jobs; 8000 slices about 36 h; 4e6 macroparticles sized from the elapsed time of 903531.
+- After phase T, only on a pass: the slicing rule (slice width from the table spectrum, window-loss
+  monitor, two-point check), written as a separate design.
+- Second step, after T2: N_mp test near the threshold, to separate the two open rivals of study 2 (a
+  noise-seeded burst against a real onset near 3e10).
+
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.
 - Question: does the damper damp the bunch centroid on the map as on the lattice? Not benchmarked so far

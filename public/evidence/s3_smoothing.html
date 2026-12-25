@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study 3 Smoothing</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* Layout: a lab logbook. One column of dated entries, newest first;
+   each entry = claim, figure, evidence ledger, next test. */
+:root {
+  --bg: #f6f7f8; --panel: #ffffff; --ink: #1b2330; --muted: #5b6676;
+  --rule: #d9dee5; --accent: #1f6fb4; --map: #c9651a;
+  --ok: #1d7a46; --warn: #a86a00; --bad: #b3261e;
+  --ok-bg: #e3f2e9; --warn-bg: #fbf0d9; --bad-bg: #f8e3e1; --info-bg: #e4eef8;
+  --display: "Fraunces", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151b; --panel: #19202a; --ink: #e4e9f0; --muted: #98a3b3;
+  --rule: #2c3541; --accent: #6aa8e0; --map: #e8934f;
+  --ok: #6cc996; --warn: #e5b35a; --bad: #f08a80;
+  --ok-bg: #173325; --warn-bg: #3a2d12; --bad-bg: #3d1c1a; --info-bg: #182a3d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151b; --panel: #19202a; --ink: #e4e9f0; --muted: #98a3b3;
+  --rule: #2c3541; --accent: #6aa8e0; --map: #e8934f;
+  --ok: #6cc996; --warn: #e5b35a; --bad: #f08a80;
+  --ok-bg: #173325; --warn-bg: #3a2d12; --bad-bg: #3d1c1a; --info-bg: #182a3d;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 6px; border-bottom: 1px solid var(--rule); padding-bottom: 16px; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 600 clamp(26px, 4vw, 34px)/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 22px/1.25 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 13px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.meta { font: 13px/1.4 var(--mono); color: var(--muted); }
+article { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 20px; display: grid; gap: 18px; }
+.entry-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: baseline; justify-content: space-between; }
+.verdict { font: 600 12px/1 var(--mono); padding: 6px 9px; border-radius: 4px; letter-spacing: .04em; }
+.v-bad { background: var(--bad-bg); color: var(--bad); }
+.v-warn { background: var(--warn-bg); color: var(--warn); }
+.v-ok { background: var(--ok-bg); color: var(--ok); }
+figure { margin: 0; display: grid; gap: 8px; }
+.plot { background: #ffffff; border: 1px solid var(--rule); border-radius: 4px; padding: 6px; overflow-x: auto; }
+.plot img { display: block; width: 100%; min-width: 640px; height: auto; }
+figcaption { font-size: 13px; color: var(--muted); max-width: 90ch; }
+.reading { display: grid; gap: 8px; }
+.reading ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 80ch; }
+.table-box { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 12px/1.2 var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.chip { display: inline-block; font: 500 11px/1 var(--mono); padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.c-meas { background: var(--ok-bg); color: var(--ok); }
+.c-src { background: var(--info-bg); color: var(--accent); }
+.c-der { background: var(--warn-bg); color: var(--warn); }
+.c-no { background: var(--bad-bg); color: var(--bad); }
+.tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.test { border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.test .meta { font-size: 12px; }
+.toc { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 20px; display: grid; gap: 8px; }
+.toc ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.toc a { color: var(--accent); }
+article { scroll-margin-top: 16px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
+.sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.status { font: 14px/1.5 var(--body); background: var(--info-bg); color: var(--ink);
+  border-left: 3px solid var(--accent); border-radius: 3px; padding: 8px 12px; max-width: none; }
+header a, .status a { color: var(--accent); }
+img { max-width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">xsuite_heb · branch v23 · study 3 · wake smoothing and resistive wall</span>
+    <h1>Study 3: wake smoothing, resistive wall and numerical convergence</h1>
+    <p class="meta">Updated 2026-12-25 · <a href="index.html">Evidence Board</a> · <a href="https://aghribi.github.io/xsuite_heb/">v23 tracker</a> · design and criteria in <span class="num">code/V23_PLAN.md</span> (study 3) · figures and logs on CC <span class="num">/sps/m4cast/FCCee/scratch/v23_analysis/{s3wake,iw2d_walls}</span></p>
+    <div class="legend">
+      <span><span class="chip c-meas">measured</span> from run data</span>
+      <span><span class="chip c-src">source</span> read in code or files</span>
+      <span><span class="chip c-der">derived</span> model, not measured</span>
+      <span><span class="chip c-no">open</span> not explained</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <h3>Sections</h3>
+    <ol>
+      <li><a href="#question">Question</a></li>
+      <li><a href="#ladder">Smoothing ladder 0.4 against 0.2 mm: FAIL</a></li>
+      <li><a href="#slices">Slice check at 0.2 mm: PASS</a></li>
+      <li><a href="#impedance">Resistive-wall impedance seen through the smoothing (exploratory)</a></li>
+      <li><a href="#walls">Wall matrix: bare Cu, NEG 50, 150, 300 nm; IW2D cross-check</a></li>
+      <li><a href="#length">Finding: resistive-wall length of the published wakes</a></li>
+      <li><a href="#convergence">Plan: numerical convergence in slices, macroparticles and window</a></li>
+      <li><a href="#runs">Runs in flight</a></li>
+    </ol>
+  </nav>
+
+  <article id="question">
+    <div class="entry-head"><div><span class="eyebrow">study 3 · 2026-12-24</span>
+      <h2>Why does the bunch blow up with the 0.2 mm wake table and not with the 0.4 mm one?</h2></div>
+      <span class="verdict v-warn">OPEN · INVESTIGATION</span></div>
+    <div class="reading"><ul>
+      <li>The wake tables are wake potentials of a Gaussian drive bunch of length σ<sub>w</sub> (0.4 mm upstream, K. H. Kim): the point-charge wake convolved with a Gaussian. A table holds Z(f) × exp(−(2πfσ<sub>w</sub>/c)²/2): a low-pass filter on the impedance, with cut-off near c / (2πσ<sub>w</sub>), about 120, 240, 480 GHz for 0.4, 0.2, 0.1 mm.</li>
+      <li>The tracked bunch is 4 to 15 mm long, but density ripples much shorter than σ<sub>z</sub> couple to Z at f = c / λ. A finer smoothing passes more of the impedance to them.</li>
+      <li>Only the resistive-wall term is refined below 0.4 mm (computed from the impedance, no CST needed). RF, BPM and bellows stay at 0.4 mm: their content above about 120 GHz is cut in every table. Whether they matter above it is open (question to K. H. Kim).</li>
+    </ul></div>
+  </article>
+
+  <article id="ladder">
+    <div class="entry-head"><div><span class="eyebrow">CC 821993 to 821998 against 790392 to 790400 · 2026-12-24</span>
+      <h2>The 0.2 mm resistive-wall table blows the bunch up: σ<sub>δ</sub> +110 %, σ<sub>z</sub> +46 % at 1e11</h2></div>
+      <span class="verdict v-bad">FAIL AS WRITTEN · 0.4 MM NOT CONVERGED</span></div>
+    <figure><div class="plot"><img src="s3_ladder.png" alt="Equilibrium sigma delta, sigma z and emittances against turn for the 0.4 and 0.2 mm tables at N 1e11 and 2.5e11, seeds 1 to 3; the 0.2 mm runs settle well above the 0.4 mm runs in sigma delta and sigma z."></div>
+      <figcaption>N 1e11 and 2.5e11, NEG 150 nm with RF, BPM, bellows, 2000 slices, 1e6 macroparticles, 61000 turns, seeds 1 to 3; last 2000 turns. Criterion written before the runs (step 7 bounds).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>N</th><th>Quantity</th><th>0.2 / 0.4 − 1</th><th>Seed noise (2σ)</th><th>Bound</th></tr></thead>
+      <tbody>
+        <tr><td>1e11</td><td>σ<sub>δ</sub></td><td>+110 %</td><td>2.6 %</td><td>0.48 %</td></tr>
+        <tr><td>1e11</td><td>σ<sub>z</sub></td><td>+46 %</td><td>0.9 %</td><td>0.24 %</td></tr>
+        <tr><td>2.5e11</td><td>σ<sub>δ</sub></td><td>+43 %</td><td>9.9 %</td><td>0.48 %</td></tr>
+        <tr><td>2.5e11</td><td>σ<sub>z</sub></td><td>+29 %</td><td>7.7 %</td><td>0.24 %</td></tr>
+      </tbody></table></div>
+    <div class="reading"><ul>
+      <li>At 1e11 σ<sub>δ</sub> settles at 1.52e-3 against 0.75e-3, σ<sub>z</sub> at 6.3 against 4.3 mm. The x growth onset is the same per seed within one turn (41 to 53 turns).</li>
+    </ul></div>
+  </article>
+
+  <article id="slices">
+    <div class="entry-head"><div><span class="eyebrow">CC 849874 to 849876 · 2026-12-24</span>
+      <h2>4000 slices give the same equilibrium as 2000 with the 0.2 mm table</h2></div>
+      <span class="verdict v-ok">PASS · BLOW-UP RESOLVED IN SLICES</span></div>
+    <figure><div class="plot"><img src="s3_slices.png" alt="Sigma delta and sigma z against turn at 0.2 mm smoothing, 2000 and 4000 slices, seeds 1 to 3; the curves overlap."></div>
+      <figcaption>0.2 mm table, 1e11, seeds 1 to 3. Slice width about 0.039 mm (2000) and 0.019 mm (4000), from a window of about 77 mm (estimate).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>σ<sub>δ</sub> 4000 / 2000 − 1 within the seed noise</td><td><span class="chip c-meas">pass</span></td><td>+0.15 %, e 0.24 %</td></tr>
+        <tr><td>σ<sub>z</sub> 4000 / 2000 − 1 within the seed noise</td><td><span class="chip c-meas">pass</span></td><td>+0.13 %, e 0.21 %</td></tr>
+        <tr><td>x growth onset per seed unchanged</td><td><span class="chip c-meas">measured</span></td><td>42 / 41 / 53 turns at 2000 and at 4000 slices (seeds 1, 2, 3)</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="impedance">
+    <div class="entry-head"><div><span class="eyebrow">exploratory · 2026-12-25</span>
+      <h2>With NEG the ring |Z/n| stays near 3 mΩ up to 0.9 THz; the smoothing decides how much of it the bunch sees</h2></div>
+      <span class="verdict v-warn">EXPLORATORY · NOT A VERDICT</span></div>
+    <figure><div class="plot"><img src="s3_zspec.png" alt="Three panels: resistive-wall impedance per metre, IW2D against the two-layer model, NEG on Cu and bare Cu; ring Z over n with the 0.4, 0.2, 0.1 mm smoothing windows and the 1e11 thresholds; line-density spectra from the phase-space dumps."></div>
+      <figcaption>A: impedance per metre, 30 mm. B: ring |Z/n| of the tracked resistive-wall term and the smoothing windows, Boussard threshold at 1e11. C: line-density spectra, 5000-particle dumps, turns 100 to 199 (the dumps hold turns 0 to 199 only).</figcaption></figure>
+    <div class="reading"><ul>
+      <li>A two-layer surface-impedance model (NEG on thick Cu, DC conductivities, round pipe with the ac denominator) matches IW2D within 4.1e-3 from 1 GHz to 3 THz (median 9.1e-4).</li>
+      <li>From 100 to 400 GHz, NEG raises Im Z 2.45 to 4.68 times and Re Z 1.05 to 1.6 times over bare Cu. Re Z per metre peaks at 0.91 THz (NEG on Cu) and 1.93 THz (bare Cu).</li>
+      <li>Boussard threshold at 1e11: 1.47 mΩ for the 0.4 mm equilibrium, 8.82 mΩ for the 0.2 mm one. The smoothed |Z/n| stays above 1.47 mΩ up to 148, 285, 894 GHz for 0.4, 0.2, 0.1 mm.</li>
+      <li>Prediction before the 0.1 mm runs: more blow-up than at 0.2 mm.</li>
+      <li>Wall stack of the model (IW2D notebook): NEG 150 nm (1e-6 Ω m) on 2 mm bulk Cu (1.66e-8 Ω m), 6 mm gap, outer layer 6.89e-7 Ω m with μ<sub>r</sub> 2. No stainless substrate. Relaxation times 0.</li>
+    </ul></div>
+  </article>
+
+  <article id="walls">
+    <div class="entry-head"><div><span class="eyebrow">design 9f0b7a6 · tables 22ce012 · IW2D check db04f77 · 2026-12-25</span>
+      <h2>Resistive-wall wakes for four walls, checked against IW2D within 4.3e-3</h2></div>
+      <span class="verdict v-ok">PASS · INPUTS OF THE WALL MATRIX</span></div>
+    <figure><div class="plot"><img src="s3_rw_walls.png" alt="Bunch wakes of a 0.1 mm Gaussian bunch, longitudinal, x and y, for bare Cu and NEG 50, 150, 300 nm on Cu; the NEG walls show a damped oscillation behind the bunch that grows with the NEG thickness."></div>
+      <figcaption>Two-layer model, point-charge wakes on the upstream grid (to 100 THz) times the resistive-wall length of the published files, convolved with a 0.1 mm Gaussian.</figcaption></figure>
+    <figure><div class="plot"><img src="s3_rw_iw2d.png" alt="Relative error of the two-layer model against IW2D for the four walls, three planes, from 0.1 GHz to 100 THz; below 1 percent in the shaded check band, rising above 5 to 10 THz, identical for all walls."></div>
+      <figcaption>IW2D (CERN GitLab IRIS/IW2D f74256a) built on CC, notebook stack with the NEG layer of each wall. Shaded: band of the check; dashed: 1 %.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>IW2D on CC reproduces the published NEG 150 nm files (gate, 1e-6)</td><td><span class="chip c-meas">pass</span></td><td>3.9e-9 long, 9.1e-11 x, y</td></tr>
+        <tr><td>Model within 1 % of IW2D, 1 GHz to 3 THz, four walls (written before the runs)</td><td><span class="chip c-meas">pass</span></td><td>long 3.4e-3 to 4.3e-3; x, y 5.7e-4 to 7.7e-4</td></tr>
+        <tr><td>Model point-charge and 0.4 mm wakes against the published NEG 150 nm files</td><td><span class="chip c-meas">pass</span></td><td>2.8e-3 and 7.7e-5 of the peak</td></tr>
+        <tr><td>Error above 5 to 10 THz (up to 2.5 long, 0.82 x at 100 THz), same for every wall</td><td><span class="chip c-no">open</span></td><td>cause not identified; weighted by the 0.4 / 0.1 mm bunch spectrum below 1.3e-3 (diagnostic added after the check)</td></tr>
+        <tr><td>Resistive-wall factors at a 4 mm bunch, against NEG 150 nm: long 0.999 / 0.998 / 1.007, x 0.80 / 0.87 / 1.20 (Cu / 50 / 300 nm)</td><td><span class="chip c-der">derived</span></td><td>check_tables.log</td></tr>
+      </tbody></table></div>
+    <div class="reading"><ul>
+      <li>Matrix: bare Cu and NEG 50, 150, 300 nm; resistive wall alone and with RF, BPM, bellows; 0.4, 0.2, 0.1 mm; N 1e11; seeds 1 to 3.</li>
+      <li>Prediction before the runs: bare Cu converges at a larger smoothing than NEG on Cu; the blow-up grows with the NEG thickness.</li>
+      <li>Metric: per row, d and seed noise between successive smoothings for σ<sub>δ</sub> and σ<sub>z</sub>; across rows at fixed smoothing, bare Cu against NEG.</li>
+    </ul></div>
+  </article>
+
+  <article id="length">
+    <div class="entry-head"><div><span class="eyebrow">source · 2026-12-25</span>
+      <h2>The published resistive-wall wakes carry the full circumference, 1.7 % above the length their headers state</h2></div>
+      <span class="verdict v-warn">FINDING · TO REPORT TO K. H. KIM</span></div>
+    <div class="reading"><ul>
+      <li>In the three planes the published NEG 150 nm wakes equal the model times 90644.836 m (full circumference).</li>
+      <li>The notebook prints 89144.836 m (minus 10000 bellows of 0.15 m) and the headers say the bellows length was subtracted; that length gives 0.98345 of the files.</li>
+      <li>The resistive-wall term of every v23 table therefore counts 1500 m of pipe that the bellows wake also holds. The wall variants use the same full length, so the matrix compares like with like.</li>
+    </ul></div>
+  </article>
+
+  <article id="convergence">
+    <div class="entry-head"><div><span class="eyebrow">design 2026-12-25 · written before the analysis and the runs</span>
+      <h2>Plan: is the wake model converged in slices, macroparticles and window?</h2></div>
+      <span class="verdict v-warn">PLANNED · ANALYSIS FIRST, THEN TRACKING</span></div>
+    <div class="reading">
+      <h3>Questions</h3>
+      <ul>
+        <li><b>Q1 Slices.</b> Does the error of the wake kick depend only on m = σ<sub>w</sub> / Δz, and from which m is the equilibrium converged? Today m is about 10 (0.4 mm), 5 (0.2 mm), 10 (0.1 mm).</li>
+        <li><b>Q2 Macroparticles.</b> Does the equilibrium depend on the macroparticle count N<sub>mp</sub> (1e6 in every run)? The shot noise of the line density is 1 / N<sub>mp</sub> per mode (white); the band the table passes widens as 1 / σ<sub>w</sub>, so the in-band noise scales as 1 / (N<sub>mp</sub> σ<sub>w</sub>) (derived).</li>
+        <li><b>Q3 Window.</b> The window is fixed from the turn-0 bunch (±38.6 mm, estimate). At 2.5e11 with the 0.2 mm table σ<sub>z</sub> reaches 15 to 16 mm in the first 10000 turns, then settles near 10 mm. A Gaussian would leave about 1 % outside at 15 mm and about 1e-4 at 10 mm (derived, Gaussian assumption).</li>
+      </ul>
+      <h3>Phase M: mathematical analysis (before any run)</h3>
+      <ul>
+        <li>M1: source of the installed xfields 0.25.8 / xwakes 0.2.6: charge deposition, interpolation of the kick, convolution, particles outside the window.</li>
+        <li>M2: slice error ε(m, σ<sub>w</sub>) from the transfer function of M1 and the table spectrum, m 2.5 to 20, σ<sub>w</sub> 0.4, 0.2, 0.1 mm.</li>
+        <li>M3: link to the observable. Above threshold, Keil-Schnell / Boussard with σ<sub>z</sub> ∝ σ<sub>δ</sub> gives σ<sub>δ</sub> ∝ (N |Z/n|<sub>eff</sub>)<sup>1/3</sup>; checked on the existing runs before use; if it fails, phase T stands without a predicted magnitude.</li>
+        <li>M4: noise predictions: equilibrium independent of N<sub>mp</sub> above threshold; growth onset shifted by ln(N<sub>2</sub>/N<sub>1</sub>) / (2Γ).</li>
+        <li>M5: fraction outside the window at the measured σ<sub>z</sub>, and its effect on the kick.</li>
+        <li>The predicted numbers are written into the plan before phase T.</li>
+      </ul>
+      <h3>Phase T: tracking verification (CC, criteria fixed now)</h3>
+    </div>
+    <div class="table-box"><table>
+      <thead><tr><th>Test</th><th>Runs</th><th>New jobs</th><th>Pass</th></tr></thead>
+      <tbody>
+        <tr><td>T1 slices</td><td>0.2 mm: m 2.5, 5*, 10*, 20; 0.1 mm: m 5, 10* (* existing)</td><td>9</td><td>successive differences fall with m and are within the seed noise from m 5 to 10 at both σ<sub>w</sub>; at equal m the 0.2 and 0.1 mm differences agree</td></tr>
+        <tr><td>T2 macroparticles</td><td>0.1 mm, m 10: N<sub>mp</sub> 2.5e5, 1e6*, 4e6</td><td>6</td><td>σ<sub>δ</sub>, σ<sub>z</sub> at 4e6 equal 1e6 within the seed noise; onset shift against M4 reported</td></tr>
+        <tr><td>T3 window</td><td>2.5e11, 0.2 mm: margin 0.5* against 1.5 (same Δz)</td><td>3</td><td>equal within the seed noise; needs WAKE_MARGIN passed by submit_tmci.sh (approval first)</td></tr>
+      </tbody></table></div>
+    <div class="reading"><ul>
+      <li>1e11 unless stated, NEG 150 nm with RF, BPM, bellows, seeds 1 to 3, last 2000 turns.</li>
+      <li>A slicing rule (slice width from the table spectrum, window-loss monitor, two-point check) is written only after a pass.</li>
+      <li>Then: the macroparticle test near threshold, to separate the two open rivals of study 2 (noise-seeded burst against a real onset near 3e10).</li>
+    </ul></div>
+  </article>
+
+  <article id="runs">
+    <div class="entry-head"><div><span class="eyebrow">CC · 2026-12-25</span>
+      <h2>Runs in flight</h2></div>
+      <span class="verdict v-warn">RUNNING</span></div>
+    <div class="table-box"><table>
+      <thead><tr><th>Set</th><th>Jobs</th><th>Content</th></tr></thead>
+      <tbody>
+        <tr><td>0.1 mm step</td><td>903531 to 903536</td><td>NEG 150 nm with others, 0.1 mm, 8000 slices, 1e11 and 2.5e11</td></tr>
+        <tr><td>Wall matrix, batch 1</td><td>904510 to 904536</td><td>bare Cu (alone and with others), NEG 150 nm alone; 0.4, 0.2, 0.1 mm</td></tr>
+        <tr><td>Wall matrix, batch 2</td><td>906020 to 906055</td><td>NEG 50 and 300 nm, alone and with others; 0.4, 0.2, 0.1 mm</td></tr>
+      </tbody></table></div>
+  </article>
+</div>
+
+</body>
+</html>
