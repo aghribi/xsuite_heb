@@ -3902,6 +3902,8 @@ tracking; no rule is written before both). Full page: Evidence Board, `public/ev
   <beta> entries in `wake_table.py`. `submit_tmci.sh` passes WAKE_MARGIN to `--wake_margin` (T3).
   T2 and T3 as designed: T2 0.1 mm production table, 8000 slices, PARTICLES 2.5e5 and 4e6, seeds 1 to 3 (6 jobs,
   36 h and 96 h); T3 2.5e11, 0.2 mm production table, WAKE_MARGIN 1.5, 4000 slices, seeds 1 to 3 (3 jobs, 24 h).
+  Submitted 2026-12-25 from the CC worktree xsuite_heb.v23-conv (159af6d): T2 2.5e5 CC 907253 to 907255, 4e6 907256 to
+  907258; T3 907259 to 907261 (config: wake_margin 1.5, 4000 slices). T1 prepared, not submitted (user go).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20

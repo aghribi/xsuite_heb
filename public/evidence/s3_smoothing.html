@@ -259,7 +259,7 @@ img { max-width: 100%; }
       </tbody></table></div>
     <div class="reading"><ul>
       <li>Consequence for T1: with the production tables the equal-m test at 0.2 and 0.1 mm fails by construction; testing the m-only rule needs tables on 0.003 mm (proposal, user decision).</li>
-      <li>Candidate KNOWN_ISSUES: tables on the 0.030 mm grid filter the 0.1 mm resistive wall; fix by building tables on the source grid, after benchmark and approval.</li>
+      <li>KNOWN_ISSUES 41 opened: tables on the 0.030 mm grid filter the 0.2 and 0.1 mm resistive wall. Same model on the 0.003 mm grid built (<span class="num">rf_scaling.py --grid rw</span>): equal to the production tables at their points to 4e-16 of the peak. T1 runs with these tables (prepared) are also the benchmark of the fix.</li>
     </ul></div>
   </article>
 
@@ -273,6 +273,8 @@ img { max-width: 100%; }
         <tr><td>0.1 mm step</td><td>903531 to 903536</td><td>NEG 150 nm with others, 0.1 mm, 8000 slices, 1e11 and 2.5e11</td></tr>
         <tr><td>Wall matrix, batch 1</td><td>904510 to 904536</td><td>bare Cu (alone and with others), NEG 150 nm alone; 0.4, 0.2, 0.1 mm</td></tr>
         <tr><td>Wall matrix, batch 2</td><td>906020 to 906055</td><td>NEG 50 and 300 nm, alone and with others; 0.4, 0.2, 0.1 mm</td></tr>
+        <tr><td>T2 macroparticles</td><td>907253 to 907258</td><td>0.1 mm, 8000 slices, 2.5e5 and 4e6 macroparticles (against 903531 to 903533 at 1e6)</td></tr>
+        <tr><td>T3 window</td><td>907259 to 907261</td><td>2.5e11, 0.2 mm, margin 1.5, 4000 slices (against 821996 to 821998)</td></tr>
       </tbody></table></div>
   </article>
 </div>
