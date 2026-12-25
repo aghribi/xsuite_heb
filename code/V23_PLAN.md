@@ -3767,6 +3767,22 @@ Wall comparison matrix, study 3 (2026-12-25, written before any run; approved by
   0.2 within the bound or the seed noise. Equilibria table and plot per row.
 - Prediction (before runs): bare Cu converges at a larger smoothing than NEG on Cu; the blow-up grows with
   the NEG thickness.
+- Implementation: fcc-impedance `heb-rw-short-bunch-wakes` a088085, `Example/rw_wall_variants.py`, outputs in
+  `.../base_30mm/wall_variants/` (README, SHA256SUMS). Dipolar = 2 / (k b^2) times longitudinal with the same
+  ac denominator (other denominators miss IW2D by order 1). V1: 4.1e-3 (long), 6.9e-4 (x, y); V2 point charge
+  2.7e-3, 2.8e-3; V2 0.4 mm 7.7e-5, 1.5e-5. Pass. Finding: the published NEG 150 nm wakes equal the model
+  times the full circumference (90644.836 m) in the three planes; the notebook prints 89144.836 m (bellows
+  subtracted) and the file headers say so, but that length gives 0.98345 of the files. The variants use
+  90644.836 m (like with like); the RW term of every v23 table carries 1500 m of pipe also counted in the
+  bellows wake (1.7 % of the RW term), to report to K. H. Kim.
+- IW2D (route b): IRIS/IW2D at f74256a cloned; the build needs the Arb library (FLINT 3), not installed:
+  waits for a go to install it.
+- xsuite_heb: `rf_scaling.py --wall {neg150nm,cu,neg50nm,neg300nm} --rw_only`; inputs source `wake_rw_walls`
+  (27 files, checked against SHA256SUMS); 21 tables `heb_wake_rf800_ref_<wall>[_rwonly][_rw<s>].csv`, <beta>
+  entries in `wake_table.py`. Checks before runs: existing tables rebuilt bit-identical; every table equals the
+  model sum; RF + BPM + bellows identical in every table (< 1e-12 of the peak); within each wall loss and kick
+  factors of 4 to 0.5 mm bunches agree to 8.9e-6. RW-only factors at a 4 mm bunch against NEG 150 nm:
+  longitudinal 0.999 (Cu), 0.998 (50 nm), 1.007 (300 nm); x kick 0.800, 0.867, 1.199.
 
 Damper benchmark, map against lattice (2026-12-21, written before any run; user go 2026-12-21, in place of
 the study 4 lattice check point, which is dropped). Study 4 keeps the damper.

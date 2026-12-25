@@ -38,6 +38,10 @@ F_REF = 800e6
 N_RF_REF = 112
 N_BPM = 2720
 SIGMA_SMOOTH_MM = 0.4
+# RW walls: the upstream NEG 150 nm on Cu, and the fcc-impedance
+# wall_variants (two-layer model, heb-rw-short-bunch-wakes)
+WALL_REF = "neg150nm"
+WALLS = ("neg150nm", "cu", "neg50nm", "neg300nm")
 # Upstream longitudinal wake potentials are negative for energy loss; effective quantities use
 # the usual "positive = loss" convention. Written ECSV files keep the upstream convention.
 LONG_SIGN = -1.0
@@ -168,17 +172,24 @@ def common_grid() -> np.ndarray:
 
 
 def component(name: str, s_mm: np.ndarray | None = None,
-              sigma_mm: float = SIGMA_SMOOTH_MM) -> WakeSet:
+              sigma_mm: float = SIGMA_SMOOTH_MM,
+              wall: str = WALL_REF) -> WakeSet:
     """'rw', 'rf', 'bpm', 'bellows' at upstream multiplicity (RF = 112 x 800 MHz cavities).
 
     sigma_mm: bunch length of the RW wake potentials; other than 0.4 mm, the
     `_s<sigma>` files (fcc-impedance, heb-rw-short-bunch-wakes, from the IW2D
-    point-charge wakes). The other components exist at 0.4 mm only (CST).
+    point-charge wakes). wall: RW wall, WALL_REF or a `_<wall>` file set of
+    the same branch (wall_variants). The other components exist at 0.4 mm
+    only (CST).
     """
     s_mm = common_grid() if s_mm is None else s_mm
-    if sigma_mm != SIGMA_SMOOTH_MM and name != "rw":
-        raise ValueError(f"{name}: wake potentials at {SIGMA_SMOOTH_MM} mm only")
-    tag = "" if sigma_mm == SIGMA_SMOOTH_MM else f"_s{sigma_mm:g}"
+    if name != "rw" and (sigma_mm != SIGMA_SMOOTH_MM or wall != WALL_REF):
+        raise ValueError(f"{name}: wake potentials at {SIGMA_SMOOTH_MM} mm "
+                         f"and for {WALL_REF} only")
+    if wall not in WALLS:
+        raise ValueError(f"wall {wall!r} not in {WALLS}")
+    tag = ("" if wall == WALL_REF else f"_{wall}") + (
+        "" if sigma_mm == SIGMA_SMOOTH_MM else f"_s{sigma_mm:g}")
     files = {
         "rw": (f"W_rw_long{tag}.txt", f"W_rw_dipx{tag}.txt", f"W_rw_dipy{tag}.txt", 1),
         "rf": ("W_rf_single_long.txt", "W_rf_single_dipx_bw.txt", "W_rf_single_dipy_bw.txt", N_RF_REF),
@@ -217,10 +228,14 @@ def scaled_rf(f_rf: float, variant: str = "same_gradient", s_mm: np.ndarray | No
 
 
 def model(f_rf: float = F_REF, variant: str = "same_gradient",
-          rw_sigma_mm: float = SIGMA_SMOOTH_MM) -> dict[str, WakeSet]:
+          rw_sigma_mm: float = SIGMA_SMOOTH_MM, wall: str = WALL_REF,
+          rw_only: bool = False) -> dict[str, WakeSet]:
     s = common_grid()
+    rw = component("rw", s, rw_sigma_mm, wall)
+    if rw_only:
+        return {"rw": rw}
     rf = component("rf", s) if f_rf == F_REF else scaled_rf(f_rf, variant, s)
-    return {"rw": component("rw", s, rw_sigma_mm), "rf": rf, "bpm": component("bpm", s),
+    return {"rw": rw, "rf": rf, "bpm": component("bpm", s),
             "bellows": component("bellows", s)}
 
 
@@ -313,12 +328,15 @@ WAKE_OUT = INPUTS / "wake_scaled"
 
 def wake_filename(f_rf: float, variant: str, smooth_mm: float = SIGMA_SMOOTH_MM,
                   cut_mm: float | None = None,
-                  rw_sigma_mm: float = SIGMA_SMOOTH_MM) -> Path:
+                  rw_sigma_mm: float = SIGMA_SMOOTH_MM, wall: str = WALL_REF,
+                  rw_only: bool = False) -> Path:
     tag = "ref" if f_rf == F_REF else variant
     s = "" if smooth_mm == SIGMA_SMOOTH_MM else f"_s{smooth_mm:g}"
     rw = "" if rw_sigma_mm == SIGMA_SMOOTH_MM else f"_rw{rw_sigma_mm:g}"
+    w = "" if wall == WALL_REF else f"_{wall}"
+    only = "_rwonly" if rw_only else ""
     cut = "" if cut_mm is None else f"_c{cut_mm:g}"
-    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}{rw}{cut}.csv"
+    return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}{w}{only}{rw}{cut}.csv"
 
 
 if __name__ == "__main__":
@@ -335,24 +353,33 @@ if __name__ == "__main__":
     ap.add_argument("--rw_sigma_mm", type=float, default=SIGMA_SMOOTH_MM,
                     help="bunch length of the resistive-wall term [mm]; RF, BPM and bellows "
                          "stay at 0.4 mm")
+    ap.add_argument("--wall", default=WALL_REF, choices=WALLS,
+                    help="resistive wall (default: upstream NEG 150 nm on Cu)")
+    ap.add_argument("--rw_only", action="store_true",
+                    help="resistive-wall term alone, without RF, BPM, bellows")
     args = ap.parse_args()
     if args.rw_sigma_mm != SIGMA_SMOOTH_MM and args.smooth_mm != SIGMA_SMOOTH_MM:
         ap.error("--smooth_mm needs one bunch length for all terms; not with --rw_sigma_mm")
     for f in args.f_rf:
         for var in ([args.variant[0]] if f == F_REF else args.variant):
-            ws = total(model(f, var, args.rw_sigma_mm))
-            note = ""
+            ws = total(model(f, var, args.rw_sigma_mm, args.wall,
+                             args.rw_only))
+            note = "" if args.wall == WALL_REF else f", RW wall {args.wall}"
             if args.rw_sigma_mm != SIGMA_SMOOTH_MM:
-                note = (f", RW term at a {args.rw_sigma_mm:g} mm bunch, "
-                        f"RF, BPM, bellows at {SIGMA_SMOOTH_MM:g} mm")
+                note += f", RW term at a {args.rw_sigma_mm:g} mm bunch"
+                if not args.rw_only:
+                    note += f", RF, BPM, bellows at {SIGMA_SMOOTH_MM:g} mm"
             if args.smooth_mm != SIGMA_SMOOTH_MM:
                 ws = ws.smoothed(args.smooth_mm)
-                note = f", smoothed to a {args.smooth_mm:g} mm bunch"
+                note += f", smoothed to a {args.smooth_mm:g} mm bunch"
             if args.cut_mm is not None:
                 ws = ws.cut(args.cut_mm)
                 note += f", zero beyond {args.cut_mm:g} mm"
+            what = ("RW only (upstream)" if args.rw_only else
+                    f"RW+BPM+bellows (upstream) + RF cavities scaled to "
+                    f"{f/1e6:.0f} MHz, {var}, n_cav={n_cav(f, var):.1f}")
             out = ws.write_ecsv(wake_filename(f, var, args.smooth_mm, args.cut_mm,
-                                              args.rw_sigma_mm),
-                                comment=f"RW+BPM+bellows (upstream) + RF cavities scaled to {f/1e6:.0f} MHz, "
-                                        f"{var}, n_cav={n_cav(f, var):.1f}{note}")
+                                              args.rw_sigma_mm, args.wall,
+                                              args.rw_only),
+                                comment=what + note)
             print(f"wrote {out.relative_to(_CODE_DIR)}")

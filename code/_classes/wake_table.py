@@ -56,6 +56,48 @@ BETA_AVG = {
         _V26_1,  # wake_scaled/heb_wake_rf800_ref_rw0.2.csv
     "c945738ee6142ef1871a18f0aa9843075756d966e53a2b9c8f3f379acebb57cc":
         _V26_1,  # wake_scaled/heb_wake_rf800_ref_rw0.1.csv
+    "310f0a2a6fa3160c02424df0791864c25140f4fcd7dc843e107f428356e6c9d1":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_cu.csv
+    "1982c07a4dd79a123835cc39b5556a4e2b3886680e01767977ef771deb6f231f":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_cu_rw0.1.csv
+    "0c8fa2bd38b3067f4629df4b5af47d69ecae42ebf6ee63873f17fa78cc114ed1":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_cu_rw0.2.csv
+    "5f50811d1d8728673220a415b98f8d1452bf028e5ee22cd022e760ed9b58d921":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_cu_rwonly.csv
+    "520db6a9cd89ef619c89b7f370a510f2e41d73e6aa88e0d34783853bdafc52f2":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_cu_rwonly_rw0.1.csv
+    "97ab9d5a51b84244a7661d5378207ea2075c6ff8b0a5913780e2f3dcdc74d1a0":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_cu_rwonly_rw0.2.csv
+    "e69b733e9b4fb91a60adff80ba0d0a2142d4eeb7bd2cb190745df2e2256a1cdb":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg300nm.csv
+    "92b3c94b0848c748d1f914a4e33dbdb844d70eda9edefa59463df8078097a8fd":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg300nm_rw0.1.csv
+    "a44b96ebd85d630b6b2b74de9c48520f2e262ae23a51a0c82b9f9953621e895c":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg300nm_rw0.2.csv
+    "9304e11880319dbb444abfdae321b29edf2d6d555cb1723bcb0ea72e262e0fb3":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg300nm_rwonly.csv
+    "ec2bcd6c13b32847b4d86dd2781b7b35cff52a51646e8ec8be9c6cd11d384c12":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg300nm_rwonly_rw0.1.csv
+    "7901bf1f8bfc5dbdfd1aa19becac85e6eedde9e2cfd08ce352b048b195145799":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg300nm_rwonly_rw0.2.csv
+    "2e8550ac26687565926a3cfd992f9e7084e32d3231dae3b31d00aae671abb4db":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg50nm.csv
+    "9a8d7b245d7cb0c37d9591e444bd102f7ac53e6550b3df1277fedd07e1b96124":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg50nm_rw0.1.csv
+    "9f07f065c0e65def511448751c2cdc843a19b32afc1eaa81009e1e69ade86ab9":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg50nm_rw0.2.csv
+    "cc5a4c76b0acc280c20bf3a8e88362444e15dfbb63bcb0bdcd29958b752c7dab":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg50nm_rwonly.csv
+    "482a1688025ea997e8666d7a0439c0a78464d72c48774ddfa3806304e33eca11":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg50nm_rwonly_rw0.1.csv
+    "d675c40c08c6373a5bf9e04d69562dacd07b1a175e8e611403715337767038ff":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_neg50nm_rwonly_rw0.2.csv
+    "4fe80918d0b03c28f6947148714c5d971e3b7708ad43a3115447add67cf3d709":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_rwonly.csv
+    "9d5f4d82fa1bf7ecfc0459c1dc3c2c639972198423a45b82062800a025018333":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_rwonly_rw0.1.csv
+    "9ea9dc0ef7a407503dbff44fabcaae5aa81667d4177a663c6765d211a5b2e7f7":
+        _V26_1,  # wake_scaled/heb_wake_rf800_ref_rwonly_rw0.2.csv
 }
 
 
