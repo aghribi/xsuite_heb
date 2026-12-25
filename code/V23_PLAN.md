@@ -3839,6 +3839,25 @@ tracking; no rule is written before both). Full page: Evidence Board, `public/ev
   10 mm; against +-38.6 mm a Gaussian leaves about 1 % at 15 mm, about 1e-4 at 10 mm), and its effect on the
   kick from M1.
   The predictions (numbers) are added to this entry before phase T is submitted.
+- Phase M, run 2026-12-25 on CC in the run image (fccee_sim-a3159ab22c7b.sif), job 907059, script
+  `/sps/m4cast/FCCee/scratch/v23_analysis/s3conv/s3conv_m.py` (user: not on the laptop).
+  M1 result (source of xfields 0.25.8 / xwakes 0.2.6, copied to `s3conv/m1_source`): charge to the nearest
+  slice (`floor((zeta - z_min) / dz)`); table linearly interpolated at the slice-centre spacing, no average
+  over a slice, half value within dz / 2 of the table ends, zero outside; FFT convolution; each particle takes
+  the value of its slice; particles outside the window have slice index -1: they neither source nor receive
+  the wake (not lost). For a ripple e^{ikz}: response sinc^2(k dz / 2) from deposit and gather (derived),
+  times sinc^2(k ds / 2) from the linear table interpolation, aliasing neglected.
+  Finding (source and inputs): every table is on the 0.030 mm grid of the upstream total wake
+  (`rf_scaling.common_grid`, `W_total_long.txt`), including the 0.2 and 0.1 mm tables whose RW sources are on
+  0.003 mm. 0.1 mm: 3.3 grid points per sigma_w; table term at k = 1 / sigma_w about 7.5e-3, against 8.3e-4
+  for 8000 slices (derived). The table grid, not the slice count, limits the 0.1 mm runs. M2 measures it with
+  a reference table on 0.003 mm.
+  M3 criterion, fixed before computing: C = sigma_delta^2 sigma_z / (N |Z/n|_eff), |Z/n|_eff the mode-0
+  effective impedance (`rf_scaling.effective_impedance`) at the equilibrium sigma_z; accepted if C agrees
+  within +-25 % across the four groups (0.4 / 0.2 mm, 1e11 / 2.5e11), else M3 dropped. Expected weak: the
+  mode-0 weight sees the bunch spectrum, where the 0.4 and 0.2 mm tables agree to 9e-6.
+  M5 window: cuts estimated at +-9.62 sigma_z0 (37.9 mm; range 9.4 to 10.0 sigma_z0) around the turn-0
+  centre (extremes not stored); counts from the final checkpoints (1e6 particles).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
