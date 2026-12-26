@@ -48,6 +48,8 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 39. Transverse wake 1000 times too strong | runs with wake on v19, v20, and v21 before 6dbc0828 | 6dbc0828 (v21, 2026-06-03) |
 | 40. Parameter table: mode labels w and h swapped | runs with MODE=w or MODE=h (V24 to V26.2 tables) | open |
 | 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark designed (V23_PLAN.md study 3) |
+| 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | fix on v23 (deterministic window, `bunch/f_out_window`); benchmark designed (V23_PLAN.md study 3) |
+| 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -604,4 +606,36 @@ Instrument: `rf_scaling.py --grid rw` writes the same model on the grid of the R
 upstream points it equals the production table to 4e-16 of the peak; loss and kick factors of 4 to 0.5 mm bunches
 agree to 7e-6. Proposed fix: `rw` as the default grid. Benchmark (V23_PLAN.md study 3, T1): the fine-grid tables
 against the production tables at 0.2 and 0.1 mm, same slices and seeds; the fix and its tag after approval.
+
+## 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted
+
+`_set_wake` set the slicing window once, from the extreme particles of the turn-0 bunch extended by half their span
+on each side (`--wake_margin 0.5`). The window then depends on the seed and on the macroparticle count (extremes
+near 4.9 sigma_z at 1e6): +-36.7 to +-39.5 mm at sigma_z 3.94 mm, 9.3 to 10.0 sigma_z. The damper uses the same
+window. Particles outside get no wake or damper kick, and nothing counted them. Study 3, last checkpoint
+(`v23_analysis/s3wake/rw01/window.py`): the 0.1 mm table at 2.5e11 has 1.5 to 1.8 % of the particles outside
+(903534 to 903536, sigma_z 15.4 mm), NEG 300 nm at 0.1 mm and 1e11 0.11 to 0.14 % (906044 to 906046, 906053 to
+906055), the 0.2 mm table at 2.5e11 5e-6 to 8e-5 (821996 to 821998); 1e11 runs on the NEG 150 nm tables none.
+Resumed runs keep the turn-0 window (the seeded bunch is rebuilt before the checkpoint is loaded). Found
+2026-12-26.
+
+Fix on v23: the window is +-`--wake_window` (default 10) times the matched sigma_z, the same for every seed and
+macroparticle count; `bunch/f_out_window` records the fraction of the particles alive outside it, per turn, and the
+job prints one warning when it passes 1e-4. The summaries tag wake and damper runs without `f_out_window` (and
+those above 1e-4). `--wake_margin` and `WAKE_MARGIN` are replaced by `--wake_window` and `WAKE_WINDOW`. Check:
+`tests/test_stats_losses.py` (f_out_window against numpy, 23 to 26 % outside, exact). Benchmark: V23_PLAN.md
+study 3.
+
+## 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup
+
+`xt.ParticlesMonitor` records the 32 per-particle fields of `xt.Particles` every turn: 240 B per particle-turn in
+xtrack 0.98, 24 GB per node at 1e6 particles and chunk 100, 96 GB at 4e6. The three 4e6 runs of study 3 T2 at
+64 GB (CC 907256 to 907258) were killed out of memory at the first tracked turn, 15 to 18 min after the start,
+and not resubmitted (no progress); at 128 GB they run (908439, 908440, 908442). Measured beyond the monitors on
+a 4-rank node: 7.6 GB at 1e6 (821996), 19 to 29 GB at 2.5e5 (907253 to 907255). Found 2026-12-26.
+
+Mitigation on v23: `check_monitor_memory` refuses the run before the setup when the monitors plus 24 GiB exceed
+`SLURM_MEM_PER_NODE` (1e6 at 64 GB passes, 4e6 at 64 GB is refused, 4e6 at 128 GB passes). The unused
+`estimate_memory_per_particle` and `calculate_chunk_size` (6 fields assumed) are removed. Fix: record only the
+used coordinates (`code/MONITOR_REFACTOR_PLAN.md`, deferred by the user until the production runs end).
 

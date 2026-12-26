@@ -3945,6 +3945,38 @@ tracking; no rule is written before both). Full page: Evidence Board, `public/ev
   0.72, 300 nm 1.39). NEG 300 nm at 0.1 mm reaches sigma_z 12.7 to 12.9 mm with 0.11 to 0.14 % of the
   particles outside the cuts (window.py): window-affected. Rival (d) still not separated: the thicker the
   NEG, the larger both the wake and its shot noise.
+
+Shot noise against wake physics, study 3 (2026-12-26, written before any run or computation; approved by
+Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered issues").
+- Question: is the growth of the equilibrium with sharper RW smoothing (ladder, 0.1 mm step, wall matrix) a
+  physical effect of the wake model, or heating by the macroparticle shot noise of the wake kick?
+- H, calculation (no CPU): white-noise diffusion. Per turn the wake kick of a particle carries a random part of
+  variance s_K^2 (phase M M4: noise per rms kick at 1e6 macroparticles 1.1e-2, 2.6e-2, 1.1e-1 at 0.4, 0.2,
+  0.1 mm, proportional to 1/N), so the energy spread gains D = s_K^2 per turn and the equilibrium
+  sigma_delta^2 rises by D tau / 2 (tau: longitudinal amplitude damping time in turns, parameter table).
+  Inputs: M4 noise from `s3conv_m.py`, rms kick from the wake and the equilibrium bunch of each run,
+  tau from the table. Prediction per cell: Delta sigma_delta^2(N). Check against T2 (0.1 mm, 2.5e5 and 1e6,
+  difference 6.8e-6 in sigma_delta^2): within a factor 1.5 supports white noise. A larger measured heating
+  points to noise correlated over turns (a particle stays near the same slice for many turns), which the white
+  estimate undercounts; a smaller one rules (d) out as the main term.
+- N0.2, runs (CC, from the worktree `xsuite_heb.v23-conv` at 159af6d, the code of the existing 1e6 runs; window
+  from the turn-0 extremes, so it widens with N by about 7 % from 2.5e5 to 4e6, bounded by B42b): T0.2, 2000
+  slices, 1e11, seeds 1 to 3, N 2.5e5 (3 jobs, 64 GB, 12 h) and 4e6 (3 jobs, 128 GB, 60 h). T0.4, 2000 slices,
+  1e11, seeds 1 to 3, N 2.5e5 (3 jobs, 64 GB, 12 h). Against 1e6: 821993 to 821995 (T0.2), 790392 to 790394
+  (T0.4). Metric: sigma_delta, sigma_z, mean of the last 2000 turns; per table the line sigma_delta^2 = a +
+  b / N through the N points. Pass (converged in N at 1e6): b / 1e6 below 3 % of a and 2.5e5 within e of 1e6
+  for T0.4. Outcome for the ladder step 0.4 to 0.2 mm: physical when both tables pass and the gap between
+  their a stays beyond e; numerical when the gap closes in a.
+- Window, fix of KNOWN_ISSUES 42 (code on v23): window +-10 sigma_z of the matched bunch, `bunch/f_out_window`.
+  B42a, smoke (CC, 300 turns): T0.1, 2.5e11, seed 1, 1e6, 8000 slices: log window +-39.43 mm, `f_out_window`
+  present with 300 turns, memory check passed; same at 32 GB: refused before the setup with the 43 message.
+  B42b, equivalence (CC, 61000 turns): T0.2, 1e11, 2000 slices, 1e6, seeds 1 to 3, against 821993 to 821995.
+  Pass: sigma_delta, sigma_z within the step 7 bounds or e; f_out_window 0. B42c, wide window (CC): T0.1,
+  2.5e11, 1e6, WAKE_WINDOW 20 with 16000 slices (slice width 9.9 um, old 9.6 um at 8000 over about 77 mm),
+  seeds 1 to 3, against 903534 to 903536. Pass for the fix: f_out_window below 1e-4 at every turn. Reported:
+  d of sigma_delta and sigma_z; beyond e, the old 2.5e11 cell of the 0.1 mm step is set aside. Approval and
+  tag after B42a to B42c.
+- 43 (code on v23): `check_monitor_memory`, checked locally on the four measured cases; on CC by B42a.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
