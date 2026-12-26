@@ -103,6 +103,9 @@ img { max-width: 100%; }
       <li><a href="#length">Finding: resistive-wall length of the published wakes</a></li>
       <li><a href="#convergence">Plan: numerical convergence in slices, macroparticles and window</a></li>
       <li><a href="#phase-m">Phase M result: slices, table grid, shot noise, window</a></li>
+      <li><a href="#rw01">0.1 mm step: FAIL, 2.5e11 window-limited</a></li>
+      <li><a href="#t2p">T2 partial: 1e6 not converged in macroparticles at 0.1 mm</a></li>
+      <li><a href="#walls-matrix">Wall matrix: no row converged, blow-up grows with the NEG thickness</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
   </nav>
@@ -263,18 +266,72 @@ img { max-width: 100%; }
     </ul></div>
   </article>
 
+  <article id="rw01">
+    <div class="entry-head"><div><span class="eyebrow">0.1 mm step · CC 903531 to 903536 · 2026-12-26</span>
+      <h2>The 0.1 mm table raises σ<sub>δ</sub> by 40 % at 1e11 over 0.2 mm; at 2.5e11 1.5 to 1.8 % of the particles sit outside the slicing window</h2></div>
+      <span class="verdict v-warn">FAIL AS WRITTEN · NOT DECISIVE</span></div>
+    <figure><div class="plot"><img src="s3_rw01.png" alt="emit_x, emit_y, sigma_delta, sigma_z against turn, 1e11 and 2.5e11, RW at 0.1 mm with 8000 slices (green) against 0.2 mm with 2000 slices (red), seeds 1 to 3"></div>
+      <figcaption>T0.1 (green, 8000 slices) against T0.2 (red, 2000 slices), seeds 1 to 3, 1e6 macroparticles; grey: metric window (last 2000 turns).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>1e11: σ<sub>δ</sub> +40.2 % (seed noise 0.28 %), σ<sub>z</sub> +34.6 % (0.24 %)</td><td><span class="chip c-meas">measured</span></td><td>rw01.log</td></tr>
+        <tr><td>2.5e11: σ<sub>δ</sub> +64.7 % (6.8 %), σ<sub>z</sub> +61.0 % (5.9 %), flat plateau at σ<sub>z</sub> 15.4 mm</td><td><span class="chip c-meas">measured</span></td><td>rw01.log</td></tr>
+        <tr><td>2.5e11, T0.1: 1.5 to 1.8 % of the particles outside the cuts (no wake kick); T0.2 5e-6 to 8e-5; 1e11 none</td><td><span class="chip c-meas">measured</span></td><td>last checkpoint, window.log (KNOWN_ISSUES 42)</td></tr>
+        <tr><td>The 1e11 gap separates wake physics from shot noise</td><td><span class="chip c-no">no</span></td><td>see T2 partial</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="t2p">
+    <div class="entry-head"><div><span class="eyebrow">T2 partial · CC 907253 to 907255 · 2026-12-26</span>
+      <h2>At 0.1 mm, 2.5e5 macroparticles give σ<sub>δ</sub> 58 % above 1e6: the 1e6 result is not converged in macroparticles</h2></div>
+      <span class="verdict v-warn">OPEN · 4E6 RUNNING</span></div>
+    <figure><div class="plot"><img src="s3_t2_partial.png" alt="Left: sigma_delta against turn for 0.1 mm at 2.5e5 and 1e6 and 0.2 mm at 1e6. Right: sigma_delta squared against 1e6 over N, line through the two 0.1 mm points, prediction at 4e6 and the 0.2 mm value"></div>
+      <figcaption>Left: σ<sub>δ</sub> per turn, 1e11, 3 seeds per set. Right: σ<sub>δ</sub>² against 1/N; the line assumes heating proportional to 1/N added in quadrature (two points).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>2.5e5 against 1e6: σ<sub>δ</sub> +58.0 % (seed noise 0.21 %), σ<sub>z</sub> +57.1 %</td><td><span class="chip c-meas">measured</span></td><td>t2_partial.log</td></tr>
+        <tr><td>Prediction for 4e6, written before its results: σ<sub>δ</sub> 1.69e-3; N infinite 1.51e-3 (0.2 mm at 1e6: 1.52e-3)</td><td><span class="chip c-der">derived</span></td><td>V23_PLAN.md (733029e)</td></tr>
+        <tr><td>The ladder step 0.4 to 0.2 mm is physical</td><td><span class="chip c-no">unverified</span></td><td>N test at 0.2 and 0.4 mm running (CC 909879 to 909887)</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="walls-matrix">
+    <div class="entry-head"><div><span class="eyebrow">wall matrix · CC 904510 to 904536, 906020 to 906055 · 2026-12-26</span>
+      <h2>No wall converges from 0.2 to 0.1 mm; the blow-up grows with the NEG thickness, bare Cu moves least</h2></div>
+      <span class="verdict v-warn">FAIL AS WRITTEN · NOT DECISIVE</span></div>
+    <figure><div class="plot"><img src="s3_walls.png" alt="sigma_delta and sigma_z against turn for eight rows: bare Cu, NEG 150, NEG 150 RW only, NEG 50, NEG 300, Cu RW only, NEG 50 RW only, NEG 300 RW only; smoothing 0.4, 0.2, 0.1 mm"></div>
+      <figcaption>1e11, 1e6 macroparticles, seeds 1 to 3; 0.4 mm (blue, 2000 slices), 0.2 mm (red, 2000), 0.1 mm (green, 8000).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Row (σ<sub>δ</sub> in 1e-3 at 0.4 / 0.2 / 0.1 mm)</th><th>0.1 against 0.2 mm (seed noise)</th></tr></thead>
+      <tbody>
+        <tr><td>Bare Cu + RF, BPM, bellows: 0.98 / 1.02 / 1.10</td><td>+8.0 % (1.2 %)</td></tr>
+        <tr><td>NEG 50 nm + others: 1.01 / 1.08 / 1.52</td><td>+40.7 % (2.7 %)</td></tr>
+        <tr><td>NEG 150 nm + others: 0.72 / 1.52 / 2.13</td><td>+40.2 % (0.28 %)</td></tr>
+        <tr><td>NEG 300 nm + others: 1.39 / 1.89 / 3.21 (0.1 mm: 0.11 to 0.14 % outside the window)</td><td>+69.8 % (5.4 %)</td></tr>
+        <tr><td>Bare Cu, RW only: 0.75 / 0.60 / 0.75</td><td>+25.7 % (0.36 %)</td></tr>
+        <tr><td>NEG 50 nm, RW only: 0.56 / 0.82 / 1.09</td><td>+33.2 % (0.69 %)</td></tr>
+        <tr><td>NEG 150 nm, RW only: 0.67 / 1.22 / 2.09</td><td>+71.4 % (0.17 %)</td></tr>
+        <tr><td>NEG 300 nm, RW only: 1.14 / 1.60 / 3.17</td><td>+99.0 % (0.20 %)</td></tr>
+      </tbody></table></div>
+    <div class="reading"><ul>
+      <li>The ordering with thickness was predicted before the runs. Shot noise follows the same ordering (a sharper wake gives more noise per kick), so the matrix does not separate it from the wake physics.</li>
+      <li>The sharp-smoothing NEG rows sit on quiet plateaus identical across seeds; the 0.4 mm rows show sawtooth bursts.</li>
+    </ul></div>
+  </article>
+
   <article id="runs">
-    <div class="entry-head"><div><span class="eyebrow">CC · 2026-12-25</span>
+    <div class="entry-head"><div><span class="eyebrow">CC · 2026-12-26</span>
       <h2>Runs in flight</h2></div>
       <span class="verdict v-warn">RUNNING</span></div>
     <div class="table-box"><table>
       <thead><tr><th>Set</th><th>Jobs</th><th>Content</th></tr></thead>
       <tbody>
-        <tr><td>0.1 mm step</td><td>903531 to 903536</td><td>NEG 150 nm with others, 0.1 mm, 8000 slices, 1e11 and 2.5e11</td></tr>
-        <tr><td>Wall matrix, batch 1</td><td>904510 to 904536</td><td>bare Cu (alone and with others), NEG 150 nm alone; 0.4, 0.2, 0.1 mm</td></tr>
-        <tr><td>Wall matrix, batch 2</td><td>906020 to 906055</td><td>NEG 50 and 300 nm, alone and with others; 0.4, 0.2, 0.1 mm</td></tr>
-        <tr><td>T2 macroparticles</td><td>907253 to 907258</td><td>0.1 mm, 8000 slices, 2.5e5 and 4e6 macroparticles (against 903531 to 903533 at 1e6)</td></tr>
+        <tr><td>T2 macroparticles, 4e6</td><td>908439, 908440, 908442</td><td>0.1 mm, 8000 slices, 128 GB (first try at 64 GB killed out of memory, KNOWN_ISSUES 43)</td></tr>
         <tr><td>T3 window</td><td>907259 to 907261</td><td>2.5e11, 0.2 mm, margin 1.5, 4000 slices (against 821996 to 821998)</td></tr>
+        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs)</td></tr>
+        <tr><td>B42a</td><td>909891, 909892</td><td>window fix smoke test (300 turns), and the memory check refusal at 32 GB</td></tr>
       </tbody></table></div>
   </article>
 </div>
