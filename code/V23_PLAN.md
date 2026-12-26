@@ -4157,6 +4157,19 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   0.03, pyAT m 80). Recommendation (proposal): keep ours, replace the damped iteration by Anderson
   acceleration (as pycolleff; Alves and de Sa, PRAB 26, 094402 (2023), DOI 10.1103/PhysRevAccelBeams.26.094402
   checked on Crossref), pycolleff as the independent cross-check. Limits: one table, sigma_delta 1e-3.
+- User 2026-12-26: ours stays only if it matches pycolleff in accuracy and speed; otherwise pycolleff.
+  Solver v2 design (written before code). Changes: (1) wake as a Green function on the grid, built once
+  from one xwakes pass with a unit source (same convention as tracking), applied each iteration by FFT
+  convolution; checked against a full xwakes pass on a bunch; (2) Anderson acceleration (type II, history
+  m, mixing beta, as pycolleff) in place of the damped fixed point; (3) grid fine enough for the kernel.
+  Targets, against pycolleff 1.1.0 on the same harness (s3conv/i44/compare): speed, iterations of one
+  solution <= 0.1 s on one laptop core at the production grid (kernel build reported separately); case A
+  (resistor c_R 1 and 3) mean error <= 0.02 um and pointwise <= 1e-5 (grid stated); case B converges at
+  1e10, 1e11, 2.5e11 and 5e11, agreement with pycolleff <= 2.5 um, stationary balance <= 5e-6; Green
+  function against a full xwakes pass <= 1e-9 relative. All met: v2 replaces the solver in the code (test
+  updated, B44b unchanged since the equilibrium is the same within the targets). One missed: pycolleff
+  with a conversion from the wake table to its impedance, validated as in the comparison, and the
+  dependency added to the image (rebuild, separate go).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
