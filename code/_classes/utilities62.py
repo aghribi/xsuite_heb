@@ -25,7 +25,6 @@ from functools import partial
 import numpy as np
 if not sys.warnoptions:
     warnings.simplefilter("ignore")
-import psutil
 from tqdm import tqdm
 import scipy.constants as cons
 from scipy.special import ndtr
@@ -95,18 +94,6 @@ except ImportError:
 def dump_data(filename, output):
     with open(filename, 'w') as json_file:
         json.dump(output, json_file)
-
-def get_available_cpu_memory():
-    """Returns available CPU memory in bytes."""
-    return psutil.virtual_memory().available
-
-def get_available_gpu_memory():
-    """Returns available GPU memory in bytes."""
-    if GPU_AVAILABLE:
-        mempool = cupy.get_default_memory_pool()
-        return mempool.get_limit() - mempool.used_bytes()
-    else:
-        raise RuntimeError("GPU memory monitoring requires CuPy.")
 
 def _det_beam_matrix(sigma11, sigma12, sigma22):
     """Function which computes the determinant of the 2x2 beam matrix as defined
@@ -837,49 +824,12 @@ class _collective_():
             if not os.path.exists(self.wakefile):
                 errors.append(f"Wake file not found: {self.wakefile}")
 
-        # Check memory requirements
-        if hasattr(self, 'n_macroparticles') and hasattr(self, 'n_turns'):
-            estimated_memory = self._estimate_memory_requirement()
-            available_memory = get_available_cpu_memory()
-            if estimated_memory > available_memory * 0.8:  # 80% threshold
-                warning_msg = (
-                    f"WARNING: Estimated memory requirement ({estimated_memory/1e9:.2f} GB) "
-                    f"exceeds 80% of available memory ({available_memory/1e9:.2f} GB). "
-                    f"Simulation may fail or run slowly."
-                )
-                print(f"\n⚠️  {warning_msg}\n")
-                # This is a warning, not an error - don't add to errors list
-
         # Report all errors
         if errors:
             error_msg = "Input validation failed:\n" + "\n".join(f"  ❌ {e}" for e in errors)
             raise ValueError(error_msg)
         if self.rank == 0:
             print("✓ Input validation passed")
-
-    def _estimate_memory_requirement(self):
-        """
-        Estimate memory requirement for the simulation.
-        Returns estimated bytes needed.
-        """
-        # Particles: 6 coordinates × 8 bytes × n_particles
-        particle_memory = 6 * 8 * self.n_macroparticles
-
-        # Monitor: 6 coordinates × 8 bytes × n_particles × n_turns
-        monitor_memory = 6 * 8 * self.n_macroparticles * self.n_turns
-
-        # Statistics arrays (approximate)
-        stats_memory = 15 * 8 * self.n_turns  # ~15 statistics per turn
-
-        # Tune calculation: 1000 particles × n_turns × 2 planes
-        n_tune_particles = min(1000, self.n_macroparticles)
-        tune_memory = n_tune_particles * 8 * self.n_turns * 2
-
-        # Buffer for operations (50% overhead)
-        buffer = 1.5
-
-        total = (particle_memory + monitor_memory + stats_memory + tune_memory) * buffer
-        return total
 
     def _check_input_versions(self):
         """Stop unless the parameter table and the lattice come from the same upstream repository
