@@ -4202,6 +4202,8 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   Fail: late states started matched at that N carry a start bias; affected runs listed from the summaries
   (tag 44). Power: e at 2.5e11 was 7.8 % on sigma_delta (T3), so a smaller bias is not resolved there.
   Cost: 9 jobs, 4 x 8, 64G, 20 h (11 to 13 h and 31 GB measured at 2000 and 4000 slices: 910084, 907259).
+  Submitted (v23.9.4, 24ac2dd): 1e11 equilibrium CC 917374 to 917376; 2.5e11 equilibrium 917377 to 917379,
+  matched 917380 to 917382 (seeds 1 to 3 each).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20

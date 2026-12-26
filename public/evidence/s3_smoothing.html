@@ -83,7 +83,7 @@ img { max-width: 100%; }
   <header>
     <span class="eyebrow">xsuite_heb · branch v23 · study 3 · wake smoothing and resistive wall</span>
     <h1>Study 3: wake smoothing, resistive wall and numerical convergence</h1>
-    <p class="meta">Updated 2026-12-25 · <a href="index.html">Evidence Board</a> · <a href="https://aghribi.github.io/xsuite_heb/">v23 tracker</a> · design and criteria in <span class="num">code/V23_PLAN.md</span> (study 3) · figures and logs on CC <span class="num">/sps/m4cast/FCCee/scratch/v23_analysis/{s3wake,iw2d_walls}</span></p>
+    <p class="meta">Updated 2026-12-26 · <a href="index.html">Evidence Board</a> · <a href="https://aghribi.github.io/xsuite_heb/">v23 tracker</a> · design and criteria in <span class="num">code/V23_PLAN.md</span> (study 3) · figures and logs on CC <span class="num">/sps/m4cast/FCCee/scratch/v23_analysis/{s3wake,iw2d_walls}</span></p>
     <div class="legend">
       <span><span class="chip c-meas">measured</span> from run data</span>
       <span><span class="chip c-src">source</span> read in code or files</span>
@@ -106,6 +106,10 @@ img { max-width: 100%; }
       <li><a href="#rw01">0.1 mm step: FAIL, 2.5e11 window-limited</a></li>
       <li><a href="#t2p">T2 partial: 1e6 not converged in macroparticles at 0.1 mm</a></li>
       <li><a href="#walls-matrix">Wall matrix: no row converged, blow-up grows with the NEG thickness</a></li>
+      <li><a href="#t3">T3 window at 2.5e11: PASS, underpowered</a></li>
+      <li><a href="#i44">Issue 44: injection swing from the wake loss, cause found</a></li>
+      <li><a href="#hsolvers">Haïssinski solvers: ours v2 kept, pycolleff as cross-check</a></li>
+      <li><a href="#b44">B44: equilibrium start, PASS at 1e10 and 1e11</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
   </nav>
@@ -321,6 +325,78 @@ img { max-width: 100%; }
     </ul></div>
   </article>
 
+  <article id="t3">
+    <div class="entry-head"><div><span class="eyebrow">T3 window · CC 907259 to 907261 · 2026-12-26</span>
+      <h2>Doubling the slicing window at 2.5e11 leaves the late state unchanged within the seed noise and changes the injection transient</h2></div>
+      <span class="verdict v-warn">PASS · UNDERPOWERED</span></div>
+    <figure><div class="plot"><img src="s3_t3.png" alt="emit_x, emit_y, sigma_delta, sigma_z against turn over 61000 turns for margin 0.5 (red, window about +-38 mm) and margin 1.5 (green, about +-76 mm), seeds 1 to 3; last 2000 turns shaded; right panel: bunch head edge mean_z + 3 sigma_z over the first 3000 turns, up to 60 to 70 mm."></div>
+      <figcaption>2.5e11, 0.2 mm table, 1e6 macroparticles, same slice width (2000 and 4000 slices). Grey band: last 2000 turns, the metric.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Last 2000 turns, d (seed noise e): σ<sub>δ</sub> −0.33 % (7.8 %), σ<sub>z</sub> −0.21 % (6.8 %), emit<sub>x</sub> +15.0 % (18.2 %), emit<sub>y</sub> +0.02 % (1.6 %)</td><td><span class="chip c-meas">measured</span></td><td>t3.py, V23_PLAN.md (856c438)</td></tr>
+        <tr><td>e is 15 to 30 times the step 7 bounds: a late window bias below about 8 % on σ<sub>δ</sub> is not excluded</td><td><span class="chip c-der">derived</span></td><td>seed spread at 2.5e11</td></tr>
+        <tr><td>Turns 2000 to 15000 (exploratory, range chosen after the plot): σ<sub>δ</sub> 3.04 to 3.16e-3 at ±38 mm against 2.58 to 2.69e-3 at ±76 mm</td><td><span class="chip c-meas">measured</span></td><td>t3.py</td></tr>
+        <tr><td>The bunch head reaches 60 to 70 mm in the first 3000 turns, past the ±38 mm window</td><td><span class="chip c-meas">measured</span></td><td>right panel; cause in issue 44</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="i44">
+    <div class="entry-head"><div><span class="eyebrow">KNOWN_ISSUES 44 · CC 821993, 821996, 903531, 903534, 790378 · 2026-12-26</span>
+      <h2>The wake energy loss moves the stable point toward the head; the matched bunch starts at zero and swings around it</h2></div>
+      <span class="verdict v-ok">CAUSE FOUND</span></div>
+    <figure><div class="plot"><img src="s3_i44.png" alt="Left and middle: mean_z and sigma_z over the first 150 turns at 2.5e11 and 1e11, 0.2 mm table; mean_z oscillates from about -5 to 28 mm and 0 to 14 mm with the synchrotron period, with the stable point from the wake loss of the matched bunch and of the late bunch marked. Right: stable point from the wake loss against the measured late mean_z for four runs, agreeing within 0.18 mm."></div>
+      <figcaption>C1: ζ<sub>s</sub> = [asin((U<sub>0</sub> + U<sub>w</sub>)/V) − asin(U<sub>0</sub>/V)]/k<sub>rf</sub>, with U<sub>w</sub> the wake loss of the final bunch. C3: the run without wake.</figcaption></figure>
+    <figure><div class="plot"><img src="s3_b44a.png" alt="Line density of the matched Gaussian start and of the Haissinski equilibrium with the 0.2 mm wake at 1e10, 1e11, 2.5e11: means 0.76, 6.50, 14.08 mm, steep head and long tail."></div>
+      <figcaption>The fix: start from the RF and wake equilibrium (Haïssinski), σ<sub>δ</sub> 1e-3, 0.2 mm table.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>C1: ζ<sub>s</sub> from the wake loss matches the late mean<sub>z</sub> within 0.18 mm in four runs (U<sub>w</sub> 4.5 to 11 MeV against U<sub>0</sub> 1.31 MeV)</td><td><span class="chip c-meas">measured</span></td><td>c1c2.py, V23_PLAN.md (92d8bb5)</td></tr>
+        <tr><td>C3: without wake mean<sub>z</sub> is 0.000 mm</td><td><span class="chip c-meas">measured</span></td><td>790378</td></tr>
+        <tr><td>The C1 residuals come from the RF averaged over a long bunch, ⟨sin(a + kz)⟩ = sin(a + km) e<sup>−k²σ²/2</sup> (0.14 mm at σ<sub>z</sub> 9.4 mm)</td><td><span class="chip c-der">derived</span></td><td>V23_PLAN.md (6fa4a20)</td></tr>
+        <tr><td>Equilibrium: stationary balance ⟨V sin(lag − kz) − U<sub>0</sub>⟩ = U<sub>w</sub> within 3.4e-6; a static solution exists up to 5e11 at σ<sub>δ</sub> 1e-3</td><td><span class="chip c-meas">computed</span></td><td>tests/test_haissinski.py</td></tr>
+        <tr><td>Fixed in v23.9.4: <code>--bunch equilibrium</code>; injection errors on top (<code>--jitter_l</code>, <code>--jitter_t</code>, new <code>--jitter_d</code>)</td><td><span class="chip c-meas">approved</span></td><td>6ac7500, ea7ac37, KNOWN_ISSUES 44</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="hsolvers">
+    <div class="entry-head"><div><span class="eyebrow">Haïssinski solvers · laptop · 2026-12-26</span>
+      <h2>pycolleff agrees with ours within 2.5 µm; our solver v2 is faster and gives the same answer on equal inputs</h2></div>
+      <span class="verdict v-ok">OURS KEPT · PYCOLLEFF CROSS-CHECK</span></div>
+    <figure><div class="plot"><img src="s3_hcompare.png" alt="Four panels: case A residual to the semi-analytic resistor solution for ours, pyAT, BLonD, pycolleff; case B profiles at 1e11 and 2.5e11 where ours, BLonD and pycolleff overlap and pyAT oscillates node to node; wall time per solution from 0.03 s for pycolleff to 1700 s for pyAT m80."></div>
+      <figcaption>First comparison, ours before v2 (damped iteration; its 4 s include the kernel compile). Case A: resistor with a closed form. Case B: production 0.2 mm table. pyAT has linear RF only and is compared with ours in linear RF.</figcaption></figure>
+    <figure><div class="plot"><img src="s3_hv2.png" alt="Left: wall time of the iterations, ours v2 5 to 32 ms against pycolleff 11 to 56 ms at 1e10 to 5e11. Middle: ours minus pycolleff, mean -0.03 to -2.5 um, rms below 0.3 um. Right: case A mean error against kernel width for ours and pycolleff on the same Gaussian kernel, falling as the width squared, pycolleff on the same line."></div>
+      <figcaption>Solver v2 (wake Green function from one xwakes pass, FFT convolution, Anderson iteration) against pycolleff 1.1.0, same harness, one laptop core. Right panel rerun for this figure (kernel_scan.json).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Solver</th><th>Finding</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>pycolleff 1.1.0 (MIT; the solver behind ML4CollEffects data)</td><td>within 0.03 to 2.5 µm of ours at 1e10 to 5e11; Anderson iteration (Alves and de Sá, PRAB 26, 094402, 2023)</td><td><span class="chip c-meas">measured</span></td></tr>
+        <tr><td>pyAT 0.9.0</td><td>linear RF only; node-to-node oscillation ±15 % at 46 nodes, passes at 80 nodes in 28 min</td><td><span class="chip c-meas">measured</span></td></tr>
+        <tr><td>BLonD 2.2.4 (GPL-3.0)</td><td>agrees at 1e10 and 1e11, diverges above; forces Z(0) = 0 (fails case A at c<sub>R</sub> 3)</td><td><span class="chip c-meas">measured</span></td></tr>
+        <tr><td>Ours v2</td><td>5, 8, 17, 32 ms against 11, 27, 38, 56 ms (pycolleff); converges at 5e11; balance ≤ 3.4e-6; Green function against a full pass 3.4e-11</td><td><span class="chip c-meas">measured</span></td></tr>
+        <tr><td>Case A as designed failed (−0.10 / −0.23 µm): the target compared an exact resistor (pycolleff) with a Gaussian kernel (ours). On the same kernel pycolleff shows the same bias; the error falls as w²; at σ/400 within 0.002 µm</td><td><span class="chip c-meas">found after the result</span></td><td>V23_PLAN.md (fa8e042)</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="b44">
+    <div class="entry-head"><div><span class="eyebrow">B44b, B44c · CC 913974 to 913982 · 2026-12-26</span>
+      <h2>The equilibrium start removes the injection swing at 1e11; at 2.5e11 the bunch holds for 25 turns, then the microwave instability lengthens it</h2></div>
+      <span class="verdict v-warn">PASS 1E11, 1E10 · 2.5E11 ACCEPTED</span></div>
+    <figure><div class="plot"><img src="s3_b44.png" alt="Left: mean_z over 300 turns at 1e11, matched start swinging 0 to 14 mm, equilibrium start flat near 6.5 mm. Middle: 2.5e11, equilibrium start flat at 14 mm for about 25 turns, then oscillating 9 to 15 mm as sigma_z grows from 6 to 8 mm. Right: 1e10 with a 1 sigma_z injection error, oscillating with amplitude sigma_z around the equilibrium mean 0.762 mm."></div>
+      <figcaption>0.2 mm table, 1e6 macroparticles, seeds 1 to 3 (line styles). Matched-start references 821993 to 821998.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>B44c: injection error amplitude 3.949 to 3.959 mm against σ<sub>z</sub> 3.943 mm (limit 5 %), centre 0.756 mm (equilibrium 0.762)</td><td><span class="chip c-meas">PASS</span></td><td>913980 to 913982</td></tr>
+        <tr><td>B44b 1e11: centroid amplitude 0.16 to 0.21 mm against 7.42 to 7.47 mm matched (2.9 %, limit 10 %)</td><td><span class="chip c-meas">PASS</span></td><td>913974 to 913976</td></tr>
+        <tr><td>B44b 2.5e11: 2.32 to 2.85 mm against 16.9 to 17.5 mm (16.9 %); flat for about 25 turns, then σ<sub>z</sub> 5.9 to 7.7 mm within 100 turns</td><td><span class="chip c-meas">FAIL, accepted</span></td><td>913977 to 913979; user 2026-12-26</td></tr>
+        <tr><td>Reading: the static solution exists at 2.5e11 but is unstable (microwave). A wrong equilibrium would swing from turn 0</td><td><span class="chip c-der">proposal</span></td><td>growth rate not computed</td></tr>
+        <tr><td>f<sub>out_window</sub> at 2.5e11 reaches 1e-3 to 9.8e-3 by turn 1358 to 1973: the ±10σ<sub>z</sub> window is too narrow there whatever the start</td><td><span class="chip c-meas">measured</span></td><td>wider window to follow (KNOWN_ISSUES 42)</td></tr>
+        <tr><td>Late states do not depend on the start</td><td><span class="chip c-no">unverified</span></td><td>L44 running (917374 to 917382)</td></tr>
+      </tbody></table></div>
+  </article>
+
   <article id="runs">
     <div class="entry-head"><div><span class="eyebrow">CC · 2026-12-26</span>
       <h2>Runs in flight</h2></div>
@@ -329,9 +405,9 @@ img { max-width: 100%; }
       <thead><tr><th>Set</th><th>Jobs</th><th>Content</th></tr></thead>
       <tbody>
         <tr><td>T2 macroparticles, 4e6</td><td>908439, 908440, 908442</td><td>0.1 mm, 8000 slices, 128 GB (first try at 64 GB killed out of memory, KNOWN_ISSUES 43)</td></tr>
-        <tr><td>T3 window</td><td>907259 to 907261</td><td>2.5e11, 0.2 mm, margin 1.5, 4000 slices (against 821996 to 821998)</td></tr>
-        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs)</td></tr>
-        <tr><td>B42a</td><td>909891, 909892</td><td>window fix smoke test (300 turns), and the memory check refusal at 32 GB</td></tr>
+        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); 2.5e5 done, 4e6 running</td></tr>
+        <tr><td>B42b, B42c</td><td>910084 to 910089</td><td>window fix: 1e11 equivalence at ±10σ<sub>z</sub>; 2.5e11 at 0.1 mm with ±20σ<sub>z</sub>, 16000 slices; 4 of 6 done</td></tr>
+        <tr><td>L44 late state</td><td>917374 to 917382</td><td>61000 turns from the equilibrium start: 1e11 (against B42b), 2.5e11 equilibrium and matched at ±20σ<sub>z</sub>, 4000 slices</td></tr>
       </tbody></table></div>
   </article>
 </div>
