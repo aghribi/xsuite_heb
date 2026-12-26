@@ -4137,6 +4137,9 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   growth rate from a Vlasov or a lower-noise run. f_out_window at 2.5e11: 0 over turns 0 to 150, then up to
   1.0e-3 to 9.8e-3 by turn 1358 to 1973 (the lengthened bunch passes +-39 mm): the default window of fix 42
   is too narrow at 2.5e11 whatever the start. 1e11: 0.
+- User 2026-12-26: fix 44 accepted as it stands (the 2.5e11 residual is the instability, no change of the
+  criterion); a wider or bunch-length-following window for 42 agreed. Both wait for the benchmarks still
+  running (solver comparison, B42b, B42c) before any further implementation or tag.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
