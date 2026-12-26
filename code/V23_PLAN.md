@@ -4075,6 +4075,27 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   over turns 0 to 150 equal to sigma_z within 5 %, oscillating around the equilibrium mean. After the
   passes: the late state of 61000-turn runs started from equilibrium against the matched-start runs
   (separate go: decides whether earlier results carry a start bias); the window of fix 42 rechecked.
+- B44a prototype (scratch s3conv/i44: haissinski_proto.py, b44a_check.py, fig_b44a.py, s3_b44a_20261226.png;
+  0.2 mm table, sigma_delta 1e-3, grid +-80 mm). Change from the design, before the result: dE_w from one
+  pass of the production xwakes element over one macroparticle per grid point (weight N lambda dz) in
+  place of an own convolution, so the convention is the tracking one; (iii) then compares with a sampled
+  bunch. Results: (i) no wake sigma_z 3.9474 mm (+0.11 %, pass); mean 2.68 um, FAIL of the 1 um criterion,
+  found after the result: the nonlinear RF gives <z> = k tan(a) sigma_z^2 / 2 = 2.66 um (derived), so the
+  criterion was wrong, not the solver. (ii) residual < 1e-8 in 44 to 53 iterations; 8000 points against
+  4000: mean and rms equal to 1 um (pass). (iii) sampled 1e6-particle pass, run window and slices: U_w
+  within 0.02 % (pass). (iv) mean against zeta_s of its own lambda: 1e10 0.762 / 0.757, 1e11 6.505 / 6.481,
+  2.5e11 14.076 / 14.004 mm, FAIL at 2.5e11 (0.072 mm > 0.05), found after the result: the C1 formula
+  takes the RF at the mean, <sin(a + k z)> = sin(a + k m) exp(-k^2 sigma^2 / 2) for a Gaussian gives
+  0.077 mm at sigma_z 5.9 mm (derived); the same term (0.14 mm at 9.4 mm) accounts for the C1 residuals
+  (+0.11, +0.18 mm). The exact check, stationary average force zero, <V sin(a + k z) - U0> = U_w over
+  lambda: within 3.4e-6 at the three intensities. Solutions: 1e10 mean 0.76 mm rms 4.04 mm; 1e11 6.50 /
+  4.85 mm, U_w 6.96 MeV; 2.5e11 14.08 / 5.94 mm, U_w 14.9 MeV, head (1e-6 quantile) 29.9 mm. Steep head,
+  long tail, as a loss-dominated wake gives. A static solution converges at 2.5e11 at sigma_delta 1e-3.
+- Prior art (searched GitHub 2026-12-26): pyAT `at.collective.haissinski` (Warnock and Bane, PRAB 21,
+  124401 (2018), linear RF, parameters from an AT ring), BLonD, SantiagoM1227/ML4CollEffects (Haissinski
+  with wake, ML data); nothing in the xsuite organisation (code and issues). Kept the own solver: it uses
+  the production wake element and the nonlinear map RF; pyAT proposed as an independent cross-check.
+  User 2026-12-26: once tested and approved here, suggest it upstream (xtrack or xwakes).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
