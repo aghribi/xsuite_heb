@@ -3977,6 +3977,22 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   d of sigma_delta and sigma_z; beyond e, the old 2.5e11 cell of the 0.1 mm step is set aside. Approval and
   tag after B42a to B42c.
 - 43 (code on v23): `check_monitor_memory`, checked locally on the four measured cases; on CC by B42a.
+- H result (2026-12-26; CC 909897, `v23_analysis/s3conv/h`: h_calc.py, h_calc.log; tau 15245 turns). rms
+  wake kick and rms noise per turn at 1e6 (delta): 0.4 mm 4.2e-4, 4.5e-6; 0.2 mm 3.0e-4, 1.0e-5; 0.1 mm 2.4e-4,
+  3.4e-5; noise scales as N^-1/2 (ratio 1.91 to 1.94 per factor 4). Check as written: predicted T2 difference
+  2.38e-5 against 6.8e-6 measured, ratio 0.29: outside the factor 1.5, white model as written not supported.
+  The reading written for a smaller measured value ("rules (d) out as the main term") does not hold: T2 measures
+  the N dependence directly (+58 %).
+- Surprise, documented after the result: the design formula sigma_delta^2 += D tau / 2 is the one-dimensional
+  result. With synchrotron rotation a kick in delta is shared between delta and z: <J> grows by D / 2 per turn
+  and damps at 2 / tau, so sigma_delta^2 += D tau / 4. Corrected ratio 0.57, still outside the factor 1.5:
+  the white estimate over-predicts the 0.1 mm heating by about 1.8 (cause not identified; the response of the
+  turbulent bunch is not that of a linear damped oscillator). Exploratory (h_incoh.py, split chosen after
+  the result): the noise is incoherent, its bunch mean and linear trend carry below 1 % of its variance.
+- H reading, with tau / 4 (an upper estimate, given the 0.1 mm over-prediction): noise heating at 1e6 adds to
+  sigma_delta^2 4.4e-6 at 0.1 mm (the whole 4.5e-6 measured), 3.9e-7 at 0.2 mm (17 % of 2.3e-6, sigma_delta
+  bias about 8 %), 7.5e-8 at 0.4 mm (14 % of 5.2e-7, about 7 %). Noise of this size can carry the 0.1 to 0.2 mm
+  gap (+40 %) but not the 0.4 to 0.2 mm gap (+110 %). N0.2 tests the 0.2 and 0.4 mm part by tracking.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
