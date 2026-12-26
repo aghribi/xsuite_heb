@@ -50,6 +50,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark designed (V23_PLAN.md study 3) |
 | 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | fix on v23 (deterministic window, `bunch/f_out_window`); benchmark designed (V23_PLAN.md study 3) |
 | 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
+| 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake and BUNCH=matched, 2.5e11 most | open; cause under investigation (V23_PLAN.md study 3) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -638,4 +639,14 @@ Mitigation on v23: `check_monitor_memory` refuses the run before the setup when 
 `SLURM_MEM_PER_NODE` (1e6 at 64 GB passes, 4e6 at 64 GB is refused, 4e6 at 128 GB passes). The unused
 `estimate_memory_per_particle` and `calculate_chunk_size` (6 fields assumed) are removed. Fix: record only the
 used coordinates (`code/MONITOR_REFACTOR_PLAN.md`, deferred by the user until the production runs end).
+
+## 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake
+
+The matched bunch is built around the closed orbit with synchrotron radiation and without wake (`zeta` 0). With the
+wake on, the centroid oscillates after injection: 0.2 mm table at 2.5e11 (821996), `mean_z` from -5.7 to +27.7 mm
+with the synchrotron period (about 30 turns), late mean 9.7 mm; 0.1 mm table at 2.5e11 (903534) late 7.0 mm; 1e11
+peaks 13 to 14 mm (903531, 821993). The bunch head (`mean_z` + 3 `sigma_z`) reaches 56 to 70 mm, outside the
++-38 mm windows of the margin 0.5 runs (42). With a +-76 mm window (study 3 T3, 907259 to 907261) sigma_delta over
+turns 2000 to 15000 is 2.58 to 2.69e-3 against 3.04 to 3.16e-3 at +-38 mm; the last 2000 turns agree within the
+seed noise (7.8 %). Found 2026-12-26. Cause, physical meaning and fix: open (V23_PLAN.md study 3, issue 44).
 

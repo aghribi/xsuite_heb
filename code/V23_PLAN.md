@@ -4011,6 +4011,27 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   turns 2000 to 15000 sigma_delta is 3.04 to 3.16e-3 at +-38 mm and 2.58 to 2.69e-3 at +-76 mm (seeds
   separated), peak emit_x 429 to 549 nm against 372 to 390 nm. The narrow window changes the injection
   transient; the late state agrees within e. Figure s3_t3_20261226.png (scratch s3conv/t3/t3.py).
+- Issue 44 design (2026-12-26, user: "it becomes an issue that needs understanding"; written before any
+  computation). Question: why does the centroid oscillate after injection (2.5e11, 0.2 mm table: -5.7 to
+  +27.7 mm, late 9.7 mm), and does the model say anything physical with it?
+  Rivals. H1 wake energy loss: the RF must supply U0 + U_w, U_w = k_loss(lambda) N e, so the stable point
+  moves to zeta_s = [asin((U0 + U_w) / V) - asin(U0 / V)] / k_rf (xtrack 0.98.12 LineSegmentMap: gain
+  V sin(lag - k_rf zeta), lag = 180 deg - asin(U0 / V); zeta_s > 0, toward the head, for a loss); the bunch
+  starts at 0 and oscillates around zeta_s. H1b, a refinement: k_loss falls as the bunch lengthens in the
+  first turns, so zeta_s moves during the first oscillation (the swing below 0 at -5.7 mm needs a moving
+  centre or a non-rigid bunch: a rigid bunch started at rest at 0 in a fixed well does not pass 0). H2 lag
+  offset: the map lag and the map energy loss disagree, offset without wake. H3 wake sign: a sign error
+  gives zeta_s < 0 (observed > 0: contradicts unless the loss factor is negative).
+  Checks, no new runs. C1 (H1, late): k_loss from the 0.2 and 0.1 mm tables with the final particle
+  distribution of the run (checkpoint.npz zeta, CC), U_w, zeta_s, against mean_z of the last 2000 turns, at
+  1e11 and 2.5e11 (821993, 821996, 903531, 903534). Pass: within 5 % or 0.3 mm (histogram and finite-N
+  error; the RF nonlinearity is in the formula). Fail: H1 does not hold as stated. C2 (H1b, early): k_loss
+  of the matched Gaussian (sigma_z 3.943 mm) gives zeta_s0; the first turns of mean_z (start at rest:
+  mean_z(t) = zeta_s0 (1 - cos 2 pi Qs t) while the bunch is short) against it, reported. C3 (H2): mean_z of
+  a map run without wake, current lag, against 0 within 0.1 mm.
+  Then, reported to the user before any change: whether the matched start at zeta 0 is the intended model
+  (operation sets the injection phase on the beam), and the fix options (start at zeta_s0, or keep it as a
+  named injection error).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
