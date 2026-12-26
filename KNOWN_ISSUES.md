@@ -50,7 +50,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark designed (V23_PLAN.md study 3) |
 | 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | fix on v23 (deterministic window, `bunch/f_out_window`); benchmark designed (V23_PLAN.md study 3) |
 | 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
-| 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake and BUNCH=matched, 2.5e11 most | open; cause under investigation (V23_PLAN.md study 3) |
+| 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | fix on v23 (`--bunch equilibrium`, Haissinski); benchmark B44b, B44c (V23_PLAN.md study 3) |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -654,5 +654,12 @@ Cause (V23_PLAN.md study 3, issue 44): the wake takes U_w = k_loss N e per turn,
 21 MeV for the matched 3.94 mm bunch, against U0 1.31 MeV; with the RF lag set for U0 the stable point moves to
 zeta_s = [asin((U0 + U_w) / V) - asin(U0 / V)] / k_rf toward the head. zeta_s from the wake loss of the final
 bunch matches the late mean_z within 0.18 mm in the four runs checked; without wake mean_z is 0.000 mm. The
-bunch lengthens in the first turns, k_loss falls and the centre moves during the first swing. Fix: open.
+bunch lengthens in the first turns, k_loss falls and the centre moves during the first swing.
+
+Fix on v23 (benchmark B44b, B44c pending): `--bunch equilibrium` (`BUNCH=equilibrium`, origin map) starts the matched
+bunch with the line density of the RF and wake equilibrium (Haissinski, `_classes/haissinski.py`; the wake energy
+change from one pass of the production wake element), delta and transverse as `matched`. Injection errors apply on
+top of any start: `--jitter_l` (zeta, in units of the configured sigma_z; was the std of the generated bunch),
+`--jitter_t`, and `--jitter_d` (energy, in units of the table sigma_delta, new). The summaries tag wake runs not
+started from the equilibrium. Check: `tests/test_haissinski.py`.
 

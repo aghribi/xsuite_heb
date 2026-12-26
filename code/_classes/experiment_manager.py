@@ -284,8 +284,9 @@ class ExperimentManager:
         sc         = int(self.config.get('space_charge', 0))
         chroma     = int(self.config.get('chromaticity', 1))  # 1=natural, 0=zero
         ramp       = int(self.config.get('ramp', 0))
-        jl         = int(self.config.get('jitter_l', self.config.get('jitter', 0)))
+        jl         = int(self.config.get('jitter_l', 0))
         jt         = int(self.config.get('jitter_t', 0))
+        jd         = int(self.config.get('jitter_d', 0))
         origin     = self.config.get('origin', 'unk')
         mode       = self.config.get('mode', 'z')
         np_override = self.config.get('Np_override', None)
@@ -295,8 +296,8 @@ class ExperimentManager:
             n10 = np_override / 1e10   # integer multiples keep the v21 form (n5); others: n0p25, n1p5
             np_tag = f"n{int(round(n10))}" if abs(n10 - round(n10)) < 1e-9 else "n" + f"{n10:g}".replace(".", "p")
 
-        # jitter tag: 'j00' = none, 'j10' = long only, 'j01' = trans only, 'j11' = both
-        jitter_tag = f"j{jl}{jt}"
+        # jitter tag: 'j00' = none, 'j10' = long only, 'j01' = trans only, 'j11' = both; 'd' = energy error
+        jitter_tag = f"j{jl}{jt}" + ("d" if jd else "")
         ramp_tag   = f"_r{ramp}" if ramp else ""
         rf_freq    = self.config.get('rf_freq_override', None)
         rf_tag     = f"_f{int(round(rf_freq / 1e6))}" if rf_freq is not None else ""

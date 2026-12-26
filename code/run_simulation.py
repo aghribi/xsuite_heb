@@ -164,11 +164,15 @@ Examples:
     parser.add_argument('--jitter_l', type=int, choices=[0, 1], default=0,
                         help='Longitudinal jitter at injection: coherent zeta offset (default: 0)')
     parser.add_argument('--jitter_l_amplitude', type=float, default=1.0,
-                        help='Longitudinal jitter amplitude in units of sigma_z (default: 1.0)')
+                        help='Longitudinal jitter amplitude in units of the configured sigma_z (default: 1.0)')
     parser.add_argument('--jitter_t', type=int, choices=[0, 1], default=0,
                         help='Transverse jitter at injection: coherent x/y offset (default: 0)')
     parser.add_argument('--jitter_t_amplitude', type=float, default=1.0,
                         help='Transverse jitter amplitude in units of sigma_x/y (default: 1.0)')
+    parser.add_argument('--jitter_d', type=int, choices=[0, 1], default=0,
+                        help='Energy error at injection: coherent delta offset (default: 0)')
+    parser.add_argument('--jitter_d_amplitude', type=float, default=1.0,
+                        help='Energy error in units of the table energy spread sigma_delta (default: 1.0)')
 
     # Override wake file (default from scenario; use legacy path to test old wake)
     parser.add_argument('--wakefile', type=str, default=None,
@@ -247,7 +251,10 @@ Examples:
     parser.add_argument('--comp', type=str, default=os.environ.get('XSH_SITE', 'local'),
                         help='site name (sites/<comp>.env); default $XSH_SITE')
     parser.add_argument('--gaussian_noise', type=int, choices=[0, 1], default=1)
-    parser.add_argument('--bunch', type=str, default='unmatched', choices=['matched', 'unmatched'])
+    parser.add_argument('--bunch', type=str, default='unmatched',
+                        choices=['matched', 'unmatched', 'equilibrium'],
+                        help='equilibrium: matched bunch with the line density of the RF and wake '
+                             'equilibrium (Haissinski, origin map; KNOWN_ISSUES 44)')
     parser.add_argument('--seed', type=int, default=None,
                         help='random seed of the run (initial bunch, per-particle RNG), 0 to 2**53; default: drawn and recorded')
     parser.add_argument('--dir_name', type=str, default=None)
@@ -318,9 +325,9 @@ def build_config(args) -> dict:
         'jitter_l_amplitude': args.jitter_l_amplitude,
         'jitter_t': bool(args.jitter_t),
         'jitter_t_amplitude': args.jitter_t_amplitude,
+        'jitter_d': bool(args.jitter_d),
+        'jitter_d_amplitude': args.jitter_d_amplitude,
         # backward compat
-        'jitter': bool(args.jitter_l),
-        'jitter_amplitude': args.jitter_l_amplitude,
         'compute_moments': bool(resolve(args.moments, 'moments')),
         'max_mom_order': resolve(args.max_mom_order, 'max_mom_order'),
         'compute_tunes': bool(args.compute_tunes),
@@ -415,6 +422,8 @@ def main():
         jt = config.get('jitter_t'); jta = config.get('jitter_t_amplitude', 1.0)
         print(f"Long. jitter:        {jl}  (A={jla} σ_z)" if jl else "Long. jitter:        off")
         print(f"Trans. jitter:       {jt}  (A={jta} σ_x/y)" if jt else "Trans. jitter:       off")
+        jd = config.get('jitter_d'); jda = config.get('jitter_d_amplitude', 1.0)
+        print(f"Energy error:        {jd}  (A={jda} σ_δ)" if jd else "Energy error:        off")
         print(f"Intensity (Np):      {np_str}")
         print(f"Compute moments:     {config.get('compute_moments')} (order 0..{config.get('max_mom_order')})")
         print(f"Macroparticles:      {config.get('n_macroparticles')}")
@@ -451,8 +460,8 @@ def main():
         'jitter_l_amplitude': config.get('jitter_l_amplitude', 1.0),
         'jitter_t': config.get('jitter_t', False),
         'jitter_t_amplitude': config.get('jitter_t_amplitude', 1.0),
-        'jitter': config.get('jitter_l', False),
-        'jitter_amplitude': config.get('jitter_l_amplitude', 1.0),
+        'jitter_d': config.get('jitter_d', False),
+        'jitter_d_amplitude': config.get('jitter_d_amplitude', 1.0),
         'compute_moments': config['compute_moments'],
         'max_mom_order': config['max_mom_order'],
         'compute_tunes': config.get('compute_tunes', True),

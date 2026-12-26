@@ -41,12 +41,16 @@ RESUME=${RESUME:-}
 RF_FREQ=${RF_FREQ:-}           # v22: RF frequency [Hz]; empty = table (800 MHz)
 WAKEFILE=${WAKEFILE:-}         # v22: wake file; empty = _inputs/heb_wake_total.csv
 SIGMAZ=${SIGMAZ:-}             # v22: initial sigma_z [m]; empty = table
-BUNCH=${BUNCH:-unmatched}      # matched | unmatched
+BUNCH=${BUNCH:-unmatched}      # matched | unmatched | equilibrium (RF and wake, origin map)
 ORIGIN=${ORIGIN:-}             # empty = scenario default (map); lattice to override
 SEED=${SEED:-}                 # random seed of the run; empty = drawn by run_simulation.py and recorded
 GAUSSIAN_NOISE=${GAUSSIAN_NOISE:-1}  # SR quantum noise 1/0 (0: mean radiation only)
 JITTER_T=${JITTER_T:-0}        # 1 = coherent x/y offset at injection, JITTER_T_AMPLITUDE sigma
 JITTER_T_AMPLITUDE=${JITTER_T_AMPLITUDE:-1.0}
+JITTER_L=${JITTER_L:-0}        # 1 = coherent zeta offset at injection, JITTER_L_AMPLITUDE sigma_z
+JITTER_L_AMPLITUDE=${JITTER_L_AMPLITUDE:-1.0}
+JITTER_D=${JITTER_D:-0}        # 1 = energy error at injection, JITTER_D_AMPLITUDE sigma_delta
+JITTER_D_AMPLITUDE=${JITTER_D_AMPLITUDE:-1.0}
 DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario default (tmci: 1)
 EMIT_SCALE=${EMIT_SCALE:-}     # factor on the table injection emittances; empty = 1
 MAP_CUTS=${MAP_CUTS:-}         # extra map cut elements, colon-separated, e.g. ip_8
@@ -84,6 +88,8 @@ else
     [ -n "$SEED" ]     && V22_FLAGS="$V22_FLAGS --seed $SEED"
     [ -n "$ORIGIN" ]   && V22_FLAGS="$V22_FLAGS --origin $ORIGIN"
     [ "$JITTER_T" = 1 ] && V22_FLAGS="$V22_FLAGS --jitter_t 1 --jitter_t_amplitude $JITTER_T_AMPLITUDE"
+    [ "$JITTER_L" = 1 ] && V22_FLAGS="$V22_FLAGS --jitter_l 1 --jitter_l_amplitude $JITTER_L_AMPLITUDE"
+    [ "$JITTER_D" = 1 ] && V22_FLAGS="$V22_FLAGS --jitter_d 1 --jitter_d_amplitude $JITTER_D_AMPLITUDE"
     [ -n "$DETUNING" ] && V22_FLAGS="$V22_FLAGS --detuning $DETUNING"
     [ -n "$EMIT_SCALE" ] && V22_FLAGS="$V22_FLAGS --emit_scale $EMIT_SCALE"
     [ -n "$MAP_CUTS" ] && V22_FLAGS="$V22_FLAGS --map_cuts $MAP_CUTS"

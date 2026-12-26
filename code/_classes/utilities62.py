@@ -28,6 +28,7 @@ if not sys.warnoptions:
 import psutil
 from tqdm import tqdm
 import scipy.constants as cons
+from scipy.special import ndtr
 import xtrack as xt
 import xpart as xp
 import xfields as xf
@@ -41,6 +42,7 @@ import matplotlib.pyplot as plt
 import xplt
 xplt.apply_style()
 
+from _classes import haissinski
 from _classes.experiment_manager import input_record, site_roots, job_id, upstream_source
 from _classes.ibs_kicks import make_kick
 from _classes.map_chromatic import chromatic_frame
@@ -636,7 +638,6 @@ class _collective_():
         'kernel': kernel, # kernel to be used, can be 'cpu' or 'gpu' or 'omp'
         'comp' : 'bench',
         'space_charge' : True,
-        'jitter_amplitude' : 1.0, # longitudinal jitter amplitude in units of sigma_z (v60, replaces ramp)
     }
 
     # Use context manager to ensure proper cleanup
@@ -820,9 +821,11 @@ class _collective_():
 
         # Validate bunch type
         if hasattr(self, 'bunch'):
-            valid_bunch = ['matched', 'unmatched']
+            valid_bunch = ['matched', 'unmatched', 'equilibrium']
             if self.bunch not in valid_bunch:
                 errors.append(f"bunch must be one of {valid_bunch}, got '{self.bunch}'")
+            if self.bunch == 'equilibrium' and getattr(self, 'origin', None) != 'map':
+                errors.append("bunch 'equilibrium' needs origin='map' (one-turn RF model)")
 
 
         # Validate file paths if provided
@@ -996,11 +999,11 @@ class _collective_():
             self.jitter_t = False
         if not hasattr(self, 'jitter_t_amplitude'):
             self.jitter_t_amplitude = 0.0
-        # backward-compat aliases (v60 used 'jitter'/'jitter_amplitude')
-        if not hasattr(self, 'jitter'):
-            self.jitter = self.jitter_l
-        if not hasattr(self, 'jitter_amplitude'):
-            self.jitter_amplitude = self.jitter_l_amplitude
+        # Energy error at injection: coherent delta offset
+        if not hasattr(self, 'jitter_d'):
+            self.jitter_d = False
+        if not hasattr(self, 'jitter_d_amplitude'):
+            self.jitter_d_amplitude = 0.0
         if not hasattr(self, 'ramp'):
             self.ramp = False
         if self.ramp and self.ramp_file is None:
@@ -1816,6 +1819,12 @@ class _collective_():
         return out
 
     #@timeit
+    def _map_lag(self):
+        """RF lag of the map [deg]: from the table U0, as the lattice
+        cavities (_set_line), plus their taper phase."""
+        return (180 - np.rad2deg(np.arcsin(self.U0 / self.Vtot))
+                + self.lag_taper)
+
     def _set_map(self):
         """
         Modified for MPI: Every rank builds the LineSegmentMap locally.
@@ -1831,8 +1840,7 @@ class _collective_():
                 # All variables like self.C, self.qx, etc. are already synced!
                 # Lag from the table U0, as the lattice cavities
                 # (_set_line), plus their taper phase
-                lag = (180 - np.rad2deg(np.arcsin(self.U0 / self.Vtot))
-                       + self.lag_taper)
+                lag = self._map_lag()
                 p0c = self.line.particle_ref.p0c[0]
                 maps, names, self.map_first, self.map_loss = [], [], [], []
                 centres = {}
@@ -2222,7 +2230,7 @@ class _collective_():
                 # lines, unmatched to the booster ('unmatched'; the
                 # injection point and transfer-line optics are not
                 # modelled). 'matched' is the idealised start.
-                if self.bunch == 'matched':
+                if self.bunch in ('matched', 'equilibrium'):
                     # Matched at the line start with the 6d W matrix,
                     # alpha_s included (xpart linear matching builds an
                     # upright ellipse, mismatched where alpha_s != 0, as
@@ -2252,6 +2260,8 @@ class _collective_():
                                      * ref.gamma0[0]),
                         weight=self.Np / self.n_macroparticles
                     )
+                    if self.bunch == 'equilibrium':
+                        self._equilibrium_zeta(ndtr(zeta_norm))
                 else:
                     self.particles = gen_line.build_particles(
                         _context=self.context,
@@ -2264,10 +2274,14 @@ class _collective_():
                         weight=self.Np / self.n_macroparticles
                     )
 
-                # 1.4 Longitudinal jitter: coherent zeta offset = A * sigma_z
-                if self.jitter_l or self.jitter:
-                    amp = self.jitter_l_amplitude if self.jitter_l_amplitude else self.jitter_amplitude
-                    self.particles.zeta += amp * np.std(self.particles.zeta)
+                # 1.4 Injection errors on top of the start: coherent
+                # zeta offset A sigma_z, delta offset A sigma_delta
+                # (configured values, the same for every seed)
+                if self.jitter_l:
+                    self.particles.zeta += self.jitter_l_amplitude * self.sigmaz
+                if self.jitter_d:
+                    self.particles.update_delta(
+                        self.particles.delta + self.jitter_d_amplitude * self.sigmae)
                 # 1.5 Transverse jitter: centroid at x_norm = y_norm = A, the
                 # same action A^2 eps / 2 on map and lattice (KNOWN_ISSUES 21)
                 if self.jitter_t:
@@ -2365,6 +2379,23 @@ class _collective_():
                       f'summed over {self.size} ranks)')
         else:
             if self.rank == 0: print('No wake field')
+
+    def _equilibrium_zeta(self, uniform):
+        """Replace zeta by the equilibrium line density with the wake
+        (Haissinski, KNOWN_ISSUES 44); delta and the transverse
+        coordinates stay those of the matched bunch."""
+        wake_df = None
+        if self.wake:
+            wake_df = read_wake_table(self.wakefile)[['time', 'longitudinal']]
+        ref = self.line.particle_ref
+        z, lam = haissinski.solve(self.Np if self.wake else 0, wake_df, ref,
+                                  self.Vtot, self.U0, self.freq,
+                                  self._map_lag(), self.sigmaz)
+        self.particles.zeta[:] = haissinski.sample(z, lam, uniform)
+        mean = (z * lam).sum() / lam.sum()
+        rms = np.sqrt(((z - mean) ** 2 * lam).sum() / lam.sum())
+        print(f'   Equilibrium start: mean zeta {mean * 1e3:.3f} mm, '
+              f'rms {rms * 1e3:.3f} mm (matched {self.sigmaz * 1e3:.3f} mm)')
 
     def _append_collective(self, line, element, name, transverse):
         """Append a collective element at the line end. On the map, a

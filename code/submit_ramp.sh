@@ -33,13 +33,15 @@ WAKE=${WAKE:-0}
 IBS=${IBS:-0}
 DAMPER=${DAMPER:-0}
 CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=Q' matched to zero (Q'' kept)
-BUNCH=${BUNCH:-unmatched}      # matched | unmatched
+BUNCH=${BUNCH:-unmatched}      # matched | unmatched | equilibrium (RF and wake, origin map)
 WAKE_SLICES=${WAKE_SLICES:-500}    # wake slices over the window
 WAKE_WINDOW=${WAKE_WINDOW:-10}    # wake window half-width in matched sigma_z
 JITTER_L=${JITTER_L:-0}
 JITTER_L_AMP=${JITTER_L_AMP:-1.0}
 JITTER_T=${JITTER_T:-0}
 JITTER_T_AMP=${JITTER_T_AMP:-1.0}
+JITTER_D=${JITTER_D:-0}
+JITTER_D_AMP=${JITTER_D_AMP:-1.0}
 ORIGIN=${ORIGIN:-}           # empty = use scenario default (lattice); set to 'map' to override
 RAMP_FILE=${RAMP_FILE:-}     # cycle pickle; required unless RESUME
 PARTICLES=${PARTICLES:-1000000}
@@ -88,6 +90,7 @@ else
         --wake_slices $WAKE_SLICES --wake_window $WAKE_WINDOW \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
+        --jitter_d $JITTER_D --jitter_d_amplitude $JITTER_D_AMP \
         $ORIGIN_FLAG --ramp_file $RAMP_FILE $INTENSITY_FLAG $FILE_FLAGS \
         --particles $PARTICLES --turns $TURNS \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \

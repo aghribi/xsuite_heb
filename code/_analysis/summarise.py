@@ -327,6 +327,8 @@ def known_issues(row, run: dict) -> str:
             out.append("42: wake window from the turn-0 extremes, particles outside not counted")
         elif len(f_out) and np.nanmax(f_out) > 1e-4:
             out.append(f"42: up to {np.nanmax(f_out):.1e} of the particles outside the wake window")
+    if flag(row, "wake") and text(inp, "bunch") != "equilibrium":
+        out.append("44: start away from the equilibrium with wake, centroid transient after injection")
     return "; ".join(out)
 
 
