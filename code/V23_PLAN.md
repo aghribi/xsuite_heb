@@ -4096,6 +4096,28 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   with wake, ML data); nothing in the xsuite organisation (code and issues). Kept the own solver: it uses
   the production wake element and the nonlinear map RF; pyAT proposed as an independent cross-check.
   User 2026-12-26: once tested and approved here, suggest it upstream (xtrack or xwakes).
+- User 2026-12-26: yes to the implementation with B44b and B44c, the pyAT cross-check, and an energy offset
+  at injection built now; compare the BLonD, pyAT and ML4CollEffects solvers with ours (pros and cons).
+- Solver comparison design (written before any install or run).
+  Question: which Haissinski solver serves the equilibrium start (and an upstream proposal), and at what
+  accuracy, robustness and cost. Candidates: ours (s3conv/i44/haissinski_proto.py), pyAT
+  `at.collective.haissinski` (latest PyPI release), BLonD (its potential-well matching with induced
+  voltage, latest PyPI release), SantiagoM1227/ML4CollEffects (its numerical solver and its surrogate, at
+  the current commit). Versions and commits recorded.
+  Qualitative, from the source: method; RF model (linear, nonlinear, harmonics); wake input (wake function
+  table, impedance, analytic); free sigma_delta or radiation equilibrium only; energy loss and stable-point
+  shift included or not; convergence control; tests; license; activity (last release, last commit); fit to
+  an Xsuite run (inputs, units, conventions).
+  Quantitative, same cases for every code, our HEB parameters, sigma_delta 1e-3. Case A, analytic: a
+  resistive wake (local induced voltage) has the closed form exp(-c Lambda(x)) = 1 - c K sqrt(pi / 2)
+  (1 + erf(x / sqrt 2)), K = (1 - exp(-c)) / (c sqrt(2 pi)), in units of the natural bunch length (derived
+  2026-12-26, to be rechecked in the report), approximated in each code by a narrow kernel; tolerance set
+  from the kernel width (bias estimate written before running). Case B, production 0.2 mm table at 1e10,
+  1e11, 2.5e11, plus 5e11 for robustness. Codes with linear RF are compared with ours in a linear-RF mode,
+  so the RF model and the solver are separated. Metrics: mean, rms, max |d lambda| / max lambda against
+  ours, the stationary energy balance residual, iterations, wall time. Acceptance for a solver to count as
+  a cross-check: mean and rms within 1 % of ours at 1e10 and 1e11 (same RF model). A disagreement is a
+  finding, explained before any choice. Output: table, figure, report entry on the study 3 page.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
