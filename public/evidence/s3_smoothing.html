@@ -110,6 +110,7 @@ img { max-width: 100%; }
       <li><a href="#i44">Issue 44: injection swing from the wake loss, cause found</a></li>
       <li><a href="#hsolvers">Haïssinski solvers: ours v2 kept, pycolleff as cross-check</a></li>
       <li><a href="#b44">B44: equilibrium start, PASS at 1e10 and 1e11</a></li>
+      <li><a href="#b42bc">B42b, B42c: window fix, late state unchanged; B42c PASS</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
   </nav>
@@ -397,6 +398,23 @@ img { max-width: 100%; }
       </tbody></table></div>
   </article>
 
+  <article id="b42bc">
+    <div class="entry-head"><div><span class="eyebrow">B42b, B42c · CC 910084 to 910089 · 2026-12-26</span>
+      <h2>The fixed window reproduces the 1e11 late state; at 2.5e11 a ±20σ<sub>z</sub> window keeps all but 2e-6 of the bunch and moves σ<sub>δ</sub> by −0.46 %</h2></div>
+      <span class="verdict v-warn">B42c PASS · B42b f<sub>out</sub> FAIL AS WRITTEN</span></div>
+    <figure><div class="plot"><img src="s3_b42bc.png" alt="Top: B42b, 0.2 mm, 1e11: sigma_delta and sigma_z over 61000 turns for the turn-0 window (red) and the +-10 sigma_z window (green), overlapping late; fraction outside the window up to 1e-4 between turns 900 and 8200, then 0. Bottom: B42c, 0.1 mm, 2.5e11: the +-20 sigma_z window approaches the equilibrium more slowly and settles 0.45 percent lower; fraction outside at most 2e-6."></div>
+      <figcaption>1e6 macroparticles, seeds 1 to 3. Grey band: last 2000 turns, the metric. Right: zero drawn at 1e-9; dashed line the 1e-4 warning level.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>B42b: σ<sub>δ</sub> −0.12 % (seed noise 0.24 %), σ<sub>z</sub> −0.09 % (0.21 %): the late state is unchanged</td><td><span class="chip c-meas">PASS</span></td><td>910084 to 910086 against 821993 to 821995</td></tr>
+        <tr><td>B42b: f<sub>out_window</sub> up to 8.8e-5 on turns 943 to 8192, once per synchrotron period, 0 afterwards (criterion: 0)</td><td><span class="chip c-no">FAIL as written</span></td><td>b42.log</td></tr>
+        <tr><td>Reading: the head of the matched-start bunch swings out during the transient (issue 44); L44 at 1e11 tests it with the equilibrium start</td><td><span class="chip c-der">proposal</span></td><td>917374 to 917376</td></tr>
+        <tr><td>B42c: f<sub>out_window</sub> at most 2e-6 (limit 1e-4)</td><td><span class="chip c-meas">PASS</span></td><td>910087 to 910089</td></tr>
+        <tr><td>B42c: σ<sub>δ</sub> −0.46 % (0.25 %), σ<sub>z</sub> −0.44 % (0.24 %) against the turn-0 window: a resolved bias, small next to the +65 % of the 0.1 mm table</td><td><span class="chip c-meas">measured</span></td><td>against 903534 to 903536</td></tr>
+      </tbody></table></div>
+  </article>
+
   <article id="runs">
     <div class="entry-head"><div><span class="eyebrow">CC · 2026-12-26</span>
       <h2>Runs in flight</h2></div>
@@ -406,7 +424,6 @@ img { max-width: 100%; }
       <tbody>
         <tr><td>T2 macroparticles, 4e6</td><td>908439, 908440, 908442</td><td>0.1 mm, 8000 slices, 128 GB (first try at 64 GB killed out of memory, KNOWN_ISSUES 43)</td></tr>
         <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); 2.5e5 done, 4e6 running</td></tr>
-        <tr><td>B42b, B42c</td><td>910084 to 910089</td><td>window fix: 1e11 equivalence at ±10σ<sub>z</sub>; 2.5e11 at 0.1 mm with ±20σ<sub>z</sub>, 16000 slices; 4 of 6 done</td></tr>
         <tr><td>L44 late state</td><td>917374 to 917382</td><td>61000 turns from the equilibrium start: 1e11 (against B42b), 2.5e11 equilibrium and matched at ±20σ<sub>z</sub>, 4000 slices</td></tr>
       </tbody></table></div>
   </article>

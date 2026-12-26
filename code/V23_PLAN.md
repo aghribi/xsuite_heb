@@ -4204,6 +4204,20 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   Cost: 9 jobs, 4 x 8, 64G, 20 h (11 to 13 h and 31 GB measured at 2000 and 4000 slices: 910084, 907259).
   Submitted (v23.9.4, 24ac2dd): 1e11 equilibrium CC 917374 to 917376; 2.5e11 equilibrium 917377 to 917379,
   matched 917380 to 917382 (seeds 1 to 3 each).
+- B42b and B42c results (scratch s3conv/b42bc: b42.py, b42.log, s3_b42bc_20261226.png). B42b (910084 to
+  910086 against 821993 to 821995), last 2000 turns, d (e): sigma_delta -0.12 % (0.24 %), sigma_z -0.09 %
+  (0.21 %), emit_x +7.1 % (51 %), emit_y -0.9 % (12 %): equivalent. f_out_window not 0: up to 4.4e-5,
+  8.8e-5, 8.2e-5 (44 to 88 of 1e6 particles) on turns 943 to 8192, once per synchrotron period, 0 after
+  turn 8192 and in the metric window. FAIL of the f_out_window criterion as written; the late state passes.
+  Reading, a proposal: the head of the matched-start bunch swings past +-39.4 mm during the transient (44,
+  mean_z near 3 mm, sigma_z 6.4 mm at the maximum). Test: the L44 1e11 runs start from the equilibrium with
+  the same window and record f_out_window. B42c (910087 to 910089, +-20 sigma_z, 16000 slices, against
+  903534 to 903536): max f_out_window 1e-6 to 2e-6, PASS (limit 1e-4). d (e): sigma_delta -0.46 % (0.25
+  %), sigma_z -0.44 % (0.24 %), emit_x +0.8 % (17 %), emit_y -1.4 % (1.9 %): the turn-0 window (1.5 to
+  1.8 % outside) biases the late 0.1 mm 2.5e11 state by -0.45 %, resolved; as written the old cell stays
+  set aside (B42c replaces it). The approach to the equilibrium is slower with the wide window (sigma_z
+  at turn 5000 lower). Elapsed 12.4 to 13.8 h against 8.9 to 9.0 h; B42b took 12.4 to 13.0 h against 6.9
+  to 9.1 h at equal slices, so node type dominates and the cost of 16000 slices is not resolved.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
