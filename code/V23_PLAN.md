@@ -3904,6 +3904,47 @@ tracking; no rule is written before both). Full page: Evidence Board, `public/ev
   36 h and 96 h); T3 2.5e11, 0.2 mm production table, WAKE_MARGIN 1.5, 4000 slices, seeds 1 to 3 (3 jobs, 24 h).
   Submitted 2026-12-25 from the CC worktree xsuite_heb.v23-conv (159af6d): T2 2.5e5 CC 907253 to 907255, 4e6 907256 to
   907258; T3 907259 to 907261 (config: wake_margin 1.5, 4000 slices). T1 prepared, not submitted (user go).
+  2026-12-26: T2 2.5e5 done (907253 to 907255, 1.9 to 3.5 h, 19 to 29 GB). T2 4e6 killed out of memory at the
+  first tracked turn (64 GB, about 11 kB per macroparticle from 1e6 at 31.6 GB, 821996); resubmitted unchanged
+  but for 128 GB: CC 908439, 908440, 908442 (159af6d).
+- 0.1 mm step, result (2026-12-26; `v23_analysis/s3wake/rw01`: rw01.py, rw01.log, s3_rw01_20261226.png).
+  d = T0.1 / T0.2 - 1 (e): 1e11 sigma_delta +40.2 % (0.28), sigma_z +34.6 % (0.24), emit_x -24.8 % (50,
+  underpowered), emit_y -2.3 % (8.8); 2.5e11 sigma_delta +64.7 % (6.8), sigma_z +61.0 % (5.9), emit_x -2.3 %
+  (5.0), emit_y +3.4 % (2.3). FAIL as written. x growth onsets unchanged (43, 41, 53; 22, 20, 26).
+- Window count at the last checkpoint (`window.py`, checkpoint.npz, cuts from the job log): T0.1 2.5e11 1.5 to
+  1.8 % of the particles outside the cuts (sigma_z 15.4 mm against cuts near +-38 mm); T0.2 2.5e11 5e-6 to
+  8e-5; 1e11 none for both tables. The T0.1 2.5e11 cell is window-limited (no wake kick for those particles):
+  not a valid convergence cell until T3 and a wider window.
+- T2 partial, 1e11, T0.1, 8000 slices (`v23_analysis/s3conv/t2`: t2_partial.py, t2_partial.log,
+  s3_t2_partial_20261226.png): 2.5e5 against 1e6 macroparticles, sigma_delta +58.0 % (e 0.21), sigma_z
+  +57.1 % (0.20). The 1e6 T0.1 result is not converged in macroparticles: shot-noise heating, as M4 sized
+  (noise per kick 11 % at 0.1 mm and 1e6). The 1e11 FAIL of the 0.1 mm step therefore does not separate
+  physics from noise. Rivals for the T0.1 - T0.2 gap at 1e11: (a) RW wake physics below 0.2 mm; (d) shot-noise
+  heating, larger at 0.1 mm (M4: 11 % against 2.6 % per kick at 0.2 mm). The same rival (d) applies to the
+  0.4 to 0.2 mm ladder step (M4: 1.1 % against 2.6 %), not tested by the 4000-slice check, which kept N.
+- Prediction for the 4e6 runs, written before their results: with heating proportional to 1/N added in
+  quadrature (an assumption, two points), sigma_delta^2 = 2.275e-6 + 2.264/N, so sigma_delta 1.69e-3 at
+  4e6 and 1.51e-3 at N infinite (T0.2 at 1e6: 1.52e-3). If 4e6 lands within 3 % of 1.69e-3, rival (d)
+  explains the whole 1e11 gap and the next test is N at 0.2 mm (the ladder step 0.4 to 0.2). If 4e6 stays
+  near 2.1e-3 or the trend bends, (a) keeps part of the gap.
+- Wall matrix batch 1 (CC 904510 to 904536, 27 of 27 completed), reading of the finished rows (2026-12-26;
+  `v23_analysis/s3wake/walls`: walls.py, walls_batch1.log, s3_walls_batch1_20261226.png). 1e11, sigma_delta
+  [1e-3] at 0.4 / 0.2 / 0.1 mm: bare Cu + others 0.98 / 1.02 / 1.10; NEG 150 + others 0.72 / 1.52 / 2.13; NEG
+  150 RW only 0.67 / 1.22 / 2.09; bare Cu RW only 0.75 / 0.60 / 0.75. Steps 0.1 / 0.2 (e): Cu + others +8.0 %
+  (1.2), NEG 150 + others +40.2 % (0.28), NEG 150 RW only +71.4 % (0.17), Cu RW only +25.7 % (0.36). No row
+  converged by the written bound. The NEG rows grow most, with or without RF, BPM and bellows: the growth comes
+  with the NEG RW term. At 0.2 and 0.1 mm the NEG rows sit on a quiet plateau, equal across seeds; at 0.4 mm
+  they show sawtooth bursts. Rival (d) is not separated: shot noise per kick scales with the integral of W^2
+  times the line density, larger for the sharper NEG wake.
+- Wall matrix batch 2 (CC 906020 to 906055, 36 of 36 completed; walls.log, s3_walls_20261226.png, full
+  matrix). sigma_delta [1e-3] at 0.4 / 0.2 / 0.1 mm: NEG 50 + others 1.01 / 1.08 / 1.52; NEG 300 + others
+  1.39 / 1.89 / 3.21; NEG 50 RW only 0.56 / 0.82 / 1.09; NEG 300 RW only 1.14 / 1.60 / 3.17. Steps 0.1 / 0.2
+  (e): +40.7 % (2.7), +69.8 % (5.4), +33.2 % (0.69), +99.0 % (0.20). No row converged. At 0.1 and 0.2 mm the
+  blow-up grows with the NEG thickness (RW only, 0.1 mm: Cu 0.75, 50 nm 1.09, 150 nm 2.09, 300 nm 3.17), as
+  predicted before the runs; at 0.4 mm the order is not monotonic (with others: Cu 0.98, 50 nm 1.01, 150 nm
+  0.72, 300 nm 1.39). NEG 300 nm at 0.1 mm reaches sigma_z 12.7 to 12.9 mm with 0.11 to 0.14 % of the
+  particles outside the cuts (window.py): window-affected. Rival (d) still not separated: the thicker the
+  NEG, the larger both the wake and its shot noise.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
