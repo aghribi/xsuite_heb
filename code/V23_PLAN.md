@@ -4124,6 +4124,19 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   loss +0.18 %). B44b and B44c submitted (worktree v23-eq, 6ac7500; 2 h, 64 GB, sized from 821996): B44b CC
   913974 to 913976 (1e11, seeds 1 to 3), 913977 to 913979 (2.5e11); B44c 913980 to 913982 (1e10, jitter_l 1,
   seeds 1 to 3; seeds not fixed in the design, 3 chosen as B44b). Matched-start references 821993 to 821998.
+- B44 results (scratch s3conv/b44: b44.py, s3_b44_20261226.png). Job logs: equilibrium mean and rms as B44a
+  (1e10 0.762 / 4.039, 1e11 6.508 / 4.854, 2.5e11 14.082 / 5.936 mm). B44c PASS: amplitude 3.949, 3.954,
+  3.959 mm (+0.16 to +0.41 % of 3.943), centre 0.756 mm (equilibrium 0.762). B44b 1e11 PASS: amplitude 0.16
+  to 0.21 mm against 7.42 to 7.47 matched (2.9 %); sigma_z 4.78 to 4.93 mm over turns 0 to 100 (matched 3.95
+  to 5.44). B44b 2.5e11 FAIL: 2.32 to 2.85 mm against 16.9 to 17.5 (16.9 %, limit 10 %). The bunch stays at
+  the equilibrium (mean 14.08 mm, flat) for about 25 turns, then sigma_z grows from 5.9 to 7.7 mm within 100
+  turns and the centroid oscillation grows with it (mean over turns 0 to 150 12.25 mm, late 10.3 mm).
+  Reading, a proposal: the static solution exists at 2.5e11 but is unstable (microwave); as the bunch
+  lengthens the wake loss falls and the stable point moves, which drives the remaining centroid motion.
+  Rival: a wrong equilibrium would oscillate from turn 0; the 25 flat turns contradict it. Not tested: a
+  growth rate from a Vlasov or a lower-noise run. f_out_window at 2.5e11: 0 over turns 0 to 150, then up to
+  1.0e-3 to 9.8e-3 by turn 1358 to 1973 (the lengthened bunch passes +-39 mm): the default window of fix 42
+  is too narrow at 2.5e11 whatever the start. 1e11: 0.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
