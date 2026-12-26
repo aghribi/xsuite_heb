@@ -4140,6 +4140,23 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
 - User 2026-12-26: fix 44 accepted as it stands (the 2.5e11 residual is the instability, no change of the
   criterion); a wider or bunch-length-following window for 42 agreed. Both wait for the benchmarks still
   running (solver comparison, B42b, B42c) before any further implementation or tag.
+- Solver comparison result (scratch s3conv/i44/compare: RESULTS.md, DESIGN_NOTES.md, metrics.json,
+  validate.json, s3_hcompare_20261226.png). ML4CollEffects has no own Haissinski solver: its data come from
+  pycolleff (lnls-fac/collective_effects, MIT, v1.1.0, commit 3b6e244), compared in its place; the ML parts
+  judged from the source (stale pycolleff API, np.trapz, profiles after three relaxation steps on SIRIUS,
+  not equilibria; .pt checkpoints not loaded). Case B against ours (0.2 mm table): pycolleff within 0.03,
+  0.44, 1.2, 2.5 um of the mean at 1e10, 1e11, 2.5e11, 5e11 (0.01 to 0.06 s); pyAT 0.9.0 (linear RF) m 46
+  fails at 1e11 (mean -3.3 %, rms +3.1 %, node-to-node oscillation +-15 %), m 80 passes (-0.4 %, +0.4 %, 28
+  min); BLonD 2.2.4 agrees at 1e10 and 1e11 (0.2, 2.3 um) and diverges above, its krylov method reports
+  success on wrong solutions. Ours (damping 0.3) does not converge at 5e11 (converges at 0.1 and 0.03).
+  Case A (resistor, semi-analytic): ours 0.2 um and pycolleff 0.01 um pass; pyAT at the limit; BLonD fails
+  at c_R 3 (Z(0) forced to 0). Defects found: BLonD Haissinski crashes building the particles; pyAT O(n^4)
+  pure-Python Newton step, installed kmax default 1. Changes after the results, flagged in RESULTS.md: pyAT
+  axis reversed (fixed by the rule written before: a loss moves the bunch to the head), moments by Simpson
+  on own nodes, impedances on exact FFT frequencies, BLonD at 0.05 GHz, extra runs (ours damping 0.1 and
+  0.03, pyAT m 80). Recommendation (proposal): keep ours, replace the damped iteration by Anderson
+  acceleration (as pycolleff; Alves and de Sa, PRAB 26, 094402 (2023), DOI 10.1103/PhysRevAccelBeams.26.094402
+  checked on Crossref), pycolleff as the independent cross-check. Limits: one table, sigma_delta 1e-3.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
