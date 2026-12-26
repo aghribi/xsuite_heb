@@ -4118,6 +4118,12 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   ours, the stationary energy balance residual, iterations, wall time. Acceptance for a solver to count as
   a cross-check: mean and rms within 1 % of ours at 1e10 and 1e11 (same RF model). A disagreement is a
   finding, explained before any choice. Output: table, figure, report entry on the study 3 page.
+- Fix 44 committed (6ac7500): `--bunch equilibrium`, `_classes/haissinski.py`, `--jitter_d`, jitter_l in the
+  configured sigma_z, summaries tag 44; `tests/test_haissinski.py` PASS (table sigma_z0 4.000 mm: rms +0.11 %,
+  nonlinear-RF mean 2.75 um against 2.74 um derived, balance 2e-6, charge sign 0, sampled bunch, one-pass
+  loss +0.18 %). B44b and B44c submitted (worktree v23-eq, 6ac7500; 2 h, 64 GB, sized from 821996): B44b CC
+  913974 to 913976 (1e11, seeds 1 to 3), 913977 to 913979 (2.5e11); B44c 913980 to 913982 (1e10, jitter_l 1,
+  seeds 1 to 3; seeds not fixed in the design, 3 chosen as B44b). Matched-start references 821993 to 821998.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
