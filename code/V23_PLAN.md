@@ -3993,6 +3993,16 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   sigma_delta^2 4.4e-6 at 0.1 mm (the whole 4.5e-6 measured), 3.9e-7 at 0.2 mm (17 % of 2.3e-6, sigma_delta
   bias about 8 %), 7.5e-8 at 0.4 mm (14 % of 5.2e-7, about 7 %). Noise of this size can carry the 0.1 to 0.2 mm
   gap (+40 %) but not the 0.4 to 0.2 mm gap (+110 %). N0.2 tests the 0.2 and 0.4 mm part by tracking.
+- B42a PASS (CC 909891, 24 min; 909892): log window +-39.43 mm; `f_out_window` 300 turns; memory check passed
+  at 64 GB; at 32 GB refused in 10 s with the 43 message. The warning fired: up to 5.3 % of the particles
+  outside the window from turn 11 to 291 (3e-6 at turn 299).
+- Finding from B42a: at 2.5e11 the bunch centroid makes a large synchrotron oscillation after injection.
+  The matched bunch starts at zeta 0, the wake moves its stable point toward the head (late mean_z 7.0 mm at
+  0.1 mm, 9.7 mm at 0.2 mm), and mean_z swings to +27 to +28 mm in the first 2000 turns (903534, 821996, and
+  909891); mean_z + 3 sigma_z reaches 56 to 66 mm, beyond the +-38 mm windows of every 2.5e11 run. At 1e11
+  mean_z peaks at 13 to 14 mm and mean_z + 3 sigma_z at 31 mm (903531, 821993): inside. The early 2.5e11
+  dynamics of all study 3 runs had particles without wake kick; B42c (+-79 mm) and T3 measure the effect.
+- B42b and B42c submitted (worktree v23-win, 35be91d): B42b CC 910084 to 910086, B42c 910087 to 910089.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
