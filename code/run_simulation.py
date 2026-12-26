@@ -233,13 +233,13 @@ Examples:
     parser.add_argument('--turns', type=int, default=None)
     parser.add_argument('--detuning', type=int, choices=[0, 1], default=None)
     parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
-    parser.add_argument('--wake_slices', type=int, default=500,
-                        help='wake slices over the window (default 500)')
+    parser.add_argument('--wake_slices', type=int, default=1000,
+                        help='wake slices over the window (default 1000)')
     parser.add_argument('--wake_columns', type=str, default='all',
                         choices=['all', 'longitudinal'],
                         help='wake table columns: all (default) or longitudinal only (reference of the wake beta benchmark)')
-    parser.add_argument('--wake_window', type=float, default=10.0,
-                        help='wake slicing window half-width in sigma_z of the matched bunch (default 10); '
+    parser.add_argument('--wake_window', type=float, default=20.0,
+                        help='wake slicing window half-width in sigma_z of the matched bunch (default 20); '
                              'particles outside get no kick, recorded in bunch/f_out_window')
     parser.add_argument('--chromaticity', type=int, choices=[0, 1], default=1,
                         help="Chromaticity: 1=natural (default), 0=Q' matched to zero with the arc sextupoles (Q'' kept), lattice and map")
@@ -478,8 +478,8 @@ def main():
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'),
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=Q' matched to zero
-        'n_slices_wake': config.get('wake_slices', 500),
-        'wake_window': config.get('wake_window', 10.0),
+        'n_slices_wake': config.get('wake_slices', 1000),
+        'wake_window': config.get('wake_window', 20.0),
         'wake_columns': config.get('wake_columns', 'all'),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',

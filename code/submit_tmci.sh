@@ -59,8 +59,8 @@ PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 ENERGY_POINT=${ENERGY_POINT:-} # injection | extraction; empty = injection
 TAPER=${TAPER:-}               # 0 | 1; empty = TAPER key of the table
 WAKE_COLUMNS=${WAKE_COLUMNS:-}   # all | longitudinal; empty = all
-WAKE_SLICES=${WAKE_SLICES:-500}    # wake slices over the window
-WAKE_WINDOW=${WAKE_WINDOW:-}       # window half-width in matched sigma_z; empty = 10
+WAKE_SLICES=${WAKE_SLICES:-1000}   # wake slices over the window
+WAKE_WINDOW=${WAKE_WINDOW:-}       # window half-width in matched sigma_z; empty = 20
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
 CHECKPOINT_INTERVAL=${CHECKPOINT_INTERVAL:-7200}   # seconds between checkpoints

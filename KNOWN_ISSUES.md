@@ -620,7 +620,7 @@ window. Particles outside get no wake or damper kick, and nothing counted them. 
 Resumed runs keep the turn-0 window (the seeded bunch is rebuilt before the checkpoint is loaded). Found
 2026-12-26.
 
-Fix on v23: the window is +-`--wake_window` (default 10) times the matched sigma_z, the same for every seed and
+Fix on v23: the window is +-`--wake_window` (default 20 from fix A, 10 in v23.9.4) times the matched sigma_z, the same for every seed and
 macroparticle count; `bunch/f_out_window` records the fraction of the particles alive outside it, per turn, and the
 job prints one warning when it passes 1e-4. The summaries tag wake and damper runs without `f_out_window` (and
 those above 1e-4). `--wake_margin` and `WAKE_MARGIN` are replaced by `--wake_window` and `WAKE_WINDOW`. Check:
@@ -628,7 +628,8 @@ those above 1e-4). `--wake_margin` and `WAKE_MARGIN` are replaced by `--wake_win
 study 3: B42a pass; B42b late state unchanged (sigma_delta -0.12 %, seed noise 0.24 %), up to 8.8e-5 outside
 during the injection transient; B42c (+-20 sigma_z, 0.1 mm, 2.5e11) at most 2e-6 outside, late sigma_delta -0.46 %
 against the turn-0 window. At 2.5e11 the bunch lengthens past +-10 sigma_z
-(f_out_window 1e-3 to 1e-2 by turn 2000, B44b); a window that follows the bunch length comes as its own fix.
+(f_out_window 1e-3 to 1e-2 by turn 2000, B44b); fix A (pending approval): default window +-20 sigma_z with
+1000 slices (same default width); next, the slice width as the input (C), a following window (B) as fallback.
 
 ## 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup
 

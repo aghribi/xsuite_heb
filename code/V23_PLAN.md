@@ -4218,6 +4218,18 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   set aside (B42c replaces it). The approach to the equilibrium is slower with the wide window (sigma_z
   at turn 5000 lower). Elapsed 12.4 to 13.8 h against 8.9 to 9.0 h; B42b took 12.4 to 13.0 h against 6.9
   to 9.1 h at equal slices, so node type dominates and the cost of 16000 slices is not resolved.
+- User 2026-12-26: window for 42, option A now, then option C (slice width as the input, a separate step,
+  with the slicing rule); option B (window following the bunch) kept as the fallback if C does not work out.
+  Fix 42 A (design, before code). Default window +-20 matched sigma_z (was 10) and default slice count
+  1000 (was 500), so the default slice width is unchanged; `submit_tmci.sh`, `submit_ramp.sh`,
+  `run_simulation.py` and the class default; `submit_microwave.sh` default 4000 (was 2000, same width).
+  Runs that pass WAKE_SLICES keep their count, so their slice width doubles unless they double it: the
+  setup log prints the slice width in um and in sigma_z. Basis: B42c (+-20 sigma_z, at most 2e-6 outside
+  at 2.5e11 on the 0.1 mm table, sigma_z 15.4 mm) and B44b (+-10 sigma_z: up to 1e-2 outside at 2.5e11).
+  Cost: twice the slices per run at equal width (run time not resolved by B42c, node type dominates).
+  Benchmark B42d (CC, smoke, 300 turns): T0.2, 2.5e11, 1e6, seed 1, neither WAKE_WINDOW nor WAKE_SLICES
+  set. Pass: log shows +-78.86 mm, 1000 slices, slice width 157.7 um (0.04 sigma_z), f_out_window written.
+  Physics at this window: B42c, and the 2.5e11 arms of L44 (+-20 sigma_z, 4000 slices).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20

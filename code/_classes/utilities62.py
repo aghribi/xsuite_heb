@@ -879,9 +879,9 @@ class _collective_():
             self.output_xsuite_file = self.input_dir + 'xsuite_inputs.json' # output file for xsuite inputs
         # slicing parameters
         if not hasattr(self, 'n_slices_wake'):
-            self.n_slices_wake = 500
+            self.n_slices_wake = 1000
         if not hasattr(self, 'wake_window'):
-            self.wake_window = 10.0   # half-width of the slicing window, in sigma_z of the matched bunch
+            self.wake_window = 20.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
             self.wake_columns = 'all'
         if not hasattr(self, 'chunk_size'):
@@ -2324,8 +2324,10 @@ class _collective_():
                 l.build_tracker(_context=context)
 
             if self.rank == 0:
+                dz = (self.initial_cut_head_z - self.initial_cut_tail_z) / self.n_slices_wake
                 print(f'✓ Wake field configured, columns {", ".join(columns)} ({self.n_slices_wake} slices over '
                       f'[{self.initial_cut_tail_z * 1e3:.2f}, {self.initial_cut_head_z * 1e3:.2f}] mm, '
+                      f'width {dz * 1e6:.1f} um = {dz / self.sigmaz:.3g} sigma_z, '
                       f'summed over {self.size} ranks)')
         else:
             if self.rank == 0: print('No wake field')

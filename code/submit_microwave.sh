@@ -23,7 +23,7 @@ FINE="4.5e10 5.5e10 6e10 6.5e10"   # regime 2 (V23_PLAN.md study 2)
 # 20 GeV plateau of both hold4s cycles (energy above 20 GeV from turn 9281)
 PLATEAU=9281
 PARTICLES=${PARTICLES:-1000000}    # scan settings; changed only by the convergence result
-WAKE_SLICES=${WAKE_SLICES:-2000}  # 500 not converged (V23_PLAN.md study 2 checks)
+WAKE_SLICES=${WAKE_SLICES:-4000}  # 2000 over +-10 sigma_z (500 not converged, V23_PLAN.md study 2 checks), same width over +-20
 # matched sigma_z at 20 GeV, 64.25 MV (rf_scaling.operating_points)
 sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
 wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
