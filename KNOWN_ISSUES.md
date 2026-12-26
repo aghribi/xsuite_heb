@@ -648,5 +648,11 @@ with the synchrotron period (about 30 turns), late mean 9.7 mm; 0.1 mm table at 
 peaks 13 to 14 mm (903531, 821993). The bunch head (`mean_z` + 3 `sigma_z`) reaches 56 to 70 mm, outside the
 +-38 mm windows of the margin 0.5 runs (42). With a +-76 mm window (study 3 T3, 907259 to 907261) sigma_delta over
 turns 2000 to 15000 is 2.58 to 2.69e-3 against 3.04 to 3.16e-3 at +-38 mm; the last 2000 turns agree within the
-seed noise (7.8 %). Found 2026-12-26. Cause, physical meaning and fix: open (V23_PLAN.md study 3, issue 44).
+seed noise (7.8 %). Found 2026-12-26.
+
+Cause (V23_PLAN.md study 3, issue 44): the wake takes U_w = k_loss N e per turn, 4.5 to 11 MeV late and 8.4 to
+21 MeV for the matched 3.94 mm bunch, against U0 1.31 MeV; with the RF lag set for U0 the stable point moves to
+zeta_s = [asin((U0 + U_w) / V) - asin(U0 / V)] / k_rf toward the head. zeta_s from the wake loss of the final
+bunch matches the late mean_z within 0.18 mm in the four runs checked; without wake mean_z is 0.000 mm. The
+bunch lengthens in the first turns, k_loss falls and the centre moves during the first swing. Fix: open.
 

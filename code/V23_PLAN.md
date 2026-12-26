@@ -4032,6 +4032,22 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   Then, reported to the user before any change: whether the matched start at zeta 0 is the intended model
   (operation sets the injection phase on the beam), and the fix options (start at zeta_s0, or keep it as a
   named injection error).
+- Issue 44 result (scratch s3conv/i44: c1c2.py, fig44.py, s3_i44_20261226.png). Deviation from the design:
+  the last checkpoints are at turns 46000 to 54400, not 61000; mean_z compared over the 1000 turns before
+  each checkpoint (the last 2000 turns also given). C1 PASS, H1 holds: zeta_s from U_w against mean_z, 0.2 mm
+  1e11 5.17 / 5.17 mm (last 2000: 5.17), 0.2 mm 2.5e11 10.25 / 10.36 (9.73), 0.1 mm 1e11 4.16 / 4.22 (4.21),
+  0.1 mm 2.5e11 6.83 / 7.01 (7.02); largest gap 0.18 mm (2.6 %). U_w 5.55, 10.97, 4.48, 7.33 MeV per turn
+  (k_loss 347, 274, 279, 183 V/pC at sigma_z 6.2, 9.4, 8.4, 15.4 mm), 3.4 to 8.4 times U0 1.31 MeV. C3
+  PASS, H2 excluded: no-wake map run 790378, mean_z 0.000 mm (spread 0.023 mm, 20000 particles). H3
+  contradicted: zeta_s > 0 and k_loss > 0, as a loss gives. C2, reported: the matched Gaussian loses 8.39
+  MeV (1e11) and 20.9 MeV (2.5e11), zeta_s0 7.8 and 19.9 mm; a rigid start at rest would swing 0 to 15.6 and
+  0 to 39.8 mm. Observed 0 to 13.5 and -5.7 to 27.7 mm: sigma_z doubles in the first 10 turns at 2.5e11
+  (3.9 to 8 mm), k_loss falls, the centre moves from 19.9 to about 11 mm during the first swing, and the
+  centroid overshoots below 0 (H1b, qualitative). The oscillation is barely damped over 150 turns.
+  Reading: the transient is the bunch started at the stable point without wake, in a ring where the wake
+  takes 3 to 16 times the radiation loss. The new window (+-10 sigma_z, +-39 mm, fix 42) does not contain
+  it at 2.5e11 (head 56 to 70 mm). Magnitude of k_loss not checked against the impedance model's own loss
+  factors [UNVERIFIED].
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
