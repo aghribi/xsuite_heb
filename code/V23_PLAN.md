@@ -4230,6 +4230,10 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   Benchmark B42d (CC, smoke, 300 turns): T0.2, 2.5e11, 1e6, seed 1, neither WAKE_WINDOW nor WAKE_SLICES
   set. Pass: log shows +-78.86 mm, 1000 slices, slice width 157.7 um (0.04 sigma_z), f_out_window written.
   Physics at this window: B42c, and the 2.5e11 arms of L44 (+-20 sigma_z, 4000 slices).
+- Fix A committed (e6da99b). B42d PASS (CC 918709, worktree v23-winA, 20 min): log "1000 slices over
+  [-78.86, 78.86] mm, width 157.7 um = 0.04 sigma_z"; inputs wake_window 20, n_slices_wake 1000;
+  f_out_window 300 turns, max 0 (B42a at +-10 sigma_z, 0.1 mm table: 5.3 % outside by turn 291). Tag
+  after approval.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20

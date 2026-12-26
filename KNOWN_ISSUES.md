@@ -628,8 +628,8 @@ those above 1e-4). `--wake_margin` and `WAKE_MARGIN` are replaced by `--wake_win
 study 3: B42a pass; B42b late state unchanged (sigma_delta -0.12 %, seed noise 0.24 %), up to 8.8e-5 outside
 during the injection transient; B42c (+-20 sigma_z, 0.1 mm, 2.5e11) at most 2e-6 outside, late sigma_delta -0.46 %
 against the turn-0 window. At 2.5e11 the bunch lengthens past +-10 sigma_z
-(f_out_window 1e-3 to 1e-2 by turn 2000, B44b); fix A (pending approval): default window +-20 sigma_z with
-1000 slices (same default width); next, the slice width as the input (C), a following window (B) as fallback.
+(f_out_window 1e-3 to 1e-2 by turn 2000, B44b); fix A (e6da99b, B42d pass, approval pending): default window +-20 sigma_z
+with 1000 slices (same default width); next, the slice width as the input (C), a following window (B) as fallback.
 
 ## 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup
 
