@@ -134,7 +134,7 @@ RAMP_FILE=_inputs/cycle_toy_ramp.pickle BUNCH=matched"
   b7d)
     for seed in $SEEDS; do
       submit "$MAP" ORIGIN=map ${RUN/TURNS=25286/TURNS=4700} INTENSITY=1e11 \
-             WAKE_MARGIN=1.0 WAKE_SLICES=750 SEED=$seed
+             WAKE_WINDOW=15 WAKE_SLICES=750 SEED=$seed  # was WAKE_MARGIN=1.0 (about 15 sigma_z)
     done
     ;;
   b7e)

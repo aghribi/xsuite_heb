@@ -184,24 +184,28 @@ def emittance(u, up, dp):
 
         return np.sqrt(_det_beam_matrix(sigma11, sigma12, sigma22))
 
-def estimate_memory_per_particle(n_quantities=6):
-    """
-    Estimate memory usage per particle per turn.
-    n_quantities: Number of quantities tracked (e.g., x, y, zeta, px, py, delta).
-    """
-    bytes_per_float = np.dtype('float64').itemsize  # Typically 8 bytes for float64
-    return n_quantities * bytes_per_float
+def check_monitor_memory(n_local, chunk_size, ranks_per_node):
+    """Refuse a run whose turn-by-turn monitors cannot fit the node.
 
-def calculate_chunk_size(available_memory, n_particles, n_quantities=6):
+    xt.ParticlesMonitor stores every per-particle field of xt.Particles
+    each turn, 240 B per particle-turn in xtrack 0.98 (KNOWN_ISSUES 43).
+    Checked against the Slurm allocation (SLURM_MEM_PER_NODE, MB) when
+    set, with 24 GiB for the rest of the job on the node (CC, 4 ranks:
+    19 to 29 GB used beyond the monitors at 2.5e5 particles, 7.6 GB at
+    1e6).
     """
-    Calculate the maximum chunk size based on available memory.
-    available_memory: Available memory in bytes.
-    n_particles: Number of particles being tracked.
-    n_quantities: Number of quantities tracked (e.g., x, y, zeta, px, py, delta).
-    """
-    memory_per_turn = n_particles * estimate_memory_per_particle(n_quantities)
-    max_chunk_size = available_memory // memory_per_turn
-    return max(1, int(max_chunk_size))  # Ensure at least 1 turn
+    mem_mb = os.environ.get("SLURM_MEM_PER_NODE")
+    if not mem_mb:
+        return
+    row = sum(t._size for t, _ in xt.Particles.per_particle_vars)
+    need = n_local * chunk_size * row * ranks_per_node + 24 * 2**30
+    have = int(mem_mb) * 2**20
+    if need > have:
+        raise MemoryError(
+            f"monitors ({row} B per particle-turn, chunk {chunk_size}, "
+            f"{n_local} particles x {ranks_per_node} ranks) plus 24 GiB need "
+            f"{need / 2**30:.0f} GiB per node, {have / 2**30:.0f} GiB "
+            f"allocated: raise --mem or lower --chunk_size (KNOWN_ISSUES 43)")
 
 def map_cut_indices(line, kick, user_cuts):
     """Element indices where the map is cut: the line start, the kick
@@ -923,10 +927,8 @@ class _collective_():
         # slicing parameters
         if not hasattr(self, 'n_slices_wake'):
             self.n_slices_wake = 500
-        if not hasattr(self, 'slicing_mode'):
-            self.slicing_mode = 'fixed_cuts' # can be 'fixed_cuts' or 'from_first_to_last_particles'
-        if not hasattr(self, 'fixed_cuts_perc_min_max'):
-            self.fixed_cuts_perc_min_max = 0.50
+        if not hasattr(self, 'wake_window'):
+            self.wake_window = 10.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
             self.wake_columns = 'all'
         if not hasattr(self, 'chunk_size'):
@@ -2314,22 +2316,11 @@ class _collective_():
     #@timeit
     def _set_wake(self):
         """Set up wake field with MPI-aware collective communication"""
-        # Step 1: Calculate slicing strategy (Must be identical on all ranks)
-        # We find the global min/max by reducing across all ranks
-        local_min_z = np.min(self.particles.zeta) if self.particles._num_active_particles > 0 else 999
-        local_max_z = np.max(self.particles.zeta) if self.particles._num_active_particles > 0 else -999
-        
-        # Physics requirement: Slicing must cover the ENTIRE bunch across all ranks
-        global_min_z = comm.allreduce(local_min_z, op=MPI.MIN)
-        global_max_z = comm.allreduce(local_max_z, op=MPI.MAX)
-
-        if self.slicing_mode == 'from_first_to_last_particles':
-            self.initial_cut_tail_z = global_min_z
-            self.initial_cut_head_z = global_max_z
-        elif self.slicing_mode == 'fixed_cuts':
-            z_range = global_max_z - global_min_z
-            self.initial_cut_tail_z = global_min_z - self.fixed_cuts_perc_min_max * z_range
-            self.initial_cut_head_z = global_max_z + self.fixed_cuts_perc_min_max * z_range
+        # Window fixed by the matched bunch length, the same for every seed
+        # and macroparticle count (KNOWN_ISSUES 42). Particles outside get
+        # no wake or damper kick: f_out_window records them per turn.
+        self.initial_cut_tail_z = -self.wake_window * self.sigmaz
+        self.initial_cut_head_z = self.wake_window * self.sigmaz
 
         if self.wake:
             if self.rank == 0:
@@ -2502,6 +2493,11 @@ class _collective_():
         S2x, S2px, Sxpx = ein(mx, mx), ein(mpx, mpx), ein(mx, mpx)
         S2y, S2py, Sypy = ein(my, my), ein(mpy, mpy), ein(my, mpy)
         S2z, S2d        = ein(mz, mz), ein(md, md)
+        out = mz < self.initial_cut_tail_z   # boolean: 1 byte per particle-turn
+        out |= mz > self.initial_cut_head_z
+        out &= alive_t
+        n_out = np.count_nonzero(out, axis=0)
+        del out
 
         with np.errstate(invalid='ignore', divide='ignore'):   # NaN on turns with no particle left
             mean_x, mean_px = S1x / n, S1px / n
@@ -2562,6 +2558,7 @@ class _collective_():
             '_acc_S1py': S1py, '_acc_S2py': S2py, '_acc_Sypy': Sypy,
             '_acc_S1z':  S1z,  '_acc_S2z':  S2z,
             '_acc_S1d':  S1d,  '_acc_S2d':  S2d,
+            '_acc_nout': n_out,
         })
 
         # v61: transverse cross-moments for TMCI analysis
@@ -2892,7 +2889,14 @@ class _collective_():
         all_stats = self._gather_stats(self._merge_chunk_stats(pending))
         if self.rank == 0:
             ps = {k: np.concatenate(v, axis=1).T for k, v in pending_ps.items() if v}
-            self._append_turns(self._combine_statistics(all_stats), ps, t1, t2)
+            stats = self._combine_statistics(all_stats)
+            f_out = np.nanmax(stats.get('f_out_window', [0.0]))
+            if f_out > 1e-4 and not getattr(self, '_warned_window', False):
+                self._warned_window = True
+                print(f"WARNING: {f_out:.1e} of the particles outside the wake window "
+                      f"(+-{self.wake_window:g} sigma_z) by turn {t2}: they get no kick "
+                      f"(KNOWN_ISSUES 42); bunch/f_out_window per turn")
+            self._append_turns(stats, ps, t1, t2)
 
     def _checkpoint(self, exp_manager, particles_local, turn, status):
         """Checkpoint at turn: particles and IBS random states of all
@@ -3031,6 +3035,7 @@ class _collective_():
                 'emit_nx': emit_x * bg, 'emit_ny': emit_y * bg,
                 'emit_s':  0.5 * (cov_zz / self.beta_s + self.beta_s * cov_dd),
                 'n_alive': N,
+                'f_out_window': S('_acc_nout') / N,
             })
         else:
             # Fallback for legacy stats without accumulators: average per-rank values.

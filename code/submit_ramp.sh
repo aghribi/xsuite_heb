@@ -35,7 +35,7 @@ DAMPER=${DAMPER:-0}
 CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=Q' matched to zero (Q'' kept)
 BUNCH=${BUNCH:-unmatched}      # matched | unmatched
 WAKE_SLICES=${WAKE_SLICES:-500}    # wake slices over the window
-WAKE_MARGIN=${WAKE_MARGIN:-0.5}    # wake window: initial bunch extremes -+ this fraction of their span
+WAKE_WINDOW=${WAKE_WINDOW:-10}    # wake window half-width in matched sigma_z
 JITTER_L=${JITTER_L:-0}
 JITTER_L_AMP=${JITTER_L_AMP:-1.0}
 JITTER_T=${JITTER_T:-0}
@@ -85,7 +85,7 @@ else
         --scenario ramp \
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --chromaticity $CHROMA --bunch $BUNCH \
-        --wake_slices $WAKE_SLICES --wake_margin $WAKE_MARGIN \
+        --wake_slices $WAKE_SLICES --wake_window $WAKE_WINDOW \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
         $ORIGIN_FLAG --ramp_file $RAMP_FILE $INTENSITY_FLAG $FILE_FLAGS \

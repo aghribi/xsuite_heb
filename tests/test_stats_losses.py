@@ -2,7 +2,8 @@
 
 _compute_statistics on monitor-shaped arrays per rank, with state 0
 for 30 % of the particles on one rank from turn 10, then
-_combine_statistics, against numpy on the alive particles pooled.
+_combine_statistics, against numpy on the alive particles pooled;
+f_out_window, the fraction outside the wake window (KNOWN_ISSUES 42).
 
     PYTHONPATH=code python tests/test_stats_losses.py
 """
@@ -10,11 +11,11 @@ import sys
 from types import SimpleNamespace
 
 import numpy as np
-
 from _classes.utilities62 import _collective_
 
 TURNS, N, LOST_FROM, TOL = 40, 4000, 10, 1e-12
 BETA_S, ORDER = 3.9, 4
+CUTS = (-6e-3, 8e-3)   # wake window, cuts inside the bunch tails
 KEYS = ("x", "px", "y", "py", "zeta", "delta")
 
 
@@ -35,7 +36,8 @@ def rank_monitor(rng, lost_fraction):
 def reference(mons):
     """Moments of the alive particles of all ranks, per turn."""
     ref = {k: [] for k in ("mean_x", "sigma_x", "sigma_z", "sigma_e",
-                           "emit_x", "emit_y", "emit_s", "mom_x", "mom_y")}
+                           "emit_x", "emit_y", "emit_s", "mom_x", "mom_y",
+                           "f_out_window")}
     for t in range(TURNS):
         a = {k: np.concatenate([getattr(m, k)[m.state[:, t] > 0, t]
                                 for m in mons]) for k in KEYS}
@@ -49,6 +51,8 @@ def reference(mons):
                                   - cov(a[p], a[q]) ** 2))
         ref["emit_s"].append(0.5 * (np.var(a["zeta"]) / BETA_S
                                     + BETA_S * np.var(a["delta"])))
+        ref["f_out_window"].append(np.mean((a["zeta"] < CUTS[0])
+                                           | (a["zeta"] > CUTS[1])))
         for p in ("x", "y"):
             # per-rank centring of z, as the code (one rank's <z>)
             rows = []
@@ -67,7 +71,8 @@ def main():
     mons = [rank_monitor(rng, 0.3), rank_monitor(rng, 0.0)]
     sim = object.__new__(_collective_)
     sim.__dict__.update(beta_s=BETA_S, gamma=1.0, compute_tunes=False,
-                        compute_moments=True, max_mom_order=ORDER)
+                        compute_moments=True, max_mom_order=ORDER,
+                        initial_cut_tail_z=CUTS[0], initial_cut_head_z=CUTS[1])
     got = sim._combine_statistics([sim._compute_statistics(m, TURNS) for m in mons])
     ref = reference(mons)
     fails = 0

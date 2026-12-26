@@ -321,6 +321,12 @@ def known_issues(row, run: dict) -> str:
         transverse = flag(row, "wake") and text(inp, "wake_columns") != "longitudinal"
         if (transverse or flag(row, "damper")) and not has_code(row, MAP_FRAME_FIX):
             out.append("36: map optics at the wake kick fixed in delta")
+    if flag(row, "wake") or flag(row, "damper"):
+        f_out = run["bunch"].get("f_out_window")
+        if f_out is None:
+            out.append("42: wake window from the turn-0 extremes, particles outside not counted")
+        elif len(f_out) and np.nanmax(f_out) > 1e-4:
+            out.append(f"42: up to {np.nanmax(f_out):.1e} of the particles outside the wake window")
     return "; ".join(out)
 
 

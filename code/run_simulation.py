@@ -94,7 +94,7 @@ if os.environ.get('FCC_STACKDUMP'):
 
 # Import after MPI init
 from _classes.experiment_manager import ExperimentManager, list_experiments, code_version, env_version, job_id as current_job_id
-from _classes.utilities62 import _collective_
+from _classes.utilities62 import _collective_, check_monitor_memory
 
 
 # Scenario-specific physics defaults.
@@ -234,8 +234,9 @@ Examples:
     parser.add_argument('--wake_columns', type=str, default='all',
                         choices=['all', 'longitudinal'],
                         help='wake table columns: all (default) or longitudinal only (reference of the wake beta benchmark)')
-    parser.add_argument('--wake_margin', type=float, default=0.5,
-                        help='wake window: initial bunch extremes extended by this fraction of their span on each side (default 0.5)')
+    parser.add_argument('--wake_window', type=float, default=10.0,
+                        help='wake slicing window half-width in sigma_z of the matched bunch (default 10); '
+                             'particles outside get no kick, recorded in bunch/f_out_window')
     parser.add_argument('--chromaticity', type=int, choices=[0, 1], default=1,
                         help="Chromaticity: 1=natural (default), 0=Q' matched to zero with the arc sextupoles (Q'' kept), lattice and map")
 
@@ -337,7 +338,7 @@ def build_config(args) -> dict:
         'ramp_file': args.ramp_file,
         'chromaticity': args.chromaticity,  # 1=natural, 0=Q' matched to zero
         'wake_slices': args.wake_slices,
-        'wake_margin': args.wake_margin,
+        'wake_window': args.wake_window,
         'wake_columns': args.wake_columns,
         'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
     }
@@ -469,13 +470,17 @@ def main():
         'ramp_file': config.get('ramp_file'),
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=Q' matched to zero
         'n_slices_wake': config.get('wake_slices', 500),
-        'fixed_cuts_perc_min_max': config.get('wake_margin', 0.5),
+        'wake_window': config.get('wake_window', 10.0),
         'wake_columns': config.get('wake_columns', 'all'),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,
         'code': {**code_version(), **env_version()},   # written to HDF5 metadata/, not inputs/
     }
+
+    # Same check on every rank: all refuse together, before the setup
+    check_monitor_memory(config['n_macroparticles'] // size, config.get('chunk_size', 100),
+                         int(os.environ.get('SLURM_NTASKS_PER_NODE', size)))
 
     try:
         with _collective_(_inputs=_inputs, rank=rank, size=size) as sim:
