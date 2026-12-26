@@ -4170,6 +4170,21 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   updated, B44b unchanged since the equilibrium is the same within the targets). One missed: pycolleff
   with a conversion from the wake table to its impedance, validated as in the comparison, and the
   dependency added to the image (rebuild, separate go).
+- Solver v2 result (scratch s3conv/i44/compare: ours_v2.py, run_v2.py, v2_metrics.json, kernel_scan.py,
+  kernel_pyc.py). Green function against a full xwakes pass 3.4e-11 (first try 1.3e-2: a unit source
+  kicks below the float64 resolution of the total energy; fixed with a 1e10 source read on ptau, found
+  after the result). Speed, iterations of one solution after compilation: 5, 8, 17, 32 ms at 1e10, 1e11,
+  2.5e11, 5e11 (pycolleff 11, 27, 38, 56 ms); Green function 4 to 8 ms; 12 to 91 iterations (pycolleff 17
+  to 116). Case B: converges at all four; against pycolleff -0.03, -0.43, -1.21, -2.48 um (mean); balance
+  1.5e-6 to 3.4e-6. Case A as designed FAILED (mean -0.10 / -0.23 um, pointwise 3.6e-5 / 1.1e-4, same on a 4x
+  finer grid). Cause found after the result: pycolleff's case A ran with a constant R (exact delta), ours
+  with the Gaussian kernel of rms sigma_z0 / 50, so the target came from unequal inputs. Checks: the error
+  of ours scales as w^2 (sigma / 50, 100, 200, 400: -0.105, -0.025, -0.005, +0.0004 um at c_R 1; pointwise
+  down to 1.9e-7); pycolleff on the same kernel gives the same bias (-0.111 / -0.241 um at sigma / 50,
+  against -0.105 / -0.226 for ours). On equal inputs ours is within 0.002 um of the reference at sigma /
+  400. All targets met with equal inputs: v2 in the code (commit below), `tests/test_haissinski.py` PASS
+  with the Green function check (1.4e-10) and convergence at 5e11 (mean 24.86 mm, rms 7.30 mm); 1e11
+  solution unchanged (6.466 mm). First call compiles the xtrack kernels (3.7 s, once per process).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
