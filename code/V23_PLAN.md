@@ -4048,6 +4048,33 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   takes 3 to 16 times the radiation loss. The new window (+-10 sigma_z, +-39 mm, fix 42) does not contain
   it at 2.5e11 (head 56 to 70 mm). Magnitude of k_loss not checked against the impedance model's own loss
   factors [UNVERIFIED].
+- Issue 44 fix design (2026-12-26, user: option 1, Haissinski start; injection errors to be studied later, so
+  the start must keep them; written before any code or run).
+  Model. Per turn on the map: dz = -eta C delta, d(delta) = F(z) / E, F(z) = V sin(a + k_rf z) - U0 +
+  dE_w(z; lambda) (xtrack 0.98.12 nonlinear RF, a = asin(U0 / V); dE_w the energy change from the wake of
+  the bunch itself, < 0 for a loss). Stationary solution with delta Gaussian of rms sigma_delta (the
+  matched bunch's, BUNCH_LENGTH_INJECTION fixed through it: sigma_z0^2 = E eta C sigma_delta^2 / (V k_rf
+  cos a), 3.943 mm at sigma_delta 1e-3): lambda(z) = K exp(-int_0^z F(z') dz' / (E eta C sigma_delta^2)),
+  solved by damped fixed-point iteration on a grid, dE_w from the production table by direct convolution
+  (same columns, same <beta> weighting and sign as `read_wake_table`; checked against one pass of the
+  xwakes element). Particles: z by inverse CDF of lambda, delta Gaussian, transverse as `matched`.
+  Surface (built once): `--bunch equilibrium` next to matched and unmatched; `--jitter_l` and `--jitter_t`
+  stay injection errors and apply on top of any start, so an injection error is measured from the
+  equilibrium. The longitudinal jitter amplitude is taken in units of the configured sigma_z (today the
+  std of the generated bunch: seed dependent, same class as 42; changed in the same commit). An energy
+  offset at injection is not offered today (question to the user for the injection studies).
+  Benchmarks. B44a solver (laptop, no tracking): (i) no wake: sigma_z within 0.5 % of the matched bunch
+  (nonlinear RF), mean 0 within 1 um; (ii) with wake: residual of the fixed point < 1e-8, grid halved
+  changes mean and rms by < 0.5 %; (iii) dE_w from the convolution against the xwakes element on the
+  same bunch, mean loss within 1 %; (iv) the solver mean against zeta_s of its own lambda (C1 formula)
+  within 0.05 mm. If no solution converges at 2.5e11 (beyond the microwave threshold a static solution
+  may not exist), reported before any tracking. B44b tracking (CC, map, 0.2 mm table, 1e6, seeds 1 to 3,
+  1e11 and 2.5e11, 2000 turns, 6 jobs): centroid amplitude over turns 0 to 150 (max - min of mean_z, half)
+  against the matched start (6.7 and 16.7 mm). Pass: below 10 % of it. Reported: sigma_z over the first
+  100 turns, f_out_window. B44c injection error (map, 1e10, equilibrium + jitter_l 1): centroid amplitude
+  over turns 0 to 150 equal to sigma_z within 5 %, oscillating around the equilibrium mean. After the
+  passes: the late state of 61000-turn runs started from equilibrium against the matched-start runs
+  (separate go: decides whether earlier results carry a start bias); the window of fix 42 rechecked.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
