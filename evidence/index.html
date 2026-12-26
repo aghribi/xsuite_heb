@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>V23 Evidence Board</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* Layout: a lab logbook. One column of dated entries, newest first;
+   each entry = claim, figure, evidence ledger, next test. */
+:root {
+  --bg: #f6f7f8; --panel: #ffffff; --ink: #1b2330; --muted: #5b6676;
+  --rule: #d9dee5; --accent: #1f6fb4; --map: #c9651a;
+  --ok: #1d7a46; --warn: #a86a00; --bad: #b3261e;
+  --ok-bg: #e3f2e9; --warn-bg: #fbf0d9; --bad-bg: #f8e3e1; --info-bg: #e4eef8;
+  --display: "Fraunces", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151b; --panel: #19202a; --ink: #e4e9f0; --muted: #98a3b3;
+  --rule: #2c3541; --accent: #6aa8e0; --map: #e8934f;
+  --ok: #6cc996; --warn: #e5b35a; --bad: #f08a80;
+  --ok-bg: #173325; --warn-bg: #3a2d12; --bad-bg: #3d1c1a; --info-bg: #182a3d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151b; --panel: #19202a; --ink: #e4e9f0; --muted: #98a3b3;
+  --rule: #2c3541; --accent: #6aa8e0; --map: #e8934f;
+  --ok: #6cc996; --warn: #e5b35a; --bad: #f08a80;
+  --ok-bg: #173325; --warn-bg: #3a2d12; --bad-bg: #3d1c1a; --info-bg: #182a3d;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 6px; border-bottom: 1px solid var(--rule); padding-bottom: 16px; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 600 clamp(26px, 4vw, 34px)/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 22px/1.25 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 13px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.meta { font: 13px/1.4 var(--mono); color: var(--muted); }
+article { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 20px; display: grid; gap: 18px; }
+.entry-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: baseline; justify-content: space-between; }
+.verdict { font: 600 12px/1 var(--mono); padding: 6px 9px; border-radius: 4px; letter-spacing: .04em; }
+.v-bad { background: var(--bad-bg); color: var(--bad); }
+.v-warn { background: var(--warn-bg); color: var(--warn); }
+.v-ok { background: var(--ok-bg); color: var(--ok); }
+figure { margin: 0; display: grid; gap: 8px; }
+.plot { background: #ffffff; border: 1px solid var(--rule); border-radius: 4px; padding: 6px; overflow-x: auto; }
+.plot img { display: block; width: 100%; min-width: 640px; height: auto; }
+figcaption { font-size: 13px; color: var(--muted); max-width: 90ch; }
+.reading { display: grid; gap: 8px; }
+.reading ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 80ch; }
+.table-box { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 12px/1.2 var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.chip { display: inline-block; font: 500 11px/1 var(--mono); padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.c-meas { background: var(--ok-bg); color: var(--ok); }
+.c-src { background: var(--info-bg); color: var(--accent); }
+.c-der { background: var(--warn-bg); color: var(--warn); }
+.c-no { background: var(--bad-bg); color: var(--bad); }
+.tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.test { border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.test .meta { font-size: 12px; }
+.toc { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 20px; display: grid; gap: 8px; }
+.toc ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.toc a { color: var(--accent); }
+article { scroll-margin-top: 16px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
+.sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.status { font: 14px/1.5 var(--body); background: var(--info-bg); color: var(--ink);
+  border-left: 3px solid var(--accent); border-radius: 3px; padding: 8px 12px; max-width: none; }
+header a, .status a { color: var(--accent); }
+img { max-width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">xsuite_heb · branch v23 · correctness release</span>
+    <h1>V23 Evidence Board</h1>
+    <p class="meta">Updated 2026-12-25 · newest entry first · every stated behaviour shown with its plot · each entry carries a status line of 2026-12-14</p>
+    <p class="meta"><a href="https://aghribi.github.io/xsuite_heb/">v23 tracker</a> · figures and logs of the entries from 2026-11-30 on CRIANN <span class="num">~/fccee/scratch/v23_analysis</span> (path in each caption) · figures of the entries up to 2026-11-29 on CRIANN <span class="num">~/fccee/scratch/v23_analysis/board_20261129</span>; their reader scripts (step7/…) were session files and are not archived</p>
+    <div class="legend">
+      <span><span class="sw" style="background: var(--accent)"></span>lattice</span>
+      <span><span class="sw" style="background: var(--map)"></span>map (one-turn LineSegmentMap)</span>
+      <span><span class="chip c-meas">measured</span> from run data</span>
+      <span><span class="chip c-src">source</span> read in code</span>
+      <span><span class="chip c-der">derived</span> model, not measured</span>
+      <span><span class="chip c-no">open</span> not explained</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <h3>Entries</h3>
+    <ol>
+      <li><a href="#s3-smoothing">Study 3, wake smoothing: equilibrium grows with sharper resistive-wall smoothing; 1e6 macroparticles not converged at 0.1 mm; shot-noise test running</a> <span class="meta">v23</span></li>
+      <li><a href="#a1-bench">KNOWN_ISSUES 36 fix A1: map and lattice agree in y at Q' = 2 (−0.006 m) and Q' = 0 (+0.016 m)</a> <span class="meta">v19</span></li>
+      <li><a href="#s10-latcheck">Study 1 lattice check: σδ, σz 0.25 % higher on the lattice with IBS at 1e11; option 1 excluded</a> <span class="meta">v18</span></li>
+      <li><a href="#q2-review">Q' = 2 review: map optics at the wake kick fixed in δ, predicted −0.051 m (KNOWN_ISSUES 36)</a> <span class="meta">v18</span></li>
+      <li><a href="#s10-srcheck">Study 1 SR-only map check: moment model followed on both cycles, pass</a> <span class="meta">v18</span></li>
+      <li><a href="#s10-scan">Study 1 map sweep: IBS raises emit_x 10 % from 2.5e10 (plateau), 1e10 (hold)</a> <span class="meta">v18</span></li>
+      <li><a href="#q2-test">Q' = 2 test: y β<sub>eff</sub> lattice − map −0.048 m, fail as written</a> <span class="meta">v18</span></li>
+      <li><a href="#step7-rung5">Rung 5, booster Z ramp: consistent with 0, step 7 closed (v23.7)</a> <span class="meta">v18</span></li>
+      <li><a href="#step7-rung4-repeat">Rung 4 repeat: y β<sub>eff</sub> −0.025 m, pass</a> <span class="meta">v18</span></li>
+      <li><a href="#step7-rung4-ki35">Rung 4 map y gap: Montague terms missing, fix validated</a> <span class="meta">v18</span></li>
+      <li><a href="#step7-rung2top">Rung 2 top: toy flat top lattice − map σz +0.024 % [−0.114, +0.161] after KNOWN_ISSUES 32 to 34; 0.1 % not resolved</a> <span class="meta">v19</span></li>
+      <li><a href="#step7-rungF2">Rung F v2, booster Z extraction: σz −0.070 % [−0.153, +0.014], pass</a> <span class="meta">v19</span></li>
+      <li><a href="#step7-rung3">Rung 3, booster W 120 GeV: pass at e79ce87 after KNOWN_ISSUES 27 to 31</a> <span class="meta">v19</span></li>
+      <li><a href="#step7-rung2">Rung 2, toy ramp: 9 of 9 pass at V4 and e79ce87</a> <span class="meta">v19</span></li>
+      <li><a href="#step7-maplin">Map correction hunt: five terms conserve orbit, Qs, damping at every N (instrument)</a> <span class="meta">v17</span></li>
+      <li><a href="#step7-mcuts-sumL2">M-cuts E and segment-length scaling: map error goes as Σ L²; booster orbit keeps 1.7 to 2.0 µm</a> <span class="meta">v16</span></li>
+      <li><a href="#step7-mcutsB">Booster M-cuts: orbit moves 14.5 µm toward the lattice with N, slower than 1/N</a> <span class="meta">v15</span></li>
+      <li><a href="#step7-r1q0-mcuts">R1-q0 and M-cuts: map Qs, damping and orbit fall with segmentation as 1/N; taper term 29 µm</a> <span class="meta">v14</span></li>
+      <li><a href="#step7-rung1">Rung 1, toy ring: per turn and mean_z fail as written (as rung F); rest passes</a> <span class="meta">v13</span></li>
+      <li><a href="#step7-rungFq0">Rung F-q0: quantum off, origins agree to 0.1 %; noise streams supported; lattice orbit −33.72 µm</a> <span class="meta">v12</span></li>
+      <li><a href="#toy-dprime">Toy D' loss test: 0 of 20000 lost over 5 τ<sub>s</sub>, pass (limit 40)</a> <span class="meta">v11</span></li>
+      <li><a href="#step7-rungF-followup">Rung F follow-ups: map closed orbit −51.13 µm; same-bunch fix; quantum-off rerun running</a> <span class="meta">v7, v8</span></li>
+      <li><a href="#step7-rungF">Rung F, booster 45.6 GeV fixed: fail as written on per turn and mean_z</a> <span class="meta">v6</span></li>
+      <li><a href="#toy-vote5">Toy ring vote 5: G dropped; decision F8 or D' open</a> <span class="meta">v5</span></li>
+      <li><a href="#step7-fixed-energy">Fixed energy, step 6 E9 data: lattice bunch starts mismatched</a> <span class="meta">v4 or earlier</span></li>
+      <li><a href="#step7-equilibrium">B7b equilibrium: plateau transient, flat top at SR equilibrium</a> <span class="meta">earlier</span></li>
+      <li><a href="#step7-injection">B7b whole cycle: matched bunch 1.84 mm off its wake equilibrium</a> <span class="meta">earlier</span></li>
+      <li><a href="#step7-sigmaz">B7b flat top: lattice σz 0.16 % longer than map</a> <span class="meta">earlier</span></li>
+    </ol>
+    <p class="meta">Version 19 · 2026-12-15 · v19 A1 benchmark; rungs 2, 3, F v2 and 2 top, figures redrawn from the archived runs (CC v23_20261207). v18 status line on every entry; eight entries from rung 4 to the study 1 lattice check; standalone page for GitHub Pages, caption paths on CRIANN. v17 map correction hunt; v16 M-cuts E, Σ L² scaling; v15 booster M-cuts; v14 R1-q0, M-cuts, new per-turn criterion; v13 rung 1; v12 rung F-q0; v11 toy D' loss test; v10 E9 panel (b) turn axis; v9 contents list; v8 rerun submitted; v7 rung F follow-ups; v6 rung F; v5 toy vote 5. Versions before v5 by the previous session.</p>
+  </nav>
+
+  <article id="s3-smoothing">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Study 3 · CC 790392 to 909887 · 2026-12-26</span>
+        <h2>The equilibrium grows as the resistive-wall smoothing sharpens (0.4, 0.2, 0.1 mm); shot noise and wake physics not yet separated</h2>
+      </div>
+      <span class="verdict v-warn">OPEN · INVESTIGATION RUNNING</span>
+    </div>
+    <p class="status">Status 2026-12-26: full analysis on its own page, <a href="s3_smoothing.html">Study 3: wake smoothing, resistive wall and numerical convergence</a>. 0.1 mm step and wall matrix done: no smoothing converged, blow-up grows with the NEG thickness. At 0.1 mm, 1e6 macroparticles are not converged (2.5e5 gives σ<sub>δ</sub> +58 %): the ladder is open to shot-noise heating, test running (N at 0.2 and 0.4 mm, 4e6 at 0.1 mm). Slicing window fixed (KNOWN_ISSUES 42).</p>
+    <figure>
+      <div class="plot"><img src="s3_ladder.png" alt="Equilibrium sigma delta, sigma z and emittances against turn for the 0.4 and 0.2 mm tables at N 1e11 and 2.5e11; the 0.2 mm runs settle well above the 0.4 mm runs."></div>
+      <figcaption>0.4 mm table (blue) against 0.2 mm resistive wall (red), N 1e11 and 2.5e11, 2000 slices, 1e6 macroparticles, seeds 1 to 3. Readers and logs on CC <span class="num">/sps/m4cast/FCCee/scratch/v23_analysis/s3wake</span>.</figcaption>
+    </figure>
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>0.2 against 0.4 mm within the step 7 bounds (written before the runs)</td><td><span class="chip c-no">fail</span></td><td>1e11: σ<sub>δ</sub> +110 %, σ<sub>z</sub> +46 %</td></tr>
+          <tr><td>4000 slices equal 2000 at 0.2 mm</td><td><span class="chip c-meas">pass</span></td><td>σ<sub>δ</sub> +0.15 %, e 0.24 %</td></tr>
+          <tr><td>Resistive-wall model within 1 % of IW2D for bare Cu, NEG 50, 150, 300 nm (1 GHz to 3 THz)</td><td><span class="chip c-meas">pass</span></td><td>4.3e-3 at worst; IW2D built on CC reproduces the published files to 4e-9</td></tr>
+          <tr><td>Published resistive-wall wakes carry the full circumference (1.7 % above the stated length)</td><td><span class="chip c-src">source</span></td><td>model × 90644.836 m equals the files in three planes</td></tr>
+          <tr><td>Converged in slices, macroparticles and window</td><td><span class="chip c-no">open</span></td><td>analysis done (CC 907059): table grid limits 0.1 mm, shot noise 11 % of the kick at 0.1 mm; tracking T1 to T3 to decide</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="a1-bench">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">KNOWN_ISSUES 36 fix A1 · CRIANN 3517069 to 3517110 · 2026-12-15</span>
+        <h2>With the lattice optics in δ at the wake kick, map and lattice give the same dipolar wake β<sub>eff</sub> in y</h2>
+      </div>
+      <span class="verdict v-ok">PASS AS WRITTEN · Q' = 2, y</span>
+    </div>
+    <p class="status">Status 2026-12-15: Approved by the user, tag v23.9.1 on 4d423b6. KNOWN_ISSUES 36 closed.</p>
+
+    <figure>
+      <div class="plot"><img src="a1_bench.png" alt="Four panels. Top: r prime against N at Q prime 2 for map and lattice, x and y; in y the map and lattice points overlap within their seed bars at 5e9 and 1e10. Bottom: chromatic response r prime at Q prime 2 minus Q prime 0 per origin, same sign on both origins in y."></div>
+      <figcaption>Code 4d423b6. The map runs of the Q' = 2 test (e11) and of the Q' = 0 set (e10) again with the fix: emittances × 0.01, 50000 particles, 1024 turns, transverse jitter 0.1, matched bunch, seeds 1 to 3; per N all wake columns and the longitudinal column only (reference of r'). Lattice runs stored: Q' = 2 CRIANN 3474474 to 3474515; Q' = 0 3448476 to 3448487 (slim copies from CC) and 3453563 to 3453592. Criterion of the Q' = 2 test, written before the runs (V23_PLAN.md).
+        Readers <span class="num">code/bench_wake_beta.py --reference longitudinal</span>, <span class="num">~/fccee/scratch/v23_analysis/a1/q2.py</span> (bench_q2.log, bench_q0.log, q2_a1.log).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="a1_unit.png" alt="Four panels: lattice beta over beta0 minus 1 and alpha against delta at the line end with the frame quartics through the twiss points; invariant error of the frame below 2e-6 in x and 5e-8 in y; finite-difference symplecticity residual against step size for the frame and for DispersionShift, both falling as one over the step, the frame below the reference."></div>
+      <figcaption>Laptop unit checks before any cluster run (booster Z, Q' 2). Script <span class="num">~/fccee/scratch/v23_analysis/a1/unit_checks.py</span> (unit_checks_final.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>y, Q' = 2: β<sub>eff</sub> map 69.007 ± 0.024, lattice 69.001 ± 0.022 m; lattice − map −0.006 (limit 0.037). PASS. Before the fix −0.048 (R-0020).</li>
+        <li>y, Q' = 0 (reported): map 69.189 ± 0.027, lattice 69.205 ± 0.019 m; +0.016 (limit 0.038). Before −0.025.</li>
+        <li>The map moved −0.042 m (Q' = 2) and −0.041 m (Q' = 0) against −0.051 predicted (R-0024).</li>
+        <li>Per N at Q' = 2, r' y map − lattice +0.175, −0.037, +0.015 m at 1e9, 5e9, 1e10, inside the seed limits.</li>
+        <li>x (reported): lattice − map +0.399 (limit 0.815) at Q' = 2, +0.349 m (limit 0.693) at Q' = 0.</li>
+        <li>Unit checks: pair identity 1e-19; ellipse invariant within 2 × the fit residual; Q, Q', Q'' unchanged; runs without the transverse wake bit-identical (27 of 27 datasets). Symplecticity to the instrument floor (1e-12 as written not reached; the exact DispersionShift reference stops at 4.2e-11; change after the result, user go).</li>
+        <li>At the line end the lattice β moves by −2.1 % to +0.8 % (x) and −0.65 % to +0.09 % (y) over δ ±2e-3; the map held it fixed.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>|β<sub>eff</sub> lattice − map| y within 2 combined seed std at Q' = 2 (written before the runs)</td><td><span class="chip c-meas">pass</span></td><td>bench_q2.log: −0.006, limit 0.037</td></tr>
+          <tr><td>Same at Q' = 0</td><td><span class="chip c-meas">reported</span></td><td>bench_q0.log: +0.016, limit 0.038</td></tr>
+          <tr><td>The fix acts at both Q' alike</td><td><span class="chip c-meas">measured</span></td><td>map shift −0.042 / −0.041 m; Q'-dependent part −0.022 m, as before (−0.023)</td></tr>
+          <tr><td>Map runs without the transverse wake unchanged</td><td><span class="chip c-meas">measured</span></td><td>unit check 5, bit-identical</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="s10-latcheck">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 10 · study 1 lattice check · CRIANN 3476102 to 3476116, 3493622 · 2026-12-14</span>
+        <h2>With IBS at 1e11 the lattice σδ and σz sit 0.25 % above the map at flat top</h2>
+      </div>
+      <span class="verdict v-bad">FAIL AS WRITTEN · σδ, σz EXCLUDE 0</span>
+    </div>
+    <p class="status">Status 2026-12-14: Still open. Option 1 excluded KNOWN_ISSUES 36 at the IBS kick point (CRIANN 3493622). Option 2 (IBS off, lattice and map) submitted at a86d1f7, CRIANN 3493655 to 3493669, lattice about 37 h (logbook 2026-12-14).</p>
+
+    <figure>
+      <div class="plot"><img src="latcheck.png" alt="Eight panels over the V26.1 cycle with IBS at 1e11. Top: emit_x, emit_y, sigma_delta, sigma_z per run, lattice red and map blue, on top of each other. Bottom: each run over the map seed mean, between 0.97 and 1.03, with the flat-top window in grey; lattice runs sit slightly above 1 in sigma_delta and sigma_z."></div>
+      <figcaption>Code 3c6ce2d. <span class="num">cycle_Z_v261_hold4s</span>, SR with quantum excitation and IBS (Nagaitsev), wake off, N 1e11, matched bunch, 20000 particles, 25286 turns; lattice seeds 1 to 3, map seeds 1 to 12. Top: per run (red lattice, blue map). Bottom: each run over the map seed mean; grey = flat top (last 3307 turns). Criterion written before the runs (V23_PLAN.md step 10, study 1 design): the Welch 95 % interval of lattice − map holds 0 for all four quantities.
+        Reader <span class="num">~/fccee/scratch/v23_analysis/s10/lat/latcheck.py</span> (latcheck.log).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="latdiag.png" alt="Two panels, sigma_e and sigma_z: seed-mean gap lattice over map minus 1 in 1000-turn windows with error bars, from minus 0.13 percent at the start to between 0 and plus 0.36 percent later, one window at minus 0.17 percent near turn 20500; vertical line near turn 12000."></div>
+      <figcaption>Exploratory, after the result: seed-mean gap lattice / map − 1 in 1000-turn windows; bar = map seed sd / √3; vertical line near turn 12000. Reader <span class="num">~/fccee/scratch/v23_analysis/s10/lat/latdiag.py</span> (latdiag.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>15 of 15 runs complete, 20000 of 20000 alive. Lattice wall time 33 h 43 to 37 h 20.</li>
+        <li>Flat top, lattice − map, Welch 95 %: emit_x +0.226 % [−0.732, +1.183], emit_y −0.324 % [−2.050, +1.403]: hold 0. σδ +0.246 % [+0.056, +0.436], σz +0.246 % [+0.048, +0.445]: exclude 0. FAIL as written.</li>
+        <li>Flat-top seed sd: σδ lattice 0.100 %, map 0.176 %; σz 0.104 %, 0.177 %.</li>
+        <li>Turn 0: lattice / map − 1 of the same seed 1.3e-5 in σδ and σz: the same bunch. Paired flat-top gaps, seeds 1 to 3: σδ +0.30, +0.13, +0.44 %.</li>
+        <li>Windows: the gap starts at −0.13 %, sits at 0.00 to +0.36 % from about turn 3000 (read from the figure), with no step at the ramp or at the flat top; one window near turn 20500 at −0.17 %. σδ and σz give the same windows within 0.01 %.</li>
+        <li>emit_y run ratios hold constant offsets of up to ±1 % from turn 0 to about turn 10000, then spread (read from the figure).</li>
+        <li>The gap is inside the step 7 σδ bound (0.48 %) and at the σz bound (0.24 %).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Welch 95 % interval holds 0 for emit_x, emit_y, σδ, σz (written before the runs)</td><td><span class="chip c-no">fail</span></td><td>latcheck.log: σδ, σz exclude 0</td></tr>
+          <tr><td>H1: an SR-level map − lattice offset, present without IBS</td><td><span class="chip c-no">open</span></td><td>rung 5 (no IBS) σδ +0.06 % [−0.35, +0.48] does not exclude it; option 2 tests it</td></tr>
+          <tr><td>H2 via KNOWN_ISSUES 36 at the IBS kick point</td><td><span class="chip c-meas">excluded</span></td><td>option 1, CRIANN 3493622: lattice transverse IBS heating below the map by 3.7e-4 (x), 1.4e-4 (y) at flat top; σδ at most about −0.04 % (lattice lower) against +0.25 % measured</td></tr>
+          <tr><td>H3: seed noise</td><td><span class="chip c-no">open</span></td><td>paired seeds p about 0.08 (V23_PLAN.md)</td></tr>
+          <tr><td>Study 1 rows at 1e11 and 2e11 (R-0021)</td><td><span class="chip c-no">suspended</span></td><td>design: a fail stops the reading at 1e11 and above</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="q2-review">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Q' = 2 review · theory, code, measurement · CRIANN analysis · 2026-12-13</span>
+        <h2>The map keeps β at the wake kick fixed in δ: predicted lattice − map −0.051 m at both Q'</h2>
+      </div>
+      <span class="verdict v-warn">OPEN · MECHANISM PREDICTED, NOT TESTED BY A RUN</span>
+    </div>
+    <p class="status">Status 2026-12-14: Still open. Fix A1 decided by the user on 2026-12-14: a ChromaticFrame pair around the map wake; design and benchmark written before the code (426995b, V23_PLAN.md "KNOWN_ISSUES 36 fix (A1)"). Benchmark not run; predicted lattice − map +0.003 m at Q' = 2.</p>
+    <p class="status">Status 2026-12-15: Fixed by A1 (4d423b6); benchmark pass, lattice − map −0.006 m at Q' = 2 (R-0025, entry "a1-bench"). Approved 2026-12-15, tag v23.9.1.</p>
+
+    <figure>
+      <div class="plot"><img src="envelope_tune.png" alt="Six panels for the Q prime 2 runs at N 1e10 in y, three seeds, map blue and lattice orange. Top: Hilbert envelope of mean_y; with all wake columns it falls from about 0.6 to 0.29 micrometres, with the longitudinal wake only or wake off it falls by about 3 percent. Bottom: NAFF tune in 256-turn windows; map and lattice follow the same path in each column."></div>
+      <figcaption>Q' = 2 runs of the test below (CRIANN 3474474 to 3474515, code c78cf7f), y, N 1e10, seeds 1 to 3; map blue, lattice orange. Top: Hilbert envelope of mean_y. Bottom: NAFF Q<sub>y</sub> in 256-turn windows. Columns: all wake columns, longitudinal wake only, wake off. Measurement review <span class="num">~/fccee/scratch/v23_analysis/s10/judges/j3</span> (ana.log, bias.log, scale.log); optics review <span class="num">~/fccee/scratch/v23_analysis/s10/judges/j1</span> (optics.log, check_c2.log, c2x.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>All wake columns: the envelope falls to 0.52 to 0.54 of its early value over 1024 turns, the same on both origins seed by seed (early 0.526 to 0.571 µm, late 0.280 to 0.298 µm). Longitudinal only and wake off: 0.966 to 0.972.</li>
+        <li>Windowed tunes: map and lattice follow the same path in every column. With all columns Q<sub>y</sub> moves by about 2e-4 between windows (read from the figure), on both origins together. The 0.048 m gap is 2.44e-6 in tune at 1e10.</li>
+        <li>Spectra: sidebands at Q<sub>y</sub> ± Q<sub>s</sub> and −3 dB width equal on both origins (14.089e-4 map, 14.102e-4 lattice, all columns).</li>
+        <li>Five tune estimators give the same sign for lattice − map at Q' = 2: −0.048 (NAFF, full run), −0.052 (Hann FFT), −0.060 (damped sine), −0.056 and −0.077 m (NAFF on each half).</li>
+        <li>Optics at the wake element: lattice β<sub>y</sub>(δ) / β0 has c2 = −768 (twiss4d) and −769 (thin-probe tune). Averaged over the bunch at σδ 0.985e-3: −7.4e-4, that is −0.0512 m at CHROMA 1 and −0.0508 m at CHROMA 0. x: c2 −1654.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>The map keeps β, α at the wake kick fixed in δ (KNOWN_ISSUES 36)</td><td><span class="chip c-src">source</span></td><td>LineSegmentMap: only the phase follows δ</td></tr>
+          <tr><td>Predicted lattice − map −0.051 m at Q' = 2 and Q' = 0</td><td><span class="chip c-der">derived</span></td><td>two independent computations; measured −0.048 ± 0.017 (Q' = 2), −0.025 ± 0.024 (Q' = 0) (R-0024)</td></tr>
+          <tr><td>Q'-dependent part of the gap</td><td><span class="chip c-no">open</span></td><td>−0.023 ± 0.018 m, difference in differences, not resolved</td></tr>
+          <tr><td>Origin-dependent bias in the tune measurement</td><td><span class="chip c-meas">none found</span></td><td>envelopes, spectra, five estimators</td></tr>
+          <tr><td>Other candidates (Q''', β′ × wake loss, detuning, bunch shape)</td><td><span class="chip c-der">too small</span></td><td>10 to 70 times smaller (R-0024)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="s10-srcheck">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 10 · study 1 · SR-only map check · CRIANN 3476301 to 3476336 (6 runs) · 2026-12-13</span>
+        <h2>The SR-only map follows the moment model on both Z cycles</h2>
+      </div>
+      <span class="verdict v-ok">PASS · REPORTED CHECK</span>
+    </div>
+    <p class="status">Status 2026-12-14: Closed by a pass. Recorded as R-0022 on 2026-12-14, moved out of R-0021 to keep RESULTS append-only.</p>
+
+    <figure>
+      <div class="plot"><img src="srcheck.png" alt="Four panels, V26.1 cycle top and overshoot cycle bottom. Left: emittance over moment model per seed and plane against time, at 1 within 0.001 up to about 3 seconds, then wandering inside a grey band of plus or minus 0.0089. Right: emit_x and emit_y on a log axis against time with the model dashed, on top of each other, emit_y falling to about 2.4e-13 metres."></div>
+      <figcaption>The six SR-only runs of the study 1 scan (CRIANN 3476301, 308, 315 on V26.1; 3476322, 329, 336 on the overshoot cycle), map, 200000 particles, code 3c6ce2d. Instrument <span class="num">bench_coupling_compare.py</span> unchanged (step 2). The v22 pre-sweep check (V22_PLAN.md), reported only. Left: emittance / moment model per seed and plane; grey = emit_x limit 1 ± 0.0089. Right: emit_x (blue), emit_y (red), model dashed.
+        Files <span class="num">~/fccee/scratch/v23_analysis/s10/srcheck</span> (srplot.py, srcheck.log, srplot.txt).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>The ratios stay at 1 within about 1e-3 up to about 3 s, then wander with the seed after the ramp, inside the grey band on every seed.</li>
+        <li>In 0.1 s windows: emit_x / model 0.9932 to 1.0060 (limit 1 ± 0.0089); |emit_y / model − 1| at most 0.0069.</li>
+        <li>Flat-top emit_y / target (2.385e-13 m): 1.0025 ± 0.0019 (V26.1), 1.0011 ± 0.0019 (overshoot). σδ / Twiss inside 1 ± 0.0041 on every seed. PASS on both cycles.</li>
+        <li>Right: both emittances lie on the model over the whole cycle on both cycles.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="s10-scan">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 10 · study 1 · IBS on the Z cycles, map · CRIANN 3476301 to 3476342 · 2026-12-12</span>
+        <h2>IBS raises emit_x 10 % above SR alone from N 2.5e10 on the 20 GeV plateau, from 1e10 in the flat-top hold</h2>
+      </div>
+      <span class="verdict v-warn">OPEN · OBSERVATION, MAP ONLY</span>
+    </div>
+    <p class="status">Status 2026-12-14: 1e11 and 2e11 rows suspended since 2026-12-14 by the lattice check FAIL (R-0023); option 2 (CRIANN 3493655 to 3493669) decides. Rows below 1e11 stand as map-only observations; the overshoot cycle is not benchmarked map against lattice.</p>
+
+    <figure>
+      <div class="plot"><img src="s1.png" alt="Eight panels, V26.1 cycle top and overshoot cycle bottom: IBS over SR-only ratio of emit_x, emit_y, sigma_delta, sigma_z against turn for N 5e9 to 2e11. The ratios rise during the 20 GeV plateau, peak before the flat top, dip at the hold start and rise to a plateau along the hold; emit_x reaches 2.16 to 2.21 at 2e11. emit_y ratios stay between 0.997 and 1.007."></div>
+      <figcaption>Code 3c6ce2d (runs), 89968ee (wall time). Map, SR with quantum excitation and IBS (Nagaitsev, kick at minimum H<sub>x</sub>), wake, damper, space charge off, CHROMA=1, matched bunch, 200000 particles, seeds 1 to 3; IBS at N 5e9, 1e10, 2.5e10, 5e10, 1e11, 2e11 and one SR-only run per cycle and seed: 42 runs. Rows: <span class="num">cycle_Z_v261_hold4s</span>, <span class="num">cycle_Z_overshoot_no_wigglers_v261c_hold4s</span>. Per seed IBS / SR-only, seed mean, band = seed sd; black = hold start; red dashed = 1.10 level (analysis convention, labelled); dotted = crossing turns; grey band = step 7 map bound. Design written before the runs (V23_PLAN.md step 10).
+        Reader <span class="num">~/fccee/scratch/v23_analysis/s10/scan/s1.py</span> (s1.log).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="s1_abs.png" alt="Eight panels: absolute seed-mean emit_x, sigma_e and sigma_z against turn for the SR-only run and each N on both cycles, log axes, and the energy and voltage programme of each cycle. The IBS curves sit above SR-only in order of N, most on the 20 GeV plateau and at the end of the hold."></div>
+      <figcaption>Absolute seed means per N and the SR-only run, with the energy and voltage programme of each cycle; grey line = end of the unheld cycle. The legend entry "2e+10" is the 2.5e10 run (label rounding; s1.log holds no 2e10 run). Reader <span class="num">~/fccee/scratch/v23_analysis/s10/scan/s1_abs.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>42 of 42 runs complete, no losses.</li>
+        <li>First turn of the seed-mean emit_x ratio at 1.10 (V26.1 / overshoot): 2e11 1909 / 1898, 1e11 3218 / 3212, 5e10 5021 / 4980, 2.5e10 7255 / 7227, all on the 20 GeV plateau; 1e10 16353 / 15266, in the hold; 5e9 never (max 1.086 / 1.090). Seed spread 21 to 101 turns, except V26.1 at 1e10, where seed 1 crosses at 10782 on the peak before the flat top.</li>
+        <li>The ratios peak before the flat top, dip there and rise along the hold to a plateau. σδ and σz ratios agree within 0.5 percentage points at the hold end.</li>
+        <li>Unheld cycle end, emit_x ratio: 1.038 to 1.674 (V26.1), 1.019 to 1.426 (overshoot), inside the design estimate 1.04 to 1.73 and 1.02 to 1.45.</li>
+        <li>Hold end: emit_x +8.5 to +116 % (V26.1), +9.0 to +121 % (overshoot); σδ, σz +5.0 to +57 %; emit_y at most +0.6 %; seed sd at most 0.6 %. emit_x, σδ and σz are above the step 7 bounds (1.33, 0.48, 0.24 %).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Crossing N and turn with seed spread, both cycles (success as written)</td><td><span class="chip c-meas">measured</span></td><td>s1.log; the grid brackets the level, no extension</td></tr>
+          <tr><td>Rows at 1e11 and 2e11</td><td><span class="chip c-no">open</span></td><td>provisional until the lattice check passes</td></tr>
+          <tr><td>Overshoot cycle, map against lattice</td><td><span class="chip c-no">open</span></td><td>not benchmarked; its rows carry that limit</td></tr>
+          <tr><td>Ratio shape: ramp damping toward a common value, then relaxation to each equilibrium</td><td><span class="chip c-der">proposal</span></td><td>consistent with the absolute curves; not tested</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="q2-test">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Q' = 2 test (step 9.6) · booster Z fixed energy · CRIANN 3474474 to 3474515 · 2026-12-12</span>
+        <h2>At Q' = 2 the lattice dipolar-wake β<sub>eff</sub> in y sits 0.048 m below the map, outside the 0.038 m limit</h2>
+      </div>
+      <span class="verdict v-bad">FAIL AS WRITTEN · Y, 0.07 %</span>
+    </div>
+    <p class="status">Status 2026-12-14: Fail stands (user, 2026-12-12); map transverse wake studies stay at Q' = 0. Cause named on 2026-12-13: KNOWN_ISSUES 36 (R-0024, entry above). Fix A1 decided 2026-12-14; its benchmark reruns the map half of these runs (426995b).</p>
+    <p class="status">Status 2026-12-15: With fix A1 the same criterion passes: lattice − map −0.006 m (limit 0.037), R-0025, entry "a1-bench".</p>
+
+    <figure>
+      <div class="plot"><img src="q2.png" alt="Four panels against N from 1e9 to 1e10, map blue and lattice orange with seed std bars. Top: r prime at Q prime 2 in x (52 to 64 metres) and y (68.4 to 70 metres), the two origins within their bars. Bottom: chromatic response r prime at Q prime 2 minus Q prime 0 in x and y with the DELPHI and Sacherer level at minus 0.10; in y both origins lie between minus 0.15 and minus 0.46 metres."></div>
+      <figcaption>Code c78cf7f (<span class="num">submit_wake_beta_bench.sh e11</span>). Booster Z fixed energy, CHROMA=1 (Q' 1.99 / 1.99), emittances × 0.01, 50000 particles, 1024 turns, matched bunch, seeds 1 to 3; per origin wake off at 1e10, all columns and longitudinal only at 1e9, 5e9, 1e10. Top: r' = −(Q<sub>on</sub> − Q<sub>long</sub>) / X per N, mean and seed std. Bottom: r'(Q' = 2) − r'(Q' = 0), same seeds, Q' = 0 from the rung 4 repeat (map 3453563 to 3453592, lattice 3448476 to 3448487); dashed: DELPHI / Sacherer, about −0.10 m. Design written before the runs (V23_PLAN.md "Q' = 2 test").
+        Reader <span class="num">~/fccee/scratch/v23_analysis/q2/e11/q2.py</span> (q2.log, bench_long.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>Instrument: y wake-off drift below 2e-5 on all six runs (max 0.57e-5). x 17e-5 to 30e-5, over, as expected (Q''<sub>x</sub> decoherence): x reported only.</li>
+        <li>y β<sub>eff</sub> (fit over N through 0): map 69.049 ± 0.024, lattice 69.001 ± 0.022 m; lattice − map −0.048 m, limit 0.038: FAIL as written. 0.07 % of β<sub>eff</sub>, below h = 0.15 m. At Q' = 0 (rung 4 repeat): −0.025.</li>
+        <li>Top right: per N, r' y map − lattice +0.222, +0.006, +0.056 m at 1e9, 5e9, 1e10, each inside its seed limit (1.057, 0.333, 0.096).</li>
+        <li>Bottom right: chromatic response y at 1e10, map −0.155 ± 0.005, lattice −0.174 ± 0.011 m: same sign on both origins. Step 9.6 (de40478) had map +0.52 to +0.73, lattice −0.19 to −0.40.</li>
+        <li>x (reported): β<sub>eff</sub> lattice − map +0.310 m (limit 0.815).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>|β<sub>eff</sub> y lattice − map| within 2 combined seed std (written before the runs)</td><td><span class="chip c-no">fail</span></td><td>bench_long.log: −0.048, limit 0.038</td></tr>
+          <tr><td>Opposite-sign chromatic response of step 9.6</td><td><span class="chip c-meas">gone</span></td><td>map −0.155, lattice −0.174 m at 1e10</td></tr>
+          <tr><td>Map transverse wake studies at Q' ≠ 0</td><td><span class="chip c-no">not validated</span></td><td>user decision 2026-12-12: map stays at Q' = 0 (step 9.6 limit kept)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rung5">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 5 · booster Z ramp, B7b repeat · CRIANN 3456428 to 3456442 · 2026-12-11</span>
+        <h2>Booster Z ramp with wake: flat-top lattice − map consistent with 0, not resolved at 0.1 %</h2>
+      </div>
+      <span class="verdict v-ok">PASS · STEP 7 CLOSED, TAG v23.7</span>
+    </div>
+    <p class="status">Status 2026-12-14: Step 7 closed by the user on 2026-12-11, tag v23.7, after three reviews (physics, statistics, adversarial); commits 1f07fa3, 75aeeb5. Not validated at the close: IBS on a ramp (study 1 lattice check failed, R-0023), 1e11, damper, map at Q' ≠ 0 with the transverse wake (R-0020), rung 4 x. Watch: lattice σz flat-top slope (post hoc, p 0.06).</p>
+
+    <figure>
+      <div class="plot"><img src="rung5.png" alt="Six panels over 25286 turns. Top: seed means of emit_x, sigma_e and sigma_z for map (12 seeds) and lattice (3 seeds), on top of each other through injection plateau, ramp and flat top. Bottom: lattice over map minus 1 in percent per turn, wandering within about plus or minus 1.7 percent, with the judged flat-top window in green from turn 21979."></div>
+      <figcaption>Code f6ee37d. <span class="num">cycle_Z_v261_hold4s</span>, N 2.5e10, wake and quantum on, IBS and damper off, CHROMA=1, matched bunch, 20000 particles, 25286 turns; lattice seeds 1 to 3 (35 to 37 h each), map seeds 1 to 12. Top: seed means. Bottom: lattice / map − 1 of the seed means per turn; green = flat top (last 3307 turns), the judged window; titles: flat-top gap and 95 % half-width. Design written before the runs (V23_PLAN.md step 7, rung 5).
+        Reader <span class="num">~/fccee/scratch/v23_analysis/step7/rung5/rung5.py</span> (rung5.log); reviews <span class="num">~/fccee/scratch/v23_analysis/step7/review_r5_stats</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>C1, wake window: no particle outside on any turn of the 15 runs; head at most +20.48 mm, tail at least −16.54 mm, windows from [−29.43, +30.70] to [−36.20, +34.10] mm. PASS.</li>
+        <li>C2, flat top, lattice − map, Welch 95 %: emit_x +0.399 % [−0.532, +1.331], σδ +0.061 % [−0.352, +0.475], σz +0.037 % [−0.166, +0.239]. PASS. Half-widths 0.93, 0.41, 0.20 %: above 0.1 %, not resolved there.</li>
+        <li>Against B7b (ae016de, entry step7-sigmaz): σz gap +0.16 % to +0.037 %; flat-top mean_z lattice − map +0.17 mm to +0.0044 mm (lattice +3.1878, map +3.1834 mm).</li>
+        <li>Top: the seed means of the two origins overlap over the whole cycle at this scale. Bottom: the emit_x gap drifts to about −0.3 % on the plateau near turn 10000: seed noise (paired seeds −0.11, +0.07, −0.70 % at turn 9000).</li>
+        <li>Step 7 criterion as written (2 combined seed std): limits emit_x 0.59, σδ 0.27, σz 0.13 %, met. The 0.1 % target was a design value, never derived; 0.1 % on emit_x would need about 82 lattice seeds.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Criterion or statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>C1: bunch inside the wake window on every turn</td><td><span class="chip c-meas">pass</span></td><td>rung5.log, 15 runs</td></tr>
+          <tr><td>C2: flat-top Welch 95 % holds 0, emit_x, σδ, σz</td><td><span class="chip c-meas">pass</span></td><td>rung5.log</td></tr>
+          <tr><td>Resolution 0.1 %</td><td><span class="chip c-no">not reached</span></td><td>half-widths 0.20 to 0.93 %; no more seeds (stopping rule)</td></tr>
+          <tr><td>Lattice σz rises over the flat top in seeds 2 and 3</td><td><span class="chip c-no">watch</span></td><td>post hoc, Welch p 0.06</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rung4-repeat">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 4 repeat · booster Z fixed energy, E9 repeat · CRIANN 3453563 to 3453592 · 2026-12-09</span>
+        <h2>After the Montague fix, map and lattice give the same dipolar-wake β<sub>eff</sub> in y at Q' = 0</h2>
+      </div>
+      <span class="verdict v-ok">PASS IN Y · X NOT DECIDED</span>
+    </div>
+    <p class="status">Status 2026-12-14: Closed for the map (record d3f56c8, part of R-0019). x not decided: the Q''x instrument fails; listed as not validated at the step 7 close.</p>
+
+    <figure>
+      <div class="plot"><img src="rung4e10.png" alt="Four panels against N from 1e9 to 1e10, map blue and lattice orange with seed std bars. Top: r prime against the longitudinal-only runs in x (54 to 58 metres) and y (69.1 to 69.7 metres). Bottom: r against the wake-off runs. In y the two origins lie within their bars at every N."></div>
+      <figcaption>Map at b939dd7 (CRIANN 3453563 to 3453592); lattice longitudinal-only runs at b939dd7 and runs at 887d5e5 (CRIANN 3448476 to 3448487). Q' = 0, N 1e9, 5e9, 1e10, seeds 1 to 3, mean and seed std. Top: r' = −(Q<sub>on</sub> − Q<sub>long</sub>) / X. Bottom: r against the wake-off run. Design written before the runs (V23_PLAN.md step 7, rung 4).
+        Reader <span class="num">~/fccee/scratch/v23_analysis/step7/rung4e10/rung4e10.py</span> (rung4e10.log, bench_long.log, bench_off.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>Instrument: y wake-off drift below 2e-5 on all six runs (max 0.68e-5). x 12e-5 to 29e-5, over, as expected (Q''<sub>x</sub> decoherence): x reported only.</li>
+        <li>y β<sub>eff</sub>, reference longitudinal only: map 69.230 ± 0.027, lattice 69.205 ± 0.019 m; lattice − map −0.025 m, limit 0.038: PASS.</li>
+        <li>y, reference wake off: −0.032 m, limit 0.047: PASS. The +0.6 m map gap of the first rung 4 run is gone.</li>
+        <li>Per N, r' y map − lattice −0.082, −0.022, +0.037 m, inside the seed limits (0.709, 0.306, 0.083) and h = 0.15 m.</li>
+        <li>x (reported): β<sub>eff</sub> lattice − map +0.264 m (limit 0.693).</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="step7-rung4-ki35">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 4 · map y gap: bisect, factor test, fix · CRIANN 3451520 to 3453140 · 2026-12-07 to 2026-12-09</span>
+        <h2>The map y tune gap came from the missing Montague terms in its chromatic phase</h2>
+      </div>
+      <span class="verdict v-ok">FIX VALIDATED · V1, V2 PASS (KNOWN_ISSUES 35)</span>
+    </div>
+    <p class="status">Status 2026-12-14: Fixed at 96aa674 (KNOWN_ISSUES 35, v23.7). Rung 4 repeat passed in y (entry step7-rung4-repeat).</p>
+
+    <figure>
+      <div class="plot"><img src="bisect.png" alt="Two panels: map r = minus dQ over X at N 1e10, seed 1, for each commit since E9, against the lattice line. In y the map sits at 69.23 and 69.28 metres for dd3566e and ab26ab4, near the lattice line at 69.28, then jumps to 69.85 at e45a7b6 and stays between 69.85 and 69.93. In x the map scatters between 56.46 and 57.62 metres around the lattice at 56.48."></div>
+      <figcaption>Map only, N 1e10, seed 1, r = −dQ / X at each commit since E9 (CRIANN 3451520 to 3451541); orange: lattice, rung 4 (CRIANN 3448476 to 3448487). The first rung 4 run (map 3447790 to 3447812, 2026-12-07) gave y gaps map − lattice +0.63, +0.60, +0.62 m at 1e9, 5e9, 1e10; its x instrument check failed (Q''<sub>x</sub> decoherence). Files <span class="num">~/fccee/scratch/v23_analysis/step7/rung4/bisect</span>.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="factor.png" alt="Two panels: map r at the line end and at the kick point, N 1e10, seed 1, for the baseline and three variants. In y the baseline and the no-detuning case fall from 69.9 to 66.9 metres between the two wake positions, the Q double prime 0 case the same; without the longitudinal wake r stays near 69.4 to 69.5 metres. In x Q double prime 0 moves the curve up by about 2 metres."></div>
+      <figcaption>Factor test, map only, N 1e10, seed 1, wake at the line end and at the kick point: baseline, (a) no detuning, (b) no longitudinal wake, (c) Q'' 0 (CRIANN 3452851 to 3452858). Files <span class="num">~/fccee/scratch/v23_analysis/step7/rung4/factor</span>.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="f1.png" alt="Three panels at the line end and the kick point, N 1e10, seed 1: r in x and y for the map before the fix, the map after the fix and the lattice with its band; in y the fixed map lands in the lattice band at both positions, the old map sits 0.65 metres above at the line end. Right: tune shift of the longitudinal-only run against wake off in y, in 1e-6; the fixed map sits on the 6D twiss value at both positions, the old map 28 below at the line end and 29 below at the kick point."></div>
+      <figcaption>Validation of the fix (96aa674), N 1e10, seed 1 (CRIANN 3453136 to 3453140): map before the fix (old), after (F1), lattice; band = lattice ± h. Right: Q<sub>long</sub> − Q<sub>off</sub> in y against the 6D twiss of the lattice with the mean wake loss. Criteria V1, V2 written before the runs (V23_PLAN.md step 7, rung 4). Files <span class="num">~/fccee/scratch/v23_analysis/step7/rung4/f1</span> (f1_check.log, f1_plot.log).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>Bisect: dd3566e reproduces E9 (y 69.229 m). The gap enters at e45a7b6 (+0.575 m), the commit that starts the map at the lattice start; later commits move it by less than 0.1 m.</li>
+        <li>Finer map cuts (CRIANN 3451596, 3451597, 3451600, 3451601) give r<sub>y</sub> 69.90, 69.92 m: lumped transport ruled out. With the wake at the kick point the gap stays (+0.70 m).</li>
+        <li>Factor test: without the longitudinal wake the dependence on the wake position goes (D y −0.10 m against −2.99 m). Without detuning, no change. Q'' 0 moves x only.</li>
+        <li>Longitudinal wake only, line end: map dQ<sub>y</sub> −2.98e-5, lattice −1.8e-6, 6D twiss of the lattice with the mean loss −1.34e-6. The map missed (A<sub>exit</sub> − A<sub>entry</sub>) / 4π per segment, A the Montague function at the cuts.</li>
+        <li>After the fix: y gap map − lattice +0.065 m (line end), +0.084 m (kick point), below 0.15: V1 PASS. Longitudinal-only dQ<sub>y</sub> within 4e-7 of the 6D twiss at both positions: V2 PASS.</li>
+        <li>The dependence of r on the wake position is on both origins (map −3.02, lattice −3.04 m): the benchmark moved to r′ against the longitudinal-only run (b939dd7).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>The y gap enters at e45a7b6</td><td><span class="chip c-meas">measured</span></td><td>bisect</td></tr>
+          <tr><td>Lumped map transport causes it</td><td><span class="chip c-no">refuted</span></td><td>finer cuts: 69.90, 69.92 m</td></tr>
+          <tr><td>The longitudinal wake drives it</td><td><span class="chip c-meas">measured</span></td><td>factor test (b)</td></tr>
+          <tr><td>Cause: Montague boundary terms missing in the map chromatic phase (KNOWN_ISSUES 35)</td><td><span class="chip c-der">derived</span></td><td>matches all four cases to 0.003 (logbook 2026-12-09); confirmed by V1, V2</td></tr>
+          <tr><td>D′ y residual −0.247 (lattice) / −0.260 m (map)</td><td><span class="chip c-meas">measured</span></td><td>lattice 3453224: on both origins, physics of the model</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rung2top">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 2 top · toy ramp flat top · KNOWN_ISSUES 32 to 34 · CRIANN 3429240 to 3446348 · 2026-12-05 to 2026-12-07</span>
+        <h2>On the toy ramp flat top, lattice − map σz is consistent with 0 after the map damping and diffusion fixes; 0.1 % not resolved</h2>
+      </div>
+      <span class="verdict v-ok">CLOSED · CONSISTENT WITH 0, NOT RESOLVED AT 0.1 %</span>
+    </div>
+    <p class="status">Status 2026-12-15: Closed by the user on 2026-12-07 as consistent with 0, not resolved at 0.1 % (about 23 runs per origin needed). KNOWN_ISSUES 32 (12b482c with 33) and 34 (5e5c4cb) fixed; step 7 closed later with rung 5, tag v23.7.</p>
+
+    <figure>
+      <div class="plot"><img src="rung2top.png" alt="Three panels. Left: sigma_z lattice over map minus 1 in percent per turn for 12-seed means at 5e5c4cb, within about plus or minus 0.7 percent, flat top shaded. Middle and right: Welch 95 percent intervals of lattice minus map flat-top run means for sigma_z and emit_x at three map code points e79ce87, 12b482c and 5e5c4cb; all intervals contain 0 and all are wider than the 0.1 percent lines."></div>
+      <figcaption>Toy ring ramp 5 to 11.4 GeV (<span class="num">cycle_toy_ramp.pickle</span>), quantum on, no wake, 20000 particles, 30809 turns. Lattice seeds 1 to 12 (3414847 to 3414855 odd, 3429240 to 3429252 even); map seeds 1 to 12 at e79ce87 (3427922 to 3427926, 3429241 to 3429253 odd), 12b482c (3443323 to 3443334) and 5e5c4cb (3446337 to 3446348). Welch 95 % on run means over the flat top, turns 22147 to 30808. Redrawn 2026-12-15 from the archived runs (CC <span class="num">/sps/m4cast/FCCee/_results/results_criann/v23_20261207</span>); the earlier session reader was not archived.
+        Reader <span class="num">~/fccee/scratch/v23_analysis/step7/board_rungs/figs.py</span> (numbers.txt, series.npz).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>5e5c4cb (KNOWN_ISSUES 34, final): σz +0.024 % [−0.114, +0.161], emit_x +0.031 % [−0.254, +0.316]. Both hold 0; half-widths above 0.1 %.</li>
+        <li>12b482c (KNOWN_ISSUES 32, 33): σz −0.022 % [−0.159, +0.115]. emit_x −0.226 % [−0.511, +0.058] (recomputed here; the plan gives the paired shift +0.3285 % only).</li>
+        <li>e79ce87, full flat top: σz −0.096 % [−0.233, +0.042] (recomputed). The stage 2 check in the plan used four 2000-turn blocks (turns 22147 to 30146) and gave −0.078 % [−0.217, +0.062]; the reader reproduces it on that window.</li>
+        <li>KNOWN_ISSUES 32: the ramp map kept the injection damping partition; predicted σz gap at top −0.075 %, measured −0.078 %. After 12b482c, τ map / lattice − 1: z −2.8e-6, x −5.6e-6, y +8.8e-7 (noise-off runs 3429398, 3429399, 3443310; not in this figure).</li>
+        <li>KNOWN_ISSUES 34 check C3: paired new / old emit_x −0.2574 %, σz −0.0457 %, σδ −0.0456 %, each within 3.3e-6 of the prediction.</li>
+        <li>Left: lattice / map − 1 per turn stays within about ±0.7 % (read from the figure).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Flat-top Welch 95 % holds 0, σz and emit_x, at 5e5c4cb</td><td><span class="chip c-meas">pass</span></td><td>numbers.txt; V23_PLAN.md step 7</td></tr>
+          <tr><td>Resolution 0.1 %</td><td><span class="chip c-no">not reached</span></td><td>half-width 0.137 % (σz), about 23 runs per origin needed</td></tr>
+          <tr><td>Map damping at top equals the lattice after KI 32, 33</td><td><span class="chip c-meas">measured</span></td><td>3443310, within 6e-6</td></tr>
+          <tr><td>Map run-mean variance excess 3.1</td><td><span class="chip c-der">derived</span></td><td>a 5 to 10 % value under the fitted noise model (3446281 to 3446292)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rungF2">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung F v2 · booster Z extraction 45.6 GeV fixed · CRIANN 3426409 to 3427921 · 2026-12-04 to 2026-12-07</span>
+        <h2>At Z extraction, with 8 seeds per origin, lattice − map σz is −0.07 % and its interval holds 0</h2>
+      </div>
+      <span class="verdict v-ok">PASS · HALF-WIDTH 0.084 %</span>
+    </div>
+    <p class="status">Status 2026-12-15: PASS under the run-mean Welch instrument adopted after the three reviews of 2026-12-06. Supersedes the rung F fails as written (entry step7-rungF) and the 6d64cfa rerun fail (+9.40 / +8.15 sd), which compared maps before KNOWN_ISSUES 28 to 31.</p>
+
+    <figure>
+      <div class="plot"><img src="rungF2.png" alt="Three panels. Left and middle: sigma_z and sigma_e lattice over map minus 1 per turn for 8-seed means, within about plus or minus 0.75 percent, judged window from turn 4000 shaded, mean line at minus 0.07 percent. Right: run means of the 8 lattice and 8 map runs relative to the map mean, spread about plus or minus 0.15 percent, with the Welch interval from minus 0.153 to plus 0.014 percent."></div>
+      <figcaption>Booster V26.1 at Z extraction, 45.6 GeV fixed, quantum on, no wake, matched bunch, 20000 particles, 20000 turns, seeds 21 to 28. Lattice 3427343 to 3427350 (submitted at 579bbfa; the later fixes are map only), map 3427914 to 3427921 at e79ce87. Welch 95 % on run means, turns 4000 to 19999 (the window that reproduces the plan's number; <span class="num">rungF3/design.txt</span> was a session file, not archived). Redrawn 2026-12-15 from the archived runs on CC.
+        Reader <span class="num">~/fccee/scratch/v23_analysis/step7/board_rungs/figs.py</span> (numbers.txt).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>σz lattice − map −0.070 % [−0.153, +0.014]; σδ −0.069 % [−0.152, +0.014]. The plan gives σz −0.070 % [−0.154, +0.014]; the lower bound differs in the third decimal (−0.1533 here).</li>
+        <li>Design resolution 0.1 %: the half-width 0.084 % is below it. The 579bbfa map gave −0.071 %.</li>
+        <li>Stage 1 pilot (3426409 to 3426411): 2000-turn blocks correlated (lag-1 +0.24), 4000-turn blocks sd 0.20 %, standard error per run 0.10 %: 8 runs per origin for 0.1 %.</li>
+        <li>Right: run means spread about ±0.15 % around the map mean on both origins (read from the figure); no run-level variance excess (lattice 0.57, maps 1.08).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Welch 95 % of lattice − map holds 0, σz and σδ</td><td><span class="chip c-meas">pass</span></td><td>numbers.txt</td></tr>
+          <tr><td>Resolution 0.1 % reached</td><td><span class="chip c-meas">pass</span></td><td>half-width 0.084 %</td></tr>
+          <tr><td>Window turns 4000 to 19999</td><td><span class="chip c-der">reconstructed</span></td><td>reproduces −0.070 %; design file not archived</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rung3">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 3 · booster W 120 GeV fixed · KNOWN_ISSUES 27 to 31 · CRIANN 3415216 to 3427911 · 2026-12-02 to 2026-12-05</span>
+        <h2>At W extraction, where U0 / E is 1.4e-2, map and lattice agree after the map diffusion, RF lag and segment fixes</h2>
+      </div>
+      <span class="verdict v-ok">PASS AT e79ce87 · UNTAPERED AND TAPERED</span>
+    </div>
+    <p class="status">Status 2026-12-15: PASS at e79ce87 (+0.10 to +0.49 sd untapered, +0.87 to +0.97 sd tapered). Fixes from this rung: 29da1ab (map diffusion per segment), d051410 (KNOWN_ISSUES 27, RF lag_taper), 579bbfa (28), e79ce87 (29 to 31). Open: 39 µm of the bunch mean_z offset from the twiss closed orbit, equal on both origins.</p>
+
+    <figure>
+      <div class="plot"><img src="rung3.png" alt="Three panels. Left and middle: sigma_z seed means over 2000 turns, untapered and tapered; the e79ce87 map and the lattice overlap near 2.455 mm, the first map sits near 2.435 mm. Right: lattice minus map over pooled seed sd for sigma_z, sigma_e, mean_z and emit_x at three map code points; the first map is outside plus or minus 2 (sigma_z plus 11.9 and plus 11.3, tapered mean_z minus 35.0), the later points inside."></div>
+      <figcaption>Booster V26.1 at W extraction, 120 GeV fixed, V 1.964 GV, quantum on, no wake, CHROMA=1, matched bunch, 20000 particles, 2000 turns, seeds 1 to 5. Lattice untapered 3415216 to 3415224 (even), tapered 3416382 to 3416390 (even). Map: first 3415217 to 3415225 / 3416383 to 3416391 (odd, 5f6611e); 3418340 to 3418344 (29da1ab) / 3418673 to 3418677 (d051410); 3427902 to 3427911 (e79ce87). Test written before the runs: turns 1000 to 1999, lattice − map within 2 pooled seed sd. Redrawn 2026-12-15 from the archived runs on CC.
+        Reader <span class="num">~/fccee/scratch/v23_analysis/step7/board_rungs/figs.py</span> (numbers.txt).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>First map, diff / pooled sd σz, σδ, mean_z, emit_x: untapered +11.89, +0.11, +5.00, +2.79; tapered +11.29, −4.54, −34.98, +0.77. FAIL (map σz −0.91 % untapered).</li>
+        <li>29da1ab, each segment with the lattice quantum diffusion: untapered −0.92, −1.72, +0.16, +0.97 PASS; tapered mean_z −34.75 FAIL. Cause: the taper's cavity lag_taper (−13.56 µm at 800 MHz) absent from the map (KNOWN_ISSUES 27). d051410: tapered +0.83, +0.91, +0.69, +0.52 PASS.</li>
+        <li>e79ce87 (KNOWN_ISSUES 28 to 31): untapered +0.49, +0.45, +0.26, +0.10; tapered +0.90, +0.91, +0.97, +0.87. PASS. New − B4 map, untapered: σz −0.100 %, σδ −0.154 % (G3 predicted −0.095, −0.149 %).</li>
+        <li>Left and middle: the first map σz sits about 0.02 mm (0.9 %) below the lattice; the e79ce87 map overlaps it (read from the figure).</li>
+        <li>Side result: xtrack <span class="num">twiss(radiation_method='full')</span> overestimates σδ by 2.1 % here (reproduced 2026-12-15 from public inputs; the code uses kick_as_co).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Rung 3 test at e79ce87, untapered and tapered</td><td><span class="chip c-meas">pass</span></td><td>numbers.txt; V23_PLAN.md step 7</td></tr>
+          <tr><td>Bunch mean_z − twiss zeta_co +126.9 µm (untapered); RF curvature gives +87.7 µm</td><td><span class="chip c-der">derived</span></td><td>potential well of the sinusoidal RF, no wake</td></tr>
+          <tr><td>The other 39 µm, equal on both origins</td><td><span class="chip c-no">open</span></td><td>not explained</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rung2">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 2 · toy ring ramp · CRIANN 3413324 to 3427926 · 2026-12-01 to 2026-12-05</span>
+        <h2>Through a ramp, map and lattice give the same σz, σδ and mean_z at the end of each phase</h2>
+      </div>
+      <span class="verdict v-ok">PASS · 9 OF 9 AT V4 AND e79ce87</span>
+    </div>
+    <p class="status">Status 2026-12-15: PASS at V4 (e0bd257) and at e79ce87. Fixes from this rung: run reference particle set at load (taper energy), map longitudinal excitation as a δ kick on the synchrotron mode (KNOWN_ISSUES 25), map orbit terms following the lattice closed orbit (fix 3). The flat-top σ gap at e79ce87 (−1.51 sd, map +0.38 %) was followed up as rung 2 top.</p>
+
+    <figure>
+      <div class="plot"><img src="rung2.png" alt="Top: seed means of sigma_e, sigma_z and the 200-turn running mean of mean_z over 30809 turns for map e79ce87 and lattice, overlapping, with the three 1000-turn test windows shaded. Bottom left: lattice minus map over pooled seed sd at nine points for the V4 map and the e79ce87 map, all inside plus or minus 2; the e79ce87 flat-top sigma points at minus 1.51. Bottom right: lattice over map minus 1 per turn, within about plus or minus 1 percent."></div>
+      <figcaption>Toy ring ramp 5 to 11.4 GeV (<span class="num">cycle_toy_ramp.pickle</span>; flat bottom, ramp, flat top end at turns 11282, 14310, 30809), quantum on, no wake, matched bunch, 20000 particles, seeds 1 to 5. Lattice 3414847 to 3414855 (odd, e0bd257; bit-identical to V3), map V4 3414848 to 3414856 (even), map e79ce87 3427922 to 3427926. Test written before the runs: 1000-turn means ending at each phase end, lattice − map within 2 pooled seed sd. Redrawn 2026-12-15 from the archived runs on CC; the reader reproduces V4 to two digits.
+        Reader <span class="num">~/fccee/scratch/v23_analysis/step7/board_rungs/figs.py</span> (numbers.txt).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>V4, diff / pooled sd σz, σδ, mean_z: end of flat bottom +0.45, +0.45, −0.22; end of ramp +0.37, +0.16, −0.43; end of flat top +0.26, +0.11, +0.40. PASS.</li>
+        <li>e79ce87 (recomputed; the plan gives 9 of 9 and the top value): +0.51, +0.52, −0.27; −0.54, −0.53, +0.19; −1.51, −1.51, +0.22. PASS.</li>
+        <li>First run (41ea1c1): σ at top 77 pooled sd apart, map σδ 18.9 % low (excitation fixed to the table RF); lattice mean_z −26.5 mm (taper at the optics file energy). V3: mean_z −27 and −25 sd (lattice closed-orbit shift at top, fix 3). Not in the figure.</li>
+        <li>Top right: map and lattice mean_z follow the same centre shape through the ramp, to about +52 µm at top (read from the figure; V4 lattice +52.7, map +52.2 µm).</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Rung 2 test, V4 and e79ce87</td><td><span class="chip c-meas">pass</span></td><td>numbers.txt; V23_PLAN.md step 7</td></tr>
+          <tr><td>Map σ +0.38 % above the lattice at top (e79ce87)</td><td><span class="chip c-meas">measured</span></td><td>followed in step7-rung2top</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-maplin">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · map correction hunt · laptop, no tracking · 2026-11-29</span>
+        <h2>Five map terms conserve the lattice closed orbit, Qs and damping at every segmentation</h2>
+      </div>
+      <span class="verdict v-ok">PASS ON THE INSTRUMENT · NOT YET IN THE CODE</span>
+    </div>
+    <p class="status">Status 2026-12-14: In production at e2d8e67 (2026-11-30), regression test <span class="num">tests/test_map_conservation.py</span> (harness fixed in 969392c). Laptop tracked check, quantum off: booster mean_z −33.84 against lattice −33.73 µm, toy −0.08 against −0.03 µm, pass. Quantum on, the −2.1 µm mean_z gap left was closed by quadrupole radiation on the map (HQ, 62ae0e1; +0.04 µm, limit 0.48). The constant Qs residual (−3 to −4.5e-7) has no later identification (logbook 2026-11-30, V23_PLAN.md step 7).</p>
+
+    <figure>
+      <div class="plot"><img src="maplin.png" alt="Six panels, booster and toy, closed orbit, Qs and tau_s of the map minus the lattice against the number of cuts. The map as built has errors falling with N (orbit minus 17 and minus 35 micrometres at N 1). Each added correction removes one dependence; with all five the orbit and tau_s sit on zero and Qs at a constant minus 3 to minus 4.5e-7."></div>
+      <figcaption>Code ef204ad. Instrument <span class="num">step7/maplin.py</span>: the run code's own map line (setup of run_simulation, tracking replaced), closed orbit by Newton on the one-turn map, Qs and τ<sub>s</sub> from the eigenvalues of the one-turn Jacobian, against the lattice 6d twiss set up as the run code. Validated on the tracked M-cuts: orbit within 0.004 µm, τ<sub>s</sub> within 0.1 turn, Qs +3e-7 (booster) and +8 to 9e-7 (toy, constant in N, outside the 5e-7 written). Corrections cumulative, each added after the previous one left a residual (V23_PLAN.md).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>HC′: the map damps pzeta about zero while its per-segment loss already holds the δ-dependent part; damping about the lattice pzeta<sub>co</sub> removes the N-dependent orbit term (booster −17.07 to −1.54 µm).</li>
+        <li>HD: pzeta damping with the loss, after half the slip; Qs error +50e-7 / +83e-7 at N 1 to a constant −4.5e-7 / −3.0e-7.</li>
+        <li>HE: damping factor exp(−r) for 1 − r; τ<sub>s</sub> error −0.47 / −0.77 turns to within 0.06.</li>
+        <li>HF: map RF lag from the table U0, as the lattice cavities; removes the booster's 1.54 µm (the 1278 eV twiss − table difference).</li>
+        <li>HG: constant ζ shift per segment for the lattice closed-orbit path; removes the toy taper term (29 µm).</li>
+        <li>Out: HA (slip split f 0.50) and HB (δ² path 0.015 µm). Left: Qs −3 to −4.5e-7, constant, not identified.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="step7-mcuts-sumL2">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · booster M-cuts E, segment-length scaling · laptop · 2026-11-29</span>
+        <h2>The lumped-map error scales as the sum of squared segment lengths; the booster orbit keeps about 2 µm</h2>
+      </div>
+      <span class="verdict v-warn">EXPLORATORY · 1.7 TO 2.0 µM ORBIT TERM LEFT</span>
+    </div>
+    <p class="status">Status 2026-12-14: Superseded by the map correction hunt (entry above): HF (map lag from the table U0) removes the 1.54 µm booster constant, and with the five terms the orbit is within 0.05 µm of the lattice at every N. In production at e2d8e67 (V23_PLAN.md step 7).</p>
+
+    <figure>
+      <div class="plot"><img src="mcuts_sumL2.png" alt="Nine panels, rows toy, booster length cuts, booster energy cuts; columns orbit, Qs, tau_s against the sum of squared segment lengths over C squared. All points lie on straight lines. Toy limits land on the lattice references; booster Qs and tau_s land on them, booster orbit stops about 1.7 micrometres below the lattice line."></div>
+      <figcaption>Code 382deb4. Booster M-cuts E: as M-cuts, cuts at equal cumulative radiated energy (sum h² L over the bends); same values as the length cuts within 0.04 µm, a + b/N rms 1.47 µm: second map term as written. Panels: exploratory, variable x = Σ L<sub>i</sub>² / C² over the actual map segments chosen after the results. Qs reference: M-cuts N 1 minus the paired map − lattice gap of the matched bunch (booster 0.0196808, toy 0.0338611), since the fitted Qs depends on the bunch. Reader <span class="num">step7/mcuts_sumL2.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>All three quantities are linear in x on both rings: orbit rms 0.11 to 0.20 µm, Qs 2 to 7e-8, τ<sub>s</sub> below 0.006 turns.</li>
+        <li>Qs limits within 4e-7 of the like-for-like lattice reference; τ<sub>s</sub> 0.03 to 0.06 turns below the lattice.</li>
+        <li>Orbit: toy limit 0.36 µm from its untapered twiss; booster limit −35.71 / −35.75 µm, 1.65 to 1.69 µm from the twiss −34.06, 2.0 µm from the tracked −33.72. Not identified.</li>
+        <li>At the default cuts the segmentation term is 15.5 µm of the 17.4 µm rung F map orbit offset.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="step7-mcutsB">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · booster M-cuts · laptop · 2026-11-29</span>
+        <h2>Booster map orbit, Qs and damping move toward the lattice with segmentation, slower than 1/N</h2>
+      </div>
+      <span class="verdict v-warn">H2 NOT OUT · TOY SPLIT NOT CONFIRMED</span>
+    </div>
+    <p class="status">Status 2026-12-14: Superseded. H2 (lumped map) confirmed and corrected by HC′ to HG, in production at e2d8e67. Tracked booster F-q0 after the fix: mean_z −33.84 against lattice −33.73 µm (old map −50.92), τ<sub>s</sub> 1286.15 against 1286.17 turns (logbook 2026-11-30, V23_PLAN.md step 7).</p>
+
+    <figure>
+      <div class="plot"><img src="mcutsB.png" alt="Three panels against 1/N. Map mean_z rises from minus 51.1 at N 1 to minus 36.7 micrometres at N 32, toward the lattice lines at minus 34; the a plus b over N fit misses the points. Map Qs falls from 0.0196865 to 0.0196815, above the lattice 0.0196787. tau_s rises from 1285.69 to 1286.12 turns, below the lattice 1286.18."></div>
+      <figcaption>Code b64afee. Booster 45.6 GeV fixed, map only, wake off, quantum off, matched, seed 1, 1000 particles, 15000 turns. N − 1 cuts at the sliced element nearest k C / N (N 2 and 4 at IPs), added to the default cuts (start, kick point, cavity). Design written before the run (V23_PLAN.md, booster M-cuts). Reader <span class="num">step7/mcuts_fig.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>Instrument check: N 1 gives −51.1335 µm, equal to the earlier map closed-orbit run (−51.133).</li>
+        <li>Orbit moves 14.5 µm, monotone, to −36.67 µm at N 32: 2.6 µm from the lattice twiss −34.06. H2 not out.</li>
+        <li>a + b/N fits badly (rms 1.46 µm against 0.14 on the toy); its limit −37.47 µm is 3.4 µm from the twiss, and N 32 is already past it. The written test for the toy split fails.</li>
+        <li>Qs and τ<sub>s</sub> also move toward the lattice: 64 % of the Qs gap removed at N 32; τ<sub>s</sub> 0.06 turns from the lattice.</li>
+        <li>Not separated: the cut count misdescribes segmentation on a ring with long straights, or a second map term. Proposed discriminator, not run: cuts by equal radiated energy per segment.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="step7-r1q0-mcuts">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · R1-q0, M-cuts, per-turn criterion · CRIANN 3410101 to 3410112, laptop · 2026-11-29</span>
+        <h2>Quantum off, the toy gaps come from the lumped map: Qs, damping and orbit fall with segmentation as 1/N</h2>
+      </div>
+      <span class="verdict v-warn">MODEL DIFFERENCE · MAP SEGMENTATION</span>
+    </div>
+    <p class="status">Status 2026-12-14: Fixed at e2d8e67. Tracked toy R1-q0, quantum off: breathing f / 2 0.0338617 against lattice 0.0338618 (old 0.0338703), largest paired gap 0.009 % (old 0.67 %), mean_z −0.08 against −0.03 µm (V23_PLAN.md step 7, tracked check). Rung 1 map reruns passed later (next entry).</p>
+
+    <figure>
+      <div class="plot"><img src="r1q0_mcuts.png" alt="Three panels. (a) Maximum paired sigma_z gap per 250 turns grows linearly to 0.76 percent matched and 6.7 percent unmatched, on top of the predicted Qs-dephasing curves. (b) Synchrotron tune: lattice runs at 0.0338617 to 0.0338622, map runs 8.4e-6 higher; M-cuts map tune falls with 1/N to the lattice value. (c) Map closed orbit against 1/N from minus 35.6 to minus 30.1 micrometres, fit limit minus 29.7, near the untapered twiss minus 29.1; lattice tracked and tapered twiss at minus 0.03."></div>
+      <figcaption>Code fd2f79b. Toy v4 (rung 1 lattice), 5 GeV fixed, wake off, SR without quantum excitation. R1-q0: seeds 1 to 3, matched and unmatched, both origins, 20000 particles, 15856 turns, same initial bunch on both origins. M-cuts: map only, matched, seed 1, 1000 particles, 8000 turns, N − 1 extra cuts at quadrupole entries near k C / N. Qs from a damped sine fit of log σz (breathing, f / 2). Lattice twiss set up as the run code, with and without the TAPER step.
+        Readers <span class="num">step7/r1q0_mcuts_fig.py</span>, <span class="num">qs_fit.py</span>, <span class="num">rungF_eneloss.py [taper]</span>.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="crit3_rung1.png" alt="Four panels of the new per-turn criterion on R1-q0: matched sigma_z and sigma_delta rest near the grey band edge at the end of the run; unmatched gaps oscillate with a linearly growing envelope to 6 percent, far outside the band."></div>
+      <figcaption>New per-turn criterion (written after rung 1 failed, a new analysis) on R1-q0 against the rung 1 quantum-on band. Reader <span class="num">step7/crit3.py</span>.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="plot"><img src="crit3_rungF.png" alt="Four panels of the new per-turn criterion on rung F-q0: matched inside the band; unmatched rest touches the band on a few dozen turns where the band narrows to 0.05 percent."></div>
+      <figcaption>Same criterion on rung F-q0 (booster 45.6 GeV, CRIANN 3409295 to 3409306) against the rung F quantum-on band.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plots show</h3>
+      <ul>
+        <li>R1-q0, as written: model difference. The 3-seed mean gap reaches 0.76 % matched and 6.7 % unmatched, above the quantum-on rms 0.49 / 0.55 %, same sign in all seeds on 96 to 98 % of turns.</li>
+        <li>(a) Two measured terms predict it: map Q<sub>s</sub> above the lattice by 8.4e-6 (2.5e-4 relative, all 12 runs) dephases the breathing, 2 A sin(2π ΔQ<sub>s</sub> t); map τ<sub>s</sub> 1566.3 against 1567.1 turns adds a linear term. Predicted 0.84 / 6.6 % at the end, observed 0.76 / 6.7 %.</li>
+        <li>(b) Lattice Q<sub>s</sub> equals the table (0.0338621) within 5e-7. The M-cuts map Q<sub>s</sub> falls as a + b/N with b 8.3e-6, equal to the R1-q0 ΔQ<sub>s</sub>, and a 0.0338613. τ<sub>s</sub> also moves: 1566.26 (N 1) to 1567.01 (N 16), lattice 1567.13.</li>
+        <li>(c) Lattice tracked orbit −0.03 µm, equal to its tapered 6d twiss. Map −35.56 µm at N 1 (CRIANN and laptop within 0.003 µm), a + b/N limit −29.74 µm (b −5.87, residual 0.14 µm), 0.6 µm from the untapered twiss −29.14 µm. H2 not out: the orbit moves 5.5 µm with N.</li>
+        <li>Cavity lag_taper is 0.05 µm: the taper moves the orbit through the magnets, not the RF phase. The map has no taper; why its limit sits on the untapered orbit is proposed (slippage on the full δ, sawtooth included), not checked in the map code.</li>
+        <li>Rung F-q0, new criterion: unmatched fails on 23 to 33 turns. Same mechanism: map Q<sub>s</sub> 2.5 to 3.6e-4 above, predicted 0.30 %, observed 0.29 %. Booster not yet tested against N.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Item</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>R1-q0: gap below the quantum-on rms every turn (written before the run)</td><td><span class="chip c-no">fail: model difference</span></td><td>(a): 0.76 / 6.7 %, same sign</td></tr>
+          <tr><td>M-cuts: H2 out if the orbit moves less than 1 µm, N 1 to 16 (written before the run)</td><td><span class="chip c-meas">H2 not out</span></td><td>(c): 5.5 µm, a + b/N</td></tr>
+          <tr><td>New criterion (a) equilibrium shift, R1-q0 and F-q0</td><td><span class="chip c-meas">pass</span></td><td>0.025 % vs 0.30 / 0.42 %; 0.018 % vs 0.34 / 0.37 %</td></tr>
+          <tr><td>New criterion (b) rest within the per-turn band</td><td><span class="chip c-no">fail</span></td><td>R1-q0 matched 2 to 3 turns, unmatched 12300; F-q0 unmatched 23 to 33</td></tr>
+          <tr><td>Offset split: 29.1 µm taper + 5.9 µm lumped map + 0.6 µm left</td><td><span class="chip c-der">proposal</span></td><td>(c); mechanism of the taper term not checked in code</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rung1">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung 1 · toy ring · CRIANN 3409987 to 3410006 · 2026-11-29</span>
+        <h2>Toy ring repeats rung F: per-turn and mean_z fail as written, everything else passes</h2>
+      </div>
+      <span class="verdict v-bad">FAIL AS WRITTEN · PER TURN, MEAN_Z</span>
+    </div>
+    <p class="status">Status 2026-12-14: Closed by a pass. Map reruns against the stored lattice runs: 16 of 16 PASS at 6d64cfa (CRIANN 3421556 to 3421565) and again at e79ce87 (CRIANN 3427892 to 3427901) (logbook 2026-12-04, 2026-12-06).</p>
+
+    <figure>
+      <div class="plot"><img src="rung1.png" alt="Six panels for rung 1 on the toy ring: sigma_z and sigma_delta seed-mean gaps wandering between plus 0.4 and minus 1 percent with matched and unmatched on the same path, mostly inside a grey band; unmatched breathing equal on both origins; bunch tilt equal; mean_z lattice minus map stationary near plus 36 micrometres; equilibrium sigma_delta and emit_x within the bands."></div>
+      <figcaption>Code 324668b. Toy v4 at Q<sub>x</sub> / Q<sub>y</sub> frac 0.16 / 0.20, Q' 0 (the D' lattice), 5 GeV fixed, wake off, SR with quantum excitation, 20000 particles, 15856 turns (5 τ<sub>x</sub>), seeds 1 to 5, matched and unmatched, lattice and map. Band 2 √(var<sub>L</sub>/5 + var<sub>M</sub>/5). Criteria written before the run (V23_PLAN.md, rung 1).
+        Reader <span class="num">step7/rung1_fig.py</span> (rung F reader, seed count from the data).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a), (b) Per turn: 18 to 23 % of turns outside the band. A fail as written. The null rate of this band with 5 seeds per origin is 8.1 % (t with 8 degrees of freedom). The gap wanders over thousands of turns, down to −1 % near turn 10500.</li>
+        <li>(a), (b) Matched and unmatched follow the same path: the wander is shared by seed, as in rung F. Rung F-q0 attributes that pattern to the two quantum-noise streams on the booster. Not yet shown on the toy.</li>
+        <li>(a), (b) Last 1000 turns: σz −0.23 / −0.14 %, σδ −0.26 / −0.17 % (matched / unmatched), inside the band. Same sign as rung F.</li>
+        <li>(c), (d) Unmatched breathing equal on both origins (amplitude +0.0011, band 0.0015; phase +0.007 rad, band 0.068). Tilt equal (−0.0002, band 0.0004).</li>
+        <li>(e) mean_z lattice − map +35.6 µm, band 1.5 µm, stationary over 15856 turns. A fail as written. On the booster the same offset (+17 to +20 µm) sits in the map closed orbit.</li>
+        <li>(f) Equilibrium σδ and ε<sub>x</sub> within the band on both origins, both bunches. No particle lost in 20 runs.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Criterion (written before the run)</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>σz, σδ gap within the band on every turn</td><td><span class="chip c-no">fail</span></td><td>(a), (b): 18 to 23 % outside, null 8.1 %</td></tr>
+          <tr><td>mean_z equal</td><td><span class="chip c-no">fail</span></td><td>(e): +35.6 µm, band 1.5</td></tr>
+          <tr><td>Tilt equal; unmatched breathing equal</td><td><span class="chip c-meas">pass</span></td><td>(c), (d)</td></tr>
+          <tr><td>Equilibrium σδ, ε<sub>x</sub> at the twiss values on both origins</td><td><span class="chip c-meas">pass</span></td><td>(f)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="step7-rungFq0">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung F-q0 · CRIANN 3409295 to 3409306 · 2026-11-29</span>
+        <h2>Without quantum noise the origins agree to 0.1 %: the rung F per-turn excess was the noise streams</h2>
+      </div>
+      <span class="verdict v-ok">NOISE STREAMS SUPPORTED · LATTICE ORBIT −33.72 µm</span>
+    </div>
+    <p class="status">Status 2026-12-14: Superseded. The map orbit (−50.91 µm) and damping terms were corrected at e2d8e67: map −33.84 against lattice −33.73 µm, quantum off, laptop. Rung F closed by rung F v2, PASS 2026-12-06 (see the rung F entry).</p>
+
+    <figure>
+      <div class="plot"><img src="rungFq0.png" alt="Three panels. Left: 3-seed mean of the lattice over map gap in sigma_z and sigma_delta with quantum excitation off; the 200-turn running means of all four cases rise together from 0 to 0.11 percent at turn 4000, on the line predicted from the fitted damping rates, inside the quantum-on rms lines at 0.38 and 0.45 percent. Middle: sigma_z damping from 2.65 mm to 0.12 mm on both origins. Right: mean_z of the matched bunch over the last 3000 turns, lattice oscillating around minus 33.7 micrometres and map around minus 50.9, against the twiss and laptop values."></div>
+      <figcaption>Code 877bf8b (same-bunch fix), booster 45.6 GeV fixed, wake off, <span class="num">--gaussian_noise 0</span>, 20000 particles, 4000 turns, seeds 1 to 3, matched and unmatched, lattice and map. Quantum-on rung F for comparison. Reading written before the run (V23_PLAN.md, rung F-q0).
+        Reader <span class="num">step7/rungFq0_fig.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>Turn 0: σz, σδ gaps 0 (unmatched) and 2e-7 (matched). The two origins start from the same bunch on CRIANN too.</li>
+        <li>(a) The 3-seed mean gap stays below the quantum-on rms on every turn in all four cases: max 0.20 % (matched), 0.40 % (unmatched, breathing peak) against 0.37 to 0.45 %. As written: noise streams supported. Seed scatter 0.015 %, against 0.5 % with quantum on.</li>
+        <li>(a) A small deterministic difference remains: the gap grows linearly to 0.11 % at turn 4000, the same in σz and σδ, matched and unmatched, all seeds. Fitted amplitude damping times: lattice 1286.2, map 1285.7 turns (lattice damps 3.7e-4 slower). The dashed line from these rates lies on the running means. At equilibrium it would shift σ by about 0.02 %. Its cause is not examined.</li>
+        <li>(c) Matched bunch, last 1000 turns: lattice −33.72 ± 0.01 µm, map −50.91 ± 0.01 µm (seed spread). Lattice against 6d twiss −34.06: +0.34 µm. Against the rung F implied −30.7: −3.0 µm. The 3.3 µm left open sits in the quantum-on run, not in the zero-amplitude orbit. Map against the laptop −51.13: +0.22 µm. Lattice − map +17.19 µm (laptop +17.1).</li>
+        <li>(c) The unmatched bunch still carries a ±100 µm synchrotron dipole at turn 4000, so its 1000-turn mean is not a clean orbit (−31.92 / −49.24). Lattice − map +17.32 µm, the same offset.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Rung F per-turn excess comes from the two quantum-noise streams</td><td><span class="chip c-meas">measured</span></td><td>(a): criterion written before the run met in all four cases</td></tr>
+          <tr><td>Lattice damps 3.7e-4 slower than the map</td><td><span class="chip c-meas">measured</span></td><td>(a): fit, 3 seeds, σz and σδ; cause open</td></tr>
+          <tr><td>Lattice closed orbit at the start −33.72 µm, twiss −34.06</td><td><span class="chip c-meas">measured</span></td><td>(c), matched</td></tr>
+          <tr><td>Map closed orbit −50.91 µm, offset lattice − map +17.2 µm</td><td><span class="chip c-meas">measured</span></td><td>(c); laptop −51.13 / +17.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article id="toy-dprime">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Toy ring · D' loss test · laptop · 2026-11-29</span>
+        <h2>v4 at 0.16 / 0.20 keeps all 20000 particles over 5 τ<sub>s</sub></h2>
+      </div>
+      <span class="verdict v-ok">PASS AS WRITTEN · 0 LOST, LIMIT 40</span>
+    </div>
+    <p class="status">Status 2026-12-14: Closed by a pass. Toy v4 at 0.16 / 0.20 carried rung 1: no particle lost in its 20 runs (entry step7-rung1). The quantum lifetime formula stays unverified; no later test recorded.</p>
+
+    <figure>
+      <div class="plot"><img src="toy_dprime.png" alt="Three panels for the toy ring v4 with quantum radiation over 7835 turns: losses stay at 0 of 20000 against a pass limit of 40; the final x amplitude distribution lies on the Rayleigh curve of the equilibrium emittance down to 1e-4; the largest x amplitude per 100 turns rises with the emittance and reaches 5.2 sigma once, against the 4.5 and 5 sigma aperture lines."></div>
+      <figcaption>Toy v4 (<span class="num">_inputs/toy_ring.json</span> at 235c3f5) rematched to Q<sub>x</sub> / Q<sub>y</sub> frac 0.16 / 0.20 (measured 25.155 / 25.195), Q' 0, production slicing, tapered, quantum on. T6 linac bunch (σ<sub>z</sub> 4 mm, σ<sub>δ</sub> 1e-3), 8 independent parts of 2500 (<span class="num">default_rng([1, k])</span>), 7835 turns = 5 τ<sub>s</sub> (τ<sub>s</sub> 1567, τ<sub>x</sub> 3171 turns). Amplitudes in σ of the equilibrium x emittance. Pass limit written before the run: at most 40 lost, the lifetime formula at 4.5 σ (labelled, source unverified).
+        Run <span class="num">step7/toy/dprime.py</span>, reader <span class="num">dprime_fig.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a) 0 of 20000 lost in 7835 turns. Pass as written. The formula predicted 40 at a 4.5 σ aperture (P(0) = 4e-18) and 5 at 5 σ (P(0) = 0.7 %).</li>
+        <li>(b) Final x amplitudes follow the Rayleigh curve of the equilibrium emittance down to 1e-4: median 1.173 against 1.177. The bunch has reached its equilibrium; the tail is not cut. The y curve sits at 0 in these units: no vertical equilibrium emittance in the toy (no coupling).</li>
+        <li>(c) The largest amplitude follows √(2 ln N) of the growing emittance and reaches 5.2 σ near turn 5800 without a loss. The x aperture seen by that particle lies beyond 5.2 σ.</li>
+        <li>The zero is consistent with either an aperture above the 4.5 σ found by the aperture scan, or a lifetime longer than the formula (the turn-by-turn model gave 2.6 to 3 times longer: 1.7 to 1.9 expected at 5 σ, P(0) 15 to 19 %). This run does not separate them.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>No loss in 20000 particles over 5 τ<sub>s</sub></td><td><span class="chip c-meas">measured</span></td><td>(a); one run, 8 independent parts</td></tr>
+          <tr><td>Bunch at the equilibrium x distribution at the end</td><td><span class="chip c-meas">measured</span></td><td>(b)</td></tr>
+          <tr><td>Quantum lifetime τ<sub>x</sub>/2 · e<sup>ξ</sup>/ξ</td><td><span class="chip c-no">open</span></td><td>source unverified; not tested by a zero count</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Next</h3>
+      <p>The toy has an aperture only through its dynamics; the map origin has none. A loss fraction can differ between origins if the beam reaches the aperture. Here no particle did, so rung 1 of the ladder can compare the two origins on this lattice without losses in the way.</p>
+    </div>
+  </article>
+
+  <article id="step7-rungF-followup">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung F follow-ups · laptop · 2026-11-28</span>
+        <h2>The 17 µm offset is in the map closed orbit; the two origins never started from the same bunch</h2>
+      </div>
+      <span class="verdict v-warn">MAP ORBIT MEASURED · QUANTUM-OFF RERUN HELD</span>
+    </div>
+    <p class="status">Status 2026-12-14: Fixed. Same-bunch draw 28e938e confirmed on CRIANN (rung F-q0, turn-0 gaps 0 and 2e-7). The map closed orbit (−51.13 µm) was corrected at e2d8e67: −33.84 µm against lattice −33.73 µm, quantum off (logbook 2026-11-30). Quantum-off rerun done (entry step7-rungFq0).</p>
+
+    <figure>
+      <div class="plot"><img src="rungF_followup.png" alt="Left: map mean zeta over 15000 turns with mean radiation, Qs dipole damping to a fixed value of minus 51.13 micrometres, against the lattice twiss value minus 34.06; sigma_z damping from 2.65 mm to 22 nm on a log axis. Right: rung F turn-0 sigma_z lattice over map minus 1 for seeds 1 to 3, plus 0.74, plus 0.04, minus 1.58 percent, against a grey band of two independent draws."></div>
+      <figcaption>(a) Run code (235c3f5, same tracking code as 4597c09), map, 45.6 GeV, <span class="num">--gaussian_noise 0</span>, matched, seed 1, 1000 particles, 15000 turns (11.7 τ<sub>s</sub>), none lost. Lattice value: 6d twiss with mean radiation, set up as the run code. (b) Rung F outputs, <span class="num">bunch/sigma_z</span> at turn 0; band ±2 sd of two independent 20000-particle draws (sd 0.71 %).
+        Reader <span class="num">step7/mapco_fig.py</span>; RNG trace <span class="num">step7/rngtrace/</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a) The map bunch damps to a point at −51.133 ± 0.001 µm (last 1000 turns). Lattice twiss −34.06 µm: lattice − map +17.1 µm, inside the 16 to 20 µm written before the run. The rung F mean_z offset is in the map closed orbit, not in the tracking of a finite bunch.</li>
+        <li>(b) Same seed, different bunch: gaps of +0.74, +0.04, −1.58 %, identical for matched and unmatched, per-particle correlation about 0.01. The spread fits two independent draws.</li>
+        <li>Cause (trace of numpy's global generator, both origins, 1 turn): xtrack draws from it before the bunch, 6 to 7 calls at each tracker build and, on the map only, 86 calls at the map twiss (particle RNG seeds). The stream sits at a different place when the bunch is drawn.</li>
+        <li>The quantum-on criteria use the seed spread and stay valid. With quantum off, linear damping keeps the ratio of two samples: a constant gap of up to 1.6 % that would hide the per-turn test. The rerun is held until the bunch draw is fixed.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Map point-particle closed orbit at the start −51.13 µm</td><td><span class="chip c-meas">measured</span></td><td>(a); −50.1 µm implied from rung F</td></tr>
+          <tr><td>Lattice point-particle closed orbit −34.06 µm</td><td><span class="chip c-der">derived</span></td><td>6d twiss only; rung F tracking implies −30.7 µm, 3.3 µm open</td></tr>
+          <tr><td>Cause in the map: lumped energy loss after half the segment slip (H2)</td><td><span class="chip c-no">open</span></td><td>supported by (a), mechanism not isolated</td></tr>
+          <tr><td>Same seed gives the same initial bunch on both origins</td><td><span class="chip c-no">refuted</span></td><td>(b) and the RNG trace</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Next</h3>
+      <div class="tests">
+        <div class="test">
+          <strong>Bunch draw from its own generator</strong>
+          <span class="meta">done · commit 28e938e · changes the bunch of a seed</span>
+          <p>Bunch normals from <span class="num">default_rng([seed, 0, 2])</span>. Laptop check, seed 1, both origins: unmatched σz, σδ gaps 0 exactly, matched ~1e-7, per-particle correlation 1.000000.</p>
+        </div>
+        <div class="test">
+          <strong>Quantum-off rerun, same bunch</strong>
+          <span class="meta">CRIANN 3409295 to 3409306 · code 877bf8b · done, entry "step7-rungFq0"</span>
+          <p>Paired gap per seed is then a pure model difference. Also measures both closed orbits by tracking: last 1000 turns mean_z against −51.13 (map) and −34.06 µm (lattice twiss).</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article id="step7-rungF">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · rung F · booster 45.6 GeV fixed · 2026-11-28</span>
+        <h2>Same start point: widths, tilt, breathing and equilibrium agree; the map closed orbit sits 20 µm behind</h2>
+      </div>
+      <span class="verdict v-bad">FAIL AS WRITTEN · 2 CRITERIA (PER TURN, MEAN_Z)</span>
+    </div>
+    <p class="status">Status 2026-12-14: Superseded by rung F v2 (20000-turn runs, block means): stage 2 lattice − map σz −0.070 % [−0.154, +0.015], σδ −0.069 %, PASS (map CRIANN 3427914 to 3427921 at e79ce87, lattice 3427343 to 3427350 at 579bbfa; logbook 2026-12-04, 2026-12-06). The 3-seed spread of this rung was about 7 times too small (map seeds 4 to 13). mean_z offset fixed at e2d8e67 and 62ae0e1.</p>
+
+    <figure>
+      <div class="plot"><img src="rungF.png" alt="Six panels: per-turn sigma_z and sigma_delta lattice/map gaps with seed band for matched and unmatched bunches; unmatched sigma_z breathing over 200 turns; tilt corr(z, delta) over 200 turns; mean_z lattice minus map per seed over 4000 turns near +20 um; equilibrium sigma_delta and emit_x against the table per origin."></div>
+      <figcaption>CRIANN 3408615 to 3408626 (code 4597c09): 45.6 GeV, wake, IBS, damper off, CHROMA=1, SR with quantum excitation, 20000 particles, 4000 turns (3.1 τ<sub>s</sub>), seeds 1 to 3, matched and unmatched, lattice and segmented map from the lattice start. Band 2 sqrt(var<sub>L</sub>/3 + var<sub>M</sub>/3); (a), (b), (e) shown as 50-turn means, criteria on every turn.
+        Readers <span class="num">step7/rungF_fig.py</span>, <span class="num">rungF_eneloss.py</span> (laptop, lattice set up as the run code).</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a), (b) Last 1000 turns: σz −0.26 / −0.13 %, σδ −0.29 / −0.16 % (matched / unmatched), inside the band. Per turn, 15 to 18 % of turns fall outside: a fail as written. The null rate with 3 seeds per origin is 11.6 %, and the gap wanders over hundreds of turns: not separated from noise.</li>
+        <li>(a), (b) Matched and unmatched gaps follow the same path: the noise is shared by seed, not between origins.</li>
+        <li>(c), (d) The unmatched bunch breathes the same on both origins (amplitude +0.0001, phase −0.17 rad, inside the band). The matched bunch holds its tilt (corr ≈ 0.045) on both.</li>
+        <li>(e) mean_z: lattice − map +19.9 / +20.5 µm, band 1.6 / 2.2 µm, stationary over 4000 turns in all six pairs. Unmatched Qs dipole (start on the reference, δ<sub>co</sub> 2.9e-4 off; deliberate) 1.95 to 1.99 mm on both origins against β<sub>s</sub>δ<sub>co</sub> 2.00 mm.</li>
+        <li>(f) Equilibrium σδ and ε<sub>x</sub> within +0.01 to +0.3 % of the table on both origins. No particle lost.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Lattice lag (table U0) and map lag (twiss loss) differ enough to move the bunch 20 µm</td><td><span class="chip c-no">refuted</span></td><td>eneloss_turn 35454018.7 eV vs table 35452740.9 eV (+3.6e-5): 1.5 µm</td></tr>
+          <tr><td>Both origins apply a sinusoidal RF kick</td><td><span class="chip c-src">source</span></td><td>utilities62.py:1455 longitudinal_mode nonlinear; xtrack 0.98.12 linesegmentmap.h:255–256</td></tr>
+          <tr><td>The bunch centroid sits 39 µm off the point-particle closed orbit (RF curvature)</td><td><span class="chip c-der">derived</span></td><td>λ/2π (asin(sin φ<sub>s</sub> e<sup>σφ²/2</sup>) − φ<sub>s</sub>), σz from the runs</td></tr>
+          <tr><td>Lattice point-particle orbit −30.7 µm against twiss −34.06 µm</td><td><span class="chip c-meas">measured</span></td><td>+8.27 ± 0.50 µm minus 39.0 µm; 3.3 µm not explained</td></tr>
+          <tr><td>The 20 µm offset sits in the map closed orbit (−50.1 µm implied)</td><td><span class="chip c-meas">measured</span></td><td>−10.95 ± 0.48 µm minus 39.1 µm; map tracked to its fixed point −51.13 µm (follow-up entry)</td></tr>
+          <tr><td>Cause: residual of the map lumped energy loss after half the segment slip (H2)</td><td><span class="chip c-no">open</span></td><td>consistent; KNOWN_ISSUES 20 gave −36 µm before that fix</td></tr>
+          <tr><td>Per-turn excess comes from different quantum-noise streams per origin</td><td><span class="chip c-no">open</span></td><td>hypothesis</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Tests that would decide it</h3>
+      <div class="tests">
+        <div class="test">
+          <strong>Map closed orbit, single particle</strong>
+          <span class="meta">laptop · ~30 min setup · proposed, waits for go</span>
+          <p>Map at 45.6 GeV, mean radiation, one particle tracked to its fixed point: zeta at the start against the lattice twiss −34.06 µm. A 16 to 20 µm gap confirms H2; agreement sends the offset back to the tracking.</p>
+        </div>
+        <div class="test">
+          <strong>Per-turn gap with the noise removed</strong>
+          <span class="meta">CRIANN · as rung F, quantum off · needs go</span>
+          <p>Same 12 jobs with quantum excitation off (or a shared noise stream). Per-turn gaps inside the band on all but the null rate: the excess is noise. Still outside: a model difference.</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article id="toy-vote5">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · toy ring loop · vote 5 · 2026-11-28</span>
+        <h2>A lower toy energy does not open the aperture: G (3 GeV) is 1 sigma worse than v4</h2>
+      </div>
+      <span class="verdict v-bad">G DROPPED · T5 STILL FAILS (BEST 4.5 SIGMA)</span>
+    </div>
+    <p class="status">Status 2026-12-14: Closed. D′ chosen by the user on 2026-11-28 (V23_PLAN.md step 7) and passed on 2026-11-29 (entry toy-dprime).</p>
+
+    <figure>
+      <div class="plot"><img src="toy_vote5.png" alt="Three panels: equilibrium sigma_delta against toy energy with the E to the minus one half scaling and the 1.2e-3 limit; equilibrium horizontal emittance against energy, rising as the energy falls, with the E squared premise below; strict dynamic aperture against momentum offset for v4 at 5 GeV and G at 3 GeV, Q' 0 and 2, under the 6 sigma line."></div>
+      <figcaption>Toy builder (code/_inputs/make_toy_ring.py, v4 settings) run at 3 and 3.5 GeV with outputs in the scratchpad: it keeps τ<sub>s</sub> (sin φ<sub>s</sub> 0.1), Q<sub>s</sub> and β<sub>s</sub> 4.0 m at the start, so ρ goes as E³ (17.4 / 5.97 / 3.76 m). 5 GeV values (a), (b): v4 build, tunes 0.12 / 0.27; 3 and 3.5 GeV: 0.16 / 0.20.
+        (c) Straight quadrupoles to Qx / Qy 0.16 / 0.20, sextupoles to Q', production slicing, mean radiation, tapered; strict aperture = largest amplitude with every smaller one alive after 1000 turns, 0.5 σ grid, from the radiating closed orbit, in σ of each ring's own equilibrium. Same script for both rings.
+        Readers <span class="num">step7/toy/wp_scan.py</span>, <span class="num">fig_vote5.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a) σ<sub>δ</sub> eq rises as the energy falls: 1.024e-3, 1.218e-3, 1.311e-3 at 5, 3.5, 3 GeV, on the E<sup>−1/2</sup> scaling (1.322e-3 at 3 GeV). Both lower energies exceed the 1.2e-3 limit the numerics vote set for G.</li>
+        <li>(b) ε<sub>x</sub> eq goes up as the energy falls (4.20e-8 → 6.84e-8 m), against the E² drop G assumed (1.51e-8 m at 3 GeV). The beam does not get smaller in mm.</li>
+        <li>(c) v4 repeated with the same script gives 5.0 / 5.5 / 4.5 σ at Q' 0 (iteration 4 reproduced). G at 3 GeV: 4.0 / 5.0 / 3.5 σ at Q' 0, 3.5 / 4.0 / 3.5 σ at Q' 2. No point reaches 6 σ.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>At fixed τ<sub>s</sub>, Q<sub>s</sub>, β<sub>s</sub>, σ<sub>δ</sub> eq scales as E<sup>−1/2</sup></td><td><span class="chip c-meas">measured</span></td><td>(a), three builds, 6d twiss</td></tr>
+          <tr><td>Lowering the energy shrinks σ<sub>x</sub> (premise of G)</td><td><span class="chip c-no">refuted</span></td><td>(b)</td></tr>
+          <tr><td>G at 3 GeV has a smaller strict aperture than v4</td><td><span class="chip c-meas">measured</span></td><td>(c), min 3.5 against 4.5 σ at Q' 0</td></tr>
+          <tr><td>The evaluator of the previous session reproduces in this one</td><td><span class="chip c-meas">measured</span></td><td>v4 5.0 / 5.5 / 4.5 σ, as iteration 4</td></tr>
+          <tr><td>Why ε<sub>x</sub> grows when ρ shrinks with the cell count fixed</td><td><span class="chip c-no">open</span></td><td>bends shorter in cells the β<sub>s</sub> constraint keeps long; not examined</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Decision left (user)</h3>
+      <div class="tests">
+        <div class="test">
+          <strong>F8 · 128 cells, non-interleaved -I sextupoles</strong>
+          <span class="meta">designer · laptop build · breaks T7 at production slicing</span>
+          <p>Same sextupole density as H (iteration 5: Q'' −8000, aperture 3 σ). Needs coarser slicing to fit T7, so the toy no longer tests the production slicing.</p>
+        </div>
+        <div class="test">
+          <strong>D' · direct loss test</strong>
+          <span class="meta">pragmatist · criterion change after results</span>
+          <p>20000 particles, 5 τ<sub>s</sub>, quantum: no loss and max amplitude below 4 σ. The numerics estimate (quantum lifetime at a 4.5 σ aperture) gives about 40 losses: it is likely to fail.</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article id="step7-fixed-energy">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · fixed energy, no ramp · step 6 E9 data · 2026-11-27</span>
+        <h2>The lattice/map gap exists without the ramp: the lattice bunch starts longitudinally mismatched</h2>
+      </div>
+      <span class="verdict v-ok">MEASURED · DERIVED MODEL AGREES WITH TWO INSTRUMENTS</span>
+    </div>
+    <p class="status">Status 2026-12-14: Fixed (KNOWN_ISSUES 23): the matched bunch is built from the 6d W matrix with the same draws on both origins, and the map starts at the lattice start (e45a7b6, 28e938e, v23.7). Generated lattice |α<sub>s</sub>| 0.0773 against 0.0795 derived. E9 repeated as rung 4: y PASS (entry step7-rung4-repeat).</p>
+
+    <figure>
+      <div class="plot"><img src="e9_fixed.png" alt="Three panels at fixed 20 GeV: sigma_z turn by turn for lattice and map with the derived breathing envelope, the z-delta correlation of 200 phase-space samples per origin against the derived tilt, and the turn-averaged lattice/map gaps per run against the mismatch model."></div>
+      <figcaption>Step 6 E9 (CC jobs 64739096 to 64739120): 20 GeV fixed, ramp off, SR with quantum excitation, 1024 turns, matched bunch σz 4 mm, σδ 1e-3, lattice and map, seeds 1 to 3, N 0 (wake off), 1e9, 5e9, 1e10.
+        Model (derived): one RF kick per turn, so in (z, δ) the slip is a drift of length ηs and the matched ellipse is upright only at the waist, half a turn of slip from the cavity. The map exit sits there; the lattice starts and observes at ip_1, d = 33982 m before the waist. There the matched ellipse has α<sub>s</sub> = a = ηd/β* = 0.0795, β<sub>m</sub> = β*(1 + a²). The generator builds an upright ellipse (α = 0, β = σz/σδ = 3.947 m) on both origins.
+        (b) The phase-space samples are turns 0 to 199 (<span class="num">n_phasespace_turns</span> 200 at dd3566e); the axis shows those turns (corrected in v10, values unchanged).
+        Reader <span class="num">step7/e9_fixed.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a) Wake off, no ramp: the lattice σz breathes at 2Q<sub>s</sub> by ±4.3 % (first 100 turns), inside the derived envelope ±a/2 = ±4.0 %. The map breathes by ±0.6 %. The oscillation does not decay over 1024 turns (τ<sub>s</sub> about 15000 turns at 20 GeV).</li>
+        <li>(b) Second instrument, the phase-space samples: the z–δ correlation averaged over 200 turns is +0.0799 ± 0.0035 on the lattice against a = 0.0795 derived; +0.0010 on the map. At turn 0 it is 0.010 and −0.011: both bunches are generated upright.</li>
+        <li>(c) Seeds 1, 2 (same initial bunch on both origins): σz gap +0.36 to +0.45 % against 3a²/4 = 0.47 %; σδ gap +0.06 to +0.15 % against a²/4 = 0.16 %. Of the σz gap, a²/2 = 0.32 % is the observation point of the earlier entry, a²/4 is the mismatch.</li>
+        <li>(c) Seed 3: the lattice bunch is generated 1.0 % longer than the map bunch (σz at turn 0 4.018 against 3.977 mm), so its gap is larger. Seeds 1, 2 agree within 0.01 %. Not examined.</li>
+        <li>Same in B7b: the harder lattice breathing of panel (e) of the entry "step7-injection" is this mismatch; it explains 0.47 of the 0.8 % plateau gap, the wake runs keep 0.3 % unexplained. At flat top β* is 8.94 m, a = 0.035, and τ<sub>s</sub> 0.39 s has damped the mismatch: only a²/2 = 6.2e-4 remains.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>The lattice/map σz gap exists at fixed energy, wake off</td><td><span class="chip c-meas">measured</span></td><td>(c), N 0: +0.45 %, +0.44 %</td></tr>
+          <tr><td>Both origins generate an upright ellipse with the same β = σz/σδ</td><td><span class="chip c-meas">measured</span></td><td>turn 0: corr 0.010 / −0.011; β 3.948 / 3.947 m</td></tr>
+          <tr><td>Both origins have the same Q<sub>s</sub></td><td><span class="chip c-meas">measured</span></td><td>2Q<sub>s</sub> line of σz: 0.03381 lattice, 0.03377 map; table 0.03380</td></tr>
+          <tr><td>The matched ellipse at ip_1 is tilted by a = ηd/β* = 0.0795</td><td><span class="chip c-der">derived</span></td><td>single RF kick, uniform slip; confirmed by (b)</td></tr>
+          <tr><td>Breathing, tilt and both turn-averaged gaps follow from that mismatch</td><td><span class="chip c-meas">measured</span></td><td>(a) ±4.3 vs ±4.0 %; (b) 0.0799 vs 0.0795; (c) 0.36–0.45 vs 0.47 %, 0.06–0.15 vs 0.16 %</td></tr>
+          <tr><td>The σδ gaps sit 0.01 to 0.10 % below a²/4</td><td><span class="chip c-no">open</span></td><td>model is linear, no damping during 1024 turns</td></tr>
+          <tr><td>Lattice and map seed 3 generate different bunches</td><td><span class="chip c-no">open</span></td><td>turn-0 σz +1.03 %; seeds 1, 2 +0.01 %</td></tr>
+          <tr><td>The B7b plateau gap beyond 0.47 % (about 0.3 %, wake on)</td><td><span class="chip c-no">open</span></td><td>not separated from the injection offset</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Consequence and test that would decide it</h3>
+      <div class="tests">
+        <div class="test">
+          <strong>Any lattice run starts with a longitudinal quadrupole oscillation</strong>
+          <span class="meta">±4 % at 20 GeV, ±1.8 % at 45.6 GeV (a = 0.035) · map unaffected</span>
+          <p>The oscillation lasts a few damping times (≈ 15000 turns at 20 GeV). It is a coherent excitation at the start of lattice wake studies (TMCI, microwave). The fix is a generation choice: build the ellipse with the lattice α<sub>s</sub> at the start point, or start the lattice line at the waist. The decision is the user's.</p>
+        </div>
+        <div class="test">
+          <strong>Check after the fix</strong>
+          <span class="meta">laptop or one short CRIANN job · proposed, waits for go</span>
+          <p>E9 N 0 lattice, seed 1, 1024 turns, with the matched (tilted) bunch: breathing below ±0.6 % (the map level), corr(z, δ) at turn 0 equal to a, and the turn-averaged σz gap equal to a²/2 = 0.32 %.</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article id="step7-equilibrium">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · B7b at N 2.5e10 · equilibrium · 2026-11-27</span>
+        <h2>Injection plateau is a damping transient; flat top is at the SR equilibrium on both origins</h2>
+      </div>
+      <span class="verdict v-ok">MEASURED AGAINST THE TABLE</span>
+    </div>
+    <p class="status">Status 2026-12-14: Superseded by rung 5 (B7b repeat after KNOWN_ISSUES 23 to 35, CRIANN 3456428 to 3456442, f6ee37d; R-0019). B7b and B7e marked superseded in V23_PLAN.md step 7.</p>
+
+    <figure>
+      <div class="plot"><img src="b7b_equil.png" alt="Three panels over the cycle: energy program, sigma_delta and emit_x of lattice and map with the SR equilibrium scaled with energy and a damping model."></div>
+      <figcaption>Run settings read from the files: wake on, SR with quantum excitation (gaussian_noise), IBS, space charge and damper off, CHROMA=1, matched bunch, 20000 particles, 3 seeds per origin. Time axis: 25286 turns × 302.36 µs = 7.65 s, from the cycle file.
+        Dashed: equilibrium of the parameter table at 20 GeV (σδ 1.649e-4, emit_x 2.29e-11 m) scaled with E and E². Dotted: damping model from the injected beam with the run's amplitude damping times scaled as E<sup>−3</sup> (derived; no wake, no RF adiabatic term on σδ).
+        Reader <span class="num">step7/b7b_equil.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(b), (c) The beam is injected far from the 20 GeV equilibrium: σδ 1e-3 (6 times), emit_x 5.1e-10 m (22 times). With τ<sub>s</sub> 4.61 s and τ<sub>x</sub> 9.22 s, the 2.8 s plateau is too short to reach it. What looked like a different equilibrium is this transient.</li>
+        <li>(c) emit_x follows the radiation and adiabatic model to the end of the plateau: 2.96e-10 against 2.92e-10 m at 2.75 s (1.5 %).</li>
+        <li>(b) σδ sits 4 % above the radiation-only model at 2.75 s (5.90e-4 against 5.68e-4). The model has no wake and no filamentation of the injection offset; the excess is not attributed.</li>
+        <li>(b) During the ramp σδ falls below the equilibrium and recovers; the model has no RF adiabatic term there, so it says nothing about that segment.</li>
+        <li>Flat top (τ<sub>s</sub> 0.39 s, about 10 damping times held): σδ / equilibrium 1.0036 (lattice), 1.0027 (map); emit_x / equilibrium 0.998 and 1.005. Same equilibrium on both origins.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="step7-injection">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · B7b at N 2.5e10 · whole cycle · 2026-11-27</span>
+        <h2>The "matched" bunch starts 1.84 mm off its equilibrium, on both origins</h2>
+      </div>
+      <span class="verdict v-warn">OBSERVED · CAUSE OF THE GAP NOT PROVEN</span>
+    </div>
+    <p class="status">Status 2026-12-14: Superseded by rung 5 (R-0019; V23_PLAN.md step 7). P3 was not run. Generation without the wake potential well: no later record.</p>
+
+    <figure>
+      <div class="plot"><img src="b7b_cycle.png" alt="Eight panels over the hold4s cycle: sigma_z, sigma_delta, their lattice/map ratio with seed band and derived observation-point curve, the first 300 turns of sigma_z, sigma_delta and mean_z, and mean_z over the cycle."></div>
+      <figcaption>Same six runs as the entry below. (a) to (d), (h): 200-turn means; (e) to (g): turn by turn. Gray band: 2 sqrt(var_lat/3 + var_map/3) per block. Dashed: observation-point factor, derived with β* = σz/σδ of the map at each block.
+        Reader <span class="num">step7/b7b_cycle.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(g) Both origins start at mean_z = 0 and oscillate about +1.84 mm, peak 3.7 mm, in phase. The Haissinski mean_z at 2.5e10 is +1.838 mm (step 5, R-0015): the generator leaves out the wake potential well.</li>
+        <li>(e), (f) σz and σδ breathe at about twice Q<sub>s</sub>, ±5 %. The lattice breathes harder (σz 3.93 to 4.38 mm against 3.95 to 4.26 mm) and drifts out of phase with the map.</li>
+        <li>(a), (b) On the 20 GeV plateau σz and σδ fall steadily from the blown-up start (4.15 mm, 9.9e-4) and do not reach an equilibrium before the ramp at 2.8 s.</li>
+        <li>(c) Plateau: lattice σz 0.8 % above the map, outside the seed band; the observation-point curve gives 0.3 %. Flat top: 0 to 0.45 %, mostly inside the band, around the derived 0.06 %.</li>
+        <li>(h) After the ramp, mean_z settles at 3.19 mm (lattice) and 3.02 mm (map); the injection oscillation is no longer visible at this resolution.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Lattice and map bunches are generated by the same xpart path, linear matching, centred at zeta = 0</td><td><span class="chip c-src">source</span></td><td>xpart 0.23.7 generate_longitudinal.py:255–330 (σz below 0.03 λ<sub>RF</sub>)</td></tr>
+          <tr><td>Collective elements, including the wake, are ignored in generation</td><td><span class="chip c-src">source</span></td><td>generate_longitudinal.py:26–28</td></tr>
+          <tr><td>Turn-0 moments equal on both origins and equal to the inputs</td><td><span class="chip c-meas">measured</span></td><td>σz 3.98 to 4.02 mm, σδ 1.01 to 1.02e-3</td></tr>
+          <tr><td>The bunch starts 1.84 mm off its wake equilibrium</td><td><span class="chip c-meas">measured</span></td><td>panel (g) against Haissinski +1.838 mm</td></tr>
+          <tr><td>The bunch never reaches equilibrium on the injection plateau</td><td><span class="chip c-meas">measured</span></td><td>panels (a), (b)</td></tr>
+          <tr><td>The plateau gap (0.8 %) comes from the two models answering the injection offset differently</td><td><span class="chip c-no">open</span></td><td>panel (e) is consistent with it; nothing separates it yet</td></tr>
+          <tr><td>The injection offset leaves no trace at flat top</td><td><span class="chip c-no">open</span></td><td>panel (h) suggests it; not measured</td></tr>
+          <tr><td>At 1e11 the same offset (Haissinski +6.5 mm) is what pushed the bunch out of the wake window at turn 8 or 9</td><td><span class="chip c-der">derived</span></td><td>B7b map at 1e11: mean_z +9.8 mm at turn 10; not checked against the generation</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Test that would decide it</h3>
+      <div class="tests">
+        <div class="test">
+          <strong>P3 · inject at the wake equilibrium</strong>
+          <span class="meta">CRIANN map runs, about 18 min each · proposed, waits for go</span>
+          <p>The three 2.5e10 map runs with the bunch generated at mean_z = +1.84 mm (Haissinski centre), same seeds. Plot as (c), (e), (g) against the default map. Breathing and plateau σz move: the generation drives the plateau. Flat-top σz unchanged within the band: the flat-top gap is not from the generation. A lattice repeat (about 35 h) only if the map moves.</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article id="step7-sigmaz">
+    <div class="entry-head">
+      <div>
+        <span class="eyebrow">Step 7 · lattice ramp RF lag · B7b at N 2.5e10</span>
+        <h2>Flat-top bunch length: lattice 0.16 % longer than map</h2>
+      </div>
+      <span class="verdict v-bad">FAIL AS WRITTEN · NOT EXPLAINED</span>
+    </div>
+    <p class="status">Status 2026-12-14: Closed by a pass in the repeat: rung 5 flat-top σz lattice − map +0.037 % [−0.166, +0.239] (was +0.16 %), mean_z +0.004 mm (was +0.17 mm) (R-0019, CRIANN 3456428 to 3456442). P1 and P2 were not run.</p>
+
+    <figure>
+      <div class="plot"><img src="b7b_flattop.png" alt="Four panels: flat-top sigma_z per turn, seed means against pass limits, sigma_z over sigma_delta per seed, mean_z per turn, lattice and map, three seeds each."></div>
+      <figcaption>hold4s cycle, 25286 turns, 20000 macroparticles, wake on, IBS off, CHROMA=1, matched bunch, seeds 1 to 3.
+        Lattice CRIANN jobs 3403222, 3403224, 3403226; map 3403223, 3403225, 3403227 (code ae016de). Flat top: last 3307 turns (1 s).
+        Reader <span class="num">step7/b7b_fig.py</span>.</figcaption>
+    </figure>
+
+    <div class="reading">
+      <h3>What the plot shows</h3>
+      <ul>
+        <li>(a) σz swings about ±1 % turn to turn; the 0.16 % gap is in the 1 s mean, a sixth of that swing.</li>
+        <li>(b) σz: the three lattice seeds sit at +0.15 to +0.19 %, the map seeds at −0.07 to +0.04 %; limit ±0.08 %. σδ +0.09 % against ±0.18 %: pass. emit_x −0.63 % against ±0.83 %: pass, with a wide lattice seed spread.</li>
+        <li>(c) The observation-point correction (open circles) moves the lattice into the map spread, but the map seeds alone spread 8.934 to 8.949 m, wider than the correction (0.0055 m). It does not discriminate.</li>
+        <li>(d) The map bunch sits 0.17 mm behind the lattice bunch on every turn.</li>
+      </ul>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Lattice lag fix holds the stable zeta within 75 µm over the cycle</td><td><span class="chip c-meas">measured</span></td><td>B7a, single particle, pass</td></tr>
+          <tr><td>Bunch inside the wake window on every turn, both origins</td><td><span class="chip c-meas">measured</span></td><td>B7b, max mean_z + 4σz +20.5 mm, window ≈ ±28 mm</td></tr>
+          <tr><td>emit_x and σδ agree at flat top</td><td><span class="chip c-meas">measured</span></td><td>panel (b)</td></tr>
+          <tr><td>The map exit is half a turn of slip after its RF, the synchrotron waist</td><td><span class="chip c-src">source</span></td><td>xtrack 0.98.12 linesegmentmap.h:229–265</td></tr>
+          <tr><td>σz at the lattice monitor (ip_1) is 1 + 6.16e-4 times σz at the waist</td><td><span class="chip c-der">derived</span></td><td>β<sub>s</sub>(s) = β* + (η(s − C/2))²/β*, uniform slip assumed</td></tr>
+          <tr><td>After that correction the remaining 3.2 µm equals the σδ difference</td><td><span class="chip c-der">derived</span></td><td>arithmetic on panel (b), (c)</td></tr>
+          <tr><td>The σδ difference (+0.086 %) is real</td><td><span class="chip c-no">open</span></td><td>compatible with zero at 3 seeds</td></tr>
+          <tr><td>Why σz seed means scatter less (0.06 %) than σδ means (0.15 %)</td><td><span class="chip c-no">open</span></td><td>not examined</td></tr>
+          <tr><td>The map offset changes the RF phase enough to shorten the bunch</td><td><span class="chip c-no">withdrawn</span></td><td>a lag offset moves zeta at the same phase; only −36 µm is a phase shift (0.02 %)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reading">
+      <h3>Tests that would decide it</h3>
+      <div class="tests">
+        <div class="test">
+          <strong>P1 · σz around the ring</strong>
+          <span class="meta">laptop · minutes · proposed, waits for go</span>
+          <p>Lattice at the 45.6 GeV flat top and the map cut at the eight IPs; RF on, radiation, noise and wake off; matched bunch 1e5; one turn, σz at every IP from the same particles. Plot σz(s)/σz(waist) against the formula. Pass: lattice at ip_1 within 1e-4 of 6.16e-4. A miss falsifies the observation-point reading.</p>
+        </div>
+        <div class="test">
+          <strong>P2 · is the σδ gap real</strong>
+          <span class="meta">CRIANN · lattice ~9 h per run · after P1, needs go</span>
+          <p>Fixed energy 45.6 GeV, wake on, 2.5e10, 1e5 particles, 5 s flat top, 3 seeds per origin: seed-mean scatter about seven times smaller. Plot as panel (b).</p>
+        </div>
+      </div>
+    </div>
+  </article>
+</div>
+
+</body>
+</html>

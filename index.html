@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>xsuite_heb v23 Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; release steps, issue register and workstreams as status tables; questions as a numbered register */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2330; --muted: #5b6676; --rule: #dde2ea;
+  --accent: #1f5fa8;
+  --done: #1d7a4f; --done-bg: #e3f3ea;
+  --run: #9a6200; --run-bg: #fbf0d9;
+  --todo: #5b6676; --todo-bg: #eceff4;
+  --block: #a8323a; --block-bg: #f8e3e4;
+  --f-head: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1a2029; --fg: #e3e8ef; --muted: #9aa5b4; --rule: #2c3440;
+  --accent: #7db2ee;
+  --done: #6fd0a0; --done-bg: #173226; --run: #f0bd5c; --run-bg: #3a2c10;
+  --todo: #a9b3c1; --todo-bg: #262d38; --block: #f08a90; --block-bg: #3d1d20; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a2029; --fg: #e3e8ef; --muted: #9aa5b4; --rule: #2c3440;
+  --accent: #7db2ee;
+  --done: #6fd0a0; --done-bg: #173226; --run: #f0bd5c; --run-bg: #3a2c10;
+  --todo: #a9b3c1; --todo-bg: #262d38; --block: #f08a90; --block-bg: #3d1d20; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 24px; }
+h1, h2 { font-family: var(--f-head); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; font-weight: 600; }
+h2 { font-size: 20px; font-weight: 600; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 500 12px/1.4 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); max-width: 75ch; margin: 6px 0 0; }
+.summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin-top: 12px; }
+section { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+.goal { color: var(--muted); margin: 0; max-width: 80ch; }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font: 500 12px var(--f-mono); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.st { width: 108px; white-space: nowrap; }
+td.id { width: 56px; font: 500 13px var(--f-mono); white-space: nowrap; }
+td.ev { font: 12.5px/1.45 var(--f-mono); color: var(--muted); width: 28%; }
+.chip { display: inline-block; font: 500 11.5px/1 var(--f-mono); letter-spacing: .04em; text-transform: uppercase; padding: 5px 8px; border-radius: 4px; }
+.done { color: var(--done); background: var(--done-bg); }
+.run { color: var(--run); background: var(--run-bg); }
+.todo { color: var(--todo); background: var(--todo-bg); }
+.block { color: var(--block); background: var(--block-bg); }
+ol.q { margin: 0; padding-left: 24px; display: grid; gap: 10px; }
+ol.q li { padding-left: 4px; }
+ol.q .who { font: 12px var(--f-mono); color: var(--muted); }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">xsuite_heb · branch v23 · correctness release after the v22.37 audit</div>
+    <h1>xsuite_heb v23 Tracker</h1>
+    <p class="lede">Plan, actions by status and questions raised across all v23 sessions. Each step: fix, benchmark written before running, user approval, tag v23.N. Criteria and results: code/V23_PLAN.md; numbered results: _journal/RESULTS.md; figures: the <a href="evidence/">Evidence Board</a>; daily record: the project wiki log.</p>
+    <div class="summary" id="counts"></div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#steps">Release steps</a><a href="#issues">Known issues</a><a href="#step7">Step 7 detail</a><a href="#maps">Map corrections</a><a href="#redo">Step 10 redo</a><a href="#records">Report and records</a><a href="#other">Other work</a><a href="#questions">Questions</a>
+    </nav>
+  </header>
+
+  <section id="steps">
+    <h2><span class="eyebrow">A</span>Release steps</h2>
+    <p class="goal">Audit of v22.37 (2026-11-10) found KNOWN_ISSUES 11 to 21; R-0002 to R-0009 withdrawn (R-0010). Steps 0 to 10, one tag each.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>Step</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip done">done</span></td><td>0. Data flagged: KNOWN_ISSUES 11 to 21 on v17 to v23, summaries VERSION 5, R-0002 to R-0009 withdrawn</td><td class="ev">v23.0 · a5ccc24</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. Run integrity (14, 15, 18): resumed runs bit-identical to uninterrupted ones; seeded IBS kicks</td><td class="ev">v23.1 · R-0011</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>2. Vertical coupling from the table (17): emit_y / (0.002 eq_gemitt_x) 1.0013, 1.0010 map, 0.9994 lattice; emit_x and sigma_delta criteria replaced after results by finite-N limits</td><td class="ev">v23.2 · R-0012</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>3. IBS kick at Hx ≈ 0 with betatron-preserving δ kick, map dpx/dpy (16); tunes matched after slicing (22); kinetic IBS refused</td><td class="ev">v23.3 · R-0013 · xfields issues 232 to 234</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>4. Wake slices and damper centroid summed over ranks (9); damper gain 1 − exp(−2/310) (21)</td><td class="ev">v23.4 · R-0014</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>5. Longitudinal wake in the xwakes sign, one table reader (11); Haissinski stationary to 1e11</td><td class="ev">v23.5 · R-0015</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>6. Dipolar wake scaled by ⟨β⟩/β local (12); --chromaticity 0 on the lattice; segmented map (--map_cuts); criterion changed after results (Q' = 0)</td><td class="ev">v23.6 · R-0016</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>7. Lattice ramp RF lag follows the cycle (13); map corrections 23 to 35; booster Z ramp lattice − map consistent with 0, not resolved at 0.1 % (closed after three reviews; stopping rule)</td><td class="ev">v23.7 · R-0019</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>8. Analysis metrics and levels (19): growth fit over the growth phase, Welch mode following, derived verdict levels</td><td class="ev">v23.8 · R-0017</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>9. Map model limits (20, 21): statistics over live particles, centred emit_s, transverse jitter in normalised coordinates (map action was 8.1× x, 2.4× y)</td><td class="ev">v23.9 · R-0018</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>10. Redo the withdrawn studies on the final v23 tag (list in Step 10 redo)</td><td class="ev">study 1 map sweep R-0021, SR check R-0022, lattice check FAIL R-0023, option 2 C2 pass R-0026; map transverse wake at Q' = 0 and 2 from v23.9.1 (R-0025); IBS over MPI ranks from v23.9.2 (KNOWN_ISSUES 38)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="issues">
+    <h2><span class="eyebrow">B</span>Known issues register</h2>
+    <p class="goal">KNOWN_ISSUES.md, synced on v17 to v23 (same file on every branch). Items 1 to 10 date from v22 (fixed or flagged there).</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>#</th><th>Issue</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">1–10</td><td>v22 era: MPI statistics / ranks, εn with the injection γ, PA31 cycle, C = 0, IBS and SR at injection energy, IBS N / ranks, map IBS, map noise √2 (wake N / ranks: 9 below); 3 not fixed (ramp re-run), 4 cause not found</td><td class="ev">v22.x, KNOWN_ISSUES 1 to 10</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">3</td><td>No default cycle file: a ramp run without one is refused (the default was the PA31 file); submit_ramp.sh takes the turn count from the file. approved 2026-12-21</td><td class="ev">v23.9.3 (2bec890)</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">9</td><td>Wake and damper built per rank with N / ranks</td><td class="ev">v23.4</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">11</td><td>Longitudinal wake sign inverted</td><td class="ev">v23.5</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">12</td><td>Wake normalised to ⟨β⟩, applied at the local β</td><td class="ev">v23.6</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">13</td><td>Lattice ramp RF lag fixed at injection: B7a stable ζ 75 µm max; rung 5 bunch inside the wake window on every turn</td><td class="ev">de30bab · v23.7</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">14</td><td>Resume drops or repeats turns</td><td class="ev">v23.1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">15</td><td>Resume after hard kill fails; resubmit without progress check</td><td class="ev">v23.1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">16</td><td>IBS kick not at minimum Hx; map without dpx</td><td class="ev">v23.3</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">17</td><td>Vertical coupling of the table ignored</td><td class="ev">v23.2</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">18</td><td>One failing MPI rank desynchronises the others</td><td class="ev">v23.1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">19</td><td>Analysis metrics and levels</td><td class="ev">v23.8</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">20</td><td>Map model omissions: Q'' on the map (de40478); limits documented with sizes (quadrupolar wakes, space charge frozen and lattice only, fixed wake window)</td><td class="ev">v23.9</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">21</td><td>Minor items: damper gain, centred emit_s, jitter_t, chromaticity 0, IBS rng, lost particles fixed earlier. Rest (approved 2026-12-21): cycle energy read as total energy (reference was 511 keV high on ramps); <code>wake_scaled</code> tables zero at 200 mm (the 1 %), extrapolated, tracking bit-identical; table <code>NORM_EMITTANCE_Y_EXTRACTION</code> unused, to report upstream</td><td class="ev">v23.1, v23.4, v23.6, v23.9 · v23.9.3 (2bec890)</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">22</td><td>Slicing lowers the tunes (−0.0070 / −0.0023)</td><td class="ev">v23.3</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">23</td><td>Matched bunch longitudinally mismatched on the lattice: map from the lattice start, bunch from the 6d W</td><td class="ev">e45a7b6 · v23.7</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">24</td><td>Lattice tapered at the energy of the optics file</td><td class="ev">f7158fb</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">25</td><td>Map longitudinal equilibrium fixed to the RF of the parameter table</td><td class="ev">0d8ec05</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">26</td><td>Map quantum excitation short of the lattice diffusion</td><td class="ev">29da1ab</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">27</td><td>Map RF phase without the lattice taper phase</td><td class="ev">d051410</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">28</td><td>Map chromatic phase counted twice about the closed-orbit delta (one-turn tune error up to 0.054 at W)</td><td class="ev">579bbfa</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">29</td><td>Map longitudinal segment block off the lattice at W: lattice segment matrices at fixed energy; ramps keep it (within 1e-5 at Z)</td><td class="ev">e79ce87</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">30</td><td>Map dispersion transform not symplectic, RF segment moves x</td><td class="ev">e79ce87</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">31</td><td>Map damps positions and not angles</td><td class="ev">e79ce87</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">32</td><td>Map ramp damping with the partition of injection</td><td class="ev">a6e5043</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">33</td><td>Map ramp quadrupole radiation about a stale δ<sub>co</sub></td><td class="ev">12b482c</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">34</td><td>Map ramp quantum excitation scaled from injection</td><td class="ev">5e5c4cb</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">35</td><td>Map chromatic phase without the Montague boundary terms (rung 4 y gap +0.65 m in the wake β)</td><td class="ev">96aa674 · CRIANN 3453136–40</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">36</td><td>Map optics at the wake kick fixed in delta (R-0024); fix A1 (ChromaticFrame pair): benchmark PASS, lattice - map beta_eff y -0.006 m at Q' = 2 (limit 0.037, before -0.048), +0.016 m at Q' = 0 (R-0025)</td><td class="ev">v23.9.1 (4d423b6), approved 2026-12-15 · CRIANN 3517069 to 3517110</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">36</td><td>KNOWN_ISSUES 36 and 37: summarise.py detection rules (VERSION 13), KNOWN_ISSUES.md synced to v17 to v22</td><td class="ev">this session, 2026-12-15</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">37</td><td>Segmented map does not conserve the lattice closed orbit, Qs, damping and equilibria: fixed (section D), KNOWN_ISSUES 37 written</td><td class="ev">e2d8e67, 62ae0e1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">38</td><td>IBS kick strength depends on the particle count per MPI rank (per-rank line density and moments): 0.27 % in IBS diffusion between 4 and 1 ranks at 20000 particles. Fix: moments and line density of the whole bunch over all ranks; benchmarks 1 (1 against 4 ranks, coefficients 2.2e-16), 2 (tracking R(4e11) 1 − 4 ranks −0.0022 [−0.0066, +0.0022]) and 3 pass; approved 2026-12-18</td><td class="ev">v23.9.2 (227eaab, 82a16c1) · CC 470658 to 470705</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">39</td><td>Transverse wake 1000 times too strong on v19, v20 and v21 before 2026-06-03 (V/pC/m tables read as V/pC/mm); fixed then without an entry, recorded 2026-12-21; v17, v18 not checked</td><td class="ev">6dbc0828 · KNOWN_ISSUES 39</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">other</td><td>Same seed gave a different bunch on the two origins (xtrack draws from the global generator first): bunch from its own generator</td><td class="ev">28e938e</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td class="id">other</td><td>--gaussian_noise 0 did not reach the lattice radiation model</td><td class="ev">e692951</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="step7">
+    <h2><span class="eyebrow">C</span>Step 7 detail: lattice ramp lag and lattice against map</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>Action</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip done">done</span></td><td>B7a lattice, one particle: lag follows the cycle, max |stable ζ| 75 µm (pass, 0.16 mm)</td><td class="ev">laptop · step7/b7a.py</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>B7a map reference: 0.233 mm max, −0.199 mm flat top (above 0.16 mm); B7c: offset from the half-slip observation point and the lumped loss</td><td class="ev">CRIANN 3397662, 3397970</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>B7b, bunch with wake, 2.5e10: window pass, emit_x and σδ pass, σz +0.16 % (limit 0.08 %) FAIL as written; B7d window test</td><td class="ev">CRIANN 3403222–226, 3403401–403</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Bunch generation over the whole cycle: bunch starts 1.84 mm off its Haissinski equilibrium on both origins</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>E9 data at fixed energy: lattice bunch generated upright where its ellipse is tilted (KI 23)</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>B7e SR only, quantum on and off, 12 jobs finished</td><td class="ev">CRIANN 3406668–679</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>B7e: superseded; not repeated after the rung 5 pass, as designed</td><td class="ev">V23_PLAN.md step 7</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F, booster 45.6 GeV fixed: fail as written on per turn and mean_z; map closed orbit −51.13 µm; same-bunch fix</td><td class="ev">CRIANN 3408615–626</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Toy ring loop, iterations 1 to 5 and votes; D' loss test 0 of 20000; v4 at 0.16 / 0.20, Q' 0 adopted</td><td class="ev">235c3f5, 324668b</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 1, toy, quantum on: fail as written on per turn (18 to 23 %) and mean_z (+35.6 µm); rest passes</td><td class="ev">CRIANN 3409987–3410006</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F-q0 and R1-q0, quantum off, same bunch: F-q0 supports the noise streams (small deterministic remainder); R1-q0 a model difference, map Qs and τ<sub>s</sub></td><td class="ev">CRIANN 3409295–306, 3410101–112</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>New per-turn criterion on quantum-off runs (written after results): (a) pass, (b) fail from the Qs difference</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>M-cuts toy and booster, equal-length and equal-energy cuts: errors scale as Σ L<sub>i</sub>² / C² (exploratory)</td><td class="ev">382deb4, ef204ad</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>B7b verdict: superseded by rung 5 (B7b repeat after KI 23 to 35)</td><td class="ev">user, 2026-12-11</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Proposed P3: 2.5e10 map runs generated at mean_z +1.84 mm, same seeds: closed, superseded by rung 5 (B7b repeat pass); the generator offset is the same on both origins</td><td class="ev">user 2026-12-15 · R-0019</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Corrected map against the stored lattice seeds, rung F (seeds 1 to 3) and rung 1 (seeds 1 to 5): quantum off pass; quantum on σz, σδ, mean_z pass with HQ (+0.04 / +0.11 µm)</td><td class="ev">62ae0e1 · V23_PLAN.md HQ result 5</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Seed spread over 15 seeds: limits keep the pooled seed sd of each origin</td><td class="ev">0138059 · CRIANN 3412583–592, map 3412644–653</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 2 design and cycle builder: toy 2.19 to 5 GeV, phases in τ<sub>s</sub> as the booster, taper at injection</td><td class="ev">f8ce5be, 41ea1c1</td></tr>
+<tr><td class="st"><span class="chip done">done</span></td><td>Rung 2 first run: FAIL, σz and σe 77 sd at the ramp end and top; fixes 1 (lattice taper at run energy) and 2 (map δ excitation on the synchrotron mode)</td><td class="ev">CRIANN 3413324–333 · f7158fb, 0d8ec05</td></tr>
+<tr><td class="st"><span class="chip done">done</span></td><td>Rung 2 V1 and V3: σz, σe pass; mean_z FAIL by 27 µm at ramp end and top, the lattice closed-orbit shift the map E<sup>n</sup> scaling misses</td><td class="ev">CRIANN 3413949–963 · 2c5b661</td></tr>
+<tr><td class="st"><span class="chip done">done</span></td><td>Unseeded particle RNG hangs a noise map: reported upstream, local fix</td><td class="ev">xsuite/xtrack#979 · 5f03e4e</td></tr>
+<tr><td class="st"><span class="chip done">done</span></td><td>Fix 3: map orbit terms follow the lattice closed orbit along the cycle (9 twiss nodes); N1 to N3 pass</td><td class="ev">31d9025</td></tr>
+<tr><td class="st"><span class="chip done">done</span></td><td>Rung 2 V4: all nine pass; top mean_z lattice +52.7, map +52.2 µm</td><td class="ev">CRIANN 3414847–856 · 1b92068</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 3 design: booster W extraction 120 GeV, fixed energy, untapered and tapered lattice</td><td class="ev">V23_PLAN.md rung 3</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 3 first runs: σz, σδ FAIL (map quantum excitation short of the lattice diffusion, KI 26); tapered mean_z FAIL</td><td class="ev">CRIANN 3415216–225, 3416382–391</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Map noise from the lattice quantum diffusion per segment (physics change)</td><td class="ev">29da1ab · KI 26</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Map RF lag adds the lattice taper phase (−13.56 µm at W; physics change)</td><td class="ev">d051410 · KI 27 · CRIANN 3418625</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 3 passes: untapered −0.92, −1.72, +0.16, +0.97 sd; tapered +0.83, +0.91, +0.69, +0.52 sd (σz, σδ, mean_z, εx)</td><td class="ev">CRIANN 3418340–349, 3418673–677 · 6d64cfa</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Map reruns at 6d64cfa: rung 1 16 of 16 pass, rung 2 9 of 9 pass; rung F σz, σδ fail as written (stored lattice runs predate KI 24, rerun 3425666–71 also fails; 3-seed sd too small)</td><td class="ev">CRIANN 3421550–570, 3425666–71 · 28eabfc</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung F v2 under Welch on run means: σz −0.070 % [−0.154, +0.014] %, half-width 0.084 %: pass</td><td class="ev">rungF3/stage2.py · 5e5c4cb</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Cut dependence of the map equilibrium traced: map segment transport; betatron phase double count (KI 28) and the longitudinal block (KI 29)</td><td class="ev">CRIANN 3423623–25, 3425943, 3426413 · 684758a</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>KI 28 fix (physics change): phase expanded about the exit closed-orbit delta; B1, B2 pass, B3 Z and toy pass, B4 rung 3 map reruns pass at both tapers (εx −0.6 to +0.8 % per seed)</td><td class="ev">579bbfa · CRIANN 3426315–18, 3426414, 3426668–77</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>KI 29 to 31 fixed (lattice segment matrices); rung 1 16 of 16 and rung 2 9 of 9 pass at e79ce87</td><td class="ev">e79ce87 · b5f80ba (CRIANN 3427892–911, 3427922–26)</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 2 top: lattice − map σz −0.022 % [−0.159, +0.115] %: consistent with 0, unresolved at 0.1 % (about 23 runs per origin); KI 32 to 34 fixed</td><td class="ev">085981b · CRIANN 3443323–34, 3446337–48</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>xtrack radiation_method='full': three defects (noise mapped back, real part too early, table without noise), same code in 0.98.12 and 0.120.2; standalone reproducers run on 0.120.2 (3 s each), patch removes all three on the reproducer ring; tracking with quantum excitation (ring2, 16 seeds) agrees with the patch and excludes the released output on 8 of 8 metrics; kick_as_co gap of order α, not a defect. Production uses kick_as_co: not affected. Upstream issue filed with reproducers and patch</td><td class="ev">xsuite/xtrack#1013 · CRIANN v23_analysis/xtrack_full/mre, array 3524726 </td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 4, booster Z fixed energy, wake β: y gap +0.65 m traced to KI 35; F1 fix; repeat with r′ (longitudinal-only reference): y lattice − map −0.025 m (limit 0.038): pass; x instrument fails (Q″x), reported</td><td class="ev">d3f56c8 · CRIANN 3453563–92, lattice 3448476–87</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Rung 5, booster Z ramp (B7b repeat): window pass; flat top lattice − map εx +0.40 % ± 0.93, σδ +0.06 % ± 0.41, σz +0.04 % ± 0.20 (Welch 95 %): pass, unresolved at 0.1 %; B7b σz gap +0.16 % gone</td><td class="ev">8813861 · CRIANN 3456428–42</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Close or more seeds: three reviews (physics, statistics, adversarial) all say close; written criterion met (limits 0.59, 0.27, 0.13 %); 0.1 % not derived</td><td class="ev">V23_PLAN.md step 7</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Close step 7, tag v23.7; KNOWN_ISSUES 13, 23 to 35 synced to v17 to v22; summaries rules</td><td class="ev">v23.7 · 1f07fa3, 75aeeb5</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Q' = 2 map-lattice test (step 9.6): y beta_eff lattice - map -0.048 m (limit 0.038), FAIL accepted; map stays at Q' = 0 for transverse wake studies (superseded by the KNOWN_ISSUES 36 fix, R-0025, v23.9.1)</td><td class="ev">R-0020 · c78cf7f · CRIANN 3474474-515 · 36608aa</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="maps">
+    <h2><span class="eyebrow">D</span>Map corrections into production</h2>
+    <p class="goal">Each map-lattice difference traced to its origin and given a term that conserves the lattice quantity at any segmentation.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>Action</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Instrument: run code's map line, closed orbit by Newton, Qs and damping from the one-turn Jacobian; reproduces tracking within 0.004 µm</td><td class="ev">scratchpad maplin.py</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>HC′ damping about the closed-orbit energy; HD damping at the midpoint; HE factor exp(−r); HF RF lag from the lattice U0; HG closed-orbit path (taper); out: HA, HB</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Orbit within 0.05 µm, τ<sub>s</sub> within 0.06 turn, Qs constant −3 to −4.5e-7; booster N 1 to 32, toy N 1 to 16</td><td class="ev"></td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Damping factor 1 − r: longitudinal τ<sub>s</sub> error −0.47 / −0.77 turn (booster / toy); HE on x, y brings τ<sub>x,y</sub> within 0.013 turn</td><td class="ev">instrument</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Equilibria with quantum excitation: noise per segment in normal-mode coordinates (HN″), equal to the instrument within 1.7e-5</td><td class="ev">e2d8e67</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Code change: map_segments, _set_map, ramp follow functions; conservation test at 4 and 11 segments</td><td class="ev">e2d8e67</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Tracked check per ring, quantum off and on, against the lattice: σ pass; mean_z −2.2 / −1.7 µm left</td><td class="ev">V23_PLAN.md step 7 follow-up</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>mean_z gap traced: quadrupole radiation of off-axis particles, absent from the map; tracking and twiss agree within 2 % (+2.21 µm booster)</td><td class="ev">V23_PLAN.md lattice excess</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>HQ: per-particle compiled element at each segment entrance; criteria 1 to 5 pass; no measurable cost at 1e6 particles</td><td class="ev">62ae0e1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Conservation test printed "ok" when its check failed; now exits non-zero</td><td class="ev">969392c</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="redo">
+    <h2><span class="eyebrow">E</span>Step 10 redo</h2>
+    <p class="goal">Each study designed before running (question, grid, seeds, metric, success), on the final v23 tag.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>Study</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. IBS ramp sweep on the map, both cycles, N 5e9 to 2e11, seeds 1 to 3: emit_x / SR reaches 1.10 from 2.5e10 on the 20 GeV plateau, 1e10 in the hold, 5e9 never</td><td class="ev">R-0021; CRIANN 3476301 to 3476342; 1e11 and above suspended (R-0023); run before the KNOWN_ISSUES 38 fix (v23.9.2)</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. Map scan rerun at v23.9.2 (42 jobs, same spec as R-0021): reproduces R-0021 within the seed spread (crossing turns 0 to +11 against a spread of 22 to 75; end ratios the same); replaces R-0021</td><td class="ev">R-0028 · CC 524537 to 524593 · V23_PLAN.md study 1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. SR-only map against the moment model, both cycles (v22 pre-sweep check): PASS</td><td class="ev">R-0022</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. IBS lattice check at 1e11, V26.1 cycle: FAIL as written, sigma_delta and sigma_z +0.25 % on the lattice; 1e11 and above suspended</td><td class="ev">R-0023; CRIANN 3476102 to 3476116</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>1. Explain the check gap: option 1 excluded; option 2 underpowered (R-0026); option 3 gate not met (R − 1 = 0.69, R-0027); low-cost design approved 2026-12-16, no 1e12 campaign. Test 1 (linear envelope): gate passed; lattice - map sigma_delta +0.060 % at the flat top 1e11 (+0.067 % at 4e11, +0.04 % at the 20 GeV plateau end), two thirds from the IBS rank-count bias (KNOWN_ISSUES 38), linear physics +0.02 %; the linear envelope does not account for the measured +0.25 %. Test 2 (exploratory, partial: option 2 on CRIANN, unreachable): window gaps scattered about +0.1 %, emit_x gap does not follow the sigma_delta gap. Test 2 full (exploratory, SR-only map runs rerun on CC, reproduce option 2 to 5e-7): window gap against the IBS contribution r = +0.59 (25 dependent windows), slope 0.54 % per unit against 0.15 % linear; the gap falls after the ramp with the contribution; flat-top scatter −0.17 to +0.36 %. Consistent with H2 beyond the linear envelope, not separated from H3 (3 lattice seeds). No verdict. Closed 2026-12-18 as a documented limit (below the step 7 bounds; IBS-specific part below 0.55 % in σδ)</td><td class="ev">R-0026, R-0027; CRIANN 3530783, 3530988, 3532115; CC 466106 to 466109, 467066, 467067, 470646 to 470657; V23_PLAN.md study 1</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>2. Microwave scan, 600 / 650 / 800 MHz on the map at Q' 2, plus Q' 0 at 800 MHz (choice C). Spec (Adnan Ghribi, 2026-12-19, option 1): injected bunch over the 20 GeV plateau (9281 turns), metric ε<sub>s</sub> / wake off, onset 1 + max(3 seed sd, 0.72 %); the equilibrium start (2026-12-18) is withdrawn: the plateau lasts 1.2 longitudinal emittance damping times (7620 turns). Convergence: 4e6 particles within 0.42 % of 1e6 (pass); 500 slices not converged (1000 −1.29 %, 2000 −1.61 % at turn 9000), 2000 about 0.1 % from the limit; seed spread 0.16 %. A step in ε<sub>s</sub> in the last 250 plateau turns in every run, onset moving with the seed. 2000 slices and 1e6 particles approved by Adnan Ghribi 2026-12-21. Scan done, 129 of 129 (14 reran after a full /pbs/throng quota). ε<sub>s</sub> rule: N_th 4.3e9 in all four groups (600 4.35 ± 0.04, 650 4.28 ± 0.24, 800 Q' 2 4.28 ± 0.12, 800 Q' 0 4.35 ± 0.17, units 1e9); Q' and frequency effects not resolved. That crossing is slow potential-well emittance growth (σδ below wake off), placed by the 0.72 % floor. Bursts (σδ 1.2 to 1.5 of wake off) appear between 5e10 and 7e10 in every group. Regime 2 (σδ rule, N 4.5e10 to 6.5e10, 48 jobs, 48 of 48 completed): bursts within 9281 turns from N_th,burst 5.16e10 ± 0.02e10 (600 MHz), 5.00 ± 0.24 (650), 5.32 ± 0.29 (800 Q' 0), 5.48 ± 0.28 (800 Q' 2); Q' and frequency effects not resolved. The burst turn depends on seed and N (up to about 9100) while the bunch still shortens: a burst within the plateau, not an equilibrium threshold</td><td class="ev">CC 675638 to 675772, 690856 to 690869 (scan) · CC 707469 to 707516 (regime 2) · 02e6ced · 1766330 · CC v23_analysis/s10/s2fine · CC v23_analysis/s10/s2scan · 615542, 664659 to 664661 · a97adda · V23_PLAN.md study 2 · CC v23_analysis/s10/s2conv4e6</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Move the CC run state (XSH_RUN_STATE, 14 GB, 5235 files) from /pbs/throng (m4cast quota 100G, filled by 129 synchronised runs, three 81 MB checkpoints each) to /sps/m4cast/FCCee/_run_state, approved by Adnan Ghribi 2026-12-21: copied, checksums equal; old folder removed 2026-12-23 after a file-by-file check against /sps, with the worktrees diagk, s2fine, s3wake, damper, damper2 (logs kept in v23_analysis/worktree_logs). Job end mails were lost because sites/cc.local.env (XSH_MAIL) is untracked and absent from worktrees; xsh-submit now refuses a jobping tag without XSH_MAIL</td><td class="ev">87bce7e · sites/cc.env · tools/xsh-submit</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>3. TMCI scan and seeds at fixed energy (modes over many turns; the operating threshold is read on the ramp, study 4): 61000 turns (2 transverse damping times), 90 jobs with 4e11 and 4.5e11, decided by Adnan Ghribi 2026-12-21. Wake test FAIL as written at 2.5e11 (0.6 / 0.4 mm: σδ −29 %, σz −14 %, emit_x +1.5 %, emit_y +3.2 %), one seed, while above the burst the seed spread is tens of %; 1e11 0.4 mm failed (full /pbs/throng). Rerun with 3 seeds per table, both N (12 jobs), decided by Adnan Ghribi 2026-12-23: FAIL, resolved at 2.5e11 (σδ −29.5 % against seed noise 3.4 %, σz −14.0 % against 1.8 %); 1e11 underpowered. The resistive wall carries the whole 0.4 to 0.6 mm table difference; its 0.2 mm wake is rebuilt from the upstream point-charge wake (route checked to 4e-14); RF, BPM, bellows would need CST below 0.4 mm. Smoothing ladder approved by Adnan Ghribi 2026-12-23: 0.2 mm RW wakes on impedance_investigations (b5eb78e, README, 0.4 mm rebuild check); table heb_wake_rf800_ref_rw0.2 (063ceb5; differs from the reference only below 0.4 mm); ladder FAIL (CC 821993 to 821998): T0.2 against T0.4, σδ +110 % at 1e11 (seed noise 2.6 %), +43 % at 2.5e11 (9.9 %), σz +46 % and +29 %; not converged at 0.4 mm, sharper RW wake gives more blow-up. Rivals: physical, slicing (about 5 slices per σ at 0.2 mm, estimate), conductivity model at hundreds of GHz. Slice check approved by Adnan Ghribi 2026-12-24: T0.2, 1e11, 4000 slices, 3 seeds (CC 849874 to 849876): PASS, σδ +0.15 % (seed noise 0.24 %), σz +0.13 % (0.21 %); the blow-up is resolved and stands for this wake model. 0.1 mm step with 8000 slices approved by Adnan Ghribi 2026-12-25: RW wakes at 0.1 mm (impedance_investigations 1df039e; damped oscillation of about 0.9 THz behind the bunch), table heb_wake_rf800_ref_rw0.1 (232b447, checks pass), 6 jobs running (CC 903531 to 903536, 36 h). RW impedance against the smoothing (exploratory): the NEG coating keeps the ring |Z/n| near 3 mΩ up to its 0.9 THz resonance (bare Cu falls as f<sup>−1/2</sup>); each smaller smoothing lets more of it above the microwave threshold; T0.4 already holds the bunch 5 to 6 times above its no-wake size. Wall comparison matrix approved by Adnan Ghribi 2026-12-25 (bare Cu, NEG 50, 150, 300 nm; RW alone and with others; 0.4, 0.2, 0.1 mm; N 1e11): RW wakes from a two-layer model checked against IW2D and the published wakes (impedance_investigations a40c90e), 21 tables (22ce012), batch 1 (27 jobs, CC 904510 to 904536) and batch 2 (36 jobs, NEG 50 and 300 nm, CC 906020 to 906055) running. Published RW wakes carry the full circumference, not the bellows-corrected length their headers state (1.7 %), to report to K. H. Kim. IW2D built on CC (IRIS/IW2D f74256a): reproduces the published NEG 150 nm files to 4e-9; the two-layer model is within 4.3e-3 of IW2D for the four walls from 1 GHz to 3 THz (impedance_investigations ff28ae6). RW limits of 0.4 against 0.2 mm to discuss before the message to K. H. Kim. 0.1 mm step FAIL as written (T0.1 against T0.2: σδ +40 % at 1e11, seed noise 0.28 %); at 2.5e11 1.5 to 1.8 % of the particles sit outside the slicing window (KNOWN_ISSUES 42), cell set aside. Wall matrix complete (63 jobs): no row converged; at 0.2 and 0.1 mm the blow-up grows with the NEG thickness (RW only, 0.1 mm: σδ 0.75, 1.09, 2.09, 3.17e-3 for Cu, 50, 150, 300 nm); bare Cu moves least. The whole ladder is open to shot-noise heating (row 3d). Runs take 7 to 12 h depending on the node. Seed 1 not bit-identical to the earlier runs across node types (turn-0 rounding). With the 800 MHz table x is unstable from 5e10 (diagnostic K), below the first wake-on grid point: grid to revise and approve before the scan</td><td class="ev">CC 675821 to 675824 · CC 790392 to 790403 (seeds), resumed 811066 to 811119 · 27ac178 · ff8081f · 5c2f424 · 9ab2dd8 · 063ceb5 · dff8beb · impedance_investigations b5eb78e · CC 821993 to 821998 · CC 849874 to 849876 · 232b447 · impedance_investigations 1df039e, a088085 · 9f0b7a6 · 22ce012 · CC 903531 to 903536 · CC 904510 to 904536 · CC 906020 to 906055 · CC v23_analysis/s3wake/ladder, slices, rw01, walls · 733029e · V23_PLAN.md study 3 wake test, smoothing ladder, slice check</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>3a. Wake numerical convergence, analysis (M1 to M5): xfields deposition and window source, slice error ε(m) with m = σ<sub>w</sub> / Δz, link to σ<sub>δ</sub> (Keil-Schnell, checked on existing runs), macroparticle noise ∝ 1 / (N<sub>mp</sub> σ<sub>w</sub>), window fraction; predictions written before tracking</td><td class="ev">CC 907059 (run image); design 90a1192, criteria 3898fd6; results: error set by m only with a fine table, 0.030 mm table grid limits 0.1 mm (candidate KNOWN_ISSUES), shot noise 11 % at 0.1 mm, M3 rejected</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>3b. Wake numerical convergence, tracking: T2 macroparticles at 0.1 mm: 2.5e5 against 1e6 σδ +58 % (seed noise 0.21 %), 1e6 not converged; 4e6 killed out of memory at 64 GB (KNOWN_ISSUES 43), rerunning at 128 GB, prediction written before results (σδ 1.69e-3 if noise explains the gap). T3 window (2.5e11, margin 1.5 against 0.5) running</td><td class="ev">CC 907253 to 907261, 908439, 908440, 908442 (worktree v23-conv, 159af6d) · 733029e</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>3d. Shot noise against wake physics: H white-noise heating calculation (no CPU tracking); N0.2 runs: T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5 (9 jobs), against the 1e6 runs. Decides whether the ladder step 0.4 to 0.2 mm is physical. Approved by Adnan Ghribi 2026-12-26</td><td class="ev">35be91d · CC 909879 to 909887 · CC 909897 (H)</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>3c. T1 slices with fine-grid tables (0.2 mm: 1000 to 8000 slices; 0.1 mm: 4000, 8000; 18 jobs), production tables as second arm; also the benchmark of KNOWN_ISSUES 41. Held until the N result (3d), decided by Adnan Ghribi 2026-12-26</td><td class="ev">prepared (159af6d)</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>KNOWN_ISSUES 41: wake tables on the 0.030 mm grid filter the 0.2 and 0.1 mm resistive wall (7.5e-3 at k = 1 / σ<sub>w</sub> for 0.1 mm); fix: rf_scaling default grid rw, after the T1 benchmark and approval</td><td class="ev">KNOWN_ISSUES.md 41; phase M CC 907059</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>KNOWN_ISSUES 42: wake window from the turn-0 extremes, particles outside get no kick and were not counted; fix: window ±10 matched σz, bunch/f_out_window per turn, warning, summaries tag; benchmarks B42a (smoke), B42b (equivalence), B42c (wide window at 2.5e11)</td><td class="ev">d80451e · CC 909891, 909892 (B42a)</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>KNOWN_ISSUES 43: turn-by-turn monitor 240 B per particle-turn, undersized jobs killed after setup; check before setup on v23 (checked on the four measured cases; CC check in B42a); monitor rework deferred by Adnan Ghribi (MONITOR_REFACTOR_PLAN.md)</td><td class="ev">d80451e</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Investigation repository for the impedance study (short-bunch and wall-variant wakes, IW2D check), separate from the official budget repository acc-models/fcc/fcc-impedance: history moved, outputs byte-identical, inputs repointed (33 files, SHA256 unchanged), budget-repository branch removed</td><td class="ev">fcc-ee_collective_effects/heb/impedance_investigations dcd0e7d; xsuite_heb 0874ae1</td></tr>
+        <tr><td class="st"><span class="chip run">in progress</span></td><td>4. Ramp re-run with wake, IBS and damper, both cycle designs: damper kept; the lattice check point replaced by a damper benchmark, map against lattice (12 jobs, centroid damping time against 310 turns): 5 completed, 5 failed at start on a full /pbs/throng, lattice d0 s1 exit 2 at turn 1900, d0 s3 at the 12 h limit; 7 reruns completed. Benchmark PASS: damping time map 201.3 ± 0.5 / 235.2 ± 1.0 turns, lattice 202.0 ± 0.7 / 236.4 ± 1.1 (x / y); damper alone about 327 / 349 turns against 310 (decoherence removed, estimate). Lattice has a static x centroid offset at the monitor (−4.5 µm, −3.3 µm with damper; σx 200 µm), absent on the map, cause open; grid after the study 2 threshold</td><td class="ev">CC 676238 to 676258 · CC 790375 to 790381 (reruns, ff8081f) · 7b37e10 · 1766330 · 9ab2dd8 · CC v23_analysis/damper · V23_PLAN.md damper benchmark</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Diagnostic K, K. H. Kim's bare-Cu TMCI blow-up: v23 with his table reproduces his 1e11 run (x ×99 / y ×59 against ×107 / ×50, onset turns 86 / 122 against 84 / 110). Conversion (H1), injection mismatch (H2) and the 20 mm cut (H4) ruled out; Q', damper, IBS do not remove it. The table sets the plane: budget both planes, y first; our 800 MHz table x only, from 5e10. Budget result to report, no correction</td><td class="ev">CC 709713 to 709719, 710140 to 710143 · b1465d4 · 1766330 · CC v23_analysis/diagk · V23_PLAN.md diagnostic K</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Campaign beyond studies 1 to 4: redo of the past parameter studies (beam-pipe radius, momentum compaction, pipe material, impedance margin, injected σz, interplay, space charge), then the updated impedance budget; outline proposed 2026-12-21</td><td class="ev">V23_PLAN.md campaign outline · impedance budget repository awaited from Adnan Ghribi</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>GPU port and its CPU / GPU statistical validation</td><td class="ev">no survey on record</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="records">
+    <h2><span class="eyebrow">F</span>Report and records</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>Action</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Evidence Board, every entry with its plot; public with a status line per entry and the results since 2026-11-29; results without a figure listed in the log of 2026-12-15</td><td class="ev">public/evidence · GitHub Pages</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Project wiki enabled (public project, public wiki); home, log, reports index, tracker mirror</td><td class="ev">wiki</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Skills ag-logbook and ag-tracker, usable on any project</td><td class="ev">lex-claude, not committed</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>References checked on INSPIRE and Crossref: Sands SLAC-R-121, Strang 1968, Chao 1979, Ohmi–Hirata–Oide 1994, Iadarola et al. HB2023, plus Yokoya 1993 (all found, ids recorded; Sands and Yokoya no longer [UNVERIFIED] in the plan; content not re-read)</td><td class="ev">V23_PLAN.md References</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Map corrections report in the repository, reports/map_corrections/ (tex, bib, figures, notebooks, parquet with repo keys and maDMP block); copy in the FCCee publications area</td><td class="ev">after D</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Logbook pages for the earlier v23 days (2026-11-10 to 2026-12-01), from the commits, the plan and the journal</td><td class="ev">wiki log 56a9b0b</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>V23_PLAN.md entries committed</td><td class="ev">6d64cfa</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="other">
+    <h2><span class="eyebrow">G</span>Other open work</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Status</th><th>Action</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Experiment-ID collision for parallel local runs (offered fix)</td><td class="ev">observed during the M-cuts runs, not recorded</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Extraction region in cycle.regions (the upstream cycle returns to 20 GeV after extraction)</td><td class="ev">STATUS Next 0b</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>App items: spectrogram (tune against turn), filamentation time, phase-space animation</td><td class="ev">STATUS Next 0</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Prebuild xsuite kernels in the image (about 2 min per job); pilot rerun on 4 sites</td><td class="ev">STATUS Next 3</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>CPU models of the CC and lxplus nodes in sites/footprint.yaml</td><td class="ev">STATUS Next 4</td></tr>
+        <tr><td class="st"><span class="chip todo">to do</span></td><td>Data hygiene: 52 managed runs with an unreadable HDF5 (separate task)</td><td class="ev">STATUS Issues</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>Impedance-budget repository and its wakes; then wake input versioning (FAIR, openPMD)</td><td class="ev">from A. Ghribi</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>HDF5 cross-readability with K.H. Kim (HDF5 2.0 files, 135 unreadable on cc)</td><td class="ev">from A. Ghribi and K.H. Kim</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>K.H. Kim: ⟨β⟩ of the dipolar wake normalisation, sign convention of the longitudinal wake, bellows length: the published RW wakes carry the full circumference, 1500 m also in the bellows wake, 1.7 % of the RW term, confirmed in the three planes by the two-layer model (2026-12-25), round components and quadrupolar terms (step 9.3)</td><td class="ev">from A. Ghribi</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>xfields pin bump to 0.28.2 (fixes issues 232 to 234)</td><td class="ev">user decision</td></tr>
+        <tr><td class="st"><span class="chip block">waiting</span></td><td>Correction of pre-f3a37f62 multi-rank runs (σ, ε, centroids divided by the rank count)</td><td class="ev">user decision</td></tr>
+        <tr><td class="st"><span class="chip done">done</span></td><td>Reruns with the corrected map: map seeds on the laptop against the stored CRIANN lattice seeds</td><td class="ev">62ae0e1</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="questions">
+    <h2><span class="eyebrow">Q</span>Questions raised</h2>
+    <ol class="q">
+      <li>Qs of the corrected map sits −3e-7 (toy) and −4.5e-7 (booster) below the lattice at every N. Inside the 5e-7 written, origin not identified. <span class="who">open · map corrections</span></li>
+      <li>Ramp: during acceleration δ<sub>co</sub> also holds the energy gain, so the corrections cannot simply scale as E³. Validated at fixed energy only; HQ adds K as E⁴ and its orbit as E³. <span class="who">answered · rung 2 V4: σ pass with the scalings; orbit terms now from the lattice (fix 3, 31d9025)</span></li>
+      <li>Map as built at toy N 8: ε<sub>x</sub> +68 % from δ noise injected at dispersive cut points; N 1 not affected (+2e-4). Any run with extra cuts is affected. <span class="who">answered · HN″, e2d8e67</span></li>
+      <li>Lattice equilibrium reference: xtrack kick_as_co (used by the code) or the full envelope method; 1.3e-3 apart in ε<sub>ζ</sub> on the toy. <span class="who">answered at W: full is off by +2.1 % σδ (reproduced 2026-12-15: +2.14 %, ε<sub>ζ</sub> +2.88 %, σx +0.70 %, cause found in xtrack), kick_as_co within 0.4 % in ε (V23_PLAN.md rung 3 results; CRIANN v23_analysis/xtrack_full)</span></li>
+      <li>With the corrected map, does rung 1 pass per turn and mean_z as written, quantum on? <span class="who">answered for the seed means (σ and mean_z pass with HQ, 62ae0e1); per-turn criterion not re-evaluated</span></li>
+      <li>B7a / B7c map offset on the ramp (−0.2 mm at flat top): how much of it do the map corrections remove? <span class="who">answered · rung 5: flat-top mean_z lattice − map +0.004 mm</span></li>
+      <li>B7b flat-top σz +0.16 %: the observation point explains 0.06 %, the rest equals the σδ difference; with the corrected map and B7e, does it remain? <span class="who">answered · rung 5: σz +0.037 % [−0.17, +0.24] (95 %)</span></li>
+      <li>Horizontal blow-up at N 1e11 with wake: not the wake sign (step 5), not the beta scaling (step 6), not the wake window (B7d). <span class="who">open · step 10</span></li>
+      <li>Map y tune shift above the lattice at Q' = 2 (0.9 to 2.5 %), opposite chromatic response. <span class="who">answered: Q' = 2 test (R-0020) fails in y by 0.048 m (0.07 %); chromatic response now same sign on both origins; map stays at Q' = 0 for transverse wake studies. Superseded: KNOWN_ISSUES 36 fix, R-0025, v23.9.1; Q' = 2 allowed</span></li>
+      <li>Damper: is 310 turns meant as the amplitude or the emittance damping time? Code set to a 310-turn amplitude time, 1 − exp(−2/310). <span class="who">answered · v23.4</span></li>
+      <li>Cycle files: the upstream V26.1 file has three time steps (C 90 649.99 / 90 658.745 / 90 677.99 m); φs in the file is not read by the simulation. To raise with the authors. <span class="who">open · authors</span></li>
+      <li>D': zero losses fit an aperture above 4.5 σ or a lifetime longer than the formula; not separated. <span class="who">open · not blocking</span></li>
+      <li>Vertical noise of the map holds the table coupling, a source the lattice does not model; kept as built and outside the conservation check. <span class="who">by design · confirm</span></li>
+      <li>Fixed head-tail lines at +0.1 Qs in the v22 TMCI waterfalls, independent of N (R-0006). <span class="who">open · step 10</span></li>
+      <li>Booster offset of rung F (+17 µm): 15.5 µm segmentation plus 1.5 µm RF lag reference. <span class="who">answered</span></li>
+      <li>Lattice seeds agree more than their own series predict (seed sd 0.05 % against 0.25 % booster; 0.12 % against 0.39 % toy); same particle count, no shared random stream. <span class="who">open · 15 seeds, 0138059; limits use the seed sd</span></li>
+      <li>Rung 2 toy cycle: the booster ratio 20 to 45.6 GeV puts the 5 GeV toy at 2.7 % loss per turn at top; ramp the toy from 2.19 to 5 GeV instead, and the 5 GeV taper is then too strong at injection. <span class="who">answered · 2.19 to 5 GeV, taper at injection (f8ce5be)</span></li>
+      <li>Map equilibrium depends on the cut count (σz, σδ −0.25 % from 4 to 8 cuts; σx +0.8 % at 16 uneven cuts) with equal one-turn matrix and damping. Production uses the default cuts. <span class="who">answered · KNOWN_ISSUES 28, 29 (579bbfa, e79ce87); ramp map runs keep KNOWN_ISSUES 29</span></li>
+      <li>W bunch mean_z sits +126 µm from the twiss ζ<sub>co</sub> on both origins; RF curvature (potential well) gives +87 µm, 39 µm unexplained. <span class="who">open · not blocking (equal on both origins)</span></li>
+      <li>Map orbit along a ramp: in one process, changing the time after removing the energy program leaves a test particle oscillating by mm; test scripts only, cause not found. <span class="who">open · not blocking</span></li>
+      <li>Lattice σz rises over the booster Z flat top (+0.17, +0.57, +0.45 % against map +0.02 %), from an excursion shared by seeds 2 and 3 at turns 23600 to 24700; post hoc, p 0.06. <span class="who">open · seen again in the study 1 lattice check (R-0023, +0.25 % with IBS); tested by the IBS-off runs</span></li>
+      <li>Q' = 2 fail: cause? <span class="who">answered: map optics at the wake kick fixed in delta, -0.051 m predicted at both Q' (R-0024, KNOWN_ISSUES 36); fixed in v23.9.1 (4d423b6), R-0025, approved 2026-12-15</span></li>
+          <li>Damper on the map against the lattice: not benchmarked (R-0019, "not validated" list). <span class="who">answered: map and lattice agree in x and y (9ab2dd8, damper benchmark PASS)</span></li>
+          <li>Study 2, N 3e10, 800 MHz: ε<sub>s</sub> / wake off steps up by 1.5 to 2.5 % in the last 250 plateau turns in every run, onset turn moving with the seed (9097 to 9246). Hypothesis: the shortening bunch crosses a bursting threshold near the plateau end. <span class="who">open · the scan shows bursts from 5e10 to 7e10 at a seed-dependent turn; regime 2 runs measure the onset</span></li>
+</ol>
+  </section>
+
+  <footer>Last update: 2026-12-26. 0.1 mm step FAIL, 2.5e11 cell window-limited; T2 partial: 1e6 not converged in macroparticles at 0.1 mm; wall matrix complete, no row converged; shot noise test (H, N0.2, 9 jobs) running; KNOWN_ISSUES 42 (window) fixed on v23 with benchmarks, 43 (monitor memory) checked before setup; T1 held. Earlier 2026-12-25 (night). T2 and T3 running (907253 to 907261), T1 prepared, KNOWN_ISSUES 41 opened. Phase M done on CC (907059); phase T revision and table-grid fix to decide. Impedance work moved to the investigation repository. Convergence plan (analysis M1 to M5, then tracking T1 to T3) and investigation repository added; study 3 page on the Evidence Board. Earlier: IW2D built on CC, model checked against it for the four walls (pass); batch 2 running (36 jobs). Earlier: RW impedance against the smoothing read; wall comparison matrix approved, built and batch 1 running (27 jobs); RW length of the published wakes found 1.7 % above the stated value. Earlier 2026-12-25: slice check PASS (4000 slices equal 2000 at 0.2 mm); 0.1 mm step built and queued (6 jobs). Earlier 2026-12-24. Smoothing ladder FAIL: the RW wake at 0.2 mm doubles σδ at 1e11; slice check at 0.2 mm approved and running (3 jobs). Earlier 2026-12-23 (night). Smoothing ladder approved: 0.2 mm RW wakes pushed to the fcc-impedance repository (new branch, README), table built and checked, 6 jobs queued. Earlier 2026-12-23 (evening). Damper benchmark PASS, lattice static x offset found; study 3 wake test with seeds FAIL, carried by the resistive wall, 0.2 mm RW wake route checked, smoothing ladder design to approve; old run state and worktrees removed on CC. Earlier 2026-12-23 (later). Run state on /sps; end-mail cause fixed; study 3 wake test failed as written, rerun with 3 seeds (12 jobs); damper reruns (7 jobs). Earlier 2026-12-23. Diagnostic K read: v23 reproduces the bare-Cu blow-up, H1, H2, H4 ruled out, our 800 MHz table x-unstable from 5e10 (study 3 grid to revise); study 2 regime 2 done (bursts from 5.0e10 to 5.5e10, no resolved Q' or frequency effect); damper benchmark incomplete (full /pbs/throng), reruns after the run-state move; job end mails did not reach jobping. Earlier, 2026-12-21 (evening). Study 2 scan read: ε<sub>s</sub> rule gives 4.3e9 everywhere (slow growth regime); bursts between 5e10 and 7e10; regime 2 design and 48 runs; run state to move to /sps after the running jobs. Earlier on 2026-12-21: Study 2 option 1 (plateau, 9281 turns); memory fixes 0d9a193, 95c4cb7, 1afb025, c6e8f4c, KERNEL=cpu; 4e6 convergence passes, slices need 2000; KNOWN_ISSUES 3 and 21 fixed and approved (v23.9.3; the ramp energy fix also removes a 100 µm centroid oscillation), 39 recorded; study 2 scan, study 3 wake test and the damper benchmark running; campaign outline; artifacts dropped, Pages and local source only. Earlier, 2026-12-17. Tracker audited against the plan, KNOWN_ISSUES, RESULTS and the log (25 corrections); KNOWN_ISSUES 37 written, synced to v17 to v22 with 36; P3 closed; study 2 design written; xtrack 'full' reproducer: cause found, production not affected; study 2 design approved; references checked; study 1 option 2 read (R-0026); option 3 gate not met; xtrack reproducers and patch checked on 0.120.2. 2026-12-16: option 3 recorded (R-0027); low-cost design for the check gap next; xtrack 'full' defects and fix confirmed by tracking with quantum excitation, kick_as_co checked, issue filed (xsuite/xtrack#1013); study 1 low-cost design approved and written in the plan. 2026-12-17: CRIANN and Jean Zay unreachable (Jean Zay closed by IDRIS, submitted jobs run); study 1 test 1 done (CRIANN, then CC), test 2 partial; KNOWN_ISSUES 38 written, fix design awaiting approval. 2026-12-18: KNOWN_ISSUES 38 fix approved (benchmarks 1 to 3 pass), tag v23.9.2, deployed on CC; study 1 test 2 full (exploratory, no verdict); CRIANN still unreachable. Check gap closed as a limit; study 1 map scan rerun and study 2 convergence running on CC (first submission cancelled: resume refuses a newer clone commit); studies 3 and 4 designs proposed; KNOWN_ISSUES 38 synced to v17 to v22, summarise.py rule (VERSION 14). Study 1 rerun done (R-0028, reproduces R-0021); study 2 convergence read: transient, equilibrium start adopted, wake validity and N grid open, placement scan running.</footer>
+</main>
+<script>
+(() => {
+  const n = c => document.querySelectorAll(`td.st .chip.${c}`).length;
+  document.getElementById('counts').innerHTML =
+    `<span class="chip done">done ${n('done')}</span><span class="chip run">in progress ${n('run')}</span><span class="chip todo">to do ${n('todo')}</span><span class="chip block">waiting ${n('block')}</span>`;
+})();
+</script>
+</body>
+</html>
