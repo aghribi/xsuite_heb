@@ -4185,6 +4185,23 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   400. All targets met with equal inputs: v2 in the code (commit below), `tests/test_haissinski.py` PASS
   with the Green function check (1.4e-10) and convergence at 5e11 (mean 24.86 mm, rms 7.30 mm); 1e11
   solution unchanged (6.466 mm). First call compiles the xtrack kernels (3.7 s, once per process).
+- User 2026-12-26: tag the fixes of 42 and 44 now (v23.9.4); go for the late-state comparison; upstream
+  suggestion (xtrack or xwakes) on Monday 2026-12-28. Tagged with B42b and B42c still running: the window
+  that follows the bunch length (agreed) comes as its own fix and tag after them.
+- Late-state comparison L44 (design, written before any run). Question: do the late states of 61000-turn
+  runs depend on the start (matched against equilibrium)? Decides whether results started matched carry a
+  start bias. Runs (CC, map, 0.2 mm production table, 1e6, seeds 1 to 3, 61000 turns, worktree
+  `xsuite_heb.v23-late` at v23.9.4): 1e11, equilibrium, window 10, 2000 slices (3 jobs), against B42b
+  (910084 to 910086, matched, same window and slices; code differs by the fix 44 surface, inactive for
+  matched, and a removed warning). 2.5e11, window 20 with 4000 slices (slice width as 2000 at window 10),
+  equilibrium and matched (6 jobs): at window 10 f_out_window reaches 1e-2 (B44b), so both arms are new.
+  Metric: mean over the last 2000 turns of sigma_delta, sigma_z, emit_x, emit_y; d = equilibrium /
+  matched - 1, seed noise e as the ladder. Pass (no start bias resolved): |d| <= e in every quantity at
+  both N. Reported: max f_out_window (2.5e11 arms valid below 1e-4), d against the earlier references
+  821993 to 821998 (window from the turn-0 extremes), the transient over turns 0 to 15000 (exploratory).
+  Fail: late states started matched at that N carry a start bias; affected runs listed from the summaries
+  (tag 44). Power: e at 2.5e11 was 7.8 % on sigma_delta (T3), so a smaller bias is not resolved there.
+  Cost: 9 jobs, 4 x 8, 64G, 20 h (11 to 13 h and 31 GB measured at 2000 and 4000 slices: 910084, 907259).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20

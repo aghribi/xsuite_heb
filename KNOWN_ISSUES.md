@@ -48,9 +48,9 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 39. Transverse wake 1000 times too strong | runs with wake on v19, v20, and v21 before 6dbc0828 | 6dbc0828 (v21, 2026-06-03) |
 | 40. Parameter table: mode labels w and h swapped | runs with MODE=w or MODE=h (V24 to V26.2 tables) | open |
 | 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark designed (V23_PLAN.md study 3) |
-| 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | fix on v23 (deterministic window, `bunch/f_out_window`); benchmark designed (V23_PLAN.md study 3) |
+| 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | d80451e (v23.9.4), B42a pass, B42b and B42c running at the tag, approved 2026-12-26; window too narrow at 2.5e11 (44), wider window to follow |
 | 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
-| 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | fix on v23 (`--bunch equilibrium`, Haissinski); benchmark B44b, B44c (V23_PLAN.md study 3) |
+| 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | 6ac7500, ea7ac37 (v23.9.4), B44c and B44b 1e11 pass, 2.5e11 microwave growth after 25 turns, approved 2026-12-26 |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -625,7 +625,8 @@ macroparticle count; `bunch/f_out_window` records the fraction of the particles 
 job prints one warning when it passes 1e-4. The summaries tag wake and damper runs without `f_out_window` (and
 those above 1e-4). `--wake_margin` and `WAKE_MARGIN` are replaced by `--wake_window` and `WAKE_WINDOW`. Check:
 `tests/test_stats_losses.py` (f_out_window against numpy, 23 to 26 % outside, exact). Benchmark: V23_PLAN.md
-study 3.
+study 3: B42a pass; B42b, B42c running at the tag. At 2.5e11 the bunch lengthens past +-10 sigma_z
+(f_out_window 1e-3 to 1e-2 by turn 2000, B44b); a window that follows the bunch length comes as its own fix.
 
 ## 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup
 
@@ -656,10 +657,14 @@ zeta_s = [asin((U0 + U_w) / V) - asin(U0 / V)] / k_rf toward the head. zeta_s fr
 bunch matches the late mean_z within 0.18 mm in the four runs checked; without wake mean_z is 0.000 mm. The
 bunch lengthens in the first turns, k_loss falls and the centre moves during the first swing.
 
-Fix on v23 (benchmark B44b, B44c pending): `--bunch equilibrium` (`BUNCH=equilibrium`, origin map) starts the matched
+Fixed in v23.9.4 (approved 2026-12-26): `--bunch equilibrium` (`BUNCH=equilibrium`, origin map) starts the matched
 bunch with the line density of the RF and wake equilibrium (Haissinski, `_classes/haissinski.py`; the wake energy
-change from one pass of the production wake element), delta and transverse as `matched`. Injection errors apply on
+change by convolution with the Green function taken from one pass of the production wake element, Anderson
+iteration), delta and transverse as `matched`. Injection errors apply on
 top of any start: `--jitter_l` (zeta, in units of the configured sigma_z; was the std of the generated bunch),
 `--jitter_t`, and `--jitter_d` (energy, in units of the table sigma_delta, new). The summaries tag wake runs not
-started from the equilibrium. Check: `tests/test_haissinski.py`.
+started from the equilibrium. Check: `tests/test_haissinski.py`. Benchmark (V23_PLAN.md study 3): B44c pass
+(injection error amplitude within 0.41 % of sigma_z), B44b 1e11 pass (centroid amplitude 2.9 % of the matched
+start); at 2.5e11 the bunch stays at the equilibrium for about 25 turns, then the microwave instability
+lengthens it (16.9 %, accepted). Late-state comparison L44 running.
 
