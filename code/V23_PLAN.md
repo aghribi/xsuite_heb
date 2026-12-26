@@ -4003,6 +4003,14 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   mean_z peaks at 13 to 14 mm and mean_z + 3 sigma_z at 31 mm (903531, 821993): inside. The early 2.5e11
   dynamics of all study 3 runs had particles without wake kick; B42c (+-79 mm) and T3 measure the effect.
 - B42b and B42c submitted (worktree v23-win, 35be91d): B42b CC 910084 to 910086, B42c 910087 to 910089.
+- T3 PASS on the written criterion (907259 to 907261 against 821996 to 821998; windows +-76 mm against
+  +-38 mm from the logs; bunch edge max 60 to 65 mm, inside the +-76 mm windows): last 2000 turns, d (e)
+  emit_x +15.0 % (18.2 %), emit_y +0.02 % (1.6 %), sigma_delta -0.33 % (7.8 %), sigma_z -0.21 % (6.8 %).
+  Underpowered: e is set by the 2.5e11 seed spread and is 15 to 30 times the step 7 bounds, so a late window
+  bias below about 8 % on sigma_delta is not excluded. Exploratory (turn range chosen after the plot): over
+  turns 2000 to 15000 sigma_delta is 3.04 to 3.16e-3 at +-38 mm and 2.58 to 2.69e-3 at +-76 mm (seeds
+  separated), peak emit_x 429 to 549 nm against 372 to 390 nm. The narrow window changes the injection
+  transient; the late state agrees within e. Figure s3_t3_20261226.png (scratch s3conv/t3/t3.py).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
