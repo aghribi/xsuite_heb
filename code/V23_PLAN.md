@@ -4606,6 +4606,17 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   932432 (T0.4); no-wake rerun 931491 to 931493. Per-set values of the damping measurement: `mech/tdamp.py`,
   tdamp.log, s3_tdamp_20261227.png (emit_y -2.5 %, -2.5 %, -1.8 % at 1e11 and -5.6 %, -4.3 % at 2.5e11;
   emit_x +12.8 %, +13.3 %, +11.5 % and +34.4 %, +38.1 %).
+  D1 result (2026-12-27, CC 932429, 932430, COMPLETED, 4.0 h; `d1/d1.py`, d1.log, s3_d1_20261227.png): with
+  the longitudinal wake only, emit_x e-fold 15254 turns (seeds 15254.9, 15254.0; +0.07 % of 15244), emit_y
+  15237 (15236.7, 15237.7; -0.04 %): t1 supported, t2 rejected. The damping shifts come from the transverse
+  wake. Fit residuals 8e-5 nm and 1e-3 pm; fitted emit_x floor 0.0227 and 0.0229 nm (lattice twiss:
+  0.02294). No horizontal instability without the transverse wake: emit_x falls from 0.51 to 0.154 nm
+  (full wake: 58 and 78 nm at turn 19999), rms mean_x / sigma_x 0.001 (full wake 0.045). sigma_delta against
+  L44 seeds 1 and 2: +0.11 % over turns 18000 to 20000, +0.51 % over turns 5000 to 20000 (sigma_z +0.11 %,
+  +0.34 %); the D1 seeds differ by 0.14 to 0.28 %, two seeds per arm, not resolved further.
+  Still open inside t1: which transverse term, and how a dipolar wake changes the damping of an incoherent
+  emittance in y (-2.5 %) while x is unstable. `--wake_columns` takes all or longitudinal only; a test per
+  plane (dipole_x alone, dipole_y alone) needs that option extended. Proposal, for the user.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
