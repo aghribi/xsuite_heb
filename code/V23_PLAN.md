@@ -4463,6 +4463,58 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Consequence for the next test: the second instrument should be a bunched-beam solver with radiation
   damping and no macroparticles (Vlasov-Fokker-Planck, Warnock and Ellison, as L1), with the damping
   parameter varied to separate a weak from a strong instability.
+- VFP, bunched-beam Vlasov-Fokker-Planck solver, design (2026-12-27, approved by the user the same day;
+  written before any code or run).
+  Question: does the longitudinal Vlasov-Fokker-Planck equation, with the tracked wake tables and no
+  macroparticles, give the 0.4 to 0.2 mm step in sigma_delta at 1e11 (tracking: 0.722e-3 and 1.519e-3,
+  ratio 2.10)? If it does: is the instability weak (set by the damping time, L1) or strong, and in which
+  frequency band does it grow?
+  Derived before the design (to be shown in a figure with the results): the tracking applies the wake of
+  the whole ring in one kick per turn (one `wake_field` element), and the slippage per turn is
+  alpha C delta = 9.2375e-6 * 90.65 km * delta = 0.84 mm at delta 1e-3 (check: over 2 pi Qs it gives
+  sigma_z 3.94 mm, the table value). A ripple of wavelength l is phase mixed in one turn by
+  2 pi * 0.84 mm * (sigma_delta / 1e-3) / l rad rms: 2.6 rad at 150 GHz, 5.3 rad at 300 GHz for 1e-3.
+  The one-kick map is close to the distributed ring only where this is small against 1: below about
+  57 GHz at 1e-3 (79 GHz at 0.72e-3, 37 GHz at 1.5e-3). The band that the 0.2 mm table adds (150 to
+  300 GHz) is outside. The resistive wall is distributed in the machine. New rival (r3): the step is a
+  property of the one-kick-per-turn map, not of the distributed ring. Not tested by A1 (continuous time)
+  nor by the N and slice checks.
+  Instrument: phase-space density f(z, delta) on a grid, operator splitting per step (Warnock and
+  Ellison, SLAC-PUB-8404): energy kick from RF, U0 and wake (shift along delta per z column), radiation
+  damping and quantum diffusion in delta, slippage (shift along z per delta row). The wake kick is the
+  convolution of the line density with `haissinski.green` (tracking convention, full table). n_s steps
+  per turn, each with 1 / n_s of the kick, damping and slippage: n_s = 1 is the tracking map (form M),
+  n_s large the distributed ring (form C). Own script (analysis, `v23_analysis/s3conv/mech/vfp.py`),
+  because one instrument must do both forms; Inovesa (KIT, GPL-3, v1.1.2, reads an impedance file) is
+  continuous only and is kept as an independent check of form C, on the user's go for the download.
+  Parameters: those of the runs (20 GeV, V 64.2506 MV, 800 MHz, U0 1.3119 MeV, alpha 9.2375e-6, damping
+  15245 turns, natural sigma_delta 1.6e-4), start as the tracking (Gaussian 3.943 mm, 1.0e-3), 61000 turns,
+  metric as the tracking (mean of the last 2000 turns of sigma_delta and sigma_z). Grid: z step at most a
+  quarter of the table smoothing length, delta step at most a quarter of the natural sigma_delta, box
+  holding the density to 1e-8 of its peak (reported).
+  V0, checks before use. (i) No wake: sigma_delta relaxes to 1.6e-4 and sigma_z to 0.65 mm within 1 %,
+  with the e-folding of the damping time within 2 % (bounds the numerical diffusion). (ii) Static:
+  at the highest population that stays stationary, profile against `haissinski.solve`: sigma_z and centroid
+  within 1 %. (iii) Published case: one threshold of L1, read in the paper and recorded here before the
+  run, within the scatter L1 states. (iv) Grid: the T0.2 run of V1 with both grid steps halved, sigma_delta
+  within 5 %. A failed check stops the study.
+  V1, form M (n_s 1), T0.4 and T0.2 at 1e11. Pass (the equation reproduces the tracking): sigma_delta
+  within 10 % of 0.722e-3 and of 1.519e-3. Ratio below 1.2: the step needs macroparticles or slices and
+  the tracking is in question. Between: reported as partial, no verdict.
+  V2, form C, same two tables: n_s 4 and 16, and 64 if 4 and 16 differ by more than 5 %. Ratio
+  sigma_delta(T0.2) / sigma_delta(T0.4) above 1.5 at the converged n_s: the step holds for the distributed
+  ring (r3 rejected). Below 1.2: r3 supported, the step is a property of the one-kick map; consequence to
+  design then: a KNOWN_ISSUES entry and a validity limit of the one-kick wake in frequency. Between:
+  partial.
+  Stop and report after V2. V3 only on the user's go.
+  V3, weak or strong, in the form that V2 retains: threshold in population (first of 1, 2, 3, 5, 7, 10 e10
+  where sigma_delta exceeds the natural value by 5 %), both tables, damping time 15245 and 3811 turns
+  (natural sigma_delta kept). Strong: thresholds within 20 %. Weak: threshold ratio above 1.5 (a pure
+  resistance gives 2, L1). Reported with it: spectrum of the line-density perturbation during the growth
+  (no shot noise), the band that grows.
+  Limits, stated now: the solver uses the same wake tables as the tracking, so it cannot test the wall
+  model near 1 THz (A3) nor the table itself; it has no transverse plane; the grid adds its own diffusion,
+  bounded by V0 (i) and (iv).
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
