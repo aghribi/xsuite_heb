@@ -4348,6 +4348,8 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   turbulent bunch amplifies round-off; seed-to-seed spread is the resolution of every comparison.
 - T1 submitted 2026-12-27 from v23-winC (f224327), as written above: CC 923753 to 923770 (0.2 mm: 75.86,
   37.93, 18.97, 9.48 um; 0.1 mm: 18.97, 9.48 um; seeds 1 to 3 each), 64 GB, 24 h.
+- Fix C approved by the user 2026-12-27, tagged v23.9.6. The default slice width (from the table
+  smoothing and the T1 value of m, benchmark B42f) is a later step, designed and approved on its own.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
