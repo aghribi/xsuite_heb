@@ -4348,6 +4348,20 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   turbulent bunch amplifies round-off; seed-to-seed spread is the resolution of every comparison.
 - T1 submitted 2026-12-27 from v23-winC (f224327), as written above: CC 923753 to 923770 (0.2 mm: 75.86,
   37.93, 18.97, 9.48 um; 0.1 mm: 18.97, 9.48 um; seeds 1 to 3 each), 64 GB, 24 h.
+- N0.2 partial (2026-12-27; 2.5e5 runs 909879 to 909881 and 909885 to 909887 against the 1e6 runs; 4e6
+  running; `v23_analysis/s3conv/n02`: n02_partial.py, n02_partial.log). Metric and line as written
+  2026-12-26. 0.2 mm: sigma_delta 1.567e-3 (2.5e5), 1.519e-3 (1e6), +3.12 % (e 0.30 %); a 2.259e-6,
+  b / 1e6 2.2 % of a (below 3 %, two points; line at 4e6: 1.507e-3). 0.4 mm: 0.814e-3, 0.722e-3, +12.8 %
+  (e 2.9 %); b / 1e6 9.9 % of a: FAIL as written. Gap 0.2 over 0.4 mm in sigma_delta^2: 4.43 at 1e6,
+  4.77 +- 0.18 in a. Outcome as written ("physical when both tables pass") not reached. Reading, a
+  proposal: the gap does not close with N, so the 0.4 to 0.2 mm blow-up is wake-driven, not macroparticle
+  noise; with the slice check (4000 equal 2000) it is the response to the RW wake of the 0.2 mm table. Its
+  physical size stays open: the equilibrium is not converged in the smoothing. Open: at 0.4 mm the 1e6
+  runs oscillate (0.70 to 0.80e-3) and the 2.5e5 runs do not (regimes may differ, line doubtful); the
+  measured noise term at 0.2 mm (4.9e-8) is 8 times below the H upper estimate (3.9e-7); the 0.1 mm noise
+  share from the feedback test (46 to 57 % at 4e6) would put its N-infinite sigma_delta (1.0 to 1.15e-3)
+  below the 0.2 mm a (1.50e-3), which does not fit. emit_x, emit_y: 2.5e5 against 1e6 within e at both
+  tables (e 12 to 58 %, weak test).
 - Fix C approved by the user 2026-12-27, tagged v23.9.6. The default slice width (from the table
   smoothing and the T1 value of m, benchmark B42f) is a later step, designed and approved on its own.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last

@@ -112,6 +112,7 @@ img { max-width: 100%; }
       <li><a href="#b44">B44: equilibrium start, PASS at 1e10 and 1e11</a></li>
       <li><a href="#b42bc">B42b, B42c: window fix, late state unchanged; B42c PASS</a></li>
       <li><a href="#t2">T2: macroparticles at 0.1 mm, faster than 1/N; bunch-length feedback; FAIL as written</a></li>
+      <li><a href="#n02p">N test at 0.2 and 0.4 mm, partial: the 0.2 mm blow-up is not macroparticle noise</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
   </nav>
@@ -119,7 +120,16 @@ img { max-width: 100%; }
   <article id="question">
     <div class="entry-head"><div><span class="eyebrow">study 3 · 2026-12-24</span>
       <h2>Why does the bunch blow up with the 0.2 mm wake table and not with the 0.4 mm one?</h2></div>
-      <span class="verdict v-warn">OPEN · INVESTIGATION</span></div>
+      <span class="verdict v-warn">0.2 MM: WAKE-DRIVEN, NOT NOISE · SMOOTHING NOT CONVERGED</span></div>
+    <div class="table-box"><table>
+      <thead><tr><th>Is the 0.2 mm blow-up real? State 2026-12-27</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Not macroparticle noise: at 0.2 mm, four times fewer macroparticles move σ<sub>δ</sub> by +3.1 %; the step from 0.4 to 0.2 mm is +110 %</td><td><span class="chip c-meas">measured</span>, 4e6 pending</td><td><a href="#n02p">N test, partial</a></td></tr>
+        <tr><td>Not slicing: 4000 slices equal 2000 at 0.2 mm</td><td><span class="chip c-meas">measured</span></td><td><a href="#slices">slice check</a></td></tr>
+        <tr><td>It is the response of the bunch to the resistive-wall wake as the 0.2 mm table holds it</td><td><span class="chip c-der">reading</span></td><td>the two rows above</td></tr>
+        <tr><td>Its size in the machine: the equilibrium still depends on the smoothing (0.1 mm above 0.2 mm, and there noise is large), so no table gives the physical value yet</td><td><span class="chip c-no">open</span></td><td><a href="#rw01">0.1 mm step</a>, <a href="#t2">T2</a></td></tr>
+        <tr><td>Longitudinal only: ε<sub>x</sub> and ε<sub>y</sub> do not move with the table or with N within their seed spread (12 to 58 %, ε<sub>x</sub> bursts in every run). Both a longitudinal instability and longitudinal noise predict this: it does not separate them</td><td><span class="chip c-meas">measured</span>, weak test</td><td><a href="#n02p">N test, partial</a></td></tr>
+      </tbody></table></div>
     <div class="reading"><ul>
       <li>The wake tables are wake potentials of a Gaussian drive bunch of length σ<sub>w</sub> (0.4 mm upstream, K. H. Kim): the point-charge wake convolved with a Gaussian. A table holds Z(f) × exp(−(2πfσ<sub>w</sub>/c)²/2): a low-pass filter on the impedance, with cut-off near c / (2πσ<sub>w</sub>), about 120, 240, 480 GHz for 0.4, 0.2, 0.1 mm.</li>
       <li>The tracked bunch is 4 to 15 mm long, but density ripples much shorter than σ<sub>z</sub> couple to Z at f = c / λ. A finer smoothing passes more of the impedance to them.</li>
@@ -299,7 +309,7 @@ img { max-width: 100%; }
       <tbody>
         <tr><td>2.5e5 against 1e6: σ<sub>δ</sub> +58.0 % (seed noise 0.21 %), σ<sub>z</sub> +57.1 %</td><td><span class="chip c-meas">measured</span></td><td>t2_partial.log</td></tr>
         <tr><td>Prediction for 4e6, written before its results: σ<sub>δ</sub> 1.69e-3; N infinite 1.51e-3 (0.2 mm at 1e6: 1.52e-3)</td><td><span class="chip c-der">derived</span></td><td>V23_PLAN.md (733029e)</td></tr>
-        <tr><td>The ladder step 0.4 to 0.2 mm is physical</td><td><span class="chip c-no">unverified</span></td><td>N test at 0.2 and 0.4 mm running (CC 909879 to 909887)</td></tr>
+        <tr><td>The ladder step 0.4 to 0.2 mm is physical</td><td><span class="chip c-meas">supported</span>, 4e6 pending</td><td><a href="#n02p">N test, partial</a>: the gap does not close with N</td></tr>
       </tbody></table></div>
   </article>
 
@@ -436,6 +446,25 @@ img { max-width: 100%; }
       </tbody></table></div>
   </article>
 
+  <article id="n02p">
+    <div class="entry-head"><div><span class="eyebrow">N test, partial · CC 909879 to 909881, 909885 to 909887, 821993 to 821995, 790392 to 790394 · 2026-12-27</span>
+      <h2>At 0.2 mm, 2.5e5 macroparticles give σ<sub>δ</sub> 3.1 % above 1e6: the blow-up from 0.4 to 0.2 mm is not macroparticle noise</h2></div>
+      <span class="verdict v-warn">PARTIAL · 0.2 MM WITHIN 3 %, 0.4 MM FAIL AS WRITTEN · 4E6 RUNNING</span></div>
+    <figure><div class="plot"><img src="s3_n02_partial.png" alt="Left: sigma_delta over 61000 turns; the 0.2 mm runs sit near 1.5 to 1.6e-3 for both macroparticle counts, the 0.4 mm runs near 0.7 to 0.8e-3. Centre: horizontal emittance, bursting in all runs. Right: sigma_delta squared against 1e6 over N, two nearly flat lines, 0.2 mm near 2.3e-6 and 0.4 mm near 0.5e-6."></div>
+      <figcaption>1e11, 2000 slices, seeds 1 to 3; dashed 2.5e5, solid 1e6 macroparticles. Grey band: last 2000 turns, the metric. Right: line σ<sub>δ</sub>² = a + b/N through the two points per table (criterion written 2026-12-26); squares: its value at 4e6, before those runs end.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>0.2 mm, σ<sub>δ</sub> [1e-3]: 1.567 (2.5e5), 1.519 (1e6): +3.12 % (seed noise 0.30 %). Noise term at 1e6, b/1e6: 2.2 % of a (criterion: below 3 %). Line at 4e6: 1.507</td><td><span class="chip c-meas">within the criterion</span>, two points</td><td>n02_partial.log</td></tr>
+        <tr><td>0.4 mm, σ<sub>δ</sub> [1e-3]: 0.814 (2.5e5), 0.722 (1e6): +12.8 % (seed noise 2.9 %); b/1e6 9.9 % of a (criterion: below 3 %, and 2.5e5 within seed noise)</td><td><span class="chip c-no">FAIL as written</span></td><td>n02_partial.log</td></tr>
+        <tr><td>Step from 0.4 to 0.2 mm in σ<sub>δ</sub>²: factor 4.43 at 1e6, 4.77 ± 0.18 at N infinite on the lines. The gap does not close with N; the noise is larger, in relative terms, on the 0.4 mm side</td><td><span class="chip c-der">derived</span>, lines untested</td><td>n02_partial.log</td></tr>
+        <tr><td>Outcome as written ("physical when both tables pass"): not reached, the 0.4 mm table fails. Reading: the 0.2 mm blow-up is wake-driven; the 0.4 mm reference carries about 10 % of noise in σ<sub>δ</sub>² at 1e6</td><td><span class="chip c-der">proposal</span></td><td>V23_PLAN study 3</td></tr>
+        <tr><td>At 0.4 mm the 1e6 runs oscillate (σ<sub>δ</sub> 0.70 to 0.80e-3, sawtooth) and the 2.5e5 runs stay flat near 0.82e-3: the two counts may sit in different regimes, so the 1/N line is doubtful there</td><td><span class="chip c-no">open</span></td><td>figure, left</td></tr>
+        <tr><td>ε<sub>x</sub>, ε<sub>y</sub>, 2.5e5 against 1e6: within the seed noise at both tables (ε<sub>x</sub> −13 % and +2 % with 17 % and 58 % of noise). ε<sub>x</sub> bursts in every run</td><td><span class="chip c-meas">measured</span>, weak test</td><td>n02_partial.log</td></tr>
+        <tr><td>Measured noise term at 0.2 mm (4.9e-8 in σ<sub>δ</sub>² at 1e6) is 8 times below the white-noise upper estimate (3.9e-7). The noise share estimated at 0.1 mm (46 to 57 % at 4e6) would put its N-infinite σ<sub>δ</sub> (1.0 to 1.15e-3) below the 0.2 mm value (1.50e-3): the two do not fit together</td><td><span class="chip c-no">open</span></td><td><a href="#t2">T2</a>, h_calc.log</td></tr>
+      </tbody></table></div>
+  </article>
+
   <article id="runs">
     <div class="entry-head"><div><span class="eyebrow">CC · 2026-12-27</span>
       <h2>Runs in flight</h2></div>
@@ -443,7 +472,7 @@ img { max-width: 100%; }
     <div class="table-box"><table>
       <thead><tr><th>Set</th><th>Jobs</th><th>Content</th></tr></thead>
       <tbody>
-        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); 2.5e5 done, 4e6 running</td></tr>
+        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); 2.5e5 read (<a href="#n02p">partial</a>), 4e6 (909882 to 909884) running</td></tr>
         <tr><td>L44 late state</td><td>917374 to 917382</td><td>61000 turns from the equilibrium start: 1e11 (against B42b), 2.5e11 equilibrium and matched at ±20σ<sub>z</sub>, 4000 slices</td></tr>
       </tbody></table></div>
   </article>
