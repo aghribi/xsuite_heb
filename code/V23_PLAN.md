@@ -4233,7 +4233,54 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
 - Fix A committed (e6da99b). B42d PASS (CC 918709, worktree v23-winA, 20 min): log "1000 slices over
   [-78.86, 78.86] mm, width 157.7 um = 0.04 sigma_z"; inputs wake_window 20, n_slices_wake 1000;
   f_out_window 300 turns, max 0 (B42a at +-10 sigma_z, 0.1 mm table: 5.3 % outside by turn 291). Tag
-  after approval.
+  after approval. Approved by Adnan Ghribi 2026-12-27 ("Ok, do"): tag v23.9.5.
+- T2 result (2026-12-27; CC 908439, 908440, 908442, 24 to 26 h; `v23_analysis/s3conv/t2`: t2.py, t2.log,
+  s3_t2_20261227.png). 1e11, 0.1 mm table, 8000 slices, last 2000 turns, sigma_delta [1e-3] (seed sd):
+  2.5e5 3.366 (0.003), 1e6 2.131 (0.002), 4e6 1.561 (0.005); sigma_z 13.25, 8.43, 6.41 mm. 0.2 mm at 1e6:
+  1.519, 6.26 mm. FAIL as written on both criteria: 4e6 differs from 1e6 by -27 % (T2 pass: within e), and
+  from the 1.685e-3 prediction by -7.4 % (2 sem 0.35 %; bound 3 %). The result lies outside both written
+  readings (below the prediction, not near 2.1e-3). The line sigma_delta^2 = a + b / N fails: three-point
+  residuals 10 to 30 sem; the slope in 1/N is 2.26e6 from 2.5e5 to 1e6 and 2.80e6 from 1e6 to 4e6. At 4e6 the
+  0.1 mm cell sits 2.8 % above the 0.2 mm cell at 1e6 (+40 % at 1e6): shot noise carries most of the 1e11 gap
+  at 1e6.
+Explanation of the T2 curvature, design (2026-12-27, written before the computation; user: "Ok, do").
+- Question: why does the heating fall faster than 1/N from 1e6 to 4e6 than from 2.5e5 to 1e6?
+- Derivation. N_mp macroparticles of charge e N_b / N_mp; slice counts n_k Poisson with mean N_mp lambda_k dz.
+  The kick at z, K(z) = (e N_b / N_mp) sum_k n_k W(z - z_k) / E, has a random part of variance
+  (e N_b / E)^2 / N_mp sum_k lambda_k dz W(z - z_k)^2. Over the bunch: D = <Var K> = (e N_b / E)^2 / N_mp
+  * integral integral lambda(z) lambda(z') W^2(z - z') dz dz'. When W^2 is short against sigma_z, D = A / N_mp
+  * integral W^2 * integral lambda^2, and integral lambda^2 = 1 / (2 sqrt(pi) sigma_z) for a Gaussian:
+  D is proportional to 1 / (N_mp sigma_z). The heating lengthens the bunch, which lowers D: negative
+  feedback. sigma_delta^2 = s_inf^2 + kappa tau D(N, lambda_N) / 4, with lambda_N the equilibrium profile
+  at N and kappa a constant (H found 0.57 on a fixed bunch). At 2.5e5 sigma_z is 2.07 times the 4e6 value, so
+  the fixed-bunch line through 2.5e5 and 1e6 underestimates the slope at large N: the sign seen in T2.
+- Computation (no tracking): D per run, with the method of h_calc.py (xwakes, the run slicing: 8000 slices
+  over the window of the job log), on the measured profile of each run (phase_space/zeta, last 20
+  snapshots, 1e5 particles; no Gaussian assumption), N_mp of the run, 4 draws. tau 15245 turns.
+- Checks. (1) D * N_mp * sigma_z equal within 10 % across the three N (derived scaling; profile shape
+  changes allowed by the double integral). (2) kappa from the pair 2.5e5 / 1e6 equals kappa from 1e6 / 4e6
+  within 2 sigma (seed sem of sigma_delta^2, draw spread of D). Pass: the bunch-length feedback of white
+  shot noise explains the curvature, and s_inf^2 = sigma_delta^2 - kappa tau D / 4 gives the N-converged
+  0.1 mm value, compared with the 0.2 mm cell. Fail of (2): another N dependence is needed (coherent response
+  of the bunch to the noise), and no N-converged value is quoted.
+- Change of input before the result (surprise): phase_space/zeta holds the first 200 turns (sigma_z 4 to 6
+  mm), not the equilibrium. Profiles taken instead from all particles of the last checkpoint
+  (`_run_state/*/checkpoint.npz`, turns 31300 to 60800, stationary part; sigma_z equal to the run output
+  within 0.1 %); 907253 has no checkpoint, so 2.5e5 uses seeds 2 and 3.
+- Result (t2_feedback.py, t2_feedback.log, t2_feedback_fig.py, s3_t2_feedback_20261227.png). D per turn
+  (delta^2): 2.5e5 3.19e-9 (sem 3.4 %), 1e6 1.18e-9 (3.3 %), 4e6 4.08e-10 (5.7 %). Check 1 PASS: D N_mp
+  sigma_z constant within 6.2 % (D N_mp rises by 2.05 from 2.5e5 to 4e6, sigma_z falls by 2.06). Check 2
+  FAIL as written: kappa 0.888 +- 0.051 (2.5e5 / 1e6) against 0.718 +- 0.043 (1e6 / 4e6), 2.6 sigma; no
+  N-converged value quoted (s_inf from the three N: 1.33, 1.00, 1.10e-3).
+- Reading. The bunch-length feedback is the cause of the curvature in sign: the noise per particle scales as
+  1 / (N_mp sigma_z), and the fixed-bunch line of the prediction ignores it. In size it over-corrects: with
+  kappa constant it predicts a slope ratio 1.53 between the two pairs, T2 measures 1.24. A second N-dependent
+  term, about 20 % in the response kappa, is present; larger heating per unit D for the longer bunch.
+  Candidates, not tested: amplitude-dependent synchrotron frequency (the 2.5e5 bunch fills 13 mm of the
+  bucket), turn-to-turn correlation of the noise (a particle stays near the same slices), the coherent wake
+  response of the heated bunch. With kappa 0.72 to 0.89 the noise still carries 46 to 57 % of sigma_delta^2
+  at 4e6: the 0.1 mm cell is not converged in N at 4e6, and its 2.8 % distance to the 0.2 mm cell at 1e6
+  (itself about 17 % noise, H) is no bound on RW physics below 0.2 mm.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
