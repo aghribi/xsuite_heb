@@ -4365,6 +4365,29 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   turbulent bunch amplifies round-off; seed-to-seed spread is the resolution of every comparison.
 - T1 submitted 2026-12-27 from v23-winC (f224327), as written above: CC 923753 to 923770 (0.2 mm: 75.86,
   37.93, 18.97, 9.48 um; 0.1 mm: 18.97, 9.48 um; seeds 1 to 3 each), 64 GB, 24 h.
+- T1 result (2026-12-27; 18 of 18 COMPLETED, 12.2 to 12.7 h; f_out_window 0 in every run; scratch
+  s3conv/t1: t1.py, t1.log, s3_t1_20261227.png). sigma_delta [1e-3], mean of 3 seeds: 0.2 mm 1.5140 (m
+  2.64), 1.5181 (5.27), 1.5179 (10.5), 1.5198 (21.1); 0.1 mm 2.1540 (5.27), 2.1548 (10.5). d (e) of
+  sigma_delta between successive m: 0.2 mm +0.274 % (0.266 %), -0.014 % (0.308 %), +0.127 % (0.283 %); 0.1
+  mm +0.038 % (0.083 %). sigma_z: +0.235 % (0.244 %), -0.022 % (0.291 %), +0.121 % (0.245 %); +0.036 %
+  (0.075 %).
+  (a) FAIL as written, on the clause "falls with m" alone: |d| is 0.274, 0.014, 0.127 %. Explained: the
+  last two are both below e (0.28 to 0.31 %), so their order is not resolved; the clause cannot be tested
+  below the seed noise and should have read "falls with m until it is within e". The other clause passes:
+  m 5.27 to 10.5 within e at both sigma_w, in sigma_delta and sigma_z.
+  (b) PASS: at m 5.27 to 10.5 the 0.2 and 0.1 mm d differ by -0.052 % (sigma_delta) and -0.058 %
+  (sigma_z), inside either e.
+  Rule value by the sentence written above (smallest m whose step to 2 m is within e at both sigma_w):
+  m 5.27. At 0.2 mm the step from m 2.64 is beyond e in sigma_delta (+0.274 % against 0.266 %) and within
+  in sigma_z; 0.1 mm has no m 2.64 arm. The late state is converged in the slice width to 0.3 % at 0.2 mm
+  and 0.08 % at 0.1 mm from m 5.27. The default (dz = sigma_w / 5.27 from the table smoothing, B42f) is
+  the separate step, on the user's approval.
+  KNOWN_ISSUES 41 benchmark, fine-grid / production - 1, d (e) of sigma_delta: 0.2 mm m 5.27 -0.066 %
+  (0.331 %), m 10.5 -0.226 % (0.204 %); 0.1 mm m 10.5 +1.143 % (0.125 %); sigma_z -0.055 %, -0.204 %,
+  +1.066 %. The 0.030 mm grid lowers the 0.1 mm late state by 1.1 %, resolved (9 times e); at 0.2 mm the
+  effect is at the noise. Confound: the production arm has the turn-0 window, T1 +-20 sigma_z; at 0.2 mm
+  1e11 the window alone gave -0.12 % (B42b, e 0.24 %), at 0.1 mm 1e11 it was not measured. The fix
+  (default grid rw) and its tag on the user's approval.
 - N0.2 partial (2026-12-27; 2.5e5 runs 909879 to 909881 and 909885 to 909887 against the 1e6 runs; 4e6
   running; `v23_analysis/s3conv/n02`: n02_partial.py, n02_partial.log). Metric and line as written
   2026-12-26. 0.2 mm: sigma_delta 1.567e-3 (2.5e5), 1.519e-3 (1e6), +3.12 % (e 0.30 %); a 2.259e-6,

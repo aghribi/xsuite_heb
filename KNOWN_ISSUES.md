@@ -47,7 +47,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 38. IBS kick strength depends on the particle count per MPI rank | runs with IBS on more than one rank | 227eaab (v23.9.2), approved 2026-12-18 |
 | 39. Transverse wake 1000 times too strong | runs with wake on v19, v20, and v21 before 6dbc0828 | 6dbc0828 (v21, 2026-06-03) |
 | 40. Parameter table: mode labels w and h swapped | runs with MODE=w or MODE=h (V24 to V26.2 tables) | open |
-| 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark designed (V23_PLAN.md study 3) |
+| 41. Wake tables on the 0.030 mm grid filter the short-bunch resistive wall | runs with the 0.2 and 0.1 mm resistive-wall tables (`*_rw0.2`, `*_rw0.1`, wall matrix) | open; benchmark done (T1: +1.14 % in sigma_delta at 0.1 mm), fix awaits approval |
 | 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | d80451e (v23.9.4), B42a, B42c pass, B42b late state equal (44 to 88 particles outside during the transient), approved 2026-12-26; window too narrow at 2.5e11 (44): fix A e6da99b (v23.9.5), default +-20 sigma_z with 1000 slices, B42d pass, approved 2026-12-27; fix C c02c8b6 (slice width as the input, WAKE_DZ required until the rule value), B42e pass, approved 2026-12-27 (v23.9.6); slicing rule value from T1 (running) |
 | 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
 | 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | 6ac7500, ea7ac37 (v23.9.4), B44c and B44b 1e11 pass, 2.5e11 microwave growth after 25 turns, approved 2026-12-26 |
@@ -607,6 +607,12 @@ Instrument: `rf_scaling.py --grid rw` writes the same model on the grid of the R
 upstream points it equals the production table to 4e-16 of the peak; loss and kick factors of 4 to 0.5 mm bunches
 agree to 7e-6. Proposed fix: `rw` as the default grid. Benchmark (V23_PLAN.md study 3, T1): the fine-grid tables
 against the production tables at 0.2 and 0.1 mm, same slices and seeds; the fix and its tag after approval.
+
+Benchmark result (2026-12-27, T1, CC 923753 to 923770, 1e11, last 2000 of 61000 turns, 3 seeds): fine-grid
+against production table, sigma_delta +1.14 % (seed noise 0.13 %) at 0.1 mm and 9.48 um slices; -0.07 % (0.33 %)
+and -0.23 % (0.20 %) at 0.2 mm (37.93 and 18.97 um). The production arm has the turn-0 window (KNOWN_ISSUES 42),
+T1 +-20 sigma_z; that difference alone gave -0.12 % at 0.2 mm (B42b) and was not measured at 0.1 mm, 1e11. Fix
+not applied: user decision.
 
 ## 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted
 

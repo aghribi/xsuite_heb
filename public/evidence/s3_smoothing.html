@@ -111,6 +111,7 @@ img { max-width: 100%; }
       <li><a href="#hsolvers">Haïssinski solvers: ours v2 kept, pycolleff as cross-check</a></li>
       <li><a href="#b44">B44: equilibrium start, PASS at 1e10 and 1e11</a></li>
       <li><a href="#b42bc">B42b, B42c: window fix, late state unchanged; B42c PASS</a></li>
+      <li><a href="#t1">T1: slice width converged from m 5.3; (a) FAIL as written, explained; (b) PASS</a></li>
       <li><a href="#t2">T2: macroparticles at 0.1 mm, faster than 1/N; bunch-length feedback; FAIL as written</a></li>
       <li><a href="#n02p">N test at 0.2 and 0.4 mm, partial: the 0.2 mm blow-up is not macroparticle noise</a></li>
       <li><a href="#mech">Mechanism: the coasting-beam microwave reading fails its test; the smoothing dependence is unexplained</a></li>
@@ -456,6 +457,25 @@ img { max-width: 100%; }
         <tr><td>D1: with the longitudinal wake only, emit_x e-fold 15254 turns (+0.07 % of 15244) and emit_y 15237 (−0.04 %), two seeds within 1 turn of each other. The shifts come from the transverse wake (t1 supported, t2 rejected)</td><td><span class="chip c-meas">measured</span></td><td>d1.log, figure below</td></tr>
         <tr><td>Without the transverse wake there is no horizontal instability: emit_x falls from 0.51 to 0.154 nm in 20000 turns (full wake: 58 and 78 nm), centroid motion 0.001 σ<sub>x</sub> (full wake 0.045). σ<sub>δ</sub> against the full wake: +0.11 % over turns 18000 to 20000, +0.51 % over turns 5000 to 20000, two seeds</td><td><span class="chip c-meas">measured</span></td><td>d1.log</td></tr>
         <tr><td>Open inside t1: which transverse term, and how it shortens the emit_y damping by 2.5 % while x is unstable. A test per plane needs the wake column option extended</td><td><span class="chip c-no">unexplained</span></td><td>proposal, user decision</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="t1">
+    <div class="entry-head"><div><span class="eyebrow">T1 · CC 923753 to 923770 · 2026-12-27</span>
+      <h2>Slice width: the late state is converged from m = σ<sub>w</sub> / dz = 5.3, at 0.2 and 0.1 mm</h2></div>
+      <span class="verdict v-warn">(a) FAIL AS WRITTEN (explained) · (b) PASS</span></div>
+    <figure><div class="plot"><img src="s3_t1.png" alt="Four panels against m from 2.6 to 21. 0.2 mm table: sigma_delta between 1.514e-3 and 1.520e-3, sigma_z between 6.244 and 6.265 mm, the m 2.6 point lowest, error bars of 0.003e-3 overlapping from m 5.3. 0.1 mm table: sigma_delta 2.154e-3 and 2.155e-3 at m 5.3 and 10.5 with the production-table runs 1.1 percent lower at 2.131e-3; sigma_z likewise."></div>
+      <figcaption>Fine-grid tables, 1e11, 1e6 macroparticles, matched start, window ±20σ<sub>z</sub>, last 2000 of 61000 turns. d between successive m, e the seed noise (two standard errors of the difference).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>0.2 mm, σ<sub>δ</sub>, d (e) for m 2.6 to 5.3, 5.3 to 10.5, 10.5 to 21: +0.274 % (0.266 %), −0.014 % (0.308 %), +0.127 % (0.283 %). σ<sub>z</sub>: +0.235 % (0.244 %), −0.022 % (0.291 %), +0.121 % (0.245 %)</td><td><span class="chip c-meas">measured</span></td><td>t1.log</td></tr>
+        <tr><td>0.1 mm, m 5.3 to 10.5: σ<sub>δ</sub> +0.038 % (0.083 %), σ<sub>z</sub> +0.036 % (0.075 %)</td><td><span class="chip c-meas">within e</span></td><td>t1.log</td></tr>
+        <tr><td>(a) The step from m 5.3 to 10.5 is within e at both σ<sub>w</sub>. The clause "differences fall with m" fails as written (0.274, 0.014, 0.127 %)</td><td><span class="chip c-no">FAIL as written</span></td><td>t1.log</td></tr>
+        <tr><td>Why (a) fails: the last two differences are both below the seed noise (0.3 %), so their order is not resolved. The clause cannot be tested below e</td><td><span class="chip c-der">explained</span></td><td>d and e above</td></tr>
+        <tr><td>(b) At equal m the 0.2 and 0.1 mm differences agree: −0.052 % apart in σ<sub>δ</sub>, −0.058 % in σ<sub>z</sub></td><td><span class="chip c-meas">PASS</span></td><td>t1.log</td></tr>
+        <tr><td>Rule value by the sentence written before the runs (smallest m whose step to 2 m is within e at both σ<sub>w</sub>): m = 5.3. Convergence in the slice width: 0.3 % at 0.2 mm, 0.08 % at 0.1 mm</td><td><span class="chip c-der">proposal</span></td><td>default dz: user decision</td></tr>
+        <tr><td>KNOWN_ISSUES 41 benchmark: the fine-grid table gives σ<sub>δ</sub> +1.14 % (e 0.13 %) against the production table at 0.1 mm; −0.07 % (0.33 %) and −0.23 % (0.20 %) at 0.2 mm. The production runs have the turn-0 window (−0.12 % at 0.2 mm, not measured at 0.1 mm, 1e11)</td><td><span class="chip c-meas">measured</span></td><td>against 821993 to 821995, 849874 to 849876, 903531 to 903533</td></tr>
       </tbody></table></div>
   </article>
 
