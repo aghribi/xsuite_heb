@@ -4310,6 +4310,23 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   of +-20 sigma_z doubles the counts of the 2026-12-25 design at equal width (16000 at 0.1 mm m 10.5).
 - If T1 (b) fails (no rule in m alone), C keeps the input and the default stays labelled; the user named B
   (window following the bunch) as the fallback.
+- User 2026-12-27: design approved with no default ("Approved for both"): WAKE_DZ is required with the wake
+  or the damper until T1 gives m; the table smoothing lookup (metadata key, sha256 map) and B42f come with
+  the default, after T1. T1 released.
+- Fix C committed (c02c8b6): run_simulation.py refuses a run with wake or damper and no --wake_dz before the
+  setup; count ceil(2 wake_window sigma_z / dz - 1e-9) (2 * 20 * 3.943 mm / 39.43 um = 4000.0000000000005);
+  cuts +-count * dz / 2; without wake and damper the cuts are infinite (f_out_window 0). Scripts that always
+  run wake or damper (diag, mpicmp, test, the step 5 and 6 benchmarks, rf campaign) require WAKE_DZ at
+  submit time; submit_microwave.sh passes the study 2 widths (sigma_z / 100, and 20 sigma_z / N for the
+  convergence counts over the about +-10 sigma_z window of those runs); submit_ramp_window_bench.sh 157.7 um.
+  Local smoke (2000 particles, 3 turns): log "4000 slices over [-78.86, 78.86] mm, width 39.43 um", inputs
+  wake_dz 3.943e-5, n_slices_wake 4000; no-wake run completes; refusal message without the width.
+- T1 at C (written before submission): fine-grid tables, 1e11, 1e6, seeds 1 to 3, window 20 (default),
+  BUNCH matched as the second arm. Widths of the 2026-12-25 counts over the +-9.62 sigma_z0 window of the
+  production runs, dz = 2 * 9.62 * 3.943 mm / N: 75.86, 37.93, 18.97, 9.48 um (N 1000 to 8000), m 2.64,
+  5.27, 10.5, 21.1 at 0.2 mm; 18.97, 9.48 um (m 5.27, 10.5) at 0.1 mm. 18 jobs, 64 GB, 24 h (B42c, 16000
+  slices: 12.4 to 13.8 h). Submitted after B42e passes. Criteria as written 2026-12-25. Against the
+  production arm the window differs (+-20 sigma_z against the turn-0 extremes): equal at 1e11 within e (B42b).
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
