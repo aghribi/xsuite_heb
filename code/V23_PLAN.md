@@ -4558,6 +4558,22 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   turns). Pass: sigma_delta and sigma_z within 1 % of natural. Expected if the split above holds: +0.65 %.
   The damping time is the one of the first run (pass). A failure stops the study: V2 is then not read as a
   result, and the delta step is refined first. Name `v0i_nat`, three flash jobs.
+  V0 (i) explained (derived 2026-12-27, before the rerun ends; `mech/explain.py`, explain.log,
+  s3_explain_20261227.png). The linear no-wake map (kick, damping with noise, slip; n_s per turn) has an exact
+  equilibrium (discrete Lyapunov equation): sigma_delta above natural by +0.568 % at n_s 1, +0.035 % at 4,
+  +0.002 % at 16, that is (2 pi Qs / n_s)^2 / 8; sigma_z by the same factor; Qs 0.033860 at n_s 1. First run:
+  map +0.568 % and decay left +0.674 % give +1.242 %, measured +1.327 %, rest +0.085 % (solver). The
+  criterion took the continuous-ring value as the reference of a one-kick map. Prediction for the rerun:
+  +0.57 to +0.65 %. Not checked: the same offset in a no-wake tracking run (its map places damping and
+  noise differently).
+  L44 emit_x (exploratory, same script): emit_x at 1e11 is the horizontal instability recorded above ("this
+  table is unstable in x from 5e10", diagnostic K). Between steps it falls with an e-fold of 17100 to 18000
+  turns (radiation: 15245); rising 200-turn blocks have rms mean_x / sigma_x 0.041 to 0.057 against 0.015 to
+  0.020 in falling ones. Not explained: the 15 % gap to the radiation rate.
+  Common cause of three criteria missed as written (V1 at 0.4 mm, L44 emit_x, and V0 by its reference): the
+  2000-turn metric is shorter than the relaxation periods (5584 turns in sigma_delta at 0.4 mm, 5000 to
+  15000 turns in emit_x). Proposal, for the user: metric over turns 30000 to 61000 for quantities that
+  relax, fixed before the next run that uses it.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
