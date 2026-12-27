@@ -4340,6 +4340,14 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   old floats); (ii) the v23.9.5 arm again. (i) and (ii) bit-identical to 922894: (u). (ii) differs from
   922894: (r), and B42e cannot be judged bit for bit; the criterion then becomes equal within the seed
   noise of the 300-turn moments, a new analysis to be approved. T1 waits for this.
+- Discriminating runs (b42e_diag.log): (i) 923445 (C, WAKE_DZ 3.943000000000001e-05, node 0053) and (ii)
+  923446 (v23.9.5 again, node 0054) are both bit-identical to 922894 in all 16 bunch series and the
+  phase-space snapshots. Rival (r) ruled out (the run reproduces itself across nodes); (u) holds: fix C is
+  equivalent to v23.9.5 at equal floats. B42e PASS on the reading written before (i) and (ii). A one-ulp
+  change of the slice width moves sigma_z and sigma_delta by up to 1.8e-3 in 300 turns at 1e11: the
+  turbulent bunch amplifies round-off; seed-to-seed spread is the resolution of every comparison.
+- T1 submitted 2026-12-27 from v23-winC (f224327), as written above: CC 923753 to 923770 (0.2 mm: 75.86,
+  37.93, 18.97, 9.48 um; 0.1 mm: 18.97, 9.48 um; seeds 1 to 3 each), 64 GB, 24 h.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
