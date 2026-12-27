@@ -4515,6 +4515,27 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Limits, stated now: the solver uses the same wake tables as the tracking, so it cannot test the wall
   model near 1 THz (A3) nor the table itself; it has no transverse plane; the grid adds its own diffusion,
   bounded by V0 (i) and (iv).
+- VFP, runs (2026-12-27; `v23_analysis/s3conv/mech`: vfp.py, vfp_job.sh, vfp_v1.py, vfp_v1.log,
+  s3_vfp_v1_20261227.png). Solver: shifts by cubic Lagrange interpolation (a first version with exact Fourier
+  shifts gave negative densities down to -0.2 of the peak and was dropped before any designed run), damping
+  step by the exponential of the Chang-Cooper operator. Grid 2304 x 864, z -48 to +62.6 mm (step 0.048 mm),
+  delta +-1.6e-2 (step 3.7e-5, natural / 4.45); density at the box edge below 1e-14 of the peak. Run on CC
+  (user, laptop memory): flash chains 927015 to 927023 (V0 i, V1), htc 927024 to 927027 (V2: n_s 4 and 16,
+  both tables). State saved and continued (bit-identical to a straight run, tested).
+  V0 (i): sigma_delta 1.6713e-4, +1.33 % of natural, limit 1 %: FAIL as written. The start (1.0e-3) leaves
+  +0.68 % of decay at turn 61000, not counted when the criterion was written; the solver adds +0.65 %.
+  sigma_z 0.6590 mm, +1.33 %. Damping time 15487 turns, +1.6 % (limit 2 %): pass. Minimum density -8e-3 of
+  the peak. The design says a failed check stops the study: V1 and V2 were submitted with V0 and are reported;
+  user decision on the check (proposal: rerun from the natural size, where no decay is left).
+  V1 (last 2000 turns): T0.2 sigma_delta 1.4897e-3, -1.9 % of the tracking: pass. T0.4 6.467e-4, -10.4 %:
+  FAIL as written by 0.4 point. Ratio 2.304 (tracking 2.104), so not the "below 1.2" outcome. The T0.4 state
+  is a sawtooth, 0.56 to 0.86e-3, period 5584 turns; the window falls on its low part. Outside the designed
+  metric: mean of turns 30000 to 61000, T0.4 7.118e-4 (-1.4 %), T0.2 1.4881e-3 (-2.0 %). The tracking at 1e6
+  also has a sawtooth at T0.4 (0.70 to 0.80e-3), the tracking at 2.5e5 does not. sigma_z 4.169 and 6.242 mm,
+  centroid +7.47 and +5.28 mm. Minimum density -1.9e-2 and -6.1e-2 of the peak.
+  Reading (proposal): the step is present in the equation of the one-kick map without macroparticles;
+  consistent with not a macroparticle or slicing artefact. r3 (one-kick map against distributed ring) waits
+  for V2. V0 (ii), (iii), (iv) not run.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
