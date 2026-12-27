@@ -672,5 +672,5 @@ top of any start: `--jitter_l` (zeta, in units of the configured sigma_z; was th
 started from the equilibrium. Check: `tests/test_haissinski.py`. Benchmark (V23_PLAN.md study 3): B44c pass
 (injection error amplitude within 0.41 % of sigma_z), B44b 1e11 pass (centroid amplitude 2.9 % of the matched
 start); at 2.5e11 the bunch stays at the equilibrium for about 25 turns, then the microwave instability
-lengthens it (16.9 %, accepted). Late-state comparison L44 running.
+lengthens it (16.9 %, accepted). Late-state comparison L44 (917374 to 917382): sigma_delta and sigma_z from the two starts agree within seed noise at 1e11 and 2.5e11; emit_x at 1e11 differs by +27.9 % (noise 15.1 %) on a sawtooth signal, FAIL as written (V23_PLAN.md study 3).
 

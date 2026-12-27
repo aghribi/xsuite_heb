@@ -408,7 +408,7 @@ img { max-width: 100%; }
         <tr><td>B44b 2.5e11: 2.32 to 2.85 mm against 16.9 to 17.5 mm (16.9 %); flat for about 25 turns, then σ<sub>z</sub> 5.9 to 7.7 mm within 100 turns</td><td><span class="chip c-meas">FAIL, accepted</span></td><td>913977 to 913979; user 2026-12-26</td></tr>
         <tr><td>Reading: the static solution exists at 2.5e11 but is unstable (microwave). A wrong equilibrium would swing from turn 0</td><td><span class="chip c-der">proposal</span></td><td>growth rate not computed</td></tr>
         <tr><td>f<sub>out_window</sub> at 2.5e11 reaches 1e-3 to 9.8e-3 by turn 1358 to 1973: the ±10σ<sub>z</sub> window is too narrow there whatever the start</td><td><span class="chip c-meas">measured</span></td><td>wider window to follow (KNOWN_ISSUES 42)</td></tr>
-        <tr><td>Late states do not depend on the start</td><td><span class="chip c-no">unverified</span></td><td>L44 running (917374 to 917382)</td></tr>
+        <tr><td>Late states do not depend on the start: σ<sub>δ</sub> and σ<sub>z</sub> within seed noise at 1e11 and 2.5e11; emit_x at 1e11 beyond it</td><td><span class="chip c-no">FAIL as written</span></td><td>L44 entry below</td></tr>
       </tbody></table></div>
   </article>
 
@@ -423,9 +423,28 @@ img { max-width: 100%; }
       <tbody>
         <tr><td>B42b: σ<sub>δ</sub> −0.12 % (seed noise 0.24 %), σ<sub>z</sub> −0.09 % (0.21 %): the late state is unchanged</td><td><span class="chip c-meas">PASS</span></td><td>910084 to 910086 against 821993 to 821995</td></tr>
         <tr><td>B42b: f<sub>out_window</sub> up to 8.8e-5 on turns 943 to 8192, once per synchrotron period, 0 afterwards (criterion: 0)</td><td><span class="chip c-no">FAIL as written</span></td><td>b42.log</td></tr>
-        <tr><td>Reading: the head of the matched-start bunch swings out during the transient (issue 44); L44 at 1e11 tests it with the equilibrium start</td><td><span class="chip c-der">proposal</span></td><td>917374 to 917376</td></tr>
+        <tr><td>Reading: the head of the matched-start bunch swings out during the transient (issue 44); L44 at 1e11 with the equilibrium start: f<sub>out_window</sub> 0 at every turn</td><td><span class="chip c-meas">supported</span></td><td>917374 to 917376, l44.log</td></tr>
         <tr><td>B42c: f<sub>out_window</sub> at most 2e-6 (limit 1e-4)</td><td><span class="chip c-meas">PASS</span></td><td>910087 to 910089</td></tr>
         <tr><td>B42c: σ<sub>δ</sub> −0.46 % (0.25 %), σ<sub>z</sub> −0.44 % (0.24 %) against the turn-0 window: a resolved bias, small next to the +65 % of the 0.1 mm table</td><td><span class="chip c-meas">measured</span></td><td>against 903534 to 903536</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="l44">
+    <div class="entry-head"><div><span class="eyebrow">L44 · CC 917374 to 917382 · 2026-12-27</span>
+      <h2>Equilibrium and matched starts reach the same σ<sub>δ</sub> and σ<sub>z</sub>; the horizontal emittance at 1e11 differs by 28 % on a sawtooth signal</h2></div>
+      <span class="verdict v-warn">FAIL AS WRITTEN (emit_x, 1e11)</span></div>
+    <figure><div class="plot"><img src="s3_l44.png" alt="Two rows, 1e11 and 2.5e11, 61000 turns, three seeds per start. sigma_delta and sigma_z of the equilibrium start (green), the matched start (blue) and the matched start with the turn-0 window (red) overlap after about 15000 turns. At 2.5e11 the matched start overshoots to 3e-3 in the first 5000 turns. Fraction outside the window: only the matched start at 1e11 is above zero, up to 1e-4 before turn 8200. emit_x at 1e11 is a sawtooth between 32 and 138 nm in every run."></div>
+      <figcaption>0.2 mm table, 1e6 macroparticles, seeds 1 to 3. Grey band: last 2000 turns, the metric. d = equilibrium / matched − 1, e the seed noise (two standard errors of the difference).</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>1e11: σ<sub>δ</sub> +0.08 % (e 0.10 %), σ<sub>z</sub> +0.05 % (0.10 %), emit_y −2.0 % (10.2 %)</td><td><span class="chip c-meas">within e</span></td><td>917374 to 917376 against 910084 to 910086</td></tr>
+        <tr><td>1e11: emit_x +27.9 % (e 15.1 %): 87.8 nm against 68.6 nm</td><td><span class="chip c-no">beyond e</span></td><td>l44.log</td></tr>
+        <tr><td>2.5e11: σ<sub>δ</sub> +2.1 % (11.5 %), σ<sub>z</sub> +1.6 % (9.9 %), emit_x −0.8 % (10.3 %), emit_y −0.1 % (2.0 %). A bias below 11 % is not resolved at this population</td><td><span class="chip c-meas">within e</span></td><td>917377 to 917379 against 917380 to 917382</td></tr>
+        <tr><td>f<sub>out_window</sub>: 0 at every turn from the equilibrium start at 1e11 (matched: up to 8.8e-5 until turn 8192); 0 in both 2.5e11 arms at ±20σ<sub>z</sub></td><td><span class="chip c-meas">measured</span></td><td>l44.log</td></tr>
+        <tr><td>Transient at 2.5e11: the matched start overshoots to σ<sub>δ</sub> 3.0e-3 and joins the equilibrium start after about 15000 turns</td><td><span class="chip c-der">exploratory</span></td><td>third column of the figure</td></tr>
+        <tr><td>emit_x at 1e11 is a sawtooth, 32 to 138 nm within single runs. Over turns 30000 to 61000 (outside the designed metric): equilibrium 74.7 nm, matched 72.7 nm, turn-0 window 58.9 nm. The 3-seed noise of the 2000-turn mean is 15 % here and 51 % for the same start in the earlier set</td><td><span class="chip c-der">exploratory</span></td><td>l44.log</td></tr>
+        <tr><td>Reading: the 2000-turn mean samples one phase of the sawtooth; a start bias in emit_x at 1e11 is neither shown nor excluded</td><td><span class="chip c-der">proposal</span></td><td>longer window or more seeds, design first</td></tr>
       </tbody></table></div>
   </article>
 

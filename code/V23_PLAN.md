@@ -4204,6 +4204,23 @@ Adnan Ghribi 2026-12-26: "ok go", with "investigate and solve the encountered is
   Cost: 9 jobs, 4 x 8, 64G, 20 h (11 to 13 h and 31 GB measured at 2000 and 4000 slices: 910084, 907259).
   Submitted (v23.9.4, 24ac2dd): 1e11 equilibrium CC 917374 to 917376; 2.5e11 equilibrium 917377 to 917379,
   matched 917380 to 917382 (seeds 1 to 3 each).
+  L44 result (2026-12-27; all 9 COMPLETED, 12.1 to 13.5 h; `v23_analysis/s3conv/l44`: l44.py, l44.log,
+  s3_l44_20261227.png). d (e), equilibrium against matched, last 2000 turns. 1e11: sigma_delta +0.08 %
+  (0.10 %), sigma_z +0.05 % (0.10 %), emit_y -2.0 % (10.2 %), emit_x +27.9 % (15.1 %): BEYOND. 2.5e11:
+  sigma_delta +2.1 % (11.5 %), sigma_z +1.6 % (9.9 %), emit_x -0.8 % (10.3 %), emit_y -0.1 % (2.0 %).
+  FAIL as written, on emit_x at 1e11 alone; no start bias resolved in sigma_delta and sigma_z at both N
+  (power at 2.5e11: a bias below 11 % is not resolved). Against 821993 to 821998 every d is within e (emit_x
+  at 1e11 +37 % with e 51 %). f_out_window: 0 at every turn for the equilibrium start at 1e11 (matched: up
+  to 8.8e-5 until turn 8192), which supports the reading of B42b (the matched start swings out); 0 in both
+  2.5e11 arms at +-20 sigma_z. Transient (exploratory): at 2.5e11 the matched start overshoots to 3.0e-3
+  and needs about 15000 turns to join the equilibrium start (2.3 to 2.5e-3).
+  emit_x at 1e11 (reading, a proposal): the series is a sawtooth, 32 to 138 nm within single runs, with
+  steps every few thousand turns; a 2000-turn mean samples one phase of it and the 3-seed e is not stable
+  (15 % here, 51 % for the same matched start in 821993 to 821995). Outside the designed metric, turns
+  30000 to 61000: equilibrium 74.7 nm (seeds 73.4, 85.9, 64.8), matched 72.7 (76.6, 73.8, 67.6), turn-0
+  window 58.9 (44.0, 70.5, 62.3). A start bias in emit_x at 1e11 is neither shown nor excluded by this
+  metric. Open: the sawtooth itself (emit_x from 0.51 nm at turn 0 to about 100 nm) is a transverse
+  result at 1e11 on the 0.2 mm table and has no entry of its own.
 - B42b and B42c results (scratch s3conv/b42bc: b42.py, b42.log, s3_b42bc_20261226.png). B42b (910084 to
   910086 against 821993 to 821995), last 2000 turns, d (e): sigma_delta -0.12 % (0.24 %), sigma_z -0.09 %
   (0.21 %), emit_x +7.1 % (51 %), emit_y -0.9 % (12 %): equivalent. f_out_window not 0: up to 4.4e-5,
