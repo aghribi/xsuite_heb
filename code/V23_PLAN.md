@@ -4574,6 +4574,29 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   2000-turn metric is shorter than the relaxation periods (5584 turns in sigma_delta at 0.4 mm, 5000 to
   15000 turns in emit_x). Proposal, for the user: metric over turns 30000 to 61000 for quantities that
   relax, fixed before the next run that uses it.
+  User 2026-12-27: "do the necessary so that we can explain it, then fix it". Read as a go for the tests
+  below; the metric change and the L44 consequence stay proposals until confirmed.
+  Transverse damping under the wake (measured 2026-12-27 on L44, B42b and N0.2 runs, exploratory;
+  `mech/tw_damping.py`). The map takes its damping from the lattice twiss, not from the table: partition
+  1.0000 / 1.0000 / 1.9963, tau_zeta 15272.5 turns (+0.18 % of the 15245 used in the VFP solver), natural
+  sigma_delta 1.64879e-4 (-0.04 %), emit e-fold in x and y 15244 turns. So the solver inputs hold. Measured
+  e-folds: emit_x between steps 17100 turns at 1e11 (+12 %), 20300 at 2.5e11 (+33 %); the same in every
+  emittance band from 30 to 140 nm and at 2.5e5 macroparticles (17060), so not a constant heating and not
+  macroparticle noise (rate = a + D / emit fits D compatible with 0). emit_y: 14880 turns at 1e11 (-2.4 %),
+  14500 at 2.5e11 (-4.9 %), pure exponential (residual 0.02 pm of 51). Both shifts grow with N and have
+  opposite signs: x anti-damped by 7.1e-6 per turn at 1e11, y damped by 1.6e-6. Not explained.
+  Rivals: (t1) the transverse wake (head-tail type rate at the residual chromaticity, or the saturated x
+  instability); (t2) the longitudinal wake or the energy spread it builds (through the map chromatic terms,
+  Q'' kept at Q' 0).
+  Test D1 (design, before the run): 1e11, T0.2, map, equilibrium start, WAKE_COLUMNS=longitudinal, 1e6,
+  window 10 sigma_z with dz 39.43 um (2000 slices, as L44), 20000 turns, seeds 1 and 2 (2 jobs, about 4 h
+  from 12.5 h per 61000 turns). Metric: e-fold of emit_x and emit_y from the fit a exp(-t / tau) + c over
+  turns 200 to 20000. t1 supported: both within 1 % of 15244. t2 supported: x above +6 % and y below -1.2 %
+  (half the L44 shifts or more). Otherwise partial. Reported: sigma_delta, against L44 (the transverse wake
+  should not change it).
+  V0 (iv) (design above: T0.2, n_s 1, both grid steps halved, sigma_delta within 5 %): run now, with T0.4
+  on the halved grid added (reported against the -1.4 % over turns 30000 to 61000; no criterion). Grid
+  4608 x 1728; cost about 8 times a V1 run (the damping step scales as nd^2 nz), about 3 days on htc.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
