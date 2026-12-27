@@ -4536,6 +4536,11 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Reading (proposal): the step is present in the equation of the one-kick map without macroparticles;
   consistent with not a macroparticle or slicing artefact. r3 (one-kick map against distributed ring) waits
   for V2. V0 (ii), (iii), (iv) not run.
+  V0 (i) rerun (design, written before the run; user 2026-12-27: "Ok for the proposal"). No wake, start at
+  the natural size (sigma_delta 1.6494e-4, sigma_z 0.6504 mm), same grid, 61000 turns, same metric (last 2000
+  turns). Pass: sigma_delta and sigma_z within 1 % of natural. Expected if the split above holds: +0.65 %.
+  The damping time is the one of the first run (pass). A failure stops the study: V2 is then not read as a
+  result, and the delta step is refined first. Name `v0i_nat`, three flash jobs.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
