@@ -4438,6 +4438,31 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   not the static potential well (A2), and not a coasting-beam microwave instability (A1). Rivals, untested:
   (r1) bunched-beam instability of the mostly inductive wake; (r2) a defect of the wake model or of its use
   above 150 GHz. The blow-up is not established as machine physics.
+- Literature, 2026-12-27 (user: check the literature regularly). Read in the sources:
+  (L1) K. L. F. Bane, Y. Cai, G. Stupakov, Threshold studies of the microwave instability in electron
+  storage rings, SLAC-PUB-14191 (2010), Phys. Rev. ST Accel. Beams 13, 104402,
+  doi:10.1103/PhysRevSTAB.13.104402 (pages 1 to 3 read). The strong instability follows the Boussard
+  criterion; a resistive impedance, with an asymmetric bunch and negligible tune spread, can drive a weak
+  instability (K. Oide, their refs. 5 and 6), whose threshold depends on the damping time, for a pure
+  resistance as tau_d^-1/2. Their damping parameter beta = 1 / (omega_s tau_d) is 1.25e-3; ours is
+  1 / (2 pi 0.0338 * 15245) = 3.1e-4. Our bunch is strongly asymmetric (A2: centroid +6.5 mm, wake loss
+  7.0 MeV per turn at 1e11 against U0 1.3 MeV). A1 (coasting beam, no damping, no bunch shape) cannot
+  see a weak instability: rival (r1) has a named candidate. Not shown: that it depends on the smoothing.
+  (L2) W. Li, T. He, Z. Bai, Terahertz scale microbunching instability driven by nonevaporable getter
+  coating resistive-wall impedance, arXiv:2309.12779, doi:10.1103/PhysRevAccelBeams.27.034401 (arXiv HTML
+  read to Sec. IV.4). NEG coating gives a resonator-like impedance peak in the terahertz range and a
+  microbunching instability with sawtooth energy spread; tracking with a pseudo-Green function is very
+  sensitive to its length and to noise: 0.1 mm hides the instability that 0.01 to 0.02 mm shows, and
+  convergence in macroparticles is not reached at 5e7 for 0.01 mm. Their ring: 2.2 GeV, sigma_z 2.1 mm,
+  NEG 0.5 to 1 um, 1e-6 to 1e-5 Ohm m. Same direction as our ladder (finer smoothing, more blow-up);
+  our 0.2 mm table does not reach our 0.9 THz peak (window 8e-4 there), so L2 does not explain the 0.4 to
+  0.2 mm step by itself. They state the NEG conductivity at high frequency is uncertain (C7).
+  [UNVERIFIED] K. Oide, weak instability with a purely resistive wake, about 1995 (KEK; cited by L1 as
+  ref. 5, not read). [UNVERIFIED] E. Belli et al., Phys. Rev. Accel. Beams 21, 111002 (2018), NEG
+  thickness and FCC-ee single-bunch thresholds (search abstract only, authorship not confirmed).
+  Consequence for the next test: the second instrument should be a bunched-beam solver with radiation
+  damping and no macroparticles (Vlasov-Fokker-Planck, Warnock and Ellison, as L1), with the damping
+  parameter varied to separate a weak from a strong instability.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
