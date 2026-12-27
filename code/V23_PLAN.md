@@ -4327,6 +4327,19 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   5.27, 10.5, 21.1 at 0.2 mm; 18.97, 9.48 um (m 5.27, 10.5) at 0.1 mm. 18 jobs, 64 GB, 24 h (B42c, 16000
   slices: 12.4 to 13.8 h). Submitted after B42e passes. Criteria as written 2026-12-25. Against the
   production arm the window differs (+-20 sigma_z against the turn-0 extremes): equal at 1e11 within e (B42b).
+- B42e FAIL as written (CC 922894, v23-winA e6da99b, 4000 slices, against 922895, v23-winC f224327, WAKE_DZ
+  39.43 um; 19 min 45 s and 19 min 51 s; scratch s3conv/b42e: b42e.py, b42e.log). Logged count and cuts
+  equal to two decimals (4000, +-78.86 mm); 2 of 16 bunch series bit-identical. Phase-space snapshots (5000
+  particles) equal to turn 31, then single particles differ by 1e-15 to 1e-12 on some turns; the bunch
+  moments differ from turn 181 (sigma_z, sigma_delta at most 1.8e-3 relative over 300 turns).
+- Surprise, documented before any further run: the inputs differ in the last bit. Old cut 20 * sigma_z =
+  0.07886000000000001 m and dz 3.943000000000001e-05 m; new count * dz / 2 = 0.07886 m with dz 3.943e-05 m.
+  Rivals: (u) the one-ulp difference of cuts and slice width, amplified by the turbulent bunch; (r) the run
+  does not reproduce itself bit for bit on CC (nodes 0045 and 0046, both htc). Discriminating runs, same
+  settings, 2 jobs: (i) C with WAKE_DZ = 3.943000000000001e-05 (count 4000, cuts 0.07886000000000001 m, the
+  old floats); (ii) the v23.9.5 arm again. (i) and (ii) bit-identical to 922894: (u). (ii) differs from
+  922894: (r), and B42e cannot be judged bit for bit; the criterion then becomes equal within the seed
+  noise of the 300-turn moments, a new analysis to be approved. T1 waits for this.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
