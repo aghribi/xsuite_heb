@@ -4418,6 +4418,26 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
 - T, tracking (designed after A1, to approve): full-particle line-density spectra during the onset
   (short runs ending at chosen turns, the end checkpoint holds every particle), against the A1 unstable
   band and growth rate.
+- A1 result (2026-12-27; `v23_analysis/s3conv/mech`: a1_dispersion.py, a1_dispersion.log). Checks pass
+  (resistance 1.434 times Keil-Schnell, capacitance 1.000, inductance stable at any N). Min N_th / 1e11 for
+  wavelength below sigma_z: T0.4 at E4 1.63, T0.2 at E4 1.43, T0.2 at E2 4.48, T0.1 at E2 4.45; S0: 3.07,
+  2.63, 2.34. (a) FAIL (1.63 outside 1.5; 4.48). (b) FAIL: T0.2 at E4 is not below 1e11 / 1.5, its lowest
+  threshold is at the validity edge (70 GHz), 2.1e11 at 150 GHz, 4.2e11 at 300 GHz. (c) FAIL: cu 3.82,
+  neg50 4.12, neg150 4.48, neg300 4.46, the reverse of the measured blow-up. C5: Re only within 20 % of the
+  full thresholds, Im only above 5e11 everywhere: the inductive part does not destabilise in this theory.
+  Predicted ladder step: N_th proportional to sigma_delta^3, +4.5 % in sigma_delta; measured +110 %.
+  As written: the coasting-beam microwave reading (C2, C3, C6) is withdrawn. Tracked full-table impedance
+  (T0.2): Re Z/n 1.72, 0.96, 0.48 mOhm and inductive 1.71, 2.40, 1.29 mOhm at 50, 150, 300 GHz. Not as
+  designed: the growth-rate output was dropped (root search unreliable, and no mode above threshold in the
+  valid band); G(k) changes by up to 41 % at 50 GHz and 16 % above 55 GHz between lag spans of 160 and
+  200 mm (narrow-band content), small against the margins of the verdict.
+- A2 result (a2_haissinski.log): 1e11, sigma_z 4.850, 4.854, 4.859 mm, centroid 6.505, 6.508, 6.548 mm, wake
+  loss 6.960, 6.962, 7.005 MeV for T0.4, T0.2, T0.1. T0.2 against T0.4: +0.08 %, +2.8 um, +0.04 %. C1 PASS.
+- A3 not done. T not designed: its reference (the A1 unstable band) does not exist.
+- State: the step from 0.4 to 0.2 mm is not macroparticle noise (N0.2 partial), not slicing (slice check),
+  not the static potential well (A2), and not a coasting-beam microwave instability (A1). Rivals, untested:
+  (r1) bunched-beam instability of the mostly inductive wake; (r2) a defect of the wake model or of its use
+  above 150 GHz. The blow-up is not established as machine physics.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):

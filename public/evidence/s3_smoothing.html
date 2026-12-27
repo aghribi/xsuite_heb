@@ -113,6 +113,7 @@ img { max-width: 100%; }
       <li><a href="#b42bc">B42b, B42c: window fix, late state unchanged; B42c PASS</a></li>
       <li><a href="#t2">T2: macroparticles at 0.1 mm, faster than 1/N; bunch-length feedback; FAIL as written</a></li>
       <li><a href="#n02p">N test at 0.2 and 0.4 mm, partial: the 0.2 mm blow-up is not macroparticle noise</a></li>
+      <li><a href="#mech">Mechanism: the coasting-beam microwave reading fails its test; the smoothing dependence is unexplained</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
   </nav>
@@ -120,13 +121,15 @@ img { max-width: 100%; }
   <article id="question">
     <div class="entry-head"><div><span class="eyebrow">study 3 · 2026-12-24</span>
       <h2>Why does the bunch blow up with the 0.2 mm wake table and not with the 0.4 mm one?</h2></div>
-      <span class="verdict v-warn">0.2 MM: WAKE-DRIVEN, NOT NOISE · SMOOTHING NOT CONVERGED</span></div>
+      <span class="verdict v-warn">0.2 MM: NOT NOISE, NOT SLICING · MECHANISM UNEXPLAINED</span></div>
     <div class="table-box"><table>
       <thead><tr><th>Is the 0.2 mm blow-up real? State 2026-12-27</th><th>Status</th><th>Evidence</th></tr></thead>
       <tbody>
         <tr><td>Not macroparticle noise: at 0.2 mm, four times fewer macroparticles move σ<sub>δ</sub> by +3.1 %; the step from 0.4 to 0.2 mm is +110 %</td><td><span class="chip c-meas">measured</span>, 4e6 pending</td><td><a href="#n02p">N test, partial</a></td></tr>
         <tr><td>Not slicing: 4000 slices equal 2000 at 0.2 mm</td><td><span class="chip c-meas">measured</span></td><td><a href="#slices">slice check</a></td></tr>
-        <tr><td>It is the response of the bunch to the resistive-wall wake as the 0.2 mm table holds it</td><td><span class="chip c-der">reading</span></td><td>the two rows above</td></tr>
+        <tr><td>It is a response of the tracked bunch to the 0.2 mm table: the same code and settings with the 0.4 mm table do not show it</td><td><span class="chip c-der">reading</span></td><td>the two rows above</td></tr>
+        <tr><td>Why 150 to 300 GHz content changes the equilibrium of a bunch whose spectrum ends near 12 GHz: not explained. The microwave-instability reading on |Z/n| fails its test (predicts +4.5 % in σ<sub>δ</sub>, tracking gives +110 %). Static potential well: equal between tables</td><td><span class="chip c-no">open</span></td><td><a href="#mech">mechanism test</a></td></tr>
+        <tr><td>Until a mechanism is shown, a defect of the model or of the tracking above 150 GHz is not excluded: the blow-up is not established as machine physics</td><td><span class="chip c-no">open</span></td><td><a href="#mech">mechanism test</a></td></tr>
         <tr><td>Its size in the machine: the equilibrium still depends on the smoothing (0.1 mm above 0.2 mm, and there noise is large), so no table gives the physical value yet</td><td><span class="chip c-no">open</span></td><td><a href="#rw01">0.1 mm step</a>, <a href="#t2">T2</a></td></tr>
         <tr><td>Longitudinal only: ε<sub>x</sub> and ε<sub>y</sub> do not move with the table or with N within their seed spread (12 to 58 %, ε<sub>x</sub> bursts in every run). Both a longitudinal instability and longitudinal noise predict this: it does not separate them</td><td><span class="chip c-meas">measured</span>, weak test</td><td><a href="#n02p">N test, partial</a></td></tr>
       </tbody></table></div>
@@ -462,6 +465,31 @@ img { max-width: 100%; }
         <tr><td>At 0.4 mm the 1e6 runs oscillate (σ<sub>δ</sub> 0.70 to 0.80e-3, sawtooth) and the 2.5e5 runs stay flat near 0.82e-3: the two counts may sit in different regimes, so the 1/N line is doubtful there</td><td><span class="chip c-no">open</span></td><td>figure, left</td></tr>
         <tr><td>ε<sub>x</sub>, ε<sub>y</sub>, 2.5e5 against 1e6: within the seed noise at both tables (ε<sub>x</sub> −13 % and +2 % with 17 % and 58 % of noise). ε<sub>x</sub> bursts in every run</td><td><span class="chip c-meas">measured</span>, weak test</td><td>n02_partial.log</td></tr>
         <tr><td>Measured noise term at 0.2 mm (4.9e-8 in σ<sub>δ</sub>² at 1e6) is 8 times below the white-noise upper estimate (3.9e-7). The noise share estimated at 0.1 mm (46 to 57 % at 4e6) would put its N-infinite σ<sub>δ</sub> (1.0 to 1.15e-3) below the 0.2 mm value (1.50e-3): the two do not fit together</td><td><span class="chip c-no">open</span></td><td><a href="#t2">T2</a>, h_calc.log</td></tr>
+      </tbody></table></div>
+  </article>
+
+  <article id="mech">
+    <div class="entry-head"><div><span class="eyebrow">Mechanism, analysis A1, A2 · criteria 15d0580, before computation · 2026-12-27</span>
+      <h2>A coasting-beam microwave instability does not explain the step from 0.4 to 0.2 mm: at its own equilibrium the 0.2 mm bunch sits 4.5 times below threshold, and the band the finer table adds has the highest thresholds</h2></div>
+      <span class="verdict v-no">READING WITHDRAWN · MECHANISM OPEN</span></div>
+    <figure><div class="plot"><img src="s3_a1.png" alt="Left: real and inductive parts of Z over n of the three tracked tables, equal below 100 GHz and cut near 150, 300 and 900 GHz. Centre: threshold population against ripple frequency, rising with frequency above 50 GHz for every table and state. Right: bars of the minimum threshold over 1e11, between 1.4 and 4.5, all above 1."></div>
+      <figcaption>Linearised Vlasov equation for a coasting beam with Gaussian energy spread at the bunch peak density, impedance from one pass of the tracking wake element (full tables). S0 start, E4 and E2 the measured 0.4 and 0.2 mm equilibria, 1e11. Right: minimum threshold over ripples shorter than σ<sub>z</sub>; grey band: the marginal range of the criterion.</figcaption></figure>
+    <figure><div class="plot"><img src="s3_a2.png" alt="Left: Haissinski line densities at 1e11 for the three tables, superposed. Right: differences to the 0.4 mm solution, at most 2e-3 of the peak for 0.2 mm and 1e-2 for 0.1 mm."></div>
+      <figcaption>Static equilibrium with the wake (run solver), 1e11, three tables.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Script checks: a pure resistance gives 1.43 times the Keil-Schnell value, a capacitance 1.00 (negative mass, above transition), an inductance no instability at any population</td><td><span class="chip c-meas">PASS</span></td><td>a1_dispersion.log</td></tr>
+        <tr><td>(a) Marginal state, threshold over 1e11 within 1.5: 0.4 mm table at its equilibrium 1.63; 0.2 mm table at its equilibrium 4.48</td><td><span class="chip c-no">FAIL</span></td><td>a1_dispersion.log</td></tr>
+        <tr><td>(b) The 0.2 mm table destabilises the 0.4 mm equilibrium above 148 GHz: threshold 1.43e11 at 70 GHz (0.4 mm table: 1.63e11), 2.1e11 at 150 GHz, 4.2e11 at 300 GHz. The lowest threshold is at the lowest valid frequency for every table</td><td><span class="chip c-no">FAIL</span></td><td>a1_dispersion.log</td></tr>
+        <tr><td>(c) Wall order at 0.2 mm, thicker NEG less stable: thresholds 3.8e11 (bare Cu), 4.1e11 (NEG 50 nm), 4.5e11 (150 nm), 4.5e11 (300 nm). The order is the reverse of the measured blow-up</td><td><span class="chip c-no">FAIL</span></td><td>a1_dispersion.log, <a href="#walls-matrix">wall matrix</a></td></tr>
+        <tr><td>Which part drives: with Re Z alone the thresholds stay within 20 %; with Im Z alone no instability below 5e11. The tracked impedance is inductive, and the NEG adds mostly inductance, which this theory counts as stable above transition</td><td><span class="chip c-der">derived</span></td><td>a1_dispersion.log</td></tr>
+        <tr><td>Size predicted for the ladder step by this theory: threshold ∝ σ<sub>δ</sub>³, so +4.5 % in σ<sub>δ</sub> from 0.4 to 0.2 mm. Measured: +110 %</td><td><span class="chip c-der">derived</span></td><td>thresholds 1.63 and 1.43</td></tr>
+        <tr><td>Static potential well (Haïssinski, 1e11), 0.2 against 0.4 mm: σ<sub>z</sub> +0.08 %, centroid +2.8 µm, wake loss +0.04 % (criterion: below 1 %). 0.1 mm: +0.19 %, +43 µm, +0.66 %</td><td><span class="chip c-meas">PASS</span></td><td>a2_haissinski.log</td></tr>
+        <tr><td>Correction to the impedance entry: the tracked |Z/n| is not flat near 3 mΩ. Full table: Re Z/n 1.7 mΩ at 50 GHz, 1.0 at 150 GHz, 0.5 at 300 GHz (0.2 mm table); inductive part 1.7, 2.4, 1.3 mΩ</td><td><span class="chip c-meas">computed</span></td><td>a1_dispersion.log</td></tr>
+        <tr><td>Limits of this test: coasting-beam theory at the peak density, ripples shorter than σ<sub>z</sub>; the lowest threshold sits at that validity edge. The impedance below 55 GHz depends on the lag span (narrow-band content, 16 to 41 %); the verdict margins are factors 3 to 4.5</td><td><span class="chip c-src">stated</span></td><td>a1_dispersion.log</td></tr>
+        <tr><td>What remains: (r1) a bunched-beam instability of the mostly inductive wake, outside coasting-beam theory; (r2) a defect of the wake model or of its use above 150 GHz that the macroparticle and slice checks do not see. Neither is tested</td><td><span class="chip c-no">open</span></td><td>V23_PLAN study 3</td></tr>
+        <tr><td>Wall model near 1 THz (DC conductivities, zero relaxation time)</td><td><span class="chip c-no">assumption, not checked</span></td><td>V23_PLAN study 3, A3</td></tr>
       </tbody></table></div>
   </article>
 
