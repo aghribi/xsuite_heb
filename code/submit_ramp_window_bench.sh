@@ -32,7 +32,8 @@ cd "$(dirname "$0")"
 here="$(cd .. && pwd)"
 SEEDS="1 2 3"
 RUN="RAMP_FILE=_inputs/cycle_Z_v261_hold4s.pickle TURNS=25286 WAKE=1 IBS=0 \
-DAMPER=0 CHROMA=1 BUNCH=matched PARTICLES=20000 GAUSSIAN_NOISE=1"
+DAMPER=0 CHROMA=1 BUNCH=matched PARTICLES=20000 GAUSSIAN_NOISE=1 WAKE_DZ=157.7e-6"
+# WAKE_DZ: 0.04 sigma_z at 3.943 mm, the v23.9.5 default width (1000 slices over +-20 sigma_z)
 MAP="--ntasks 1 --cpus 4 --mem 16G --time 04:00:00 --name v23_b7b_map"
 LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 1-21:00:00 --name v23_b7b_lat"
 
@@ -134,7 +135,7 @@ RAMP_FILE=_inputs/cycle_toy_ramp.pickle BUNCH=matched"
   b7d)
     for seed in $SEEDS; do
       submit "$MAP" ORIGIN=map ${RUN/TURNS=25286/TURNS=4700} INTENSITY=1e11 \
-             WAKE_WINDOW=15 WAKE_SLICES=750 SEED=$seed  # was WAKE_MARGIN=1.0 (about 15 sigma_z)
+             WAKE_WINDOW=15 SEED=$seed  # was WAKE_MARGIN=1.0 (about 15 sigma_z), 750 slices
     done
     ;;
   b7e)

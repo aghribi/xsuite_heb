@@ -31,6 +31,7 @@
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
+: "${WAKE_DZ:?WAKE_DZ, the wake and damper slice width [m], is required}"
 
 SEEDS="1 2 3"
 RUN="IBS=0 DAMPER=0 CHROMA=1 BUNCH=matched MOMENTS=0 COMPUTE_TUNES=0 \
@@ -42,7 +43,7 @@ MAP_E="--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_wbeta_E"
 LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 04:30:00 --name v23_wbeta_lat"
 
 submit() {   # $1 = checkout, $2 = xsh-submit options, then job parameters
-    local cmd="$1/tools/xsh-submit $2 $1/code/submit_tmci.sh ${*:3}"
+    local cmd="$1/tools/xsh-submit $2 $1/code/submit_tmci.sh ${*:3} WAKE_DZ=$WAKE_DZ"
     echo "$cmd"
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }

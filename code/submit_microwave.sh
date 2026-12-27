@@ -23,7 +23,8 @@ FINE="4.5e10 5.5e10 6e10 6.5e10"   # regime 2 (V23_PLAN.md study 2)
 # 20 GeV plateau of both hold4s cycles (energy above 20 GeV from turn 9281)
 PLATEAU=9281
 PARTICLES=${PARTICLES:-1000000}    # scan settings; changed only by the convergence result
-WAKE_SLICES=${WAKE_SLICES:-4000}  # 2000 over +-10 sigma_z (500 not converged, V23_PLAN.md study 2 checks), same width over +-20
+# slice width sigma_z / 100: 2000 slices over +-10 sigma_z (500 not converged, V23_PLAN.md
+# study 2 checks)
 # matched sigma_z at 20 GeV, 64.25 MV (rf_scaling.operating_points)
 sigmaz() { case $1 in 800e6) echo 3.943e-3;; 650e6) echo 4.374e-3;; 600e6) echo 4.553e-3;; esac; }
 wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
@@ -41,16 +42,18 @@ submit() {   # $1 = xsh-submit options, then job parameters
 }
 
 rf() { echo "RF_FREQ=$1 SIGMAZ=$(sigmaz $1) WAKEFILE=$(wake $1)"; }
+# width of N slices over +-10 sigma_z, the window of the study 2 runs
+dz() { awk -v s="$(sigmaz $1)" -v n="$2" 'BEGIN { printf "%.6g", 20 * s / n }'; }
 
 case "${1:?usage: submit_microwave.sh conv|scan}" in
   conv)
     c="$RUN $(rf 800e6) CHROMA=1 WAKE=1 INTENSITY=3e10 SEED=1"
-    submit "$JOB --name v23_mw_conv" $c PARTICLES=250000 WAKE_SLICES=500 TURNS=10000
-    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=500 TURNS=20000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=250000 WAKE_DZ=$(dz 800e6 500) TURNS=10000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_DZ=$(dz 800e6 500) TURNS=20000
     # 150G: the CC normal QOS refuses 160G
-    submit "${JOB/--mem ${MEM:-48G}/--mem 150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_SLICES=500 TURNS=10000
-    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=250 TURNS=10000
-    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_SLICES=1000 TURNS=10000
+    submit "${JOB/--mem ${MEM:-48G}/--mem 150G} --name v23_mw_conv" $c PARTICLES=4000000 WAKE_DZ=$(dz 800e6 500) TURNS=10000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_DZ=$(dz 800e6 250) TURNS=10000
+    submit "$JOB --name v23_mw_conv" $c PARTICLES=1000000 WAKE_DZ=$(dz 800e6 1000) TURNS=10000
     for seed in $SEEDS; do   # the 800 MHz N 0 runs of the main grid
       submit "$JOB --name v23_mw_800" $RUN $(rf 800e6) CHROMA=1 WAKE=0 INTENSITY=3e10 \
              PARTICLES=1000000 TURNS=20000 SEED=$seed
@@ -67,7 +70,7 @@ case "${1:?usage: submit_microwave.sh conv|scan}" in
                    INTENSITY=3e10 PARTICLES=$PARTICLES TURNS=$PLATEAU SEED=$seed
           for np in $grid; do
             submit "$JOB --name v23_mw_${f%e6}_q$chroma" $RUN $(rf $f) CHROMA=$chroma WAKE=1 \
-                   INTENSITY=$np PARTICLES=$PARTICLES WAKE_SLICES=$WAKE_SLICES TURNS=$PLATEAU SEED=$seed
+                   INTENSITY=$np PARTICLES=$PARTICLES WAKE_DZ=$(dz $f 2000) TURNS=$PLATEAU SEED=$seed
           done
         done
       done

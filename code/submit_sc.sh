@@ -55,7 +55,7 @@ if [ -n "$RESUME" ]; then
 else
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario interplay \
-        --wake $WAKE --ibs $IBS --damper $DAMPER \
+        --wake $WAKE --ibs $IBS --damper $DAMPER ${WAKE_DZ:+--wake_dz $WAKE_DZ} \
         --space_charge $SC \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $XSH_SITE ${SEED:+--seed $SEED} \

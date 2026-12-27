@@ -233,8 +233,9 @@ Examples:
     parser.add_argument('--turns', type=int, default=None)
     parser.add_argument('--detuning', type=int, choices=[0, 1], default=None)
     parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
-    parser.add_argument('--wake_slices', type=int, default=1000,
-                        help='wake slices over the window (default 1000)')
+    parser.add_argument('--wake_dz', type=float, default=None,
+                        help='wake and damper slice width [m], required with wake or damper; '
+                             'the slice count over the window follows (KNOWN_ISSUES 42)')
     parser.add_argument('--wake_columns', type=str, default='all',
                         choices=['all', 'longitudinal'],
                         help='wake table columns: all (default) or longitudinal only (reference of the wake beta benchmark)')
@@ -344,7 +345,7 @@ def build_config(args) -> dict:
         'wakefile': args.wakefile,   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': args.ramp_file,
         'chromaticity': args.chromaticity,  # 1=natural, 0=Q' matched to zero
-        'wake_slices': args.wake_slices,
+        'wake_dz': args.wake_dz,
         'wake_window': args.wake_window,
         'wake_columns': args.wake_columns,
         'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
@@ -375,6 +376,10 @@ def main():
     else:
         # New experiment mode
         config = build_config(args)
+        # No default slice width until the slicing rule has its value
+        # (V23_PLAN.md, fix 42 C, from T1)
+        if (config['wake'] or config['transverse_damper']) and config['wake_dz'] is None:
+            raise SystemExit('--wake_dz (WAKE_DZ) is required with the wake or the damper')
         config['seed'] = comm.bcast(config['seed'], root=0)   # every rank draws one: rank 0's is the run seed
         exp_manager = ExperimentManager(
             config=config,
@@ -478,7 +483,7 @@ def main():
         'wakefile': config.get('wakefile'),   # None → _set_defaults() uses heb_wake_total.csv
         'ramp_file': config.get('ramp_file'),
         'chromaticity': config.get('chromaticity', 1),  # 1=natural, 0=Q' matched to zero
-        'n_slices_wake': config.get('wake_slices', 1000),
+        'wake_dz': config.get('wake_dz'),
         'wake_window': config.get('wake_window', 20.0),
         'wake_columns': config.get('wake_columns', 'all'),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)

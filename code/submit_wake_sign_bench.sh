@@ -11,12 +11,13 @@
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
+: "${WAKE_DZ:?WAKE_DZ, the wake and damper slice width [m], is required}"
 
 SEEDS="1 2 3"
 K=10
 
 submit() {   # $1 = xsh-submit options, $2 = script, then job parameters
-    local cmd="../tools/xsh-submit $1 $2 ${*:3}"
+    local cmd="../tools/xsh-submit $1 $2 ${*:3} WAKE_DZ=$WAKE_DZ"
     echo "$cmd"
     if [ "${DRY_RUN:-0}" != "1" ]; then eval "$cmd"; fi
 }

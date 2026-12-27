@@ -15,6 +15,7 @@
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
+: "${WAKE_DZ:?WAKE_DZ, the wake and damper slice width [m], is required}"
 
 STUDY=${1:?usage: submit_rf_campaign.sh pilot|tmci|mw}
 VARIANT=${VARIANT:-same_gradient}
@@ -25,7 +26,7 @@ wake()   { case $1 in 800e6) echo _inputs/wake_scaled/heb_wake_rf800_ref.csv;;
 FREQS=(800e6 650e6 600e6)
 
 submit() {   # $1 = xsh-submit options, $2 = job parameters (comma-separated KEY=VALUE)
-    local cmd="../tools/xsh-submit $1 submit_tmci.sh ${2//,/ }"
+    local cmd="../tools/xsh-submit $1 submit_tmci.sh ${2//,/ } WAKE_DZ=$WAKE_DZ"
     if [ "${DRY_RUN:-0}" = "1" ]; then echo "$cmd"; else echo "$cmd"; eval "$cmd"; fi
 }
 

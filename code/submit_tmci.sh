@@ -59,7 +59,7 @@ PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 ENERGY_POINT=${ENERGY_POINT:-} # injection | extraction; empty = injection
 TAPER=${TAPER:-}               # 0 | 1; empty = TAPER key of the table
 WAKE_COLUMNS=${WAKE_COLUMNS:-}   # all | longitudinal; empty = all
-WAKE_SLICES=${WAKE_SLICES:-1000}   # wake slices over the window
+WAKE_DZ=${WAKE_DZ:-}               # wake and damper slice width [m]; required with WAKE=1 or DAMPER=1
 WAKE_WINDOW=${WAKE_WINDOW:-}       # window half-width in matched sigma_z; empty = 20
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}
 
@@ -99,6 +99,7 @@ else
     [ -n "$TAPER" ] && V22_FLAGS="$V22_FLAGS --taper $TAPER"
     [ -n "$WAKE_COLUMNS" ] && V22_FLAGS="$V22_FLAGS --wake_columns $WAKE_COLUMNS"
     [ -n "$WAKE_WINDOW" ] && V22_FLAGS="$V22_FLAGS --wake_window $WAKE_WINDOW"
+    [ -n "$WAKE_DZ" ] && V22_FLAGS="$V22_FLAGS --wake_dz $WAKE_DZ"
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario tmci \
@@ -108,7 +109,6 @@ else
         $INTENSITY_FLAG $V22_FLAGS \
         --moments $MOMENTS --max_mom_order $MAX_MOM_ORDER \
         --chunk_size $CHUNK_SIZE --compute_tunes $COMPUTE_TUNES \
-        --wake_slices $WAKE_SLICES \
         --particles $PARTICLES --turns $TURNS \
         --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
         --checkpoint-interval $CHECKPOINT_INTERVAL &

@@ -69,7 +69,7 @@ else
 
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --scenario interplay \
-        --wake $WAKE --ibs $IBS --damper $DAMPER \
+        --wake $WAKE --ibs $IBS --damper $DAMPER ${WAKE_DZ:+--wake_dz $WAKE_DZ} \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
         $ORIGIN_FLAG $SC_FLAG \

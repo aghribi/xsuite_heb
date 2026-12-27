@@ -878,8 +878,8 @@ class _collective_():
         if not hasattr(self, 'output_xsuite_file'):
             self.output_xsuite_file = self.input_dir + 'xsuite_inputs.json' # output file for xsuite inputs
         # slicing parameters
-        if not hasattr(self, 'n_slices_wake'):
-            self.n_slices_wake = 1000
+        if not hasattr(self, 'wake_dz'):
+            self.wake_dz = None   # slice width [m]; required with wake or damper
         if not hasattr(self, 'wake_window'):
             self.wake_window = 20.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
@@ -1014,6 +1014,15 @@ class _collective_():
                       f'epsny = {self.epsny:.3e} m')
 
         self.limit_z = 3 * self.sigmaz
+
+        # Slice width as the input (KNOWN_ISSUES 42): the count covers
+        # the window and the window grows to count * dz, so dz is exact.
+        # The guard keeps a width that divides the window from adding a
+        # slice by rounding.
+        if self.wake or self.transverse_damper:
+            span = 2 * self.wake_window * self.sigmaz
+            self.n_slices_wake = int(np.ceil(span / self.wake_dz - 1e-9))
+            self._inputs['n_slices_wake'] = self.n_slices_wake
         
         # --- Context Selection ---
         if self.kernel == 'gpu':
@@ -2283,8 +2292,10 @@ class _collective_():
         # Window fixed by the matched bunch length, the same for every seed
         # and macroparticle count (KNOWN_ISSUES 42). Particles outside get
         # no wake or damper kick: f_out_window records them per turn.
-        self.initial_cut_tail_z = -self.wake_window * self.sigmaz
-        self.initial_cut_head_z = self.wake_window * self.sigmaz
+        # Without wake and damper there is no window: f_out_window stays 0
+        half = (self.n_slices_wake * self.wake_dz / 2
+                if self.wake or self.transverse_damper else np.inf)
+        self.initial_cut_head_z, self.initial_cut_tail_z = half, -half
 
         if self.wake:
             if self.rank == 0:
@@ -2324,10 +2335,9 @@ class _collective_():
                 l.build_tracker(_context=context)
 
             if self.rank == 0:
-                dz = (self.initial_cut_head_z - self.initial_cut_tail_z) / self.n_slices_wake
                 print(f'✓ Wake field configured, columns {", ".join(columns)} ({self.n_slices_wake} slices over '
                       f'[{self.initial_cut_tail_z * 1e3:.2f}, {self.initial_cut_head_z * 1e3:.2f}] mm, '
-                      f'width {dz * 1e6:.1f} um = {dz / self.sigmaz:.3g} sigma_z, '
+                      f'width {self.wake_dz * 1e6:.2f} um = {self.wake_dz / self.sigmaz:.3g} sigma_z, '
                       f'summed over {self.size} ranks)')
         else:
             if self.rank == 0: print('No wake field')

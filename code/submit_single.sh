@@ -99,7 +99,7 @@ else
     mpirun -n $XSH_NTASKS python run_simulation.py \
         --wake $WAKE \
         --ibs $IBS \
-        --damper $DAMPER \
+        --damper $DAMPER ${WAKE_DZ:+--wake_dz $WAKE_DZ} \
         $INTENSITY_FLAG \
         --moments $MOMENTS \
         --max_mom_order $MAX_MOM_ORDER \

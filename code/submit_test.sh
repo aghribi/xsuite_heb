@@ -24,6 +24,7 @@ MODE=z
 KERNEL=omp
 
 source _job_env.sh || exit 3
+: "${WAKE_DZ:?WAKE_DZ, the wake and damper slice width [m], is required}"
 
 echo "========================================================================"
 echo "V21 TEST JOB (short queue)"
@@ -58,7 +59,7 @@ echo "STAGE 2A — TMCI: map, wake+IBS, intensity=5e10, $TURNS_TMCI turns"
 echo "--------------------------------------------------------------------"
 
 mpirun -n $XSH_NTASKS python run_simulation.py \
-    --scenario tmci \
+    --scenario tmci --wake_dz $WAKE_DZ \
     --intensity 5e10 \
     --particles $PARTICLES \
     --turns $TURNS_TMCI \
@@ -79,7 +80,7 @@ echo "--------------------------------------------------------------------"
 
 mpirun -n $XSH_NTASKS python run_simulation.py \
     --scenario interplay \
-    --wake 1 --ibs 1 --space_charge 1 \
+    --wake 1 --ibs 1 --space_charge 1 --wake_dz $WAKE_DZ \
     --particles $PARTICLES \
     --turns $TURNS_INPL \
     --mode $MODE --kernel $KERNEL --comp $XSH_SITE \
