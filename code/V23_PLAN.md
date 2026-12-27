@@ -4364,6 +4364,61 @@ Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go
   tables (e 12 to 58 %, weak test).
 - Fix C approved by the user 2026-12-27, tagged v23.9.6. The default slice width (from the table
   smoothing and the T1 value of m, benchmark B42f) is a later step, designed and approved on its own.
+
+Mechanism of the smoothing dependence, claims audit, study 3 (2026-12-27, written before any computation;
+user request 2026-12-27: no unsupported or unverified claim left in the explanation given in chat).
+- Question (Adnan Ghribi): the bunch spectrum ends near 12 GHz; how can 100 to 500 GHz decide the
+  equilibrium? The explanation given (microwave instability on |Z/n|, flat with NEG, growth rising with
+  frequency) was a reading of the exploratory zspec entry, not a tested statement. Errors already found
+  in it: |Z/n| of the tracked RW term is not flat near 3 mOhm, it falls from about 10 mOhm at 3 GHz to
+  about 3 mOhm near 300 GHz and peaks near 9 mOhm at 0.9 THz (zspec panel B); the line-density spectra
+  proposed as a new test exist (zspec panel C, 5000 particles, turns 100 to 199) and are inconclusive
+  (bumps at the shot-noise floor); a Keil-Schnell circle on |Z/n| would give T0.4 and T0.2 the same
+  threshold wherever both pass the same |Z/n|, so it does not by itself explain the smoothing dependence.
+- Claims and status before the tests. C1 the smooth bunch does not see the table change (energy loss,
+  potential well): unverified. C2 the instability is a coasting-beam microwave instability of ripples
+  shorter than the bunch: unverified (M3 scaling test failed). C3 the unstable band is the band the finer
+  table adds: unverified. C4 the NEG term, not bare Cu, carries it: supported by the wall matrix (measured),
+  mechanism unverified. C5 which of Re Z and Im Z drives: unknown. C6 growth rises with frequency:
+  unverified. C7 the wall model holds near 1 THz (DC conductivities, relaxation time 0): assumption.
+  C8 transverse sees no table or N effect because the dipole noise is second order: reasoned, weak
+  measured test (N0.2 partial). Sourced, not in question: cold-beam sigma_delta 1.6e-4 (parameter file),
+  RF, BPM and bellows cut at 0.4 mm (upstream CST), two-layer model against IW2D (0.4 %).
+- A1, dispersion relation (analysis, local). Linearised Vlasov for a coasting beam with Gaussian energy
+  spread, derived in the script header: for a ripple exp(i(k z - Omega t)), d zeta / dt = -eta c delta,
+  1 = lambda_0 G(k) / (i E T0) * integral g'(delta) / (Omega + k eta c delta) d delta, with lambda_0 the
+  peak line density of the bunch (Boussard), G(k) the Fourier transform of the energy change per source
+  particle against lag, taken from one pass of the xwakes element (`haissinski.green`, the tracking
+  convention, full table: RW, RF, BPM, bellows). Landau continuation by the Faddeeva function. Output per
+  table and bunch state: the threshold population N_th(f) (ray from the origin through G(k) against the
+  stability boundary; no crossing: stable at any N), and the growth rate at 1e11. Checks of the script
+  before use: (i) a pure resistance reproduces the Keil-Schnell value 2 pi |eta| E sigma_delta^2 / I_pk
+  within a factor 0.6 to 1.7 (the circle is an approximation of the Gaussian boundary); (ii) Re and Im
+  sign: a positive resistance gives energy loss, a pure inductance (bunch lengthening sign above
+  transition, as the Haissinski solution with this table shows) gives no growth at any N.
+  States: S0 start (sigma_z 3.943 mm, sigma_delta 1.0e-3), E4 (T0.4 equilibrium 4.297 mm, 0.722e-3),
+  E2 (T0.2: 6.263 mm, 1.519e-3), all 1e11. Tables T0.4, T0.2, T0.1, and the cu, neg50nm, neg300nm
+  variants at 0.2 mm. Validity band of the coasting picture: wavelength below sigma_z (f above c / sigma_z)
+  and growth time below a synchrotron period (1 / Qs = 30 turns), reported per mode.
+  Criteria, fixed now. (a) Marginal state: min over the valid band of N_th is within a factor 1.5 of 1e11
+  for T0.4 at E4 and for T0.2 at E2. (b) The finer table destabilises the coarser equilibrium: T0.2 at E4
+  has N_th below 1e11 / 1.5, with its most unstable frequency above the T0.4 cut (148 GHz). (c) Wall order
+  at 0.2 mm at E2: N_th(neg300) < N_th(neg150) < N_th(neg50) < N_th(cu). All three hold: C2, C3, C6
+  supported by calculation, and C5 read from N_th with Re only and Im only. (a) or (b) fails: the
+  coasting-beam microwave reading is withdrawn; rivals to test next: (r1) bunched-beam instability of a
+  mostly inductive wake (mode coupling through the potential well; needs a Vlasov or mode solver),
+  (r2) a numerical effect not seen by the N and slice checks (table grid, window). The measured equilibria
+  are known before this calculation: it has no free parameter (peak current, Gaussian spread, full table).
+- A2, smooth-bunch quantities (C1): Haissinski solution (`haissinski.solve`, the run solver) at 1e11 with
+  T0.4, T0.2, T0.1: sigma_z, centroid, wake loss. Pass for C1: sigma_z and loss differ by less than 1 %
+  between tables.
+- A3, wall model near 1 THz (C7): relaxation times and mean free paths from a checked source; omega tau and
+  mean free path over skin depth at 0.1, 0.5 and 0.9 THz for Cu and NEG. Reported; if either exceeds 0.3
+  in the band, an IW2D rerun with relaxation times is designed.
+- T, tracking (designed after A1, to approve): full-particle line-density spectra during the onset
+  (short runs ending at chosen turns, the end checkpoint holds every particle), against the A1 unstable
+  band and growth rate.
+
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
