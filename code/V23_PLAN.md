@@ -4281,6 +4281,35 @@ Explanation of the T2 curvature, design (2026-12-27, written before the computat
   response of the heated bunch. With kappa 0.72 to 0.89 the noise still carries 46 to 57 % of sigma_delta^2
   at 4e6: the 0.1 mm cell is not converged in N at 4e6, and its 2.8 % distance to the 0.2 mm cell at 1e6
   (itself about 17 % noise, H) is no bound on RW physics below 0.2 mm.
+Fix 42 C, slice width as the input (design 2026-12-27, before code; user: "Ok go"; approval needed).
+- Problem: the run takes a slice count, so the slice width follows the window (A doubled the window and the
+  default count to keep the width). The error of the wake kick depends on the width against the smoothing of
+  the table, m = sigma_w / dz (M2, derived: 1.3e-2, 3.3e-3 at m 2.5, 5, k sigma_w = 1, the same at 0.4, 0.2,
+  0.1 mm on fine-grid tables; scales as m^-2), and the shot noise does not depend on dz once W is resolved
+  (M4). The width is the physics input; the count is derived.
+- Code. `--wake_dz` [m] replaces `--wake_slices` (run_simulation.py, config key `wake_dz`, WAKE_DZ in
+  submit_tmci.sh, submit_ramp.sh, submit_microwave.sh); the count is ceil(2 wake_window sigma_z / dz), the
+  window then widened to count * dz (centred), so dz is exact. HDF5 inputs keep `n_slices_wake` (derived) and
+  add `wake_dz`. Default dz: sigma_w,min / m, sigma_w,min the smallest smoothing in the table (RW term for the
+  rw0.2 / rw0.1 tables, 0.4 mm otherwise), from a table metadata key `smoothing_min_m` written by
+  rf_scaling.py, and for the existing tables from a sha256 map, as `wake_table.beta_avg`. A table without it
+  is refused unless WAKE_DZ is given. The damper keeps the wake slicing. No old `wake_slices` path: runs in
+  flight keep their frozen clones.
+- Rule value m: not chosen here. It comes from T1 (revised 2026-12-25, fine-grid tables, 18 jobs, approved,
+  held): the smallest m whose step to 2 m is within e at both sigma_w (criterion (a)). T1 compares slice counts
+  at equal N_mp, so the shot noise, independent of dz (M4), cancels to first order; the bunch-length feedback
+  of T2 (D proportional to 1 / sigma_z) enters only through the sigma_z change, second order. Until T1, the
+  default m is 5.3, the width of the 0.2 mm production runs (2000 slices over +-9.62 sigma_z0), labelled
+  unverified: it decides no physics result, and every study run passes WAKE_DZ.
+- Benchmarks. B42e (smoke, CC, 300 turns): T0.2, 1e11, seed 1, window 20; v23.9.5 with 4000 slices against
+  C with WAKE_DZ = 2 * 20 * 3.943 mm / 4000 = 39.43 um (count computed with a rounding guard, so a width that
+  divides the window exactly gives that count); pass: the logged count and cuts equal, all bunch series
+  bit-identical over 300 turns. B42f (local): the default dz of each production table from its metadata or
+  sha256 (0.4 mm tables 75.5 um, rw0.2 37.7 um, rw0.1 18.9 um at m 5.3), and refusal of an unknown table.
+- Cost: no CPU before T1 beyond B42e (2 jobs, 20 min). T1: 18 jobs, about 36 h at 8000 slices; the window
+  of +-20 sigma_z doubles the counts of the 2026-12-25 design at equal width (16000 at 0.1 mm m 10.5).
+- If T1 (b) fails (no rule in m alone), C keeps the input and the default stays labelled; the user named B
+  (window following the bunch) as the fallback.
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
   T1 Slices. sigma_w 0.2 mm: m 2.5 (1000 slices, new), 5 (821993 to 821995), 10 (849874 to 849876), 20
