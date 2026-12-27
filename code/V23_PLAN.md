@@ -4566,6 +4566,11 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   criterion took the continuous-ring value as the reference of a one-kick map. Prediction for the rerun:
   +0.57 to +0.65 %. Not checked: the same offset in a no-wake tracking run (its map places damping and
   noise differently).
+  V0 (i) rerun result (2026-12-27, CC 931491 to 931493, `vfp/v0i_nat.npz`): sigma_delta 1.658827e-4, +0.572 %
+  of natural; sigma_z 0.65414 mm, +0.575 %: PASS (limit 1 %). Against the map equilibrium (+0.568 %) the
+  solver adds +0.004 %, so the +0.085 % left in the first run was decay (its damping time was 1.6 % long).
+  Same value over turns 30000 to 61000. Minimum density -8.6e-3 of the peak, edge 3.5e-16. From here the
+  no-wake reference of a run with n_s kicks per turn is natural times 1 + (2 pi Qs / n_s)^2 / 8.
   L44 emit_x (exploratory, same script): emit_x at 1e11 is the horizontal instability recorded above ("this
   table is unstable in x from 5e10", diagnostic K). Between steps it falls with an e-fold of 17100 to 18000
   turns (radiation: 15245); rising 200-turn blocks have rms mean_x / sigma_x 0.041 to 0.057 against 0.015 to
