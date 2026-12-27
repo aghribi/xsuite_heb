@@ -4597,6 +4597,10 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   V0 (iv) (design above: T0.2, n_s 1, both grid steps halved, sigma_delta within 5 %): run now, with T0.4
   on the halved grid added (reported against the -1.4 % over turns 30000 to 61000; no criterion). Grid
   4608 x 1728; cost about 8 times a V1 run (the damping step scales as nd^2 nz), about 3 days on htc.
+  Submitted 2026-12-27 from v23-winC (f224327, v23.9.6): D1 CC 932429, 932430; halved grid 932431 (T0.2),
+  932432 (T0.4); no-wake rerun 931491 to 931493. Per-set values of the damping measurement: `mech/tdamp.py`,
+  tdamp.log, s3_tdamp_20261227.png (emit_y -2.5 %, -2.5 %, -1.8 % at 1e11 and -5.6 %, -4.3 % at 2.5e11;
+  emit_x +12.8 %, +13.3 %, +11.5 % and +34.4 %, +38.1 %).
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
