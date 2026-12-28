@@ -4760,6 +4760,20 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Confound, stated: without det_xx the horizontal blow-up may saturate elsewhere or not at all; reported:
   emit_x maximum, f_out_window, particles lost, tune spreads.
   Submitted 2026-12-28 (92ec15b): A 983870, 983871; B 983872, 983873.
+  D3 result (2026-12-28): void, all four FAILED after 22 min. Without the amplitude detuning the
+  coordinates become non-finite between turns 400 and 500 in both arms and both seeds, with 0.58 to 0.68
+  of the particles outside the wake window by turn 400. This is the stated confound: the blow-up does not
+  saturate without the detuning. No reading for n1 or n2. The log says "turns up to 400 written" but the
+  output file holds no bunch data (`output_combined.h5` with inputs only, an `.h5.tmp` without the bunch
+  group): the turns before a non-finite stop are lost. Defect to triage, not fixed here.
+- Test D3b (design, before the run; deviation from D3: turns only): arm A of D3 (full wake, DETUNING=0),
+  TURNS=400, so that the run ends before the non-finite stop and writes its turns; seeds 1 and 2. Reading
+  for n1 as in D3 on turns 0 to 400: supported if emit_y goes above 1 nm in both seeds; rejected if emit_y
+  stays within 1 % of the D1 curve while emit_x is above 10 nm; else partial. Limit, stated: by turn 400
+  most particles are outside the wake window, so a late vertical growth can be cut short; f_out_window is
+  read at the turn emit_y leaves the D1 curve. n2 is not addressed: it needs the horizontal blow-up
+  bounded with the cross terms det_xy, det_yx alone set to zero, which the code cannot do (proposal for
+  the user).
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
