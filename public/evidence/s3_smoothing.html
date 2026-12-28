@@ -114,6 +114,7 @@ img { max-width: 100%; }
       <li><a href="#t1">T1: slice width converged from m 5.3; (a) FAIL as written, explained; (b) PASS</a></li>
       <li><a href="#t2">T2: macroparticles at 0.1 mm, faster than 1/N; bunch-length feedback; FAIL as written</a></li>
       <li><a href="#n02p">N test at 0.2 and 0.4 mm, partial: the 0.2 mm blow-up is not macroparticle noise</a></li>
+      <li><a href="#n02">N test, final: 0.2 mm converged in macroparticles at 1e6</a></li>
       <li><a href="#mech">Mechanism: the coasting-beam microwave reading fails its test; the smoothing dependence is unexplained</a></li>
       <li><a href="#runs">Runs in flight</a></li>
     </ol>
@@ -518,6 +519,23 @@ img { max-width: 100%; }
       </tbody></table></div>
   </article>
 
+  <article id="n02">
+    <div class="entry-head"><div><span class="eyebrow">N test, final · CC 909879 to 909887 · 2026-12-28</span>
+      <h2>0.2 mm table: 4e6 macroparticles give the 1e6 value; converged in N</h2></div>
+      <span class="verdict v-ok">PASS AT 0.2 mm · 0.4 mm FAIL AS WRITTEN</span></div>
+    <figure><div class="plot"><img src="s3_n02.png" alt="Left: sigma_delta against turn for 2.5e5, 1e6 and 4e6 macroparticles with the 0.2 mm table; 1e6 and 4e6 overlap near 1.52e-3 at the end, 2.5e5 sits at 1.57e-3. Right: sigma_delta squared against the inverse macroparticle count; the 1e6 and 4e6 points coincide and the 2.5e5 point is 6 percent higher, off the fitted line."></div>
+      <figcaption>1e11, 2000 slices, seeds 1 to 3, last 2000 of 61000 turns.</figcaption></figure>
+    <div class="table-box"><table>
+      <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>0.2 mm: σ<sub>δ</sub> 1.5666e-3 (2.5e5), 1.5191e-3 (1e6), 1.5201e-3 (4e6). 4e6 against 1e6: +0.06 % (e 0.41 %)</td><td><span class="chip c-meas">within e</span></td><td>n02.log</td></tr>
+        <tr><td>Criterion (noise term at 1e6 below 3 % of the N-infinite value): 1.9 %</td><td><span class="chip c-meas">PASS</span></td><td>n02.log</td></tr>
+        <tr><td>The line in 1/N does not fit the three points (χ² 14.7 for 1 degree of freedom): the dependence is faster than 1/N, as at 0.1 mm. The two-point line had predicted 1.507e-3 at 4e6</td><td><span class="chip c-meas">measured</span></td><td>n02.log</td></tr>
+        <tr><td>Second instrument: the grid solver without macroparticles gives 1.5183e-3 (−0.05 %)</td><td><span class="chip c-meas">measured</span></td><td><a href="#mech">solver</a></td></tr>
+        <tr><td>0.4 mm: 2.5e5 against 1e6 +12.8 % (e 2.9 %), FAIL as written. Over turns 30000 to 61000 the solver (0.7375e-3) and the 1e6 tracking (0.7300e-3) agree within 1.0 %: 1e6 is at the no-noise value, 2.5e5 is too few. Why the 2.5e5 runs do not oscillate was not examined</td><td><span class="chip c-der">explained in part</span></td><td>vfp_v2.log</td></tr>
+      </tbody></table></div>
+  </article>
+
   <article id="mech">
     <div class="entry-head"><div><span class="eyebrow">Mechanism, analysis A1, A2 · criteria 15d0580, before computation · 2026-12-27</span>
       <h2>A coasting-beam microwave instability does not explain the step from 0.4 to 0.2 mm: at its own equilibrium the 0.2 mm bunch sits 4.5 times below threshold, and the band the finer table adds has the highest thresholds</h2></div>
@@ -530,6 +548,8 @@ img { max-width: 100%; }
       <figcaption>Vlasov-Fokker-Planck solver on a grid (no macroparticles), one step per turn as the tracking, 1e11. Left: check without wake. Centre: both tables against the tracking (light: 2.5e5 macroparticles, seed 1; dotted: 1e6 macroparticles, last 2000 turns). Right: slippage in one turn against the ripple wavelength.</figcaption></figure>
     <figure><div class="plot"><img src="s3_explain.png" alt="Left: sigma_delta of the no-wake map equilibrium above the natural value against the number of kicks per turn, falling as the inverse square from 0.57 percent at one kick; the solver point at one kick sits at 0.65 percent, below the 1 percent criterion. Right: emit_x at 1e11 over 61000 turns for three seeds, a sawtooth between 37 and 138 nm whose falling parts run nearly parallel to the radiation damping lines."></div>
       <figcaption>Left: derived, exact for the linear map. Right: exploratory.</figcaption></figure>
+    <figure><div class="plot"><img src="s3_vfp_v2.png" alt="sigma_delta against turn for the 0.4 mm table (left) and the 0.2 mm table (right). With one kick per turn the 0.2 mm table sits steady at 1.5e-3, base and halved grid on the tracking curve, and the 0.4 mm table is a sawtooth between 0.56 and 0.9e-3. With 4 and 16 kicks per turn both tables are sawtooth bursts between 0.5 and 1.2e-3 and the 0.2 mm table no longer reaches 1.5e-3."></div>
+      <figcaption>Grid solver without macroparticles, 1e11. Blue: one kick per turn. Green: same on the halved grid. Red: 4 kicks per turn. Orange: 16 kicks per turn, still running. Grey: tracking, 1e6 macroparticles, seed 1.</figcaption></figure>
     <div class="table-box"><table>
       <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
       <tbody>
@@ -552,6 +572,12 @@ img { max-width: 100%; }
         <tr><td>V0 (i) rerun from the natural size: σ<sub>δ</sub> +0.572 %, σ<sub>z</sub> +0.575 % (limit 1 %; predicted +0.57 to +0.65 %). The solver itself adds +0.004 % to the map equilibrium</td><td><span class="chip c-meas">PASS</span></td><td>CC 931491 to 931493</td></tr>
         <tr><td>V1, one step per turn, 1e11, last 2000 turns: 0.2 mm table σ<sub>δ</sub> 1.490e-3 (tracking 1.519e-3, −1.9 %); 0.4 mm table 0.647e-3 (tracking 0.722e-3, −10.4 %, limit 10 %). Ratio 2.30 (tracking 2.10). The 0.4 mm state is a sawtooth (0.56 to 0.86e-3, period 5580 turns) and the window falls on its low part; mean of turns 30000 to 61000: 0.712e-3 (outside the designed metric)</td><td><span class="chip c-no">0.4 mm: FAIL as written by 0.4 point</span>; 0.2 mm pass</td><td>vfp_v1.log; CC 927018 to 927023</td></tr>
         <tr><td>Reading: the step from 0.4 to 0.2 mm is present in the phase-space equation of the one-kick map without any macroparticle. Consistent with: not a macroparticle or slicing artefact. Not answered: whether it holds for the distributed ring (r3, V2 running), and the wall model</td><td>proposal</td><td>figure above, centre</td></tr>
+        <tr><td>V0 (iv), grid halved in both directions, one kick per turn, 0.2 mm table: σ<sub>δ</sub> 1.5183e-3, +1.9 % of the base grid (limit 5 %). Against the tracking at 1e6 (1.5191e-3): −0.05 %. The −1.9 % of V1 was the grid</td><td><span class="chip c-meas">PASS</span></td><td>CC 932431; vfp_v2.log</td></tr>
+        <tr><td>V1 miss at 0.4 mm explained: over turns 30000 to 61000 the halved-grid solver gives 0.7375e-3 and the tracking 0.7300e-3 (+1.0 %). The −10.4 % came from a 2000-turn window on a sawtooth</td><td><span class="chip c-der">explained</span></td><td>CC 932432; vfp_v2.log</td></tr>
+        <tr><td>One-kick map, 0.2 mm table, three instruments: tracking 1e6 1.5191e-3, tracking 4e6 1.5201e-3, grid solver 1.5183e-3</td><td><span class="chip c-meas">measured</span></td><td><a href="#n02p">N test</a>, vfp_v2.log</td></tr>
+        <tr><td>V2 partial, 4 kicks per turn: the steady 1.5e-3 state of the 0.2 mm table is gone. Both tables burst between 0.5 and 1.2e-3. Ratio σ<sub>δ</sub>(0.2)/σ<sub>δ</sub>(0.4): 0.57 on the last 2000 turns, 1.09 over turns 30000 to 61000 (one kick: 2.09; tracking 2.08). Below 1.2: the step is a property of the one-kick map (r3), as written</td><td><span class="chip c-meas">measured, partial</span></td><td>CC 927024, 927025; figure below</td></tr>
+        <tr><td>16 kicks per turn, read in flight at turn 55000 (0.4 mm) and 35000 (0.2 mm): same kind of bursts, 5000-turn means 0.65 to 1.08e-3 and 0.72 to 1.00e-3</td><td><span class="chip c-der">exploratory</span></td><td>CC 927026, 927027 running</td></tr>
+        <tr><td>Not yet a verdict: 16 kicks incomplete; the 4 against 16 comparison cannot be judged on 2000 turns of a ±40 % sawtooth; grid convergence shown at one kick only. Grid check at 4 kicks designed (V2g): every 5000-turn mean below 1.2e-3 on the halved grid</td><td><span class="chip c-no">open</span></td><td>V23_PLAN study 3</td></tr>
         <tr><td>Wall model near 1 THz (DC conductivities, zero relaxation time)</td><td><span class="chip c-no">assumption, not checked</span></td><td>V23_PLAN study 3, A3</td></tr>
       </tbody></table></div>
   </article>
@@ -563,7 +589,8 @@ img { max-width: 100%; }
     <div class="table-box"><table>
       <thead><tr><th>Set</th><th>Jobs</th><th>Content</th></tr></thead>
       <tbody>
-        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); 2.5e5 read (<a href="#n02p">partial</a>), 4e6 (909882 to 909884) running</td></tr>
+        <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); all read (<a href="#n02">final</a>)</td></tr>
+        <tr><td>Solver, distributed ring</td><td>927026, 927027</td><td>16 kicks per turn, 0.4 and 0.2 mm tables</td></tr>
         <tr><td>L44 late state</td><td>917374 to 917382</td><td>61000 turns from the equilibrium start: 1e11 (against B42b), 2.5e11 equilibrium and matched at ±20σ<sub>z</sub>, 4000 slices</td></tr>
       </tbody></table></div>
   </article>

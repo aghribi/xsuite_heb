@@ -4640,6 +4640,40 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Still open inside t1: which transverse term, and how a dipolar wake changes the damping of an incoherent
   emittance in y (-2.5 %) while x is unstable. `--wake_columns` takes all or longitudinal only; a test per
   plane (dipole_x alone, dipole_y alone) needs that option extended. Proposal, for the user.
+  V0 (iv) result (2026-12-28, CC 932431, 932432, 8.3 and 8.8 h; `mech/vfp_v2.py`, vfp_v2.log,
+  s3_vfp_v2_20261228.png). T0.2, n_s 1, grid 4608 x 1728: sigma_delta 1.5183e-3, +1.92 % of the base grid
+  (1.4897e-3): PASS (limit 5 %). Against the tracking at 1e6 (1.5191e-3): -0.05 % (base grid -1.9 %); over
+  turns 30000 to 61000 +0.2 %. The -1.9 % of V1 was the grid. T0.4 (no criterion): last 2000 turns 0.623e-3
+  (-13.7 % of tracking, sawtooth phase), turns 30000 to 61000 0.7375e-3, +1.0 % of the tracking (0.7300e-3;
+  base grid -2.5 %). The V1 miss at 0.4 mm (-10.4 %) is the 2000-turn window on the sawtooth: explained.
+  V2, partial (n_s 4 complete, 927024 and 927025, 9.6 h; n_s 16 running, read at turn 55000 (T0.4) and
+  35000 (T0.2), exploratory). n_s 4, last 2000 turns: T0.4 0.943e-3, T0.2 0.534e-3, ratio 0.567 (below 1.2:
+  r3 supported as written). Over turns 30000 to 61000: 0.823e-3 and 0.896e-3, ratio 1.088 (n_s 1: 2.09;
+  tracking 2.08). Both tables are sawtooth bursts at n_s 4: T0.4 0.56 to 1.15e-3, T0.2 0.49 to 1.16e-3
+  (5000-turn blocks 0.66 to 1.04e-3); the steady 1.5e-3 state of the 0.2 mm table is gone. n_s 16 so far
+  the same kind: blocks 0.65 to 1.08e-3 (T0.4), 0.72 to 1.00e-3 (T0.2). The 0.4 mm table also changes with
+  n_s (bursts to 1.2e-3 against 0.9e-3 at n_s 1): the one-kick map differs from the distributed ring at
+  both smoothings. Minimum density -5.0e-2 and -9.7e-2 of the peak at n_s 4 (n_s 1: -1.9e-2, -6.1e-2).
+  Not yet a verdict: n_s 16 is not complete; the n_s 4 against 16 comparison "within 5 %" cannot be judged
+  on the last 2000 turns of a sawtooth of +-40 % (metric decision pending with the user); and V0 (iv)
+  showed grid convergence at n_s 1 only, while n_s 4 applies four times more interpolation steps per turn.
+  V2g, grid check at n_s 4 (design, before the run): T0.2, n_s 4, grid 4608 x 1728, 61000 turns. Metric:
+  5000-turn block means of sigma_delta from turn 10000. Holds on the grid: every block below 1.2e-3 (base
+  grid 0.66 to 1.04e-3). Grid artefact: blocks at 1.4e-3 or above (one-kick state: 1.48 to 1.56e-3).
+  Otherwise partial. Reported: burst range and period. Cost: 33 to 77 h (8.3 h at n_s 1 on this grid, 9.6
+  h at n_s 4 on the base grid), CC htc, 16 cores, 8 GB (1.3 GB measured), limit 5 days.
+- N0.2 final (2026-12-28; 4e6 runs 909882 to 909884, COMPLETED, 50 to 57 h; `n02/n02.py`, n02.log,
+  s3_n02_20261228.png). 0.2 mm: sigma_delta 1.5666e-3 (2.5e5), 1.5191e-3 (1e6), 1.5201e-3 (4e6); 4e6 against
+  1e6 +0.06 % (e 0.41 %), sigma_z +0.05 % (0.35 %). Line through the three points: b / 1e6 1.9 % of a, below
+  3 %: PASS as written; the line does not fit (chi2 14.7, 1 degree of freedom): 2.5e5 is high and 1e6
+  equals 4e6, so the dependence is faster than 1 / N, as at 0.1 mm (T2). The two-point line had predicted
+  1.5070e-3 at 4e6. Converged in N at 1e6 at 0.2 mm. Second instrument: the grid solver without
+  macroparticles gives 1.5183e-3 (-0.05 %).
+  0.4 mm: FAIL as written stays (2.5e5 against 1e6 +12.8 %, e 2.9 %). Explained in part: over turns 30000
+  to 61000 the grid solver gives 0.7375e-3 and the 1e6 tracking 0.7300e-3 (+1.0 %), so 1e6 is at the
+  no-noise value; 2.5e5 is too few at 0.4 mm. Why 2.5e5 does not oscillate: not examined.
+  Outcome for the ladder step: the one-kick map has the 0.4 to 0.2 mm step (factor 2.08) independent of
+  macroparticles, slices and grid, by two methods. Whether the ring has it is the V2 question above.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
