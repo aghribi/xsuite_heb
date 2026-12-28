@@ -4718,6 +4718,47 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   within 1 %. Local smoke of both choices (2000 particles, 3 turns): columns as asked, frame present.
   Submitted 2026-12-28 from the CC worktree xsuite_heb.v23-d2 (92ec15b): X 980298, 980299; Y 980300,
   980301.
+  D2 result (2026-12-28, COMPLETED, 2.2 to 2.4 h, f_out_window 0, no particle lost; `d2/d2.py`, d2.log,
+  s3_d2_20261228.png):
+  emit_y readings: partial as written. Arm X: emit_y e-fold 14715 turns (seeds 14726, 14703; -3.47 % of
+  15244; full wake over the same turns -3.23 %), so the shift needs no vertical wake: y1 rejected. Arm Y
+  has no e-fold to compare: emit_y rises from 51 pm to 80 nm by turn 300 (vertical instability, rms
+  mean_y / sigma_y 0.080, 0.079), so the second half of y2 cannot be read. The design did not foresee it.
+  emit_x reading: fails as written. Arm X: emit_x reaches 118 nm (full wake 119 nm), rms mean_x / sigma_x
+  0.044, 0.046 (full wake 0.044, 0.046): the horizontal instability needs dipole_x and the longitudinal
+  wake only. Arm Y: emit_x stays below 0.512 nm, e-fold 14920 turns (14942, 14899; -2.12 %, limit 1 %),
+  floor 0.0248 and 0.0255 nm (D1 0.0227, 0.0229). emit_x fall in arm X: +5.56 % (median fall rate; full
+  wake over the same turns +8.4 %, seeds +10.6 and +6.1 %).
+  New, outside the design: (n1) dipole_y alone is unstable in y at 1e11 and the full wake is not: emit_y
+  at turn 300 is 75 nm in arm Y and 50.5 pm with the full wake. (n2) The plane without its wake falls
+  faster than in D1 in both arms (emit_y in arm X -3.1 and -3.3 % against D1 at turn 19999, same seed;
+  emit_x in arm Y -1.3 and -1.4 %), and the difference opens when the other plane blows up (emit_y arm X
+  / D1 - 1: -8e-6 at turn 100, -1.1e-4 at 150, -9e-4 at 500). The frame pair is present from turn 0 in
+  both arms, so the frame at the starting beam size is not the cause.
+  Explanation of n1 (exploratory, `d2/d2_tunes.py`, d2_tunes.log, s3_d2_tunes_20261228.png): Landau
+  damping from the amplitude detuning of the map (det_xx -3.14e5, det_yy -5.16e5, det_xy -6.55e5, det_yx
+  -6.54e5 1/m, study 1). Derived: mean dQy = det_yx emit_x = -0.075 at 115 nm, with a spread of the same
+  size for an exponential action distribution. Measured (per-particle tunes, 4000 particles, seed 1):
+  with the full wake and in arm X the rms of qy goes from 0.0003 to 0.070 and the mean shifts by -0.067
+  at the chunk of turn 100 (predicted mean -0.075 at turn 200). The vertical centroid of arm Y grows with
+  an e-fold of 21.0 turns over turns 60 to 200, 7.6e-3 in tune units, 9 times below that spread. With the
+  full wake the vertical centroid follows arm Y up to turn 100 (3.9 um against 3.4 um) and falls to 0.2 um
+  by turn 120, when the horizontal blow-up has spread the vertical tune (x grows first). Strength:
+  consistent in size and in time; not yet tested by removing the detuning. The own-plane spread at
+  saturation is 0.036 in x (arm X, full wake) and 0.037 in y (arm Y), against Qs 0.0338: noted, not
+  examined.
+  n2 is unexplained. Amplitude detuning alone changes no action. Constraint: it starts with the blow-up
+  of the other plane and lasts while that plane is large.
+- Test D3 (design, before the run): amplitude detuning off (DETUNING=0), else as D2 (1e11, T0.2, map,
+  equilibrium start, 1e6, window 10 sigma_z, dz 39.43 um, 20000 turns, seeds 1 and 2), two arms: A = full
+  wake (WAKE_COLUMNS all), B = longitudinal+dipole_x. No code change; CC worktree xsuite_heb.v23-d2.
+  Reading for n1 (arm A): Landau damping by the cross detuning supported if emit_y goes above 1 nm before
+  turn 2000 in both seeds; rejected if emit_y stays within 1 % of the D1 curve over turns 0 to 2000 while
+  emit_x is above 10 nm; else partial. Reading for n2 (arm B): the detuning carries the faster fall if the
+  emit_y e-fold (fit over turns 200 to 20000) is within 0.5 % of 15244 while emit_x is above 10 nm; it does
+  not if the e-fold stays below -1.2 %; else partial. An arm where emit_x stays below 10 nm is void.
+  Confound, stated: without det_xx the horizontal blow-up may saturate elsewhere or not at all; reported:
+  emit_x maximum, f_out_window, particles lost, tune spreads.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
