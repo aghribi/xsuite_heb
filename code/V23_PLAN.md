@@ -4681,7 +4681,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Steady quantities keep the last 2000 turns. Results already judged keep their verdict as written, with
   the long-window value beside it.
   (2) Slice rule m = 5.27 adopted; default dz from the table smoothing, benchmark B42f (design above).
-  (3) KNOWN_ISSUES 41 fix: `rf_scaling.py` default grid rw; tag after the fix.
+  (3) KNOWN_ISSUES 41 fix: `rf_scaling.py` default grid rw; tag after the fix. Done: e06c703, v23.9.7; four
+  tables rebuilt (two with the default, two with --grid upstream) bit-identical to the repository files.
   (4) Test per plane, D2 below; `--wake_columns` gains longitudinal+dipole_x and longitudinal+dipole_y.
   (5) L44: the matched-start 1e11 runs are not listed as biased. sigma_delta, sigma_z and emit_y agree
   within e; emit_x differs on a sawtooth whose 2000-turn mean has 15 to 51 % seed noise, and over turns
