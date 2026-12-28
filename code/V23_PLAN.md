@@ -4759,6 +4759,7 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   not if the e-fold stays below -1.2 %; else partial. An arm where emit_x stays below 10 nm is void.
   Confound, stated: without det_xx the horizontal blow-up may saturate elsewhere or not at all; reported:
   emit_x maximum, f_out_window, particles lost, tune spreads.
+  Submitted 2026-12-28 (92ec15b): A 983870, 983871; B 983872, 983873.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
