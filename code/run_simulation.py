@@ -237,8 +237,10 @@ Examples:
                         help='wake and damper slice width [m], required with wake or damper; '
                              'the slice count over the window follows (KNOWN_ISSUES 42)')
     parser.add_argument('--wake_columns', type=str, default='all',
-                        choices=['all', 'longitudinal'],
-                        help='wake table columns: all (default) or longitudinal only (reference of the wake beta benchmark)')
+                        choices=['all', 'longitudinal', 'longitudinal+dipole_x',
+                                 'longitudinal+dipole_y'],
+                        help='wake table columns: all (default), longitudinal only (reference of the '
+                             'wake beta benchmark), or longitudinal with one dipolar plane')
     parser.add_argument('--wake_window', type=float, default=20.0,
                         help='wake slicing window half-width in sigma_z of the matched bunch (default 20); '
                              'particles outside get no kick, recorded in bunch/f_out_window')

@@ -58,7 +58,7 @@ OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
 PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 ENERGY_POINT=${ENERGY_POINT:-} # injection | extraction; empty = injection
 TAPER=${TAPER:-}               # 0 | 1; empty = TAPER key of the table
-WAKE_COLUMNS=${WAKE_COLUMNS:-}   # all | longitudinal; empty = all
+WAKE_COLUMNS=${WAKE_COLUMNS:-}   # all | longitudinal | longitudinal+dipole_x | longitudinal+dipole_y; empty = all
 WAKE_DZ=${WAKE_DZ:-}               # wake and damper slice width [m]; required with WAKE=1 or DAMPER=1
 WAKE_WINDOW=${WAKE_WINDOW:-}       # window half-width in matched sigma_z; empty = 20
 AUTO_RESUBMIT=${AUTO_RESUBMIT:-1}

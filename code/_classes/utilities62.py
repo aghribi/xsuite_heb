@@ -2313,7 +2313,8 @@ class _collective_():
                 wake_df = None
             wake_df = comm.bcast(wake_df, root=0)
 
-            columns = WAKE_COLUMNS[:1] if self.wake_columns == 'longitudinal' else WAKE_COLUMNS
+            columns = (WAKE_COLUMNS if self.wake_columns == 'all'
+                       else tuple(self.wake_columns.split('+')))
             wf_xw = xw.WakeFromTable(wake_df, list(columns))
             wf_xw.configure_for_tracking(
                 zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
