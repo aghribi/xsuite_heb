@@ -4662,6 +4662,7 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   grid 0.66 to 1.04e-3). Grid artefact: blocks at 1.4e-3 or above (one-kick state: 1.48 to 1.56e-3).
   Otherwise partial. Reported: burst range and period. Cost: 33 to 77 h (8.3 h at n_s 1 on this grid, 9.6
   h at n_s 4 on the base grid), CC htc, 16 cores, 8 GB (1.3 GB measured), limit 5 days.
+  Submitted 2026-12-28 (design d734ba1): CC 979505 (`v2g_t02_ns4`).
 - N0.2 final (2026-12-28; 4e6 runs 909882 to 909884, COMPLETED, 50 to 57 h; `n02/n02.py`, n02.log,
   s3_n02_20261228.png). 0.2 mm: sigma_delta 1.5666e-3 (2.5e5), 1.5191e-3 (1e6), 1.5201e-3 (4e6); 4e6 against
   1e6 +0.06 % (e 0.41 %), sigma_z +0.05 % (0.35 %). Line through the three points: b / 1e6 1.9 % of a, below
