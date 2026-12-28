@@ -4697,6 +4697,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   or the frame is not the cause either, partial; else partial. For emit_x: the horizontal instability and
   the slower fall come from dipole_x alone if arm X goes above 10 nm and arm Y follows radiation damping
   within 1 %. Local smoke of both choices (2000 particles, 3 turns): columns as asked, frame present.
+  Submitted 2026-12-28 from the CC worktree xsuite_heb.v23-d2 (92ec15b): X 980298, 980299; Y 980300,
+  980301.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
