@@ -445,6 +445,8 @@ img { max-width: 100%; }
       <figcaption>Test D2. Blue: longitudinal and dipole_x (980298, 980299). Orange: longitudinal and dipole_y (980300, 980301). Green: D1. Red: full wake. Third panel exploratory.</figcaption></figure>
     <figure><div class="plot"><img src="s3_d2_tunes.png" alt="Three panels over the first 2000 turns, seed 1. Vertical centroid: arm Y grows to 2 mm by turn 220; the full wake follows it to 4 um at turn 100 and falls back to 0.2 um. Vertical tune spread: 0.07 for arm X and the full wake from the chunk of turn 100, 0.037 for arm Y from turn 300, 0.0003 for D1; dotted line at 7.6e-3, the growth rate of arm Y. emit_y: arm Y rises to 75 nm, the others stay near 50 pm."></div>
       <figcaption>Exploratory. Per-particle tunes of 4000 particles, one value per 100-turn chunk.</figcaption></figure>
+    <figure><div class="plot"><img src="s3_d3b.png" alt="Four panels over 400 turns. Vertical centroid: without detuning (purple) it follows the vertical-wake arm (orange) to about 30 um at turn 130 and then levels; with detuning (red) it falls from 4 um to 0.2 um at turn 110. emit_y: only the vertical-wake arm rises, to 75 nm. emit_x: without detuning it reaches 7e4 nm, with detuning 118 nm. Fraction outside the wake window: 0 until turn 142, then 0.4 to 0.6 without detuning."></div>
+      <figcaption>Test D3b. Purple: full wake without the amplitude detuning (984140, 984141). Red: full wake with it. Orange: vertical wake with the longitudinal one (D2). Green: D1.</figcaption></figure>
     <div class="table-box"><table>
       <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
       <tbody>
@@ -469,6 +471,7 @@ img { max-width: 100%; }
         <tr><td>Why the full wake is stable in y: the horizontal blow-up spreads the vertical tune through the amplitude detuning of the map. Derived mean shift −0.075 at 115 nm; measured rms of the particle tunes 0.070 from the chunk of turn 100; vertical growth rate of arm Y 7.6e-3 (e-fold 21 turns), 9 times smaller. The vertical centroid of the full wake follows arm Y to turn 100, then falls</td><td><span class="chip c-meas">derived and measured, not yet tested</span></td><td>d2_tunes.log, second figure; test D3</td></tr>
         <tr><td>The plane without its wake falls faster than with the longitudinal wake only (emit_y −3.1 and −3.3 % at turn 19999 in arm X, emit_x −1.3 and −1.4 % in arm Y, same seeds), from the turn the other plane blows up</td><td><span class="chip c-no">unexplained, test D3</span></td><td>d2.log; D3 void, see next row</td></tr>
         <tr><td>D3 (amplitude detuning off, 20000 turns): void. All four runs stop with non-finite coordinates between turns 400 and 500, with 58 to 68 % of the particles outside the wake window by turn 400. The blow-up does not saturate without the detuning. The turns before the stop were not written. D3b repeats the full-wake arm over 400 turns</td><td><span class="chip c-no">void, rerun</span></td><td>CC 983870 to 983873; D3b 984140, 984141; design 6f1c660</td></tr>
+        <tr><td>D3b (full wake, detuning off, 400 turns): partial as written. emit_y stays below 1 nm. emit_x grows without bound to 74 µm and half the bunch leaves the wake window at turn 143, which ends the test. Before that the vertical centroid keeps the growth of the vertical-wake arm (29 µm at turn 120 against 32 µm), where with the detuning it falls to 0.2 µm</td><td><span class="chip c-meas">measured; centroid exploratory</span></td><td>d3b.log, third figure; CC 984140, 984141</td></tr>
       </tbody></table></div>
   </article>
 
@@ -602,7 +605,6 @@ img { max-width: 100%; }
       <thead><tr><th>Set</th><th>Jobs</th><th>Content</th></tr></thead>
       <tbody>
         <tr><td>N test</td><td>909879 to 909887</td><td>T0.2 at 2.5e5 and 4e6, T0.4 at 2.5e5, 2000 slices, 1e11 (against the 1e6 runs); all read (<a href="#n02">final</a>)</td></tr>
-        <tr><td>Test D3b</td><td>984140, 984141</td><td>Amplitude detuning off, full wake, 1e11, 0.2 mm table, 400 turns, 2 seeds</td></tr>
         <tr><td>Solver, grid check</td><td>979505</td><td>4 kicks per turn, 0.2 mm table, halved grid</td></tr>
         <tr><td>Solver, distributed ring</td><td>927026, 927027</td><td>16 kicks per turn, 0.4 and 0.2 mm tables</td></tr>
         <tr><td>L44 late state</td><td>917374 to 917382</td><td>61000 turns from the equilibrium start: 1e11 (against B42b), 2.5e11 equilibrium and matched at ±20σ<sub>z</sub>, 4000 slices</td></tr>

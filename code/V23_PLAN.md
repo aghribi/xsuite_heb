@@ -4775,6 +4775,19 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   bounded with the cross terms det_xy, det_yx alone set to zero, which the code cannot do (proposal for
   the user).
   Submitted 2026-12-28 (92ec15b): 984140, 984141.
+  D3b result (2026-12-28, COMPLETED, 22 min; `d3b/d3b.py`, d3b.log, s3_d3b_20261228.png): n1 partial as
+  written. emit_y stays below 1 nm (max 57.9 and 51.5 pm), and it leaves the D1 curve by more than 1 % from
+  turns 112 and 131 (-14 to +14 %, -32 to +2 %) with emit_x above 10 nm from turns 98 and 96. The stated
+  limit applies: emit_x reaches 74 um (no saturation, no aperture on the map), sigma_z 27 m at turn 399,
+  and the fraction outside the wake window jumps from 0 to 0.43 to 0.58 at turns 142 to 150, which ends the
+  wake kick for half the bunch. Exploratory, vertical centroid (max |mean_y| per 20 turns, seed 1): without
+  the detuning it keeps the growth of the dipole_y arm of D2 through turn 140 (3.95, 10.9, 28.9 um at
+  turns 80, 100, 120 against 3.35, 12.0, 32.1 um), where with the detuning it falls to 0.22 um at turn 120;
+  it stops growing at 36 um when the bunch leaves the window. Seed 2 alike (14 um). Reading: consistent
+  with Landau damping from the cross detuning, on the centroid over turns 100 to 140 only; the criterion
+  on emit_y could not be met in a run whose horizontal blow-up is unbounded. A clean test needs det_xx and
+  det_yy kept and det_xy, det_yx set to zero (not in the code; proposal for the user). It would also
+  address n2.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
