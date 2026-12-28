@@ -4675,6 +4675,28 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   no-noise value; 2.5e5 is too few at 0.4 mm. Why 2.5e5 does not oscillate: not examined.
   Outcome for the ladder step: the one-kick map has the 0.4 to 0.2 mm step (factor 2.08) independent of
   macroparticles, slices and grid, by two methods. Whether the ring has it is the V2 question above.
+- User decisions 2026-12-28 ("ok for the five"):
+  (1) Metric: for quantities that relax (sawtooth or burst), the mean over turns 30000 to 61000 replaces
+  the last 2000 turns, from here on and for the V2 verdict (n_s 16 not yet complete when this was fixed).
+  Steady quantities keep the last 2000 turns. Results already judged keep their verdict as written, with
+  the long-window value beside it.
+  (2) Slice rule m = 5.27 adopted; default dz from the table smoothing, benchmark B42f (design above).
+  (3) KNOWN_ISSUES 41 fix: `rf_scaling.py` default grid rw; tag after the fix.
+  (4) Test per plane, D2 below; `--wake_columns` gains longitudinal+dipole_x and longitudinal+dipole_y.
+  (5) L44: the matched-start 1e11 runs are not listed as biased. sigma_delta, sigma_z and emit_y agree
+  within e; emit_x differs on a sawtooth whose 2000-turn mean has 15 to 51 % seed noise, and over turns
+  30000 to 61000 the two starts give 74.7 and 72.7 nm.
+- Test D2 (design, before the run): as D1 (1e11, T0.2, map, equilibrium start, 1e6, window 10 sigma_z, dz
+  39.43 um, 20000 turns, seeds 1 and 2), two arms: X = longitudinal+dipole_x, Y = longitudinal+dipole_y
+  (4 jobs, about 4 h each). Both arms have the ChromaticFrame pair around the wake, which D1 did not have
+  (KNOWN_ISSUES 36), so the frame is tested with them. Metric: emit_y e-fold from a exp(-t / tau) + c over
+  turns 200 to 20000; emit_x the same when it stays below 1 nm, else the median fall rate of 200-turn
+  blocks (`tdamp.py`). Readings for the emit_y shift (-2.5 % with the full wake): (y1) from the vertical
+  wake: arm Y below -1.2 % and arm X within 0.5 % of 15244; (y2) from the horizontal wake or the horizontal
+  blow-up: arm X below -1.2 % and arm Y within 0.5 %; both arms within 0.5 %: needs both planes together
+  or the frame is not the cause either, partial; else partial. For emit_x: the horizontal instability and
+  the slower fall come from dipole_x alone if arm X goes above 10 nm and arm Y follows radiation damping
+  within 1 %. Local smoke of both choices (2000 particles, 3 turns): columns as asked, frame present.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
