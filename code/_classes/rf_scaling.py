@@ -364,9 +364,10 @@ if __name__ == "__main__":
                     help="resistive wall (default: upstream NEG 150 nm on Cu)")
     ap.add_argument("--rw_only", action="store_true",
                     help="resistive-wall term alone, without RF, BPM, bellows")
-    ap.add_argument("--grid", default="upstream", choices=list(GRID_FILES),
-                    help="table grid: upstream total wake (0.030 mm) or the "
-                         "RW source files (0.003 mm)")
+    ap.add_argument("--grid", default="rw", choices=list(GRID_FILES),
+                    help="table grid: RW source files (0.003 mm, default; "
+                         "KNOWN_ISSUES 41) or the upstream total wake "
+                         "(0.030 mm, the tables written before v23.9.7)")
     args = ap.parse_args()
     if args.rw_sigma_mm != SIGMA_SMOOTH_MM and args.smooth_mm != SIGMA_SMOOTH_MM:
         ap.error("--smooth_mm needs one bunch length for all terms; not with --rw_sigma_mm")
