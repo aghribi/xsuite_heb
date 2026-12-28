@@ -4774,6 +4774,7 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   read at the turn emit_y leaves the D1 curve. n2 is not addressed: it needs the horizontal blow-up
   bounded with the cross terms det_xy, det_yx alone set to zero, which the code cannot do (proposal for
   the user).
+  Submitted 2026-12-28 (92ec15b): 984140, 984141.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
