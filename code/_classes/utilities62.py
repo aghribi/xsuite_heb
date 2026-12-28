@@ -50,7 +50,7 @@ from _classes.map_linear import SegmentLinear, segment_matrices
 from _classes.quad_radiation import (QuadRadiationLoss, quad_sums,
                                      radiation_constant)
 from _classes.wake_ranks import BunchDamper, sum_slices_over_ranks
-from _classes.wake_table import COLUMNS as WAKE_COLUMNS, beta_avg, read_wake_table
+from _classes.wake_table import COLUMNS as WAKE_COLUMNS, beta_avg, default_dz, read_wake_table
 from mpi4py import MPI
 # Initialize MPI
 comm = MPI.COMM_WORLD
@@ -879,7 +879,7 @@ class _collective_():
             self.output_xsuite_file = self.input_dir + 'xsuite_inputs.json' # output file for xsuite inputs
         # slicing parameters
         if not hasattr(self, 'wake_dz'):
-            self.wake_dz = None   # slice width [m]; required with wake or damper
+            self.wake_dz = None   # slice width [m]; None: from the wake table (default_dz)
         if not hasattr(self, 'wake_window'):
             self.wake_window = 20.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
@@ -1020,6 +1020,12 @@ class _collective_():
         # The guard keeps a width that divides the window from adding a
         # slice by rounding.
         if self.wake or self.transverse_damper:
+            if self.wake_dz is None:
+                if not self.wake:
+                    raise SystemExit('--wake_dz (WAKE_DZ) is required with the damper and no wake')
+                # default: the table smoothing over M_SLICES
+                self.wake_dz = default_dz(self.wakefile)
+                self._inputs['wake_dz'] = self.wake_dz
             span = 2 * self.wake_window * self.sigmaz
             self.n_slices_wake = int(np.ceil(span / self.wake_dz - 1e-9))
             self._inputs['n_slices_wake'] = self.n_slices_wake

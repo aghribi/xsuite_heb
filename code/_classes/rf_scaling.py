@@ -125,13 +125,14 @@ class WakeSet:
     W_long: np.ndarray
     W_x: np.ndarray
     W_y: np.ndarray
-    smooth_mm: float = SIGMA_SMOOTH_MM
+    smooth_mm: float = SIGMA_SMOOTH_MM   # smallest bunch length among the summed terms
     label: str = ""
 
     def __add__(self, other: WakeSet) -> WakeSet:
         assert np.array_equal(self.s_mm, other.s_mm)
         return WakeSet(self.s_mm, self.W_long + other.W_long, self.W_x + other.W_x,
-                       self.W_y + other.W_y, self.smooth_mm, f"{self.label}+{other.label}")
+                       self.W_y + other.W_y, min(self.smooth_mm, other.smooth_mm),
+                       f"{self.label}+{other.label}")
 
     def smoothed(self, to_mm: float) -> WakeSet:
         """Wake potentials of a longer Gaussian bunch: convolution with a Gaussian of
@@ -161,7 +162,8 @@ class WakeSet:
             "# - {name: time, datatype: float64}\n# - {name: longitudinal, datatype: float64}\n"
             "# - {name: dipole_x, datatype: float64}\n# - {name: dipole_y, datatype: float64}\n"
             "# meta: !!omap\n# - {origin: rf_scaling.py from fcc_ee_booster_pywit_model components}\n"
-            f"# - {{comments: {comment or self.label}}}\n# schema: astropy-2.0\n"
+            f"# - {{comments: {json.dumps(comment or self.label)}}}\n"
+            f"# - {{wake_sigma_m: {self.smooth_mm * 1e-3!r}}}\n# schema: astropy-2.0\n"
             "time longitudinal dipole_x dipole_y\n"
         )
         body = np.column_stack([t_ns, self.W_long, self.W_x, self.W_y])

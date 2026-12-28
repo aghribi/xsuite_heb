@@ -34,7 +34,7 @@ IBS=${IBS:-0}
 DAMPER=${DAMPER:-0}
 CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=Q' matched to zero (Q'' kept)
 BUNCH=${BUNCH:-unmatched}      # matched | unmatched | equilibrium (RF and wake, origin map)
-WAKE_DZ=${WAKE_DZ:-}               # wake and damper slice width [m]; required with WAKE=1 or DAMPER=1
+WAKE_DZ=${WAKE_DZ:-}               # wake and damper slice width [m]; empty = from the wake table (smoothing / 5.3); required with DAMPER=1 and WAKE=0
 WAKE_WINDOW=${WAKE_WINDOW:-20}    # wake window half-width in matched sigma_z
 JITTER_L=${JITTER_L:-0}
 JITTER_L_AMP=${JITTER_L_AMP:-1.0}

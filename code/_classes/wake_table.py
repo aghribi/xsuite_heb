@@ -104,6 +104,59 @@ BETA_AVG = {
         _V26_1,  # wake_scaled/heb_wake_rf800_ref_rw0.1_grw.csv
 }
 
+# Slices per bunch length of the wake potentials: the late state does
+# not move from m 5.3 to 10.5 at 0.2 and 0.1 mm (V23_PLAN.md study 3,
+# T1; KNOWN_ISSUES 42).
+M_SLICES = 5.3
+# Smallest bunch length [m] among the wake potentials of a table, by
+# sha256, where it is not the 0.4 mm of the other BETA_AVG tables:
+# `_s0.6` (all terms), `_rw0.2` and `_rw0.1` (resistive-wall term).
+WAKE_SIGMA = {
+    "482f9c905147c67457787cedb1fd2a22b887255690531cf792c281714c5c5c31":
+        0.6e-3,
+    "0c8fa2bd38b3067f4629df4b5af47d69ecae42ebf6ee63873f17fa78cc114ed1":
+        0.2e-3,
+    "97ab9d5a51b84244a7661d5378207ea2075c6ff8b0a5913780e2f3dcdc74d1a0":
+        0.2e-3,
+    "a44b96ebd85d630b6b2b74de9c48520f2e262ae23a51a0c82b9f9953621e895c":
+        0.2e-3,
+    "7901bf1f8bfc5dbdfd1aa19becac85e6eedde9e2cfd08ce352b048b195145799":
+        0.2e-3,
+    "9f07f065c0e65def511448751c2cdc843a19b32afc1eaa81009e1e69ade86ab9":
+        0.2e-3,
+    "d675c40c08c6373a5bf9e04d69562dacd07b1a175e8e611403715337767038ff":
+        0.2e-3,
+    "35686fd6488094f1cace0eb21e842fadfc94ba602d4509663b7b01e073a75316":
+        0.2e-3,
+    "0a3b562931a341677eed89f3c87357166f2e12540b48d0355189360ffe446e58":
+        0.2e-3,
+    "9ea9dc0ef7a407503dbff44fabcaae5aa81667d4177a663c6765d211a5b2e7f7":
+        0.2e-3,
+    "1982c07a4dd79a123835cc39b5556a4e2b3886680e01767977ef771deb6f231f":
+        0.1e-3,
+    "520db6a9cd89ef619c89b7f370a510f2e41d73e6aa88e0d34783853bdafc52f2":
+        0.1e-3,
+    "92b3c94b0848c748d1f914a4e33dbdb844d70eda9edefa59463df8078097a8fd":
+        0.1e-3,
+    "ec2bcd6c13b32847b4d86dd2781b7b35cff52a51646e8ec8be9c6cd11d384c12":
+        0.1e-3,
+    "9a8d7b245d7cb0c37d9591e444bd102f7ac53e6550b3df1277fedd07e1b96124":
+        0.1e-3,
+    "482a1688025ea997e8666d7a0439c0a78464d72c48774ddfa3806304e33eca11":
+        0.1e-3,
+    "c945738ee6142ef1871a18f0aa9843075756d966e53a2b9c8f3f379acebb57cc":
+        0.1e-3,
+    "986b41970569bd026130aa3c1383a00b50a4c8cb0605c47aa73849b7cf368380":
+        0.1e-3,
+    "9d5f4d82fa1bf7ecfc0459c1dc3c2c639972198423a45b82062800a025018333":
+        0.1e-3,
+}
+
+
+def _sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
 
 def beta_avg(path):
     """<beta_x>, <beta_y> [m] to which the dipolar columns of the table
@@ -114,13 +167,32 @@ def beta_avg(path):
     if "beta_reference_x_m" in meta:
         return (float(meta["beta_reference_x_m"]),
                 float(meta["beta_reference_y_m"]))
-    with open(path, "rb") as f:
-        sha = hashlib.sha256(f.read()).hexdigest()
+    sha = _sha256(path)
     if sha not in BETA_AVG:
         raise KeyError(f"{path}: no <beta> known for this wake table "
                        f"(sha256 {sha}); add it to wake_table.BETA_AVG "
                        f"from the source of the table")
     return BETA_AVG[sha]
+
+
+def default_dz(path):
+    """Default wake slice width [m] of the table at path: the smallest
+    bunch length of its wake potentials over M_SLICES. The bunch
+    length comes from the table header (`wake_sigma_m`: budget v26_2
+    tables and tables written by rf_scaling.py from v23.9.8), else by
+    the sha256 of the file; KeyError for a table without a known
+    one."""
+    meta = ascii.read(path).meta
+    if "wake_sigma_m" in meta:
+        return float(meta["wake_sigma_m"]) / M_SLICES
+    sha = _sha256(path)
+    if sha in WAKE_SIGMA:
+        return WAKE_SIGMA[sha] / M_SLICES
+    if sha in BETA_AVG:
+        return 0.4e-3 / M_SLICES
+    raise KeyError(f"{path}: no bunch length known for the wake "
+                   f"potentials of this table (sha256 {sha}); pass "
+                   f"--wake_dz (WAKE_DZ)")
 
 
 # Units of the tables without unit metadata (heb_wake_total.csv,

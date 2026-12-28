@@ -234,8 +234,10 @@ Examples:
     parser.add_argument('--detuning', type=int, choices=[0, 1], default=None)
     parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
     parser.add_argument('--wake_dz', type=float, default=None,
-                        help='wake and damper slice width [m], required with wake or damper; '
-                             'the slice count over the window follows (KNOWN_ISSUES 42)')
+                        help='wake and damper slice width [m]; default with the wake: the smallest '
+                             'bunch length of the wake table over 5.3 (wake_table.default_dz); required '
+                             'with the damper alone; the slice count over the window follows '
+                             '(KNOWN_ISSUES 42)')
     parser.add_argument('--wake_columns', type=str, default='all',
                         choices=['all', 'longitudinal', 'longitudinal+dipole_x',
                                  'longitudinal+dipole_y'],
@@ -378,10 +380,6 @@ def main():
     else:
         # New experiment mode
         config = build_config(args)
-        # No default slice width until the slicing rule has its value
-        # (V23_PLAN.md, fix 42 C, from T1)
-        if (config['wake'] or config['transverse_damper']) and config['wake_dz'] is None:
-            raise SystemExit('--wake_dz (WAKE_DZ) is required with the wake or the damper')
         config['seed'] = comm.bcast(config['seed'], root=0)   # every rank draws one: rank 0's is the run seed
         exp_manager = ExperimentManager(
             config=config,
