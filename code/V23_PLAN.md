@@ -4680,7 +4680,25 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   the last 2000 turns, from here on and for the V2 verdict (n_s 16 not yet complete when this was fixed).
   Steady quantities keep the last 2000 turns. Results already judged keep their verdict as written, with
   the long-window value beside it.
-  (2) Slice rule m = 5.27 adopted; default dz from the table smoothing, benchmark B42f (design above).
+  (2) Slice rule adopted with m = 5.3 (the step from m 5.27 to 10.5 is within e; 5.3 is on the finer
+  side of the tested 5.27); default dz from the table smoothing, benchmark B42f (design above).
+  Changes to the design of 2026-12-27, written before the test: the header key is `wake_sigma_m`, which
+  the budget v26_2 tables already carry, in place of a new `smoothing_min_m`; the header written by
+  rf_scaling.py was not valid YAML (unquoted comment), so astropy read no key from it: the comment is
+  now quoted. Existing tables keep their bytes and are resolved by sha256. The default is resolved in
+  `_collective_` (where the wake file default is set); the damper without wake still requires WAKE_DZ.
+  B42f as run (`tests/test_wake_default_dz.py`, local): (i) every table of `wake_scaled/` and
+  `heb_wake_total.csv`: 0.4 mm / 5.3 = 75.47 um, `_s0.6` 113.21 um, `_rw0.2` 37.74 um, `_rw0.1` 18.87 um,
+  by name; (ii) the budget table by its header, 75.47 um; (iii) a table written now by rf_scaling.py
+  with the RW term at 0.2 mm: header read as ECSV, 37.74 um, wake columns equal to the repository
+  `_rw0.2_grw` table; (iv) a copy of a table with one byte changed is refused (KeyError). Run smoke
+  (2000 particles, 3 turns): without WAKE_DZ and with the `_rw0.2` table the log and the inputs give
+  37.74 um; with WAKE_DZ 3.943e-5 unchanged; damper alone without WAKE_DZ refused.
+  B42f result (2026-12-28): PASS, (i) 33 tables, (ii) 1 budget table, (iii) new table 37.74 um and columns
+  equal, (iv) refused. Smoke: default 2090 slices over +-39.43 mm, width 37.74 um, inputs wake_dz
+  3.7735849e-5; explicit 2000 slices, 39.43 um; damper alone refused with its message. f79e779, v23.9.8.
+  Not done: `beta_avg` still resolves tables written by rf_scaling.py by sha256, so a new table needs
+  its entry in `wake_table.BETA_AVG` as before.
   (3) KNOWN_ISSUES 41 fix: `rf_scaling.py` default grid rw; tag after the fix. Done: e06c703, v23.9.7; four
   tables rebuilt (two with the default, two with --grid upstream) bit-identical to the repository files.
   (4) Test per plane, D2 below; `--wake_columns` gains longitudinal+dipole_x and longitudinal+dipole_y.
