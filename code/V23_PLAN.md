@@ -4877,6 +4877,25 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   value is within 10 % of zero relative to LX (|LX0| < 0.1 |LX|) with emit_x above 10 nm; it is not if
   |LX0| > 0.5 |LX|; else partial. Stated limit: without the frame the wake kicks with the optics of the
   closed orbit (issue 36), a different horizontal kick at Q' 0 by the second-order terms only.
+- T46, issue 46 in tracking (design, before the runs). Option `--wake_split 1` (`WAKE_SPLIT=1`, new): one
+  wake kick after every map segment, weight segment length / circumference, in place of one kick at the
+  line end; longitudinal column only for this test (the transverse kicks need the optics and the frame of
+  each kick point: part of the fix if the test confirms). Segments from `MAP_CUTS=ip_2:...:ip_8` (ip_k
+  every 11331 m): 8 arcs, with the kick point and the cavities 11 segments, 10 of them with length. The RF
+  stays at the cavities (the solver spread it with the wake; Qs 0.034, so the lumped RF should not matter:
+  tested here with it).
+  Runs: 1e11, map, equilibrium start, 1e6, window 10 sigma_z, WAKE_COLUMNS=longitudinal, 61000 turns,
+  T0.2 (dz 39.43 um) and T0.4 (dz from the table, rule 5.3). Arms: S = cuts with WAKE_SPLIT=1, seeds 1
+  and 2 per table; C = same cuts with one kick, seed 1 per table (control of the segmentation). 6 jobs.
+  Metric (decision of 2026-12-28): sigma_delta over turns 30000 to 61000.
+  Control: arm C within 3 % of the one-kick runs without cuts (T0.2 1.5185e-3, T0.4 0.7300e-3, full
+  wake; the longitudinal-only D1 differs from the full wake by 0.5 %); else the segmentation itself moves
+  the state and the test is void.
+  Reading, as V2: ratio sigma_delta(T0.2) / sigma_delta(T0.4) of arm S below 1.2: issue 46 confirmed in
+  tracking (the step is a property of the one-kick map); above 1.5: the step holds with the wake spread
+  over 10 kicks and the solver result is not reproduced (solver or RF spreading in question); between:
+  partial. Reported: arm S against the solver at 4 and 16 kicks (0.82 to 0.86e-3 and 0.89 to 0.90e-3),
+  burst range, f_out_window, 5000-turn blocks.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
