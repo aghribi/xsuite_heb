@@ -4897,6 +4897,16 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   over 10 kicks and the solver result is not reproduced (solver or RF spreading in question); between:
   partial. Reported: arm S against the solver at 4 and 16 kicks (0.82 to 0.86e-3 and 0.89 to 0.90e-3),
   burst range, f_out_window, 5000-turn blocks.
+  Option fcf2ff1. Smoke on CC flash before the six runs (1e5 macroparticles, 300 turns, the cuts, split
+  on): 998824.
+- E47 submitted 2026-12-29 (CC flash, worktree xsuite_heb.v23-t46, fcf2ff1; the LX0 driver and its job
+  script are untracked copies in that worktree): L 998821, LX 998822, LX0 998823.
+- V3 submitted 2026-12-29 on the user's go, as designed, in the form V2 retains: n_s 4 (16 equals 4
+  within 5 %), base grid, 61000 turns; populations 1, 2, 3, 5, 7, 10 e10, tables T0.4 and T0.2, damping
+  time 15245 and 3811 turns; 22 jobs (998829 to 998850; names `v3_<table>_ns4_n<N>_tau<tau>`), the two
+  1e11 runs at 15245 turns being 927024 and 927025. Metric window for "exceeds the natural value by
+  5 %": turns 30000 to 61000 (decision of 2026-12-28), fixed here before any result. Stated limit: the
+  grid check at n_s 4 (V2g, 979505) is not finished; V3 is read with its outcome.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
