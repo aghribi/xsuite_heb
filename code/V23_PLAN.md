@@ -4788,6 +4788,40 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   on emit_y could not be met in a run whose horizontal blow-up is unbounded. A clean test needs det_xx and
   det_yy kept and det_xy, det_yx set to zero (not in the code; proposal for the user). It would also
   address n2.
+- User decision 2026-12-29 ("ok for both"): (1) option to switch off the cross detuning terms alone,
+  test D4 below; (2) fix of the turns lost at a non-finite stop, KNOWN_ISSUES 45, benchmark B45 below.
+- KNOWN_ISSUES 45, cause (read in the code and in the D3 run state, 983870): at a non-finite stop every
+  rank calls `_write_turns`, then raises. The write is on rank 0 alone (`_append_turns`: copy of the file,
+  append, fsync, replace); ranks 1 to 3 return from the gather, raise, and `run_simulation.py` aborts the
+  communicator while rank 0 still writes. Evidence: error files of ranks 1, 2 and 3 only, the window
+  warning of rank 0 printed (it comes just before the append), `output_combined.h5` untouched since the
+  start and an `.h5.tmp` cut short. The checkpoint path has the same call and is safe by its order only
+  (the collective gather of the checkpoint follows the write).
+  Fix: `_write_turns` ends with a barrier, so no rank leaves it before rank 0 has replaced the file.
+  Benchmark B45 (criterion before the run): rerun of 983870 (D3 arm A, seed 1, DETUNING=0, TURNS=20000)
+  on the fixed code, CC flash. Pass: the job fails on non-finite coordinates, `output_combined.h5` has
+  `turns_written` equal to the turn named in the error message, the turn index 0 to that turn - 1, bunch
+  datasets of that length, and no `.h5.tmp` is left. Reported: emit_x, emit_y and sigma_z over turns 0 to
+  399 against 984140 (D3b, same inputs and seed, TURNS=400).
+- Test D4 (design, before the run): `--detuning_cross 0` (new, `DETUNING_CROSS=0`: det_xy and det_yx set
+  to zero, det_xx and det_yy kept), else as D2 (1e11, T0.2, map, equilibrium start, 1e6, window 10
+  sigma_z, dz 39.43 um, seeds 1 and 2). Arm A = full wake, 2000 turns; arm B = longitudinal+dipole_x,
+  20000 turns. With chromaticity zero and no coupling on the map, the cross detuning is the only term
+  through which the size of one plane reaches the tunes of the other.
+  Expected from the analysis of D2: the own-plane terms bound the horizontal blow-up near 118 nm as in D2
+  (det_xy emit_y is 3e-5 in tune units at 51 pm, without weight there). In arm A the vertical tune spread
+  stays at the own-plane value, det_yy emit_y = 2.6e-5 at 51 pm, against a vertical growth rate of 7.6e-3
+  (D2 arm Y), so the vertical instability of arm Y is expected (emit_y 80 nm by turn 300).
+  Reading for n1 (arm A): Landau damping by the cross detuning supported if emit_y goes above 1 nm before
+  turn 2000 in both seeds; rejected if emit_y stays within 1 % of the D1 curve over turns 0 to 2000 while
+  emit_x is above 10 nm; else partial.
+  Reading for n2 (arm B): the cross detuning carries the faster fall of the plane without wake if the
+  emit_y e-fold (fit over turns 200 to 20000, as D1) is within 0.5 % of 15244 while emit_x is above 10 nm;
+  it does not if the e-fold stays below -1.2 % (D2 arm X: -3.47 %); else partial. If it does not, the next
+  candidate is the frame pair at large horizontal amplitude (its zeta term), to design then.
+  Void: an arm with emit_x below 10 nm, with f_out_window above 1e-4, or stopped on non-finite
+  coordinates. Reported: emit_x maximum against D2, vertical centroid against D2 arm Y, per-particle tune
+  spreads at the chunk of turn 100, particles lost.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):

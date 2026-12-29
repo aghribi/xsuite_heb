@@ -685,3 +685,13 @@ started from the equilibrium. Check: `tests/test_haissinski.py`. Benchmark (V23_
 start); at 2.5e11 the bunch stays at the equilibrium for about 25 turns, then the microwave instability
 lengthens it (16.9 %, accepted). Late-state comparison L44 (917374 to 917382): sigma_delta and sigma_z from the two starts agree within seed noise at 1e11 and 2.5e11; emit_x at 1e11 differs by +27.9 % (noise 15.1 %) on a sawtooth signal, FAIL as written (V23_PLAN.md study 3).
 
+
+## 45. Turns before a non-finite stop not written
+
+A run that stops on non-finite coordinates says "turns up to N written", and its output file holds no turn
+since the last write: D3 of study 3 (983870 to 983873) stopped between turns 400 and 500 with
+`output_combined.h5` holding the inputs only and an `output_combined.h5.tmp` cut short. Found 2026-12-28.
+
+Cause: at the stop every rank calls `_write_turns` and raises. Rank 0 alone writes the file; the other ranks
+return from the gather, raise, and `run_simulation.py` aborts the communicator while rank 0 still writes
+(error files of ranks 1 to 3 only in the run state of 983870).
