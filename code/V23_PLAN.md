@@ -4930,6 +4930,34 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Submitted 2026-12-29 (fcf2ff1, flash): D pair 999064 (L), 999065 (LX); N pair 999066, 999067.
 - T46 submitted 2026-12-29 (fcf2ff1, htc, limits 60 h split and 36 h control): T0.2 split 999068, 999069,
   control 999070; T0.4 split 999071, 999072, control 999073.
+- E47b result (2026-12-29; `e47b.py`, figure `s3_e47b.png`). emit_y gap at turn 1999: E47 -0.433 %,
+  dispersion off -0.431 %, quantum noise off -0.439 %; emit_x of LX 117 to 120 nm in the three pairs (no
+  arm void). As written: D, the dispersion terms and the segment matrices are not the path; N, the gap is
+  in the damping. Reported: sigma_delta of LX against L over turns 500 to 2000 is -0.47 % (E47), +1.44 %
+  (dispersion off), -2.06 % (noise off) while the gap stays the same: the gap does not go through the
+  energy spread.
+- Issue 47, analysis (2026-12-29, written after E47 and E47b were read; `hq47.py`, figure `s3_hq47.png`).
+  Candidate: the quadrupole radiation term of the map (step 7, HQ; `QuadRadiationLoss`). A particle of
+  actions J_x, J_y loses K (S_x J_x + S_y J_y) more per turn; the photon is along the motion (angles
+  kept), so px and py scale with the momentum and both emittances damp faster by dr = K (S_x emit_x + S_y
+  emit_y) / E0 per turn. For a run W against its longitudinal-only reference L (same seed), D = emit(W) -
+  emit(L) in the plane without wake follows D(n + 1) = D(n) (1 - r) - [dr_W(n) - dr_L(n)] emit_W(n), r =
+  1 / 15244. No free parameter: K from `radiation_constant`, S_x 182.38 and S_y 132.00 1/m from
+  `quad_sums` on the 4d twiss of the lattice (I2 5.824e-4 1/m): extra damping over radiation 3.13e-4 per
+  nm of emit_x and 2.27e-4 per nm of emit_y (3.8 % at 120 nm in x, 1.8 % at 80 nm in y).
+  Tracking over prediction, gap at the last turn: E47 0.979, dispersion off 0.993, noise off 0.998 (2000
+  turns, 2.5e5); D2 dipole_x seeds 1 and 2 (1e6, 20000 turns, against D1): -3.141 % against -3.168 %
+  (0.991), -3.292 % against -3.341 % (0.985); D2 dipole_y, emit_x: -1.337 % against -1.297 % (1.031),
+  -1.399 % against -1.310 % (1.068). The seven curves follow the prediction over the whole run. Status:
+  consistent with the HQ term as the cause, post hoc for the three flash pairs, the D2 runs a second data
+  set; not yet shown by switching the term off, and not compared with the lattice in this regime (the HQ
+  benchmark of step 7 checked the energy loss and the longitudinal plane, not the transverse damping at
+  large action).
+- E47c, switch-off test (design, before the runs; as E47: CC flash, 2.5e5, seed 1, 2000 turns, pair L and
+  LX). The quadrupole sums S_x, S_y, S_D of the map set to zero through a driver that replaces `quad_sums`
+  in `utilities62` (I2 kept); no change of the repository code. Metric: emit_y(LX) / emit_y(L) - 1 at turn
+  1999. Void if emit_x of LX stays below 10 nm. Reading: the HQ term is the cause if |gap| < 0.043 %; it
+  is not if |gap| > 0.22 %; else partial.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
