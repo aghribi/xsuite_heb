@@ -232,6 +232,9 @@ Examples:
     parser.add_argument('--origin', type=str, choices=['lattice', 'map'], default=None)
     parser.add_argument('--turns', type=int, default=None)
     parser.add_argument('--detuning', type=int, choices=[0, 1], default=None)
+    parser.add_argument('--detuning_cross', type=int, choices=[0, 1], default=1,
+                        help='0 = cross terms det_xy, det_yx of the map amplitude detuning set to '
+                             'zero, det_xx and det_yy kept (default 1)')
     parser.add_argument('--dispersion', type=int, choices=[0, 1], default=None)
     parser.add_argument('--wake_dz', type=float, default=None,
                         help='wake and damper slice width [m]; default with the wake: the smallest '
@@ -352,6 +355,7 @@ def build_config(args) -> dict:
         'wake_dz': args.wake_dz,
         'wake_window': args.wake_window,
         'wake_columns': args.wake_columns,
+        'detuning_cross': bool(args.detuning_cross),
         'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
     }
 
@@ -486,6 +490,7 @@ def main():
         'wake_dz': config.get('wake_dz'),
         'wake_window': config.get('wake_window', 20.0),
         'wake_columns': config.get('wake_columns', 'all'),
+        'detuning_cross': config.get('detuning_cross', True),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,

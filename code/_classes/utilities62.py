@@ -884,6 +884,8 @@ class _collective_():
             self.wake_window = 20.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
             self.wake_columns = 'all'
+        if not hasattr(self, 'detuning_cross'):
+            self.detuning_cross = True   # False: det_xy, det_yx of the map set to zero
         if not hasattr(self, 'chunk_size'):
             # turns per tracking chunk (CLI/env: --chunk_size). Window [100,128]:
             #  - FLOOR ~100: with compute_tunes=True the NAFF tune is taken over each
@@ -1262,8 +1264,12 @@ class _collective_():
                     det_ = line_for_twiss.get_amplitude_detuning_coefficients(
                         nemitt_x=self.epsnx, nemitt_y=self.epsny, num_turns=500
                     )
-                    physics_params.update({'det_xx': det_['det_xx'], 'det_yy': det_['det_yy'], 
-                                         'det_xy': det_['det_xy'], 'det_yx': det_['det_yx']})
+                    physics_params.update({'det_xx': det_['det_xx'], 'det_yy': det_['det_yy'],
+                                           'det_xy': det_['det_xy'], 'det_yx': det_['det_yx']})
+                    if not self.detuning_cross:
+                        physics_params.update(det_xy=0.0, det_yx=0.0)
+                    print("Amplitude detuning [1/m]: " + ", ".join(
+                        f"{k} {physics_params[k]:.4g}" for k in ('det_xx', 'det_xy', 'det_yx', 'det_yy')))
                 
                 # Radiation and Twiss
                 line_for_twiss.configure_radiation(model='mean')

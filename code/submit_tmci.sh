@@ -52,6 +52,7 @@ JITTER_L_AMPLITUDE=${JITTER_L_AMPLITUDE:-1.0}
 JITTER_D=${JITTER_D:-0}        # 1 = energy error at injection, JITTER_D_AMPLITUDE sigma_delta
 JITTER_D_AMPLITUDE=${JITTER_D_AMPLITUDE:-1.0}
 DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario default (tmci: 1)
+DETUNING_CROSS=${DETUNING_CROSS:-}   # 0 = cross terms det_xy, det_yx off; empty = 1
 EMIT_SCALE=${EMIT_SCALE:-}     # factor on the table injection emittances; empty = 1
 MAP_CUTS=${MAP_CUTS:-}         # extra map cut elements, colon-separated, e.g. ip_8
 OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
@@ -91,6 +92,7 @@ else
     [ "$JITTER_L" = 1 ] && V22_FLAGS="$V22_FLAGS --jitter_l 1 --jitter_l_amplitude $JITTER_L_AMPLITUDE"
     [ "$JITTER_D" = 1 ] && V22_FLAGS="$V22_FLAGS --jitter_d 1 --jitter_d_amplitude $JITTER_D_AMPLITUDE"
     [ -n "$DETUNING" ] && V22_FLAGS="$V22_FLAGS --detuning $DETUNING"
+    [ -n "$DETUNING_CROSS" ] && V22_FLAGS="$V22_FLAGS --detuning_cross $DETUNING_CROSS"
     [ -n "$EMIT_SCALE" ] && V22_FLAGS="$V22_FLAGS --emit_scale $EMIT_SCALE"
     [ -n "$MAP_CUTS" ] && V22_FLAGS="$V22_FLAGS --map_cuts $MAP_CUTS"
     [ -n "$OPTICS_FILE" ] && V22_FLAGS="$V22_FLAGS --optics_file $OPTICS_FILE"
