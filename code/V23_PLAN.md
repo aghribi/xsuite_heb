@@ -4867,8 +4867,9 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
 - User decision 2026-12-29: "Add the issues. Investigate, explain and fix", for the new findings and for
   the decisions that waited (consequence of V2 for the tracking; V3). KNOWN_ISSUES 46 (one-kick wake) and
   47 (faster fall of the plane without its wake) added, open.
-- E47, localisation of issue 47 (design, before the runs; exploratory in size: local, 5e4 macroparticles,
-  2 ranks, seed 1, 2000 turns; else as D2: 1e11, T0.2, map, equilibrium start, window 10 sigma_z, dz
+- E47, localisation of issue 47 (design, before the runs; exploratory in size: CC flash, 2.5e5
+  macroparticles, 4 ranks, seed 1, 2000 turns (first written for the laptop at 5e4; moved before any
+  result, user rule of 2026-12-29: fast jobs on the flash partitions); else as D2: 1e11, T0.2, map, equilibrium start, window 10 sigma_z, dz
   39.43 um). Paired arms, same seed: L = longitudinal; LX = longitudinal+dipole_x; LX0 = LX without the
   ChromaticFrame pair (scratch driver that appends the wake element bare; no repo code change).
   Metric: emit_y / L - 1 at turn 1999 (1e6 runs: -0.43 %, both seeds, D2 against D1).
