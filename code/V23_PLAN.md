@@ -4967,6 +4967,25 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   the blown-up plane, a term the map carries by design (step 7). Not a defect of the code path. Open: the
   same quantity on the lattice (transverse damping at large action was not part of the HQ benchmark);
   whether issue 47 closes as explained or waits for that comparison is a user decision.
+- User decision 2026-12-29: issue 47 stays open until the lattice comparison is done; the question is
+  whether the effect is physical.
+- LQ47, lattice comparison (design, before the runs; CC flash). Question: does the element-by-element
+  lattice with mean radiation damp the vertical emittance faster when the horizontal emittance is large,
+  by the amount the map term gives? No wake (the blow-up is replaced by a start at a large horizontal
+  emittance): 20 GeV, 800 MHz, Q' 0, WAKE=0, IBS=0, GAUSSIAN_NOISE=0 (mean radiation), BUNCH=matched,
+  5e4 macroparticles, seed 1, 2000 turns, MOMENTS=0, COMPUTE_TUNES=0. A driver multiplies the horizontal
+  start emittance alone by s (same normalised draws in every arm; no change of the repository code).
+  Arms: origin lattice and map, s = 1, 60, 240 (emit_x 0.5, 30, 120 nm; emit_y 51 pm). 6 runs.
+  Metric, within each origin: g_s(n) = emit_y(s) / emit_y(1) - 1 and its change between turns 500 and
+  1999, G_s (the difference removes a start transient; 2000 turns are 0.13 damping times). Prediction
+  (`hq47.py` formula with the emit_x of each run): G_240 about -0.33 %, G_60 about -0.08 %.
+  Control: map G_240 within 5 % of the prediction, else void. A lattice arm that loses more than 0.1 %
+  of its particles is void. Reading at s = 240: the lattice has the effect and the map is faithful if
+  lattice G / map G is within 0.8 to 1.2; the map term overstates it if below 0.5; else partial. Reported:
+  the same ratio at s = 60, g at turn 100 (start transient, nonlinear fields at 3.5 mm rms), emit_x of
+  each arm. Limit known before the runs: lattice and map both use the xtrack radiation model (photon
+  along the motion); the comparison tests the map term against the element-by-element integration, the
+  literature check covers the physics itself.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
