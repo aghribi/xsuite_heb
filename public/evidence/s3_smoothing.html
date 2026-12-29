@@ -564,7 +564,7 @@ img { max-width: 100%; }
     <figure><div class="plot"><img src="s3_explain.png" alt="Left: sigma_delta of the no-wake map equilibrium above the natural value against the number of kicks per turn, falling as the inverse square from 0.57 percent at one kick; the solver point at one kick sits at 0.65 percent, below the 1 percent criterion. Right: emit_x at 1e11 over 61000 turns for three seeds, a sawtooth between 37 and 138 nm whose falling parts run nearly parallel to the radiation damping lines."></div>
       <figcaption>Left: derived, exact for the linear map. Right: exploratory.</figcaption></figure>
     <figure><div class="plot"><img src="s3_vfp_v2.png" alt="sigma_delta against turn for the 0.4 mm table (left) and the 0.2 mm table (right). With one kick per turn the 0.2 mm table sits steady at 1.5e-3, base and halved grid on the tracking curve, and the 0.4 mm table is a sawtooth between 0.56 and 0.9e-3. With 4 and 16 kicks per turn both tables are sawtooth bursts between 0.5 and 1.2e-3 and the 0.2 mm table no longer reaches 1.5e-3."></div>
-      <figcaption>Grid solver without macroparticles, 1e11. Blue: one kick per turn. Green: same on the halved grid. Red: 4 kicks per turn. Orange: 16 kicks per turn, still running. Grey: tracking, 1e6 macroparticles, seed 1.</figcaption></figure>
+      <figcaption>Grid solver without macroparticles, 1e11. Blue: one kick per turn. Green: same on the halved grid. Red: 4 kicks per turn. Orange: 16 kicks per turn. Grey: tracking, 1e6 macroparticles, seed 1.</figcaption></figure>
     <div class="table-box"><table>
       <thead><tr><th>Statement</th><th>Status</th><th>Evidence</th></tr></thead>
       <tbody>
@@ -591,8 +591,9 @@ img { max-width: 100%; }
         <tr><td>V1 miss at 0.4 mm explained: over turns 30000 to 61000 the halved-grid solver gives 0.7375e-3 and the tracking 0.7300e-3 (+1.0 %). The −10.4 % came from a 2000-turn window on a sawtooth</td><td><span class="chip c-der">explained</span></td><td>CC 932432; vfp_v2.log</td></tr>
         <tr><td>One-kick map, 0.2 mm table, three instruments: tracking 1e6 1.5191e-3, tracking 4e6 1.5201e-3, grid solver 1.5183e-3</td><td><span class="chip c-meas">measured</span></td><td><a href="#n02p">N test</a>, vfp_v2.log</td></tr>
         <tr><td>V2 partial, 4 kicks per turn: the steady 1.5e-3 state of the 0.2 mm table is gone. Both tables burst between 0.5 and 1.2e-3. Ratio σ<sub>δ</sub>(0.2)/σ<sub>δ</sub>(0.4): 0.57 on the last 2000 turns, 1.09 over turns 30000 to 61000 (one kick: 2.09; tracking 2.08). Below 1.2: the step is a property of the one-kick map (r3), as written</td><td><span class="chip c-meas">measured, partial</span></td><td>CC 927024, 927025; figure below</td></tr>
-        <tr><td>16 kicks per turn, read in flight at turn 55000 (0.4 mm) and 35000 (0.2 mm): same kind of bursts, 5000-turn means 0.65 to 1.08e-3 and 0.72 to 1.00e-3</td><td><span class="chip c-der">exploratory</span></td><td>CC 927026, 927027 running</td></tr>
-        <tr><td>Not yet a verdict: 16 kicks incomplete; the 4 against 16 comparison cannot be judged on 2000 turns of a ±40 % sawtooth; grid convergence shown at one kick only. Grid check at 4 kicks designed (V2g): every 5000-turn mean below 1.2e-3 on the halved grid</td><td><span class="chip c-no">open</span></td><td>V23_PLAN study 3</td></tr>
+        <tr><td>16 kicks per turn, complete: σ<sub>δ</sub> over turns 30000 to 61000 is 0.857e-3 (0.4 mm) and 0.891e-3 (0.2 mm); against 4 kicks +4.1 % and −0.6 %, within the 5 % limit, so 64 kicks are not run</td><td><span class="chip c-meas">measured</span></td><td>CC 927026, 927027</td></tr>
+        <tr><td>Verdict as written: ratio 0.2 over 0.4 mm 1.04 at 16 kicks (1.09 at 4; 2.09 at one kick; tracking 2.08), below 1.2. The step from 0.4 to 0.2 mm is a property of the one-kick map; with the wake spread along the ring it is absent</td><td><span class="chip c-meas">measured</span>, one solver, 1e11</td><td>V23_PLAN study 3 (V2)</td></tr>
+        <tr><td>Limits: grid convergence above one kick not yet shown (V2g running); density dips to −5.5 and −7.4 % of the peak; at 0.4 mm the distributed ring gives 13 to 17 % more σ<sub>δ</sub> than one kick; no tracking with a split wake yet</td><td><span class="chip c-no">open</span></td><td>CC 979505 running</td></tr>
         <tr><td>Wall model near 1 THz (DC conductivities, zero relaxation time)</td><td><span class="chip c-no">assumption, not checked</span></td><td>V23_PLAN study 3, A3</td></tr>
       </tbody></table></div>
   </article>
@@ -608,7 +609,6 @@ img { max-width: 100%; }
         <tr><td>D4, cross detuning terms off</td><td>992052 to 992055</td><td>Full wake (2000 turns) and longitudinal with dipole_x (20000 turns), 1e11, 0.2 mm table, seeds 1 and 2: does the vertical instability return, does the plane without its wake fall as radiation alone</td></tr>
         <tr><td>B45, write at a non-finite stop</td><td>992051</td><td>Rerun of 983870 on the fixed code: the turns before the stop must be in the output file</td></tr>
         <tr><td>Solver, grid check</td><td>979505</td><td>4 kicks per turn, 0.2 mm table, halved grid</td></tr>
-        <tr><td>Solver, distributed ring</td><td>927026, 927027</td><td>16 kicks per turn, 0.4 and 0.2 mm tables</td></tr>
         <tr><td>L44 late state</td><td>917374 to 917382</td><td>61000 turns from the equilibrium start: 1e11 (against B42b), 2.5e11 equilibrium and matched at ±20σ<sub>z</sub>, 4000 slices</td></tr>
       </tbody></table></div>
   </article>

@@ -4663,6 +4663,22 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Otherwise partial. Reported: burst range and period. Cost: 33 to 77 h (8.3 h at n_s 1 on this grid, 9.6
   h at n_s 4 on the base grid), CC htc, 16 cores, 8 GB (1.3 GB measured), limit 5 days.
   Submitted 2026-12-28 (design d734ba1): CC 979505 (`v2g_t02_ns4`).
+  V2 result (2026-12-29; n_s 16 complete, 927026 and 927027, 32.8 and 46.8 h; `mech/vfp_v2.py`,
+  vfp_v2.log, s3_vfp_v2_20261229.png; metric of 2026-12-28, turns 30000 to 61000). n_s 16: T0.4 0.857e-3,
+  T0.2 0.891e-3. n_s 16 against n_s 4: T0.4 +4.1 %, T0.2 -0.6 %, both within 5 %: n_s 64 is not run.
+  Ratio T0.2 / T0.4: 1.039 at n_s 16 (1.088 at n_s 4; 2.09 at n_s 1; tracking 2.08), below 1.2: r3
+  supported. With the wake applied in 4 or 16 kicks per turn the 0.4 to 0.2 mm step is absent: it is a
+  property of the one-kick map. Both tables are sawtooth bursts at n_s 16 (range over turns 30000 to
+  61000: T0.4 0.59 to 1.31e-3, T0.2 0.61 to 1.12e-3; 5000-turn blocks 0.65 to 1.08e-3 and 0.72 to
+  1.00e-3). On the last 2000 turns (not the metric) the ratio is 1.22 at n_s 16 and 0.57 at n_s 4: the
+  window sits on the sawtooth.
+  Limits: one solver, one intensity (1e11), one bunch (no seeds: deterministic); grid convergence at
+  n_s above 1 not yet shown (V2g, 979505, running); minimum density -5.5e-2 (T0.4) and -7.4e-2 (T0.2) of
+  the peak at n_s 16. At T0.4 the distributed ring gives 13 to 17 % more sigma_delta than the one-kick
+  runs (0.823 and 0.857e-3 against 0.712e-3; tracking 0.730e-3): the one-kick map also differs from the
+  ring at 0.4 mm, in the other direction. Not tested: tracking with the wake split along the ring.
+  Stop after V2, as designed. V3 and the consequence for the tracking (validity of the one-kick wake)
+  wait for the user.
 - N0.2 final (2026-12-28; 4e6 runs 909882 to 909884, COMPLETED, 50 to 57 h; `n02/n02.py`, n02.log,
   s3_n02_20261228.png). 0.2 mm: sigma_delta 1.5666e-3 (2.5e5), 1.5191e-3 (1e6), 1.5201e-3 (4e6); 4e6 against
   1e6 +0.06 % (e 0.41 %), sigma_z +0.05 % (0.35 %). Line through the three points: b / 1e6 1.9 % of a, below
