@@ -4864,6 +4864,19 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   pair wraps the whole wake element, the longitudinal kick included, so delta changes between the two
   frames and the pair is not an inverse; its zeta term grows with the horizontal amplitude. To derive
   next, then test.
+- User decision 2026-12-29: "Add the issues. Investigate, explain and fix", for the new findings and for
+  the decisions that waited (consequence of V2 for the tracking; V3). KNOWN_ISSUES 46 (one-kick wake) and
+  47 (faster fall of the plane without its wake) added, open.
+- E47, localisation of issue 47 (design, before the runs; exploratory in size: local, 5e4 macroparticles,
+  2 ranks, seed 1, 2000 turns; else as D2: 1e11, T0.2, map, equilibrium start, window 10 sigma_z, dz
+  39.43 um). Paired arms, same seed: L = longitudinal; LX = longitudinal+dipole_x; LX0 = LX without the
+  ChromaticFrame pair (scratch driver that appends the wake element bare; no repo code change).
+  Metric: emit_y / L - 1 at turn 1999 (1e6 runs: -0.43 %, both seeds, D2 against D1).
+  Prerequisite: LX gives between -0.21 and -0.86 % (factor 2 around the 1e6 value) with emit_x above
+  10 nm; else the size is too small and the test is void. Reading: the frame pair is the path if the LX0
+  value is within 10 % of zero relative to LX (|LX0| < 0.1 |LX|) with emit_x above 10 nm; it is not if
+  |LX0| > 0.5 |LX|; else partial. Stated limit: without the frame the wake kicks with the optics of the
+  closed orbit (issue 36), a different horizontal kick at Q' 0 by the second-order terms only.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):

@@ -52,6 +52,8 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
 | 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | 6ac7500, ea7ac37 (v23.9.4), B44c and B44b 1e11 pass, 2.5e11 microwave growth after 25 turns, approved 2026-12-26 |
 | 45. Turns before a non-finite stop not written | runs stopped on non-finite coordinates on more than one rank | 3a207f8 (v23.9.9), B45 pass, approved 2026-12-29 |
+| 46. Wake applied in one kick per turn: the late state depends on the table smoothing through the one-kick map | runs with wake at smoothing 0.2 mm and below (0.2 mm: sigma_delta twice the distributed value in the solver); 0.4 mm by 13 to 17 % | open, under investigation |
+| 47. On the map, the plane without transverse wake damps 3.5 % faster while the other plane is blown up | runs with origin map and a transverse wake, blown up in one plane | open, cause unknown |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -700,3 +702,30 @@ return from the gather, raise, and `run_simulation.py` aborts the communicator w
 Fixed in v23.9.9 (approved 2026-12-29): `_write_turns` ends with a barrier, so no rank leaves it before rank 0
 has replaced the file. Benchmark B45 (992051, rerun of 983870): pass, 400 turns in the file, equal to the
 400-turn run 984140 bit for bit (V23_PLAN.md study 3).
+
+## 46. Wake applied in one kick per turn: the late state depends on the table smoothing through the one-kick map
+
+At 1e11 the late sigma_delta doubles from the 0.4 mm to the 0.2 mm wake table (0.730e-3 to 1.519e-3, tracking, 1e6
+macroparticles). The Vlasov-Fokker-Planck solver on a grid (study 3, no macroparticles) reproduces it with one
+kick per turn (ratio 2.09) and loses it when the wake is applied in 4 or 16 kicks per turn with the slip between
+them (ratio 1.09 and 1.04; sigma_delta over turns 30000 to 61000 0.86e-3 and 0.89e-3 at 16 kicks, both tables in
+sawtooth bursts). The step is a property of the one-kick map. At 0.4 mm the distributed ring gives 13 to 17 % more
+sigma_delta than one kick. Found 2026-12-29 (solver V2, 927024 to 927027). Limits: one solver, 1e11, grid check above
+one kick running (979505); not yet shown in tracking.
+
+Candidate cause (r3 of study 3, not shown): the slip of a particle in one turn exceeds the smoothing length of the
+table, so one kick per turn samples a wake structure the ring would average.
+
+Open: tracking with the wake split along the map (V23_PLAN.md study 3, T46).
+
+## 47. On the map, the plane without transverse wake damps faster while the other plane is blown up
+
+With the longitudinal wake and dipole_x only (1e11, 0.2 mm table, map), emit_y falls with an e-fold 3.5 % below
+radiation (14715 turns against 15244; longitudinal wake only: -0.04 %); emit_x in the mirror arm falls 1.3 to
+1.4 % faster. The difference starts when the other plane blows up. Found 2026-12-28 (study 3, D2: 980298 to
+980301). Not the cross amplitude detuning: unchanged with det_xy, det_yx at zero (D4, 992053, 992055: -3.53 %).
+
+Cause unknown. Candidate (not shown): the ChromaticFrame pair (36) wraps the whole wake element; the longitudinal
+kick changes delta between its two halves, so the pair is not an exact inverse.
+
+Open: localisation E47 (V23_PLAN.md study 3).
