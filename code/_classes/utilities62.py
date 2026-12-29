@@ -2883,7 +2883,11 @@ class _collective_():
                 f.write(f"{turn}\n")
 
     def _write_turns(self, pending, pending_ps, t1, t2):
-        """Write turns [t1, t2) from the chunks of every rank (collective)."""
+        """Write turns [t1, t2) from the chunks of every rank (collective).
+
+        No rank returns before Rank 0 has replaced the file: a rank that
+        raises next aborts all ranks (KNOWN_ISSUES 45).
+        """
         if t2 == t1:
             return
         all_stats = self._gather_stats(self._merge_chunk_stats(pending))
@@ -2897,6 +2901,7 @@ class _collective_():
                       f"(+-{self.wake_window:g} sigma_z) by turn {t2}: they get no kick "
                       f"(KNOWN_ISSUES 42); bunch/f_out_window per turn")
             self._append_turns(stats, ps, t1, t2)
+        MPI.COMM_WORLD.Barrier()
 
     def _checkpoint(self, exp_manager, particles_local, turn, status):
         """Checkpoint at turn: particles and IBS random states of all
