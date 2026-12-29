@@ -4927,6 +4927,9 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   LX stays below 10 nm is void. Reading D: the dispersion terms or the segment matrices are the path if
   |gap| < 0.043 %; they are not if |gap| > 0.22 %; else partial. Reading N: the gap is in the damping
   if |gap| > 0.22 % without noise; in the excitation if |gap| < 0.043 %; else partial.
+  Submitted 2026-12-29 (fcf2ff1, flash): D pair 999064 (L), 999065 (LX); N pair 999066, 999067.
+- T46 submitted 2026-12-29 (fcf2ff1, htc, limits 60 h split and 36 h control): T0.2 split 999068, 999069,
+  control 999070; T0.4 split 999071, 999072, control 999073.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
