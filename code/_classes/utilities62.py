@@ -803,6 +803,10 @@ class _collective_():
 
         if getattr(self, 'map_cuts', None) and getattr(self, 'origin', None) != 'map':
             errors.append("map_cuts requires origin='map'")
+        if getattr(self, 'wake_split', False) and (
+                getattr(self, 'origin', None) != 'map'
+                or getattr(self, 'wake_columns', 'all') != 'longitudinal'):
+            errors.append("wake_split requires origin='map' and wake_columns='longitudinal'")
         if getattr(self, 'ramp', False) and getattr(self, 'energy_point', 'injection') != 'injection':
             errors.append("a ramp starts at injection: energy_point must be 'injection'")
 
@@ -884,6 +888,8 @@ class _collective_():
             self.wake_window = 20.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
             self.wake_columns = 'all'
+        if not hasattr(self, 'wake_split'):
+            self.wake_split = False   # True: one wake kick after every map segment (KNOWN_ISSUES 46)
         if not hasattr(self, 'detuning_cross'):
             self.detuning_cross = True   # False: det_xy, det_yx of the map set to zero
         if not hasattr(self, 'chunk_size'):
@@ -2327,13 +2333,15 @@ class _collective_():
 
             columns = (WAKE_COLUMNS if self.wake_columns == 'all'
                        else tuple(self.wake_columns.split('+')))
-            wf_xw = xw.WakeFromTable(wake_df, list(columns))
-            wf_xw.configure_for_tracking(
-                zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
-                num_slices=self.n_slices_wake
-            )
-            # One bunch over all ranks (KNOWN_ISSUES 9)
-            sum_slices_over_ranks(wf_xw._wake_tracker.slicer, comm)
+            # One kick at the line end, or with wake_split one after
+            # every map segment, weighted by the segment length
+            # (KNOWN_ISSUES 46)
+            if self.wake_split:
+                lengths = np.array([seg['length'] for seg in self.map_segments])
+                ends = [*self.map_first[1:], None]
+                kicks = [(w, end) for w, end in zip(lengths / lengths.sum(), ends) if w > 0]
+            else:
+                kicks = [(1.0, None)]
 
             # Step 6: Apply to active lines
             target_lines = []
@@ -2342,8 +2350,24 @@ class _collective_():
 
             for l in target_lines:
                 l.discard_tracker()
-                self._append_collective(l, wf_xw, 'wake_field',
-                                        transverse=len(columns) > 1)
+                for k, (weight, end) in enumerate(kicks):
+                    wf_xw = xw.WakeFromTable(
+                        wake_df.assign(longitudinal=wake_df['longitudinal'] * weight)
+                        if self.wake_split else wake_df, list(columns))
+                    wf_xw.configure_for_tracking(
+                        zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
+                        num_slices=self.n_slices_wake
+                    )
+                    # One bunch over all ranks (KNOWN_ISSUES 9)
+                    sum_slices_over_ranks(wf_xw._wake_tracker.slicer, comm)
+                    name = f'wake_field_{k}' if self.wake_split else 'wake_field'
+                    self._append_collective(l, wf_xw, name,
+                                            transverse=len(columns) > 1)
+                    if end is not None:
+                        # From the line end to the end of its segment
+                        names = list(l.element_names[:-1])
+                        names.insert(names.index(end), name)
+                        l.element_names = names
                 context = self.context2 if self.kernel != 'cpu' else self.context
                 l.build_tracker(_context=context)
 
@@ -2352,6 +2376,9 @@ class _collective_():
                       f'[{self.initial_cut_tail_z * 1e3:.2f}, {self.initial_cut_head_z * 1e3:.2f}] mm, '
                       f'width {self.wake_dz * 1e6:.2f} um = {self.wake_dz / self.sigmaz:.3g} sigma_z, '
                       f'summed over {self.size} ranks)')
+                if self.wake_split:
+                    print('   Wake split over the map segments, weights '
+                          + ', '.join(f'{w:.4f}' for w, _ in kicks))
         else:
             if self.rank == 0: print('No wake field')
 

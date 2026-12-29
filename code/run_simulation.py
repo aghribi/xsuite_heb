@@ -246,6 +246,10 @@ Examples:
                                  'longitudinal+dipole_y'],
                         help='wake table columns: all (default), longitudinal only (reference of the '
                              'wake beta benchmark), or longitudinal with one dipolar plane')
+    parser.add_argument('--wake_split', type=int, choices=[0, 1], default=0,
+                        help='1 = one wake kick after every map segment (see --map_cuts), weighted by '
+                             'the segment length, in place of one kick per turn; origin map, '
+                             'longitudinal column only (KNOWN_ISSUES 46)')
     parser.add_argument('--wake_window', type=float, default=20.0,
                         help='wake slicing window half-width in sigma_z of the matched bunch (default 20); '
                              'particles outside get no kick, recorded in bunch/f_out_window')
@@ -356,6 +360,7 @@ def build_config(args) -> dict:
         'wake_window': args.wake_window,
         'wake_columns': args.wake_columns,
         'detuning_cross': bool(args.detuning_cross),
+        'wake_split': bool(args.wake_split),
         'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
     }
 
@@ -491,6 +496,7 @@ def main():
         'wake_window': config.get('wake_window', 20.0),
         'wake_columns': config.get('wake_columns', 'all'),
         'detuning_cross': config.get('detuning_cross', True),
+        'wake_split': config.get('wake_split', False),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,

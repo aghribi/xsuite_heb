@@ -55,6 +55,7 @@ DETUNING=${DETUNING:-}         # map amplitude detuning 0/1; empty = scenario de
 DETUNING_CROSS=${DETUNING_CROSS:-}   # 0 = cross terms det_xy, det_yx off; empty = 1
 EMIT_SCALE=${EMIT_SCALE:-}     # factor on the table injection emittances; empty = 1
 MAP_CUTS=${MAP_CUTS:-}         # extra map cut elements, colon-separated, e.g. ip_8
+WAKE_SPLIT=${WAKE_SPLIT:-}     # 1 = one wake kick after every map segment (longitudinal column only); empty = 0
 OPTICS_FILE=${OPTICS_FILE:-}   # lattice JSON; empty = booster v26.1
 PARAM_FILE=${PARAM_FILE:-}     # parameter table JSON; empty = booster table
 ENERGY_POINT=${ENERGY_POINT:-} # injection | extraction; empty = injection
@@ -95,6 +96,7 @@ else
     [ -n "$DETUNING_CROSS" ] && V22_FLAGS="$V22_FLAGS --detuning_cross $DETUNING_CROSS"
     [ -n "$EMIT_SCALE" ] && V22_FLAGS="$V22_FLAGS --emit_scale $EMIT_SCALE"
     [ -n "$MAP_CUTS" ] && V22_FLAGS="$V22_FLAGS --map_cuts $MAP_CUTS"
+    [ -n "$WAKE_SPLIT" ] && V22_FLAGS="$V22_FLAGS --wake_split $WAKE_SPLIT"
     [ -n "$OPTICS_FILE" ] && V22_FLAGS="$V22_FLAGS --optics_file $OPTICS_FILE"
     [ -n "$PARAM_FILE" ] && V22_FLAGS="$V22_FLAGS --param_file $PARAM_FILE"
     [ -n "$ENERGY_POINT" ] && V22_FLAGS="$V22_FLAGS --energy_point $ENERGY_POINT"
