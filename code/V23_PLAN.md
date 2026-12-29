@@ -5012,6 +5012,34 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Reported: the same ratio at s = 10 (linear in emit_x if both hold), g at turn 100.
   Submitted 2026-12-29 (fcf2ff1 with the untracked driver): lattice s 1, 10, 20: 1015930 to 1015932 (htc);
   map: 1015933 to 1015935 (flash).
+- V3 result (2026-12-30; 22 runs COMPLETED, 998829 to 998850, with 927024 and 927025 for 1e11 at 15245
+  turns; `mech/vfp_v3.py`, vfp_v3.log, s3_vfp_v3_20261230.png). Window mean of sigma_delta over turns
+  30000 to 61000 [1e-4], populations 1, 2, 3, 5, 7, 10 e10 (natural 1.649, natural + 5 % 1.732):
+  T0.4, 15245 turns: 2.57 4.92 4.77 8.22 8.20 8.23. T0.2, 15245 turns: nan 2.66 5.72 5.71 7.59 8.96.
+  T0.4, 3811 turns: 1.99 2.35 5.79 6.66 7.22 7.84. T0.2, 3811 turns: nan 2.22 5.73 6.21 7.20 7.30.
+  As written: threshold 1e10 at both damping times for T0.4, 2e10 at both for T0.2 (1e10 has no reading),
+  ratio 1.00: strong.
+  The reading is not retained. Three defects, the first two of the design:
+  (a) the threshold falls on the lowest population with a reading, so the scan does not bracket it; equal
+  thresholds then say nothing about the damping time;
+  (b) at 15245 turns the window is not relaxed: the no-wake run from the same start (v0i_nowake) has a
+  window mean of 1.796e-4, +8.9 % of natural, above the 5 % limit without any wake;
+  (c) the solver is not clean at low population: density down to -3.4 % (T0.4) and -4.3 % (T0.2) of the
+  peak at 1e10, sigma_delta oscillating down to 3.8e-5 (T0.4) and below 1e-5 (T0.2), under the natural
+  value, and not finite on 1630 and 3649 turns of the window for T0.2 (negative variance). The grid checks
+  (V0 iv, V2g) are at 1e11 only. At 1e10 the excess over natural (+21 % at 3811 turns) is of the size of
+  these oscillations: grid artefact not excluded.
+  Reported, outside the design (no verdict from it): (1) in three of the four cases the window mean steps
+  between 2e10 and 3e10 (T0.2: 2.66 to 5.72 and 2.22 to 5.73; T0.4 at 3811 turns: 2.35 to 5.79), at the same
+  place for a damping time 4 times shorter; T0.4 at 15245 turns is at 4.92 already at 2e10 (burst from turn
+  32000). Consistent with a threshold between 2e10 and 3e10 that does not move with the damping time, on a
+  scan whose steps are a factor 1.5. (2) T0.2 over T0.4 at 4 kicks, window means, 2e10 to 1e11: 0.94 to
+  1.00 at 3811 turns, 0.54 to 1.20 at 15245 turns: no step between the tables at any population. (3)
+  Spectrum of the line-density perturbation around the onset: peak at 11 to 43 GHz (wavelength 7 to 27 mm,
+  the bunch scale), falling by 3 decades at 300 GHz; no band near the smoothing length (750 to 1500 GHz)
+  grows. The onset rule (1.2 times the minimum of the 500-turn mean) was chosen after seeing the curves.
+  Open: whether the solver holds at 1e10 to 2e10 (halved grid there), and a scan that brackets the
+  threshold with a relaxed window. Design to write before any run.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
