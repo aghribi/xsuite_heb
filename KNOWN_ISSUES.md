@@ -54,6 +54,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 45. Turns before a non-finite stop not written | runs stopped on non-finite coordinates on more than one rank | 3a207f8 (v23.9.9), B45 pass, approved 2026-12-29 |
 | 46. Wake applied in one kick per turn: the late state depends on the table smoothing through the one-kick map | runs with wake at smoothing 0.2 mm and below (0.2 mm: sigma_delta twice the distributed value in the solver); 0.4 mm by 13 to 17 % | open, under investigation |
 | 47. On the map, the plane without transverse wake damps 3.5 % faster while the other plane is blown up | runs with origin map and a transverse wake, blown up in one plane | explained (quadrupole radiation term of the map, by design); lattice comparison open |
+| 48. After a particle loss, later chunks count the lost particles again in the turn-by-turn statistics | runs with particle losses over more than one chunk (any origin) | open |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -735,3 +736,17 @@ dispersion terms and segment matrices, quantum excitation (E47b).
 
 The term is in the map by design: no defect of the code path. Open: the transverse damping at large action was
 not part of the step 7 benchmark against the lattice (energy loss and longitudinal plane only).
+
+## 48. After a particle loss, later chunks count the lost particles again in the turn-by-turn statistics
+
+The turn-by-turn monitor is created once and reused for every chunk (`_track`). A lost particle is not recorded
+any more, so its rows keep the content of the last chunk in which it was alive: state above zero and its old
+coordinates at the in-chunk turns before its loss. `_compute_statistics` then counts it as alive at those turns
+of every later chunk. Seen 2026-12-29 (LQ47, lattice, 1015750): 45 % of the bunch is lost in the first 20 turns;
+n_alive reads 50000, 49158, 45502 at turns 100, 101, 102, equal to turns 0, 1, 2, and emit_x returns to 124 nm
+at turn 100 against 45 nm at turn 99.
+
+Affected: n_alive, the moments and the emittances at the first turns of each chunk (as many turns as the loss
+took within its chunk) in any run with losses. Runs without loss are not affected.
+
+Open: fix (clear the monitor before each chunk) and benchmark, on approval; list of the stored runs with losses.

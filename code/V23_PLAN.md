@@ -4986,6 +4986,30 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   each arm. Limit known before the runs: lattice and map both use the xtrack radiation model (photon
   along the motion); the comparison tests the map term against the element-by-element integration, the
   literature check covers the physics itself.
+  Submitted 2026-12-29 (fcf2ff1 with the untracked driver, flash): lattice s 1, 60, 240: 1015748 to
+  1015750; map: 1015751 to 1015753.
+- LQ47 result (2026-12-29). Map control met: G_240 -0.348 % against -0.344 % predicted (1.012); G_60
+  -0.086 % against -0.085 % (1.004); no loss on the map. Lattice: no reading.
+  (a) s = 240 (1015750, 200 turns written): void, 45 % of the particles lost in the first 20 turns (50000,
+  45502, 30619, 28189, 27494 alive at turns 0, 2, 5, 10, 20; 27262 at turn 199); the survivors have emit_x
+  45 nm. The lattice does not hold a Gaussian beam of 120 nm at 20 GeV with Q' 0: the saturated state of the
+  map runs at 1e11 (117 to 120 nm) lies beyond what the lattice keeps. One run, no wake, matched start;
+  whether the limit is the dynamic aperture or an aperture element is not shown.
+  (b) s = 1 and 60 (1015748, 1015749): cancelled by the stall check, the first 100 turns took more than
+  1380 s. Measured on s = 240: 1100 s per 100 turns with 27000 particles alive (4 x 8 cores, omp), against
+  my estimate of 0.5 s per turn from the 1e6 runs on 4 x 28 cores. The resubmitted s = 240 job (1015907)
+  was cancelled by hand, the arm being void.
+  (c) Found in passing, KNOWN_ISSUES 48: after a particle loss the statistics of every later chunk count
+  the lost particles again at the in-chunk turns before their loss (n_alive 50000, 49158, 45502 at turns
+  100, 101, 102, equal to turns 0, 1, 2): the reused monitor keeps their rows of the previous chunk.
+- LQ47b (design, before the runs; a new specification after LQ47, for the two reasons above). As LQ47
+  with: s = 1, 10, 20 (emit_x 0.5, 5, 10 nm; a Gaussian beam of 10 nm has 6e-5 of its particles beyond the
+  action of 98 nm that 55 % survival at 123 nm implies, an estimate from one run), 2e4 macroparticles,
+  4000 turns, lattice on htc (limit 36 h), map on flash. Metric: G_s, the change of g_s between turns 500
+  and 3999. Prediction: G_20 about -0.065 %, G_10 about -0.03 %. Control: map G_20 within 5 % of the
+  prediction. A lattice arm that loses more than 0.1 % of its particles is void. Reading at s = 20:
+  faithful if lattice G / map G is within 0.8 to 1.2; the map term overstates if below 0.5; else partial.
+  Reported: the same ratio at s = 10 (linear in emit_x if both hold), g at turn 100.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
