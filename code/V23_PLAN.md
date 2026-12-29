@@ -4958,6 +4958,15 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   in `utilities62` (I2 kept); no change of the repository code. Metric: emit_y(LX) / emit_y(L) - 1 at turn
   1999. Void if emit_x of LX stays below 10 nm. Reading: the HQ term is the cause if |gap| < 0.043 %; it
   is not if |gap| > 0.22 %; else partial.
+  Submitted 2026-12-29 (fcf2ff1 with the untracked driver, flash): L 1000079, LX 1000080.
+- E47c result (2026-12-29; `e47b.py`, figure `s3_e47b.png`). With the sums at zero the gap is +0.018 % at
+  turn 1999 (largest |gap| over the run 0.019 %; -0.433 % with the term); emit_x of LX 120.4 nm, not void.
+  As written: the HQ term is the cause. Check that the driver acted: mean_z of LX moves by -86 um
+  against the run with the term (L: -4.6 um), the extra loss of the blown-up beam.
+  KNOWN_ISSUES 47 explained: the faster damping of the plane without wake is the quadrupole radiation of
+  the blown-up plane, a term the map carries by design (step 7). Not a defect of the code path. Open: the
+  same quantity on the lattice (transverse damping at large action was not part of the HQ benchmark);
+  whether issue 47 closes as explained or waits for that comparison is a user decision.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):

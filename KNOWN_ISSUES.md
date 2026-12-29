@@ -53,7 +53,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | 6ac7500, ea7ac37 (v23.9.4), B44c and B44b 1e11 pass, 2.5e11 microwave growth after 25 turns, approved 2026-12-26 |
 | 45. Turns before a non-finite stop not written | runs stopped on non-finite coordinates on more than one rank | 3a207f8 (v23.9.9), B45 pass, approved 2026-12-29 |
 | 46. Wake applied in one kick per turn: the late state depends on the table smoothing through the one-kick map | runs with wake at smoothing 0.2 mm and below (0.2 mm: sigma_delta twice the distributed value in the solver); 0.4 mm by 13 to 17 % | open, under investigation |
-| 47. On the map, the plane without transverse wake damps 3.5 % faster while the other plane is blown up | runs with origin map and a transverse wake, blown up in one plane | open, cause unknown |
+| 47. On the map, the plane without transverse wake damps 3.5 % faster while the other plane is blown up | runs with origin map and a transverse wake, blown up in one plane | explained (quadrupole radiation term of the map, by design); lattice comparison open |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -725,7 +725,13 @@ radiation (14715 turns against 15244; longitudinal wake only: -0.04 %); emit_x i
 1.4 % faster. The difference starts when the other plane blows up. Found 2026-12-28 (study 3, D2: 980298 to
 980301). Not the cross amplitude detuning: unchanged with det_xy, det_yx at zero (D4, 992053, 992055: -3.53 %).
 
-Cause unknown. Candidate (not shown): the ChromaticFrame pair (36) wraps the whole wake element; the longitudinal
-kick changes delta between its two halves, so the pair is not an exact inverse.
+Cause: the quadrupole radiation term of the map (step 7, `QuadRadiationLoss`). A particle of actions J_x, J_y
+loses K (S_x J_x + S_y J_y) more per turn with the photon along the motion, so both planes damp faster by
+K (S_x emit_x + S_y emit_y) / E0 per turn: 3.13e-4 of the radiation rate per nm of emit_x, 2.27e-4 per nm of
+emit_y (S_x 182.4, S_y 132.0, I2 5.824e-4 1/m). With no free parameter this gives the measured gaps within 0.98
+to 1.07 in seven runs (E47, E47b, D2 both planes); with the sums at zero the gap goes from -0.433 % to +0.018 %
+at turn 1999 (E47c, 1000079, 1000080). Ruled out before: cross detuning (D4), ChromaticFrame pair (E47),
+dispersion terms and segment matrices, quantum excitation (E47b).
 
-Open: localisation E47 (V23_PLAN.md study 3).
+The term is in the map by design: no defect of the code path. Open: the transverse damping at large action was
+not part of the step 7 benchmark against the lattice (energy loss and longitudinal plane only).
