@@ -4907,6 +4907,26 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   1e11 runs at 15245 turns being 927024 and 927025. Metric window for "exceeds the natural value by
   5 %": turns 30000 to 61000 (decision of 2026-12-28), fixed here before any result. Stated limit: the
   grid check at n_s 4 (V2g, 979505) is not finished; V3 is read with its outcome.
+- E47 result (2026-12-29, COMPLETED, 20 to 21 min each; `e47/e47.py`, e47.log, s3_e47_20261229.png):
+  prerequisite met (LX -0.433 % at turn 1999, the 1e6 value; emit_x max 120 nm). LX0, without the frame
+  pair: -0.457 %, ratio to LX 1.06, emit_x max 122 nm: the frame pair is not the path. Same onset in both
+  (-1.1e-5 at turn 100, -1.0e-4 at 150, -9.2e-4 and -9.9e-4 at 500). Reported: sigma_delta against L over
+  turns 500 to 2000 is -0.47 % with the frame and +0.47 % without.
+  Ruled out so far for issue 47: cross detuning (D4), frame pair (E47). Left on the map between the
+  horizontal amplitude and the vertical emittance: the dispersion shifts and the segment matrices
+  (lattice matrix over map matrix, which carry the lattice coupling and the placement of the radiation
+  terms), and the excitation.
+- T46 smoke (998824, COMPLETED, 1e5 macroparticles, 300 turns): 11 segments, weights 0.1250 x 6, 0.1139,
+  0.0110, 0.0001, 0.1250 (sum 1); mean_z stays at the equilibrium (6.1 to 6.8 mm, start 6.5 mm), so the
+  total loss is kept. Exploratory: sigma_delta stays at 0.99 to 1.00e-3 over 300 turns where the one-kick
+  run L of E47 grows to 1.14e-3 by turn 250. 17 s per 100 turns at 1e5: about 29 h for 61000 turns at 1e6.
+- E47b, second localisation of issue 47 (design, before the runs; as E47: CC flash, 2.5e5, seed 1, 2000
+  turns, pairs L and LX). Pair D: `--dispersion 0` (no dispersion shifts, no segment matrices; untracked
+  copy of the job script with the flag). Pair N: GAUSSIAN_NOISE=0 (mean radiation only).
+  Metric: emit_y(LX) / emit_y(L) - 1 at turn 1999 within each pair (E47: -0.433 %). An arm where emit_x of
+  LX stays below 10 nm is void. Reading D: the dispersion terms or the segment matrices are the path if
+  |gap| < 0.043 %; they are not if |gap| > 0.22 %; else partial. Reading N: the gap is in the damping
+  if |gap| > 0.22 % without noise; in the excitation if |gap| < 0.043 %; else partial.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
