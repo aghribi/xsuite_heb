@@ -5010,6 +5010,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   prediction. A lattice arm that loses more than 0.1 % of its particles is void. Reading at s = 20:
   faithful if lattice G / map G is within 0.8 to 1.2; the map term overstates if below 0.5; else partial.
   Reported: the same ratio at s = 10 (linear in emit_x if both hold), g at turn 100.
+  Submitted 2026-12-29 (fcf2ff1 with the untracked driver): lattice s 1, 10, 20: 1015930 to 1015932 (htc);
+  map: 1015933 to 1015935 (flash).
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
