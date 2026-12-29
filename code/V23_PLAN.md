@@ -4821,6 +4821,10 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   399 against 984140 (D3b, same inputs and seed, TURNS=400).
   Fix 3a207f8. Local smoke (2 ranks, 2000 particles, 3 turns): turns written, run completes. B45
   submitted 2026-12-29 from the CC worktree xsuite_heb.v23-d4 (47fa481): 992051.
+  B45 result (2026-12-29, FAILED after 21 min on non-finite coordinates in turns 400 to 500, as it must;
+  `d4/d4.py`, d4.log): PASS. `turns_written` 400, turn index 0 to 399, bunch datasets of 400 turns, no
+  `.h5.tmp` left; the error is now raised on rank 0 too. emit_x, emit_y and sigma_z over turns 0 to 399
+  are bit-identical to 984140. Fixed in v23.9.9.
 - Test D4 (design, before the run): `--detuning_cross 0` (new, `DETUNING_CROSS=0`: det_xy and det_yx set
   to zero, det_xx and det_yy kept), else as D2 (1e11, T0.2, map, equilibrium start, 1e6, window 10
   sigma_z, dz 39.43 um, seeds 1 and 2). Arm A = full wake, 2000 turns; arm B = longitudinal+dipole_x,
@@ -4843,6 +4847,23 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Option 47fa481. Local smoke (2 ranks, 2000 particles, 3 turns): det_xx -3.153e5, det_yy -5.149e5,
   det_xy and det_yx 0 in the log, `inputs/detuning_cross` False. Submitted 2026-12-29 (47fa481): A
   992052, 992054; B 992053, 992055.
+  D4 result (2026-12-29, COMPLETED, A 40 and 58 min, B 4.3 h; no void: emit_x max 117 to 120 nm (D2 118),
+  f_out_window 0, no particle lost; log: det_xy and det_yx 0; `d4/d4.py`, d4.log, s3_d4_20261229.png):
+  n1 supported. Arm A: emit_y goes above 1 nm at turns 192 and 209 and reaches 75.8 and 76.2 nm (arm Y of
+  D2: 80 nm; full wake with the cross terms: 50.5 pm at turn 300). The vertical centroid follows arm Y
+  (max |mean_y| per 20 turns, seed 1, turns 100, 120, 140: 11.0, 33.7, 70.8 um against 12.0, 32.1, 63.1 um;
+  with the cross terms 3.7, 0.22, 0.21 um). Per-particle tunes at the chunk of turn 100 (seed 1): qy rms
+  0.013 and mean -0.008 in arm A (own-plane term, the vertical blow-up has started; 0.070 and -0.067 with
+  the cross terms); qx rms 0.036 in all arms with dipole_x. The full wake is stable in y at 1e11 on the map
+  because the horizontal blow-up spreads the vertical tune through det_yx: shown by removing the term.
+  n2: the cross detuning does not carry the faster fall. Arm B: emit_y e-fold 14706 turns (14713, 14700),
+  -3.53 % of 15244, against -3.47 % with the cross terms (D2 arm X) and -0.04 % in D1; emit_y / D1 - 1 at
+  turn 19999 -3.15 and -3.30 % (D2: -3.14, -3.29 %), -1.1e-4 at turn 150 and -9.5e-4 at 500 as in D2. In
+  arm B the vertical tunes have no spread (rms below 5e-5) and the fall is the same: no tune effect.
+  n2 stays unexplained. Remaining path, by reading the line (candidate, not shown): the ChromaticFrame
+  pair wraps the whole wake element, the longitudinal kick included, so delta changes between the two
+  frames and the pair is not an inverse; its zeta term grows with the horizontal amplitude. To derive
+  next, then test.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):

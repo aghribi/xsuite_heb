@@ -51,6 +51,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 42. Wake window from the turn-0 extremes; particles outside get no kick, uncounted | every run with wake or damper | d80451e (v23.9.4), B42a, B42c pass, B42b late state equal (44 to 88 particles outside during the transient), approved 2026-12-26; window too narrow at 2.5e11 (44): fix A e6da99b (v23.9.5), default +-20 sigma_z with 1000 slices, B42d pass, approved 2026-12-27; fix C c02c8b6 (slice width as the input, WAKE_DZ required until the rule value), B42e pass, approved 2026-12-27 (v23.9.6); default width from the table, m 5.3 from T1: f79e779 (v23.9.8), B42f pass, approved 2026-12-28 |
 | 43. Turn-by-turn monitor 240 B per particle-turn; undersized jobs killed after setup | runs above about 1e6 macroparticles per 64 GB node | check before setup on v23; monitor rework deferred (`code/MONITOR_REFACTOR_PLAN.md`) |
 | 44. Injection centroid transient at high intensity: the matched bunch starts away from the stable point with wake | runs with wake not started from the equilibrium, 2.5e11 most | 6ac7500, ea7ac37 (v23.9.4), B44c and B44b 1e11 pass, 2.5e11 microwave growth after 25 turns, approved 2026-12-26 |
+| 45. Turns before a non-finite stop not written | runs stopped on non-finite coordinates on more than one rank | 3a207f8 (v23.9.9), B45 pass, approved 2026-12-29 |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -695,3 +696,7 @@ since the last write: D3 of study 3 (983870 to 983873) stopped between turns 400
 Cause: at the stop every rank calls `_write_turns` and raises. Rank 0 alone writes the file; the other ranks
 return from the gather, raise, and `run_simulation.py` aborts the communicator while rank 0 still writes
 (error files of ranks 1 to 3 only in the run state of 983870).
+
+Fixed in v23.9.9 (approved 2026-12-29): `_write_turns` ends with a barrier, so no rank leaves it before rank 0
+has replaced the file. Benchmark B45 (992051, rerun of 983870): pass, 400 turns in the file, equal to the
+400-turn run 984140 bit for bit (V23_PLAN.md study 3).
