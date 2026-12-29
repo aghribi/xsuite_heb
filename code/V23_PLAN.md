@@ -4803,6 +4803,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   `turns_written` equal to the turn named in the error message, the turn index 0 to that turn - 1, bunch
   datasets of that length, and no `.h5.tmp` is left. Reported: emit_x, emit_y and sigma_z over turns 0 to
   399 against 984140 (D3b, same inputs and seed, TURNS=400).
+  Fix 3a207f8. Local smoke (2 ranks, 2000 particles, 3 turns): turns written, run completes. B45
+  submitted 2026-12-29 from the CC worktree xsuite_heb.v23-d4 (47fa481): 992051.
 - Test D4 (design, before the run): `--detuning_cross 0` (new, `DETUNING_CROSS=0`: det_xy and det_yx set
   to zero, det_xx and det_yy kept), else as D2 (1e11, T0.2, map, equilibrium start, 1e6, window 10
   sigma_z, dz 39.43 um, seeds 1 and 2). Arm A = full wake, 2000 turns; arm B = longitudinal+dipole_x,
@@ -4822,6 +4824,9 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Void: an arm with emit_x below 10 nm, with f_out_window above 1e-4, or stopped on non-finite
   coordinates. Reported: emit_x maximum against D2, vertical centroid against D2 arm Y, per-particle tune
   spreads at the chunk of turn 100, particles lost.
+  Option 47fa481. Local smoke (2 ranks, 2000 particles, 3 turns): det_xx -3.153e5, det_yy -5.149e5,
+  det_xy and det_yx 0 in the log, `inputs/detuning_cross` False. Submitted 2026-12-29 (47fa481): A
+  992052, 992054; B 992053, 992055.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
