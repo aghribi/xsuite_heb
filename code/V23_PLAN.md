@@ -5121,6 +5121,9 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   all-rank survival line against n_alive of the last turn.
   Known before the runs: the phase-space samples of a particle lost in an earlier chunk still hold its old
   coordinates (the sample carries no state); not changed by this fix.
+  Fix cef4436. Submitted 2026-12-30 (CC flash; fixed code in the worktree xsuite_heb.v23-i48 at cef4436,
+  U100 from xsuite_heb.v23-t46 at fcf2ff1; untracked driver): L100 1030157, L50 1030158, U100 1030159,
+  M 1030160.
 - A120, the loss of a 120 nm beam on the lattice (design, before the runs; approved 2026-12-30).
   Known: the lattice has no aperture element (heb_ring_z_v261.json: Drift, Bend, Multipole, Quadrupole,
   Sextupole, Marker, Replica, Cavity) and the run code adds none; xtrack stops a particle at |x| or |y|
@@ -5151,6 +5154,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   grid of start amplitudes, on and off momentum) and the fix. If h1 holds the map lacks the limit: the fix
   would be a validity bound or a cut on the map, to be proposed with its benchmark.
   Limits: one seed, mean radiation only, 100 turns (300 at 120 nm), ideal lattice without errors, Q' 0.
+  Submitted 2026-12-30 (CC flash, cef4436 with the untracked driver): s 20, 40, 60, 120: 1030161 to
+  1030164.
 - V3b step 1 (design, before the runs; approved 2026-12-30): is the solver clean at low population?
   Reason: V3 (c) above; and at the base grid the natural sigma_delta (1.649e-4) spans 4.5 cells in delta
   (step 3.70e-5), 8.9 on the halved grid. V2g found the window mean at 1e11 to move by 17 % with the grid.
@@ -5168,6 +5173,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   limit of 17 %), the step between 2e10 and 3e10, T0.2 over T0.4.
   Step 2 (bracketing scan) only if clean, design after this reading. Limits: one solver, deterministic,
   one damping time.
+  Submitted 2026-12-30 (CC htc, `v3b_<table>_ns4_n<1|2|3>_tau3811`): T0.4 1030166 to 1030168, T0.2
+  1030169 to 1030171.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
