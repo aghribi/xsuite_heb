@@ -754,5 +754,13 @@ Runs without loss are not affected. In stored runs, n_alive below its start valu
 later losses are seen in the checkpoint particles or the Rank 0 survival line of the log.
 
 Fix (approved 2026-12-30): the state rows of the reused monitor are set to zero before each chunk; the survival
-line counts all ranks. Benchmark B48: V23_PLAN.md study 3. Open: benchmark result, tag, list of the stored runs
-with losses.
+line counts all ranks. Benchmark B48 (V23_PLAN.md study 3; lattice at 120 nm, 9163 of 20000 lost
+before turn 84), 2026-12-30: with the fix n_alive never increases and equals the count taken from the particle
+object at 300 of 300 turns; chunk 100 and chunk 50 give the same n_alive, emittances, sizes and centroid over the
+250 turns the chunk-50 run reached (it stopped itself at the 30 min margin of the 1 h queue); a map run without
+loss is identical to its stored partner in all 16 bunch datasets; the unfixed code fails (n_alive back to 20000
+at turns 100 and 200, 168 of 300 turns wrong). Open: the 50 missing turns of the chunk-50 run (rerun 1031746),
+tag, list of the stored runs with losses.
+
+Not changed by the fix: the phase-space samples carry no state, so a sampled particle lost in an earlier chunk
+keeps its old coordinates in the samples.

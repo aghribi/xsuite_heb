@@ -5124,6 +5124,19 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Fix cef4436. Submitted 2026-12-30 (CC flash; fixed code in the worktree xsuite_heb.v23-i48 at cef4436,
   U100 from xsuite_heb.v23-t46 at fcf2ff1; untracked driver): L100 1030157, L50 1030158, U100 1030159,
   M 1030160.
+  B48 result (2026-12-30; `a120/b48.py`, `b48.log`, figure `s3_b48_20261230.png`). L100, U100, M
+  COMPLETED; L50 stopped itself at turn 250 of 300 (exit 2, "interrupted"): the run leaves a margin of
+  30 min before the job limit (1800 s, capped at half the limit), so on the 1 h flash queue a run stops at
+  the first chunk end after 30 min. All 9163 losses fall before turn 84 (state -1, the 1 m limit).
+  (P1) L100: n_alive never increases: pass. (P2) L100: n_alive equals the count from the particle object
+  at 300 of 300 turns: pass. (P3) L100 against L50: the six quantities are equal to the last digit over the
+  250 common turns (L50 has 6 of its losses in its second chunk); turns 250 to 299 not covered: pass on 250
+  turns, not complete as written. (P4) M against 1015933: the 16 bunch datasets are identical: pass.
+  Control: U100 fails P1 (n_alive jumps back to 20000 at turns 100 and 200) and P2 (168 of 300 turns, up
+  to 9163 lost particles counted): the benchmark sees the defect. Survival line of the fixed code
+  10837/20000 = n_alive of the last turn; the unfixed line reads 2690/5000 (Rank 0).
+  L50 rerun for the 50 missing turns: same run on htc with a 2 h limit, 1031746 (L50b). The tag waits
+  for it.
 - A120, the loss of a 120 nm beam on the lattice (design, before the runs; approved 2026-12-30).
   Known: the lattice has no aperture element (heb_ring_z_v261.json: Drift, Bend, Multipole, Quadrupole,
   Sextupole, Marker, Replica, Cavity) and the run code adds none; xtrack stops a particle at |x| or |y|
@@ -5156,6 +5169,29 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Limits: one seed, mean radiation only, 100 turns (300 at 120 nm), ideal lattice without errors, Q' 0.
   Submitted 2026-12-30 (CC flash, cef4436 with the untracked driver): s 20, 40, 60, 120: 1030161 to
   1030164.
+  A120 result (2026-12-30; five runs COMPLETED; `a120/a120.py`, `a120.log`, `tw0.json`, figure
+  `s3_a120_20261230.png`). Correction to the design: the 1 m limit sets state -1, not 0 (xtrack
+  `local_particle_custom_api.h`); state 0 needs an aperture element, and there is none. Read with -1.
+  Lost at turn 100, of 20000: 10 nm 5 (0.025 %), 20 nm 271 (1.36 %), 30 nm 1032 (5.16 %), 60 nm 4348
+  (21.7 %), 120 nm 9163 (45.8 %). All losses state -1; 89 to 92 % beyond 1 m in x, the others in y; median
+  turn of loss 3 to 4; all stopped in drifts, in every quarter of the ring (arms of 20 nm and above).
+  J50 (start J_x with half lost): 91.2, 94.2, 90.1, 90.2 nm at 20, 30, 60, 120 nm (none at 10 nm): agree
+  within 5 %. Lost fraction above 2 J50: 100, 94, 98.5, 99 %. The lost fraction against J_x is the same
+  step in all arms, from 0 below about 60 nm to 1 above about 200 nm. A sharp boundary at 91 nm gives exp(-91 nm /
+  emit_x) = 0.014, 1.2, 5.2, 22.7, 47.7 % against the measured 0.025, 1.36, 5.16, 21.7, 45.8 %.
+  h2: at fixed J_x the lost fraction of the two halves of |delta| differs by a factor 1.56 at most (one
+  bin of 11 at 60 nm; 1.12 to 1.16 in the other arms; medians 1.02 to 1.16), below 2; median loss turn 3
+  to 4, below 15. h3: no state
+  -10. h4: no loss in turn 0 or 1 below J50 / 2.
+  Reading, as written (with -1 for the limit code): h1. The lattice of the run code holds no particle
+  above a horizontal action of about 91 nm (amplitude 3.7 mm at the line start, beta_x 77 m), whatever its
+  momentum, and loses it within a few turns.
+  Reported: the lost fraction passes 0.1 % at a start emittance of 12.7 nm (log interpolation between 10
+  and 20 nm; 5 losses at 10 nm). The saturated map states of study 3 (117 to 120 nm) are beyond what this
+  lattice holds: it loses 46 % of such a beam in 100 turns. LQ47 arms: s 1 and 10 below the limit, s 20
+  (10 nm) at 0.025 % in 100 turns.
+  Not shown by A120: what sets the boundary (the lattice design, the thin slicing of the run code, the
+  radiation); whether an instrument other than the run code finds it. Second step: A120b below.
 - Issue 47 and A120, literature read in the source (2026-12-30).
   (1) Bogomyagkov, Levichev, Sinyatkin, Glukhov, arXiv:1811.04554 (pages 1 to 8 read). Radiated power,
   their eq. (3): proportional to K0^2 (1 + 2 p_sigma) + 2 K0 K1 x + K1^2 (x^2 + y^2). Energy lost per turn
@@ -5189,6 +5225,60 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   account: not read.
   (3) [UNVERIFIED] Jowett, EPAC 1996 (https://jowett.web.cern.ch/papers/epac96/dynpost1.pdf): behind
   the CERN login, not read; title and content not confirmed.
+- LQ47c is void: the driver did not switch the quadrupole radiation off (found 2026-12-30, before the
+  reading). The run code slices the lattice; after `configure_radiation` every slice carries its own
+  radiation flag (xtrack `line.py`: the flag is written to every element that has one; a slice follows
+  its parent only at flag 10). The driver set flag 0 on the 2787 parent Quadrupole elements only. Toy
+  line (`i48/toy_quadrad.py`: drift, sliced quadrupole, bend, 20 GeV, mean radiation; a particle at x =
+  5 mm): relative energy change -7.1028e-7 with radiation on, -7.1028e-7 with the parent at 0 (the LQ47c
+  driver), -1.1263e-7 with parent and slices at 0, equal to the on-axis value (bend only). The check
+  quoted in the LQ47c design (same energy loss and damping rates with the flag off) was read as "the
+  quadrupoles do not change the linear rates"; it was the sign that nothing was off.
+  The three runs (1026767 to 1026769) are left to end: with the same seed and no quantum noise they must
+  repeat the LQ47b lattice arms. Control at the reading: bunch datasets identical to 1015930 to 1015932;
+  a difference would have to be explained.
+- LQ47d (design, before the runs): LQ47c with a driver that works, both arms on the fixed code.
+  Driver `a120/loss.py` with E47_NOQUAD=1: flag 0 on the Quadrupole elements and on every slice whose
+  parent is one, after each `configure_radiation`; the counts by class are printed; the loss record of
+  A120 is written for every arm. Checked on the toy above (the same test).
+  Arms: s = 1, 10, 20, quadrupole radiation on and off: 6 runs, cef4436 (KNOWN_ISSUES 48 fixed, so
+  n_alive and the moments hold with losses), otherwise as LQ47c (seed 1, 2e4 macroparticles, 4000 turns,
+  mean radiation, no wake, Q' 0, htc, about 6 h each).
+  Quantity, metric, prediction and reading: those of LQ47c, unchanged (D_s = g_s on - g_s off; slope of
+  D_s over turns 500 to 3999 times 3499; at s 20, D / P within 0.8 to 1.2: the lattice carries the term;
+  below 0.5: the map term overstates; else partial). Validity, unchanged: loss at most 0.1 % in each arm
+  (now from the loss record of all ranks), rms of D_20 about its line below 1.2e-4. No turn is left out
+  (the mask of issue 48 is not needed on the fixed code).
+  Added control: the off arms must differ from the on arms (D_20 not identically zero), and the on arms
+  must have the bunch datasets of LQ47b where no particle is lost (the fix does not touch such a run).
+- A120b (design, before the runs): what sets the 91 nm boundary, measured without the run code.
+  Rivals: (b1) the lattice design: sextupoles and optics at Q' 0, a 4d dynamic aperture; (b2) the thin
+  slicing of the run code (Teapot 2, bends 3, quadrupoles 5, sextupoles 3, tunes rematched: KNOWN_ISSUES
+  22): the thick lattice would hold more; (b3) radiation or synchrotron motion (quadrupole radiation,
+  arXiv:1811.04554): no boundary without them; (b4) the Q' 0 setting: the lattice as stored (Q' 2) would
+  hold more.
+  Instrument: plain xtrack on the lattice file (`a120/grid.py`; from the run code only the slicing
+  strategies and the knob names), single particles, longitudinal motion frozen, no radiation, 100
+  turns. Grid: start J_x 30 to 180 nm in steps of 5 nm, 16 betatron phases, J_y 50.8 pm, delta 0 and
+  +-1e-3 (the start spread of the runs): 1488 particles. Start actions checked against the twiss of each
+  arm (ratio 1 within 1e-10 in the two-turn smoke).
+  Arms: S0 sliced and matched as the run code (tunes, then Q' 0); T0 thick lattice, Q' 0 with the same
+  sextupole pairs; T2 thick lattice as stored (Q' 2).
+  Quantity: at each J_x and delta the fraction of the 16 phases lost; J_half = J_x where it passes one
+  half (linear interpolation), J_first = lowest J_x with a loss.
+  Readings (delta 0). Second instrument: S0 with J_half within 20 % of 91 nm: the boundary of the runs
+  is the 4d dynamic aperture of the sliced lattice at Q' 0, and neither radiation nor synchrotron motion
+  is needed (b3 out); J_half above 109 nm or no loss up to 180 nm: b3 stays, and the bunch runs are
+  repeated with the quadrupole radiation off. Slicing: T0 J_half within 20 % of S0: b2 out, the limit
+  is the lattice's; T0 above 1.5 times S0 or no loss: b2 holds, the slicing of the run code makes the
+  limit, a model defect to enter in KNOWN_ISSUES with a fix to design. Between: partial. Q' setting: T2
+  against T0, same thresholds for b4.
+  Reported: J_half and J_first at the three delta, turn of loss, plane of loss.
+  Seen before this design was written: the two-turn smoke of T2 and T0 on the laptop printed 90 and 91
+  of 1488 lost in 2 turns; not broken down by J_x.
+  Limits: 4d, 100 turns, ideal lattice, one J_y, 16 phases; a boundary finer than 5 nm is not resolved.
+  The fix follows the reading: if b1, the lattice cannot hold the saturated map states and the map needs
+  a stated validity bound or a loss model; if b2, the lattice model of the run code is to be corrected.
 - V3b step 1 (design, before the runs; approved 2026-12-30): is the solver clean at low population?
   Reason: V3 (c) above; and at the base grid the natural sigma_delta (1.649e-4) spans 4.5 cells in delta
   (step 3.70e-5), 8.9 on the halved grid. V2g found the window mean at 1e11 to move by 17 % with the grid.
