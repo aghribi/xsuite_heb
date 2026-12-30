@@ -4663,6 +4663,20 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Otherwise partial. Reported: burst range and period. Cost: 33 to 77 h (8.3 h at n_s 1 on this grid, 9.6
   h at n_s 4 on the base grid), CC htc, 16 cores, 8 GB (1.3 GB measured), limit 5 days.
   Submitted 2026-12-28 (design d734ba1): CC 979505 (`v2g_t02_ns4`).
+  V2g result (2026-12-30; 979505 COMPLETED, 33.5 h, 1.3 GB; `mech/vfp_v2g.py`, vfp_v2g.log,
+  s3_vfp_v2g_20261230.png). Halved grid, blocks from turn 10000 [1e-3]: 0.860 0.724 0.802 0.638 0.694
+  0.694 0.592 0.747 0.868 0.853; largest 0.868e-3, below 1.2e-3: holds on the grid, as written. The
+  one-kick state (1.48 to 1.56e-3) is absent on both grids. Base grid blocks: 0.659 to 1.036e-3.
+  Reported: sawtooth bursts on both grids, at different turns (halved: 12308, 20223, 28701, 36779, 45170,
+  50152, 53385; base: 18124, 27913, 39314, 43049, 48419); range over turns 30000 to 61000: 0.446 to
+  1.066e-3 (base 0.486 to 1.157e-3); minimum density -8.4e-2 of the peak (base -9.7e-2).
+  Limit found: the window mean over turns 30000 to 61000 is 0.745e-3 on the halved grid against 0.896e-3
+  on the base grid, -16.8 %. The window holds 4 to 5 irregular bursts, so the part due to the grid and the
+  part due to the burst sampling are not separated (one run per grid; block spread 1.0 and 1.3e-4).
+  Consequence for V2: its 5 % comparisons (n_s 16 against n_s 4) are finer than this 17 %; the ratio
+  T0.2 / T0.4 at n_s 4 (1.088, base grids) carries about 17 % per table (0.905 with the halved T0.2
+  against the base T0.4; T0.4 is not run on the halved grid). The verdict "below 1.2, property of the
+  one-kick map" stands on the absence of the 1.5e-3 state on both grids; the ratio is not known to 5 %.
   V2 result (2026-12-29; n_s 16 complete, 927026 and 927027, 32.8 and 46.8 h; `mech/vfp_v2.py`,
   vfp_v2.log, s3_vfp_v2_20261229.png; metric of 2026-12-28, turns 30000 to 61000). n_s 16: T0.4 0.857e-3,
   T0.2 0.891e-3. n_s 16 against n_s 4: T0.4 +4.1 %, T0.2 -0.6 %, both within 5 %: n_s 64 is not run.
@@ -4673,7 +4687,7 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   1.00e-3). On the last 2000 turns (not the metric) the ratio is 1.22 at n_s 16 and 0.57 at n_s 4: the
   window sits on the sawtooth.
   Limits: one solver, one intensity (1e11), one bunch (no seeds: deterministic); grid convergence at
-  n_s above 1 not yet shown (V2g, 979505, running); minimum density -5.5e-2 (T0.4) and -7.4e-2 (T0.2) of
+  n_s above 1: V2g result above (holds; window mean -16.8 %); minimum density -5.5e-2 (T0.4) and -7.4e-2 (T0.2) of
   the peak at n_s 16. At T0.4 the distributed ring gives 13 to 17 % more sigma_delta than the one-kick
   runs (0.823 and 0.857e-3 against 0.712e-3; tracking 0.730e-3): the one-kick map also differs from the
   ring at 0.4 mm, in the other direction. Not tested: tracking with the wake split along the ring.
