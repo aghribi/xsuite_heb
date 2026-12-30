@@ -5093,6 +5093,81 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   grows. The onset rule (1.2 times the minimum of the 500-turn mean) was chosen after seeing the curves.
   Open: whether the solver holds at 1e10 to 2e10 (halved grid there), and a scan that brackets the
   threshold with a relaxed window. Design to write before any run.
+- KNOWN_ISSUES 48, cause and extent (2026-12-30; read in xtrack 0.98.12 `particles_monitor.h` and shown on
+  a toy line, `i48/toy.py`: drift and aperture, 6 particles, chunks of 10 turns, one monitor reused). The
+  monitor writes a row only for a particle that is tracked; a lost particle is skipped. Its rows keep the
+  previous chunk, state above zero. Toy: losses at turns 2, 4, 14, 25; n_alive of every chunk reads
+  6 6 6 5 5 4 4 4 4 4. The extent is wider than first written: a particle lost in the first chunk comes
+  back at the in-chunk turns before its loss (LQ47), and a particle lost in a later chunk is counted at
+  every turn of every later chunk, with coordinates frozen one or two chunks before. n_alive then never
+  shows a loss after the first chunk; the "Survival" line of the log is Rank 0 only.
+  Consequence for the analysis mask (turns where n_alive exceeds its running minimum): it covers the
+  first-chunk losses only. LQ47b: Rank 0 survival 5000/5000, 5000/5000, 4998/5000 (logs of 1015930 to
+  1015932): no sign of later losses on a quarter of the bunch; not shown for the three other quarters.
+  Fix (approved 2026-12-30): the state rows of the reused monitor are set to zero before each chunk; the
+  "Survival" line counts all ranks.
+  Benchmark B48 (criteria before the runs; CC flash, fixed code in a new worktree, driver `a120/loss.py`
+  = the LQ47 driver plus the particles of all ranks written after the tracking). Lattice, s 240 (120 nm),
+  matched, no wake, GAUSSIAN_NOISE=0, 20000 macroparticles, 300 turns, seed 1 (LQ47 lost 45 % in 20 turns
+  and went on losing):
+  L100 fixed code, chunk 100; L50 fixed code, chunk 50; U100 unfixed code (fcf2ff1), chunk 100; M fixed
+  code, map, s 1, 4000 turns (the configuration of 1015933, no loss).
+  Pass, all four: (P1) n_alive of L100 never increases; (P2) n_alive of L100 equals, at every turn t,
+  20000 minus the number of particles of the written set with state at or below 0 and at_turn below t
+  (second instrument: the particle object, not the monitor; convention checked on the toy); (P3) L100 and
+  L50 agree at every turn: n_alive equal, emit_x, emit_y, sigma_z, sigma_e, mean_x within 1e-12
+  relative; (P4) M has every bunch dataset bit-identical to 1015933. Control: U100 must fail P1 or P2
+  (else the benchmark does not see the defect: void). Reported: number of losses per chunk, the
+  all-rank survival line against n_alive of the last turn.
+  Known before the runs: the phase-space samples of a particle lost in an earlier chunk still hold its old
+  coordinates (the sample carries no state); not changed by this fix.
+- A120, the loss of a 120 nm beam on the lattice (design, before the runs; approved 2026-12-30).
+  Known: the lattice has no aperture element (heb_ring_z_v261.json: Drift, Bend, Multipole, Quadrupole,
+  Sextupole, Marker, Replica, Cavity) and the run code adds none; xtrack stops a particle at |x| or |y|
+  above 1 m (state 0), on a longitudinal cut (-2) or when it has radiated all its energy (-10). A loss is
+  therefore a particle that diverged, not one that touched a chamber.
+  Question: which particles are lost, by which mechanism, and from which start emittance.
+  Rivals: (h1) transverse dynamic aperture of the lattice at Q' 0: loss set by the start action J_x, with
+  a boundary that does not depend on the arm, state 0, within a few turns; (h2) longitudinal: large J_x
+  lengthens the path and adds radiation in the quadrupoles, the particle leaves the bucket: loss after a
+  fraction of the synchrotron period (30 turns), delta of percent size before the loss, dependence on
+  the start delta and zeta; (h3) radiation: state -10; (h4) the start: loss in the first turn at any
+  action (draw or matching defect).
+  Runs (CC flash, fixed code, driver `a120/loss.py`, as B48: lattice, matched, no wake, GAUSSIAN_NOISE=0,
+  20000 macroparticles, seed 1): s = 20, 40, 60, 120 (10, 20, 30, 60 nm), 100 turns; s = 240 is L100 of
+  B48 (300 turns).
+  Quantities: per arm, lost fraction at turn 100; state codes; turn of loss; x, y, delta at the loss;
+  start J_x, J_y (4d twiss at the line start, computed locally from the same lattice), start delta and
+  zeta of lost against kept particles. J50 = the start J_x at which half of the particles are lost by
+  turn 100 (bins of J_x with at least 100 particles).
+  Readings: h1 if state 0 for more than 95 % of the losses and J50 agrees between the arms that have
+  one within 20 %, with the lost fraction above 2 J50 over 90 %; h2 if the lost fraction at fixed J_x
+  changes by more than a factor 2 between the lower and upper halves of |delta| or the median loss turn
+  is above 15; h3 if state -10 exceeds 5 % of the losses; h4 if more than 5 % of the losses are in turn 0
+  or 1 at J_x below J50 / 2. Mixed otherwise, reported as such.
+  Reported: the start emittance at which the lost fraction passes 0.1 % (interpolated on the scan);
+  the place of the map runs of study 3 (117 to 120 nm saturated state) and of the LQ47 arms on it.
+  Second step, design after the reading: an independent measure of the boundary (single particles on a
+  grid of start amplitudes, on and off momentum) and the fix. If h1 holds the map lacks the limit: the fix
+  would be a validity bound or a cut on the map, to be proposed with its benchmark.
+  Limits: one seed, mean radiation only, 100 turns (300 at 120 nm), ideal lattice without errors, Q' 0.
+- V3b step 1 (design, before the runs; approved 2026-12-30): is the solver clean at low population?
+  Reason: V3 (c) above; and at the base grid the natural sigma_delta (1.649e-4) spans 4.5 cells in delta
+  (step 3.70e-5), 8.9 on the halved grid. V2g found the window mean at 1e11 to move by 17 % with the grid.
+  Runs: 1, 2, 3 e10, tables T0.4 and T0.2, n_s 4, damping time 3811 turns (window relaxed: e-folds of the
+  start spread 16 at turn 30000), grid halved in both directions (4608 x 1728), 61000 turns, start as V3:
+  6 runs, about 34 h each on 16 cores (V2g: 33.5 h), CC htc, 8 GB, limit 5 days. Base-grid partners: the
+  V3 runs at 3811 turns.
+  Metric: sigma_delta over turns 30000 to 61000; excess = window mean / 1.6494e-4 - 1.
+  Clean (condition for step 2), all six: sigma_delta finite at every turn of the window; at 1e10 and
+  2e10, minimum of sigma_delta in the window at or above 0.98 of natural and minimum density above -1 %
+  of the peak.
+  Reading at 1e10 and 2e10, per case: grid artefact if the excess on the halved grid is below half of the
+  base-grid excess; holds if within 20 % of it; else partial.
+  Reported: window means and their ratio halved over base at 3e10 (bursting expected: no verdict, V2g
+  limit of 17 %), the step between 2e10 and 3e10, T0.2 over T0.4.
+  Step 2 (bracketing scan) only if clean, design after this reading. Limits: one solver, deterministic,
+  one damping time.
 
 - Phase T, tracking (CC; 1e11 unless stated; NEG 150 nm with RF, BPM, bellows; seeds 1 to 3; metric: last
   2000 turns, d and seed noise e of sigma_delta and sigma_z, as the ladder):
