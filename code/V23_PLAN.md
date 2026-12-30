@@ -5156,6 +5156,39 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Limits: one seed, mean radiation only, 100 turns (300 at 120 nm), ideal lattice without errors, Q' 0.
   Submitted 2026-12-30 (CC flash, cef4436 with the untracked driver): s 20, 40, 60, 120: 1030161 to
   1030164.
+- Issue 47 and A120, literature read in the source (2026-12-30).
+  (1) Bogomyagkov, Levichev, Sinyatkin, Glukhov, arXiv:1811.04554 (pages 1 to 8 read). Radiated power,
+  their eq. (3): proportional to K0^2 (1 + 2 p_sigma) + 2 K0 K1 x + K1^2 (x^2 + y^2). Energy lost per turn
+  in the quadrupoles, eq. (1): U_q = E0 Gamma Pi [<K1^2 beta_x> J_x + <K1^2 beta_y> J_y], with Gamma =
+  C_gamma E0^4 / (2 pi p0 c). Equations of motion (5) and (7): the friction on p_x and on p_y carries
+  the same bracket, so the term K1^2 (x^2 + y^2) damps each plane in proportion to the amplitudes of
+  both planes. This is the cross-plane term of issue 47. The authors note these terms, call their
+  influence small in their case (FCC-ee Z, vertical dynamic aperture) and drop them.
+  Check against our formula: Gamma at 20 GeV = 8.846e-5 m/GeV^3 x 8000 GeV^3 / (2 pi) = 0.1126 m; ours,
+  K / E0 = 20.54 / 182.38 = 0.1126 m. Same coefficient. With <x^2> = beta_x emit_x, the friction of (7)
+  on p_y gives a relative damping of emit_y of Gamma S_x emit_x per turn, the cross term of the formula.
+  Reading: the extra damping of one plane by the emittance of the other is in the published equations
+  of motion for radiation in quadrupoles (classical power proportional to B^2, loss along the
+  momentum). It is physical in that sense; no paper read here measures or isolates it. Size at 20 GeV:
+  2.5e-6 per turn at 120 nm against 6.6e-5 per turn of natural damping (3.8 %); 1e-8 per turn at the
+  start emittance.
+  Same paper, for A120: with radiation in the quadrupoles the tracked dynamic aperture of the FCC-ee Z
+  lattice falls from 142 to 57 sigma_y and from 109 to 65 sigma_x (section II). Horizontal loss: shift
+  of the synchronous point and synchrotron oscillation from the extra loss (table III), tune driven to
+  the integer by detuning with amplitude and its chromaticity (table IV), loss in under 100 turns
+  (figs. 5, 6). Vertical loss: parametric resonance from the energy modulation at twice the betatron
+  frequency, boundary J_y,lim = 2 |B1| / |B2|, eq. (54). Both are rival h2 of A120 in a sharper form:
+  the loss needs the radiation in the quadrupoles. A120 as designed does not switch it off; the second
+  step can (the LQ47c driver).
+  (2) Barbarin, Iselin, Jowett, Particle Dynamics in LEP at Very High Energy, EPAC 1994, p. 193 to 195
+  (read in full). Tracking in MAD with the energy loss taken from the field each particle sees. "Extra
+  radiation loss in quadrupoles due to large transverse amplitudes drives the particle unstable in
+  synchrotron phase space" (radiative beta-synchrotron coupling), a hard limit on the dynamic aperture
+  seen only with damping (fig. 1: y = 6 mm lost in a few turns at 90 GeV). No formula for the transverse
+  damping. Its ref. 4 (Jowett, 4th Workshop on LEP Performance, CERN SL/94-06, 1994, p. 47) is the full
+  account: not read.
+  (3) [UNVERIFIED] Jowett, EPAC 1996 (https://jowett.web.cern.ch/papers/epac96/dynpost1.pdf): behind
+  the CERN login, not read; title and content not confirmed.
 - V3b step 1 (design, before the runs; approved 2026-12-30): is the solver clean at low population?
   Reason: V3 (c) above; and at the base grid the natural sigma_delta (1.649e-4) spans 4.5 cells in delta
   (step 3.70e-5), 8.9 on the halved grid. V2g found the window mean at 1e11 to move by 17 % with the grid.
@@ -5474,3 +5507,9 @@ Checked 2026-12-15 on INSPIRE and Crossref (existence, authors, ids). Content of
   doi:10.18429/JACoW-HB2023-TUA2I1.
 - K. Yokoya, Resistive wall impedance of beam pipes of general cross-section, Part. Accel. 41 (1993) 221
   (KEK preprint 93-196). No DOI.
+
+Read in the source 2026-12-30 (study 3, issue 47 and A120):
+- A. Bogomyagkov, E. Levichev, S. Sinyatkin, S. Glukhov, Dynamic aperture limitation in e+e- colliders
+  due to synchrotron radiation in quadrupoles, arXiv:1811.04554v1 (2018). Journal reference not checked.
+- F. Barbarin, F. C. Iselin, J. M. Jowett, Particle Dynamics in LEP at Very High Energy, Proc. EPAC 1994,
+  p. 193-195 (JACoW, e94/PDF/EPAC1994_0193.PDF). No DOI.
