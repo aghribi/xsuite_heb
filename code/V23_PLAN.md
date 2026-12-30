@@ -5137,6 +5137,10 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   10837/20000 = n_alive of the last turn; the unfixed line reads 2690/5000 (Rank 0).
   L50 rerun for the 50 missing turns: same run on htc with a 2 h limit, 1031746 (L50b). The tag waits
   for it.
+  L50b (COMPLETED, 300 turns, cef4436, chunk 50; losses per chunk 9157, 6, 0, 0, 0, 0): P1 and P2 hold on
+  it; (P3) the 16 bunch datasets are identical to L100 at all 300 turns: pass. B48 passes as written, all
+  four criteria and the control. Tag v23.9.10. Open: list of the stored runs with losses; samples and
+  per-particle tunes of lost particles (below).
 - A120, the loss of a 120 nm beam on the lattice (design, before the runs; approved 2026-12-30).
   Known: the lattice has no aperture element (heb_ring_z_v261.json: Drift, Bend, Multipole, Quadrupole,
   Sextupole, Marker, Replica, Cavity) and the run code adds none; xtrack stops a particle at |x| or |y|

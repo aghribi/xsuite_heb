@@ -54,7 +54,7 @@ From v22.27 the summaries tag each run with the entries found in its own data (c
 | 45. Turns before a non-finite stop not written | runs stopped on non-finite coordinates on more than one rank | 3a207f8 (v23.9.9), B45 pass, approved 2026-12-29 |
 | 46. Wake applied in one kick per turn: the late state depends on the table smoothing through the one-kick map | runs with wake at smoothing 0.2 mm and below (0.2 mm: sigma_delta twice the distributed value in the solver); 0.4 mm by 13 to 17 % | open, under investigation |
 | 47. On the map, the plane without transverse wake damps 3.5 % faster while the other plane is blown up | runs with origin map and a transverse wake, blown up in one plane | explained (quadrupole radiation term of the map, by design); lattice comparison open |
-| 48. After a particle loss, later chunks count the lost particles again in the turn-by-turn statistics | runs with particle losses over more than one chunk (any origin) | open |
+| 48. After a particle loss, later chunks count the lost particles again in the turn-by-turn statistics | runs with particle losses over more than one chunk (any origin) | cef4436 (v23.9.10), B48 pass, approved 2026-12-30; samples and per-particle tunes of lost particles open |
 
 Issues 11 to 21 come from the audit of v22.37 (2026-11-09/10); issue 22 was found in v23 step 2 (2026-11-12),
 issues 23 to 35 in v23 step 7 (2026-11-27 to 2026-12-09), issue 36 in the Q' = 2 review (2026-12-13),
@@ -759,8 +759,9 @@ before turn 84), 2026-12-30: with the fix n_alive never increases and equals the
 object at 300 of 300 turns; chunk 100 and chunk 50 give the same n_alive, emittances, sizes and centroid over the
 250 turns the chunk-50 run reached (it stopped itself at the 30 min margin of the 1 h queue); a map run without
 loss is identical to its stored partner in all 16 bunch datasets; the unfixed code fails (n_alive back to 20000
-at turns 100 and 200, 168 of 300 turns wrong). Open: the 50 missing turns of the chunk-50 run (rerun 1031746),
-tag, list of the stored runs with losses.
+at turns 100 and 200, 168 of 300 turns wrong). The chunk-50 run again with a 2 h limit (1031746): all 16 bunch
+datasets identical to chunk 100 over the 300 turns. B48 passes; v23.9.10. Open: list of the stored runs with
+losses.
 
 Not changed by the fix: the phase-space samples carry no state, so a sampled particle lost in an earlier chunk
 keeps its old coordinates in the samples.
