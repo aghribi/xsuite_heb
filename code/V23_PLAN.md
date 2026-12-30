@@ -5012,6 +5012,42 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Reported: the same ratio at s = 10 (linear in emit_x if both hold), g at turn 100.
   Submitted 2026-12-29 (fcf2ff1 with the untracked driver): lattice s 1, 10, 20: 1015930 to 1015932 (htc);
   map: 1015933 to 1015935 (flash).
+- LQ47b result (2026-12-30; six runs COMPLETED, lattice 5 h 51 to 6 h 10, map 14 to 15 min; `lq47/lq47b.py`,
+  lq47b.log, lq47b_posthoc.log, s3_lq47b_20261230.png). Control met: map G_20 -0.0612 % against -0.0606 %
+  predicted (1.009). Lattice arms valid: loss 0, 0 and 0.025 % (5 of 20000 at s 20). Lattice G_20
+  -0.0872 %, lattice over map 1.43: partial as written. At s 10: lattice -0.0266 %, map -0.0382 %
+  (predicted -0.0287 %), ratio 0.70.
+  The designed metric is limited by noise, the weak point stated in the design. On the lattice emit_y of
+  the large arms rises in the first turns (g at turn 100: +0.13 % at s 10, +0.30 % at s 20) and then
+  oscillates with a period of 5 turns, rms about a line 2.8e-4 and 3.7e-4, against a signal of 2.9e-4
+  and 6.2e-4; a difference of two single turns carries about 1.4 times that rms. On the map the rms is
+  0.9e-4 (map G_10 is 1.33 times its prediction for that reason).
+  Outside the design (line fit over turns 500 to 3999, times 3499): map -0.0266 % and -0.0564 % (0.93 of
+  the prediction at s 10 and 20); lattice -0.0371 % and -0.0518 % (1.28 and 0.83 of its prediction).
+  The lattice slope has the sign and the order of the map term; it does not scale with emit_x as the
+  term does (s 20 over s 10: 1.40 against 2.13), so another amplitude-dependent evolution of emit_y of
+  the order 1e-4 is present on the lattice. No verdict from LQ47b.
+  KNOWN_ISSUES 48 in the s 20 lattice arm: its 5 lost particles are counted again on 630 turns of the
+  window (emit_x spikes at the start of each chunk); with those turns masked the fit gives -0.0526 %
+  (-0.0518 % unmasked).
+- LQ47c (design, before the runs; a new specification after LQ47b, for the reason above). The lattice
+  with the radiation of the Quadrupole elements off (radiation_flag 0 on the 2787 Quadrupole elements;
+  all of S_x 182.38 and S_y 132.00 sits in them, checked with `quad_sums` by element type; with the flag
+  off the 6d twiss gives the same energy loss per turn and damping rates within 4e-5 in x and y and
+  9e-4 in z). Arms s = 1, 10, 20, otherwise as the lattice arms of LQ47b (seed 1, 2e4 macroparticles,
+  4000 turns, mean radiation, no wake, htc). Driver `lq47/noquadrad.py` (untracked in the worktree).
+  Quantity: D_s = g_s (LQ47b lattice, quadrupole radiation on) - g_s (off). The first-turn rise and the
+  5-turn oscillation are expected in both and cancel in D_s if they do not come from the radiation.
+  Metric (a line fit, since LQ47b showed the two-turn difference too noisy): slope of D_s over turns 500
+  to 3999 times 3499. Prediction P_s: the issue 47 formula with the emittances of the on arms (P_20
+  -0.062 %, P_10 -0.029 %).
+  Validity: loss at most 0.1 % in each arm; rms of D_20 about its line below 20 % of |P_20| (1.2e-4), else
+  no verdict. Turns where n_alive exceeds its running minimum (KNOWN_ISSUES 48) are left out of the fit.
+  Reading at s 20: D / P within 0.8 to 1.2: the lattice carries the term at the size the map gives it;
+  below 0.5: the map term overstates; else partial. Reported: the same at s 10, the slope of g_s with the
+  quadrupole radiation off (the amplitude-dependent evolution that is not the term), the two-turn metric.
+  Limit, as before: both models use the xtrack radiation (photon along the motion); a yes says the map
+  term is the lattice's, the physics itself rests on the derivation and the literature.
 - V3 result (2026-12-30; 22 runs COMPLETED, 998829 to 998850, with 927024 and 927025 for 1e11 at 15245
   turns; `mech/vfp_v3.py`, vfp_v3.log, s3_vfp_v3_20261230.png). Window mean of sigma_delta over turns
   30000 to 61000 [1e-4], populations 1, 2, 3, 5, 7, 10 e10 (natural 1.649, natural + 5 % 1.732):
