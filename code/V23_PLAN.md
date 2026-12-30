@@ -5250,6 +5250,25 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   ends before the limit. On the 1 h flash queue the margin is 30 min, whatever the chunk time (B48 L50:
   274 s per chunk). Proposal (not applied): margin from the measured time of the longest chunk so far
   (twice that, plus the write), with a floor.
+- T46 result (2026-12-31; six runs COMPLETED in their first job, 999068 to 999073, 28 to 35 h;
+  `e47/t46.py`, t46.log, s3_t46_20261231.png). As written: issue 46 confirmed in tracking.
+  Control met: arm C (same cuts, one kick) over the one-kick runs without cuts: T0.2 1.0029, T0.4 1.0187
+  (within 3 %): the segmentation alone does not move the state.
+  Metric, sigma_delta over turns 30000 to 61000 [1e-3]: S (10 kicks) T0.2 0.7231 and 0.7139 (seeds 1, 2),
+  T0.4 0.8449 and 0.8136; C T0.2 1.5229, T0.4 0.7436. Ratio T0.2 / T0.4 of arm S: 0.856 and 0.878 per
+  seed, 0.867 on the seed means; arm C 2.048; one kick without cuts 2.080. Below 1.2: the step from 0.4
+  to 0.2 mm is a property of the one-kick map in tracking too.
+  Reported: with the split wake both tables burst (sawtooth, sigma_delta between 0.49 and 0.94e-3 at
+  T0.2, 0.50 and 1.21e-3 at T0.4, period about 7500 to 11000 turns); the steady 1.52e-3 state of T0.2 is
+  gone, as in the solver. Against the solver at 4 and 16 kicks (0.82 to 0.86 and 0.89 to 0.90e-3): T0.4
+  inside (0.83), T0.2 12 to 20 % below (0.72). f_out_window 0 and no loss in all six. Blocks of 5000
+  turns scatter between 0.62 and 0.79 (T0.2) and 0.64 and 1.06 (T0.4): the window mean of a bursting
+  state depends on the phase of the bursts; the two seeds differ by 1.3 % (T0.2) and 3.8 % (T0.4).
+  Not shown: the transverse columns with a split wake (longitudinal only here); convergence in the
+  number of kicks in tracking (10 only; the solver gave 4 against 16 within 5 %); why the T0.2 mean sits
+  below the solver; the RF was left lumped at the cavities.
+  Next (to propose, user decision): the fix of KNOWN_ISSUES 46, the wake applied at several points of
+  the ring with every column, which needs the optics and the frame of each kick point.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
