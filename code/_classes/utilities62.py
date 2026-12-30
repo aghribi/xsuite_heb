@@ -2831,6 +2831,9 @@ class _collective_():
             # window on the chunk_size monitor scrambles its particle/turn layout.
             if n_turns_chunk == self.chunk_size:
                 mon = self.monitor
+                # A lost particle is not recorded: without this its rows
+                # keep the previous chunk, state above zero (KNOWN_ISSUES 48).
+                mon.data.state[:] = 0
                 mon.start_at_turn = t1
                 mon.stop_at_turn = t2
             else:
@@ -2901,10 +2904,12 @@ class _collective_():
                         break
 
         self._write_turns(pending, pending_ps, written, current_turn)
+        survival = MPI.COMM_WORLD.allreduce(
+            np.array([particles_local._num_active_particles, initial_particles]))
         if self.rank == 0:
             pbar.close()
             print(f"Tracking to turn {current_turn}. Survival: "
-                  f"{particles_local._num_active_particles}/{initial_particles}")
+                  f"{survival[0]}/{survival[1]}")
         return current_turn
 
     def _mark_progress(self, turn):

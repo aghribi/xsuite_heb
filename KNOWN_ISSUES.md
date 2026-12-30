@@ -739,14 +739,20 @@ not part of the step 7 benchmark against the lattice (energy loss and longitudin
 
 ## 48. After a particle loss, later chunks count the lost particles again in the turn-by-turn statistics
 
-The turn-by-turn monitor is created once and reused for every chunk (`_track`). A lost particle is not recorded
-any more, so its rows keep the content of the last chunk in which it was alive: state above zero and its old
-coordinates at the in-chunk turns before its loss. `_compute_statistics` then counts it as alive at those turns
-of every later chunk. Seen 2026-12-29 (LQ47, lattice, 1015750): 45 % of the bunch is lost in the first 20 turns;
-n_alive reads 50000, 49158, 45502 at turns 100, 101, 102, equal to turns 0, 1, 2, and emit_x returns to 124 nm
-at turn 100 against 45 nm at turn 99.
+The turn-by-turn monitor is created once and reused for every chunk (`_track`). xtrack writes a row only for a
+particle that is tracked, so the rows of a lost particle keep the previous chunk: state above zero and old
+coordinates. `_compute_statistics` then counts it as alive. Seen 2026-12-29 (LQ47, lattice, 1015750): 45 % of the
+bunch is lost in the first 20 turns; n_alive reads 50000, 49158, 45502 at turns 100, 101, 102, equal to turns
+0, 1, 2, and emit_x returns to 124 nm at turn 100 against 45 nm at turn 99.
 
-Affected: n_alive, the moments and the emittances at the first turns of each chunk (as many turns as the loss
-took within its chunk) in any run with losses. Runs without loss are not affected.
+Extent (toy line, 2026-12-30): a particle lost in the first chunk comes back at the in-chunk turns before its
+loss, in every later chunk. A particle lost in a later chunk is counted at every turn of every later chunk, with
+frozen coordinates: n_alive does not show the loss at all. The "Survival" line of the log was Rank 0 only.
 
-Open: fix (clear the monitor before each chunk) and benchmark, on approval; list of the stored runs with losses.
+Affected: n_alive, the moments and the emittances of any run with losses, from the chunk after the first loss.
+Runs without loss are not affected. In stored runs, n_alive below its start value shows first-chunk losses only;
+later losses are seen in the checkpoint particles or the Rank 0 survival line of the log.
+
+Fix (approved 2026-12-30): the state rows of the reused monitor are set to zero before each chunk; the survival
+line counts all ranks. Benchmark B48: V23_PLAN.md study 3. Open: benchmark result, tag, list of the stored runs
+with losses.
