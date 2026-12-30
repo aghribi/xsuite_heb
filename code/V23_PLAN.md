@@ -5283,6 +5283,24 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   a stated validity bound or a loss model; if b2, the lattice model of the run code is to be corrected.
   Submitted 2026-12-30 (CC flash, 8 threads, worktree xsuite_heb.v23-i48, untracked script): S0 1033489,
   T0 1033490, T2 1033491.
+  A120b result (2026-12-30; three runs COMPLETED in 4 to 7 min; `a120/a120b.py`, `a120b.log`, figure
+  `s3_a120b_20261230.png`). Matched: S0 167782 elements, tunes 368.225 / 283.290, Q' 0; T0 Q' 0; T2 Q' 2.
+  Lost of 1488 in 100 turns: S0 761, T0 759, T2 762; all state -1, 90 to 92 % in x, median turn 3.
+  J_half at delta 0: 96.2 nm in the three arms (J_first 70 nm); at +1e-3: 91.3, 91.3, 92.5 nm; at -1e-3:
+  101.3, 102.5, 101.3 nm. The three curves of lost fraction against J_x coincide at delta 0.
+  Readings, as written. Second instrument: S0 J_half 96.2 nm, 1.05 times the 91 nm of the bunch runs,
+  within 20 %: the boundary of the runs is the 4d dynamic aperture, found by plain xtrack without
+  radiation and without synchrotron motion; b3 out. Slicing: T0 / S0 = 1.00: b2 out. Q' setting: T2 / T0 =
+  1.00: b4 out. b1 holds: the limit belongs to the lattice as stored.
+  Reported: the boundary depends on the betatron phase: first loss at 70 nm, half at 96 nm, and one
+  phase in 16 is kept up to 180 nm (lost fraction 15 of 16 from 135 nm). With delta it moves by 5 % per
+  1e-3 (lower for positive delta).
+  Not shown: the cause inside the lattice (which nonlinear elements, which resonance); the limit beyond
+  100 turns, with errors, or with synchrotron motion at large delta; whether the lattice designers
+  quote the same dynamic aperture (no reference read).
+  Fix, to propose: nothing is wrong in the run code here. The map has no such limit, so its states
+  above about 70 nm of horizontal action are not states the lattice can hold: a validity bound on the
+  map results, or a loss model in the map, with its benchmark against these runs.
 - V3b step 1 (design, before the runs; approved 2026-12-30): is the solver clean at low population?
   Reason: V3 (c) above; and at the base grid the natural sigma_delta (1.649e-4) spans 4.5 cells in delta
   (step 3.70e-5), 8.9 on the halved grid. V2g found the window mean at 1e11 to move by 17 % with the grid.
