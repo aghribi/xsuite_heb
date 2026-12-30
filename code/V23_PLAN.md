@@ -5048,6 +5048,9 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   quadrupole radiation off (the amplitude-dependent evolution that is not the term), the two-turn metric.
   Limit, as before: both models use the xtrack radiation (photon along the motion); a yes says the map
   term is the lattice's, the physics itself rests on the derivation and the literature.
+  Submitted 2026-12-30 (fcf2ff1 with the untracked driver; htc, limit 12 h for 6 h measured): s 1, 10, 20:
+  1026767 to 1026769. Checked at the reading: each run ended in its first job (a resubmitted job would
+  resume without the driver) and its log carries "radiation off in 2787 Quadrupole elements".
 - V3 result (2026-12-30; 22 runs COMPLETED, 998829 to 998850, with 927024 and 927025 for 1e11 at 15245
   turns; `mech/vfp_v3.py`, vfp_v3.log, s3_vfp_v3_20261230.png). Window mean of sigma_delta over turns
   30000 to 61000 [1e-4], populations 1, 2, 3, 5, 7, 10 e10 (natural 1.649, natural + 5 % 1.732):
