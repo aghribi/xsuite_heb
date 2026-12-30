@@ -5278,6 +5278,42 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   must have the bunch datasets of LQ47b where no particle is lost (the fix does not touch such a run).
   Submitted 2026-12-30 (CC htc, limit 12 h, worktree xsuite_heb.v23-i48 at cef4436, untracked driver): on
   s 1, 10, 20: 1033492, 1033494, 1033496; off: 1033493, 1033495, 1033497.
+- LQ47c control, reading (2026-12-30): fails as written for s 10 and s 20; s 1 not read yet.
+  1026768 (s 10) and 1026769 (s 20) ended; 14 of the 16 bunch datasets differ from the LQ47b lattice arms
+  1015931 and 1015932 (n_alive and one more are identical; same commit fcf2ff1, same seed, same recorded
+  inputs). Size: the means differ from turn 1 at the storage resolution (float32, mean_x 2e-8 of its
+  largest value), the difference grows: at turn 3999 emit_x 2.3e-6 (s 10) and 1.0e-5 (s 20), emit_y 2.0e-7
+  and 1.3e-6, sigma_e below 6e-8. 1026767 (s 1) stopped itself at turn 3600 (12 h limit less the 30 min
+  margin; 10.6 s per turn on ccwslurm0359 against 8 s for the two others and 5.4 s for LQ47b) and
+  resubmitted itself as 1043057 (AUTO_RESUBMIT was left at 1; the resume runs the plain submit_tmci.sh,
+  which is the same physics since the driver is void).
+  Checked at once (local, plain xtrack, `lq47/ctl47c.py`, the lattice sliced as the run code, one turn,
+  two particles, mean radiation): the 2787 Quadrupole elements of the element dict are 2744 parents of
+  slices and 43 that have no slice in the line; none is in the line. Flag 0 on all of them changes delta
+  and x after one turn by exactly 0. Flag 0 on parents and slices (LQ47d) changes delta by 1.1e-7 at
+  x = 0.88 mm (1.7e-3 of the loss per turn). So the first guess (some quadrupoles left unsliced and
+  switched off by the driver) is out.
+  Rivals left: (n1) the node type: LQ47b ran on ccwslurm0155 and 0156 (128 cores), LQ47c on ccwslurm0360
+  (112 cores); a different rounding in the compiled kernels or the libraries, amplified by the motion
+  (larger at s 20, where more particles sit near the 70 to 90 nm boundary of A120b). The identical pair
+  of B48 (1030157, 1031746) ran on two 112-core nodes. (n2) the driver changes something inside the run
+  code that the plain xtrack check does not see. (n3) two runs of the same code on the same node type are
+  not identical beyond 300 turns (B48 covers 300 turns only).
+- C47c (design, before the runs): which of n1, n2, n3 makes LQ47c differ from LQ47b.
+  Runs: s 10, 100 turns, the arguments of LQ47b otherwise (seed 1, 2e4 macroparticles, mean radiation,
+  no wake, Q' 0, chunk 100), worktree xsuite_heb.v23-t46 (fcf2ff1), CC flash (one node, ccwslurm0314,
+  112 cores). P: the LQ47b driver (`e47_epsx.py`). Q: the LQ47c driver (`e47_noquadrad.py`).
+  Quantity: the 16 bunch datasets over turns 0 to 99, compared bit for bit.
+  Readings. P against Q: identical, the driver is void in the run code too (n2 out); different, n2 holds.
+  Q against the first 100 turns of 1026768 (112 cores): identical, the same node type repeats the run
+  over 100 turns; different with P = Q, n3 or a dependence on the turn count, to separate with a second Q.
+  P against the first 100 turns of 1015931 (128 cores): different from turn 1 at the float32 level as
+  LQ47c was, with P = Q: the difference follows the node type and not the driver (n1); identical: n1 out.
+  Assumed: the first 100 turns do not depend on the number of turns asked (mean radiation, no noise).
+  Not covered: n3 beyond 100 turns; the processor models of the nodes (not read, only the core counts).
+  What it changes: LQ47d compares on and off arms run on any htc node. If n1 holds, a difference of the
+  size above (1e-5 in emit_x, 1e-6 in emit_y at s 20) sits under every paired comparison across node
+  types; it is to be set against P_20 = 6.2e-4 (2 parts in 1000 of it) and quoted with the LQ47d result.
 - A120b (design, before the runs): what sets the 91 nm boundary, measured without the run code.
   Rivals: (b1) the lattice design: sextupoles and optics at Q' 0, a 4d dynamic aperture; (b2) the thin
   slicing of the run code (Teapot 2, bends 3, quadrupoles 5, sextupoles 3, tunes rematched: KNOWN_ISSUES
