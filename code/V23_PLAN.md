@@ -5280,7 +5280,7 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   s 1, 10, 20: 1033492, 1033494, 1033496; off: 1033493, 1033495, 1033497.
 - LQ47c control, reading (2026-12-30): fails as written for s 10 and s 20; s 1 not read yet.
   1026768 (s 10) and 1026769 (s 20) ended; 14 of the 16 bunch datasets differ from the LQ47b lattice arms
-  1015931 and 1015932 (n_alive and one more are identical; same commit fcf2ff1, same seed, same recorded
+  1015931 and 1015932 (n_alive and f_out_window are identical; same commit fcf2ff1, same seed, same recorded
   inputs). Size: the means differ from turn 1 at the storage resolution (float32, mean_x 2e-8 of its
   largest value), the difference grows: at turn 3999 emit_x 2.3e-6 (s 10) and 1.0e-5 (s 20), emit_y 2.0e-7
   and 1.3e-6, sigma_e below 6e-8. 1026767 (s 1) stopped itself at turn 3600 (12 h limit less the 30 min
@@ -5314,6 +5314,53 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   What it changes: LQ47d compares on and off arms run on any htc node. If n1 holds, a difference of the
   size above (1e-5 in emit_x, 1e-6 in emit_y at s 20) sits under every paired comparison across node
   types; it is to be set against P_20 = 6.2e-4 (2 parts in 1000 of it) and quoted with the LQ47d result.
+  Submitted 2026-12-30 (flash, ccwslurm0314): P 1043102, Q 1043103.
+- C47c result (2026-12-30; `lq47/c47c.py`, c47c.log, s3_c47c_20261230.png): n1 holds, n2 is out.
+  P against Q: 16 of 16 datasets identical over 100 turns: the LQ47c driver is void in the run code too.
+  Q against the first 100 turns of 1026768 (ccwslurm0360): 16 of 16 identical. P against the first 100
+  turns of 1015931 (ccwslurm0155): 11 of 16 differ, mean_x from turn 1, emit_x from turn 11, at the
+  float32 level, as LQ47c did. The difference follows the node and not the driver.
+  Found at the LQ47d reading: the LQ47d on arms (ccwslurm0373, 512 cores, cef4436) are identical in 16 of
+  16 datasets over 4000 turns to the LQ47b arms 1015930 and 1015931 (ccwslurm0155, 128 cores, fcf2ff1).
+  So two groups of nodes: 0155, 0156, 0373 on one side, 0314, 0360, 0363 on the other; within a group
+  the runs repeat bit for bit (4000 turns in the first, 300 in the second), across groups they differ
+  from turn 1 at rounding level and reach 1e-5 in emit_x, 1e-6 in emit_y after 4000 turns at s 20. The
+  core count is not the label (128 and 512 agree). Not shown: what differs between the groups
+  (processor model, instruction set used by the compiled kernels or the libraries: not read); n3 beyond
+  300 turns in the second group. The assumption on the turn count held (Q equals a 4000-turn run).
+  LQ47c s 1 (1026767, resumed as 1043057): not read yet.
+- LQ47d result (2026-12-30; six runs COMPLETED in their first job on ccwslurm0373, 1033492 to 1033497;
+  `lq47/lq47d.py`, lq47d.log, s3_lq47d_20261230.png). As written: no verdict at s 20, the validity
+  criterion on the scatter is missed.
+  Checks: the three off logs carry "radiation off in {Quadrupole 2787, ThinSliceQuadrupoleEntry 2744,
+  DriftSliceQuadrupole 16464, ThinSliceQuadrupole 13720, ThinSliceQuadrupoleExit 2744}", the on logs
+  none. Loss from the dumps of all ranks: 0, 0, 0, 0, 5, 5 of 20000 (s 20: 0.025 %, on and off): at most
+  0.1 %, met. Controls: the off arms differ from the on arms (max |D_20| 1.7e-3); the on arms at s 1 and
+  s 10 (no loss) are identical to LQ47b in 16 of 16 datasets; at s 20 (5 lost) they differ from turn 100
+  on, as the fix of issue 48 must make them.
+  Metric (slope of D_s over turns 500 to 3999 times 3499) against the prediction:
+  s 10: D -0.0323 %, P -0.0291 %, D / P 1.109, rms of D about its line 6.3e-5.
+  s 20: D -0.0707 %, P -0.0621 %, D / P 1.137, rms of D about its line 1.92e-4.
+  The rms at s 20 is above the 1.2e-4 of the design: no verdict as written. Had the criterion been met,
+  1.137 reads "the lattice carries the term at the size the map gives it" (0.8 to 1.2).
+  Reported as designed: slope of g_s with the quadrupole radiation off +0.0185 % at s 20 and -0.0049 % at
+  s 10 (on: -0.0521 % and -0.0371 %); two-turn metric D(3999) - D(500): -0.0457 % (s 20), -0.0259 % (s 10).
+  After the reading (not the designed criterion, to be judged): the scatter of D is the oscillation of
+  period about 4.4 turns seen in emit_y on the lattice, growing along the run, close to uncorrelated from
+  turn to turn (lag-1 correlation 0.07 at s 20, 0.16 at s 10). The rms about the line then says little on
+  the slope: for uncorrelated scatter the standard error of slope times 3499 is rms sqrt(12 / 3500) =
+  1.1e-5 at s 20, 1.6 % of D. Half windows give D / P 1.125 (500 to 2250) and 1.076 (2250 to 3999) at s 20,
+  1.058 and 1.204 at s 10; windows from 100 and from 1000: 1.146 and 1.120 at s 20. Slopes over blocks of
+  500 turns scatter by 0.049 % (s 20): the two-turn or short-window metrics are noise limited, the line
+  over the window is not.
+  Reading proposed (user decision, since the validity criterion as written is missed): the lattice
+  shows the amplitude-dependent vertical damping of issue 47 when its quadrupoles radiate and loses it
+  when they do not; size 1.08 to 1.15 of the formula at s 20 and 1.06 to 1.20 at s 10 depending on the
+  window. Consistent with the map term being the lattice's, 10 to 15 % larger on the lattice in this run;
+  that excess is not explained (one seed, mean radiation; candidates not tested: the optics functions in
+  S_x, S_y taken at the thick lattice, the sextupole radiation, the horizontal emittance entering through
+  dispersion). Limit unchanged: both models use the xtrack radiation; the physics rests on the derivation
+  and arXiv:1811.04554. Node rounding (C47c) is 2 parts in 1000 of P_20 and both arms ran on one node.
 - A120b (design, before the runs): what sets the 91 nm boundary, measured without the run code.
   Rivals: (b1) the lattice design: sextupoles and optics at Q' 0, a 4d dynamic aperture; (b2) the thin
   slicing of the run code (Teapot 2, bends 3, quadrupoles 5, sextupoles 3, tunes rematched: KNOWN_ISSUES
