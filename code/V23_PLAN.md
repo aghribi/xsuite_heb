@@ -5225,6 +5225,27 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   account: not read.
   (3) [UNVERIFIED] Jowett, EPAC 1996 (https://jowett.web.cern.ch/papers/epac96/dynpost1.pdf): behind
   the CERN login, not read; title and content not confirmed.
+- KNOWN_ISSUES 48, what is left after the fix (checked 2026-12-30 on B48 L100, 1030157; question of
+  Adnan Ghribi: would NaN in the samples do more harm?).
+  Phase-space samples (Rank 0, first 200 turns, 5000 particles): the 2310 lost particles of Rank 0 read
+  exactly 0 in all coordinates from their loss to the end of the first chunk (turn 99: 2310 zeros, all
+  lost), then repeat the first chunk in the second (turn 150 equals turn 50 for every lost particle,
+  for no kept one). The samples also hold the diverging turns before the loss (largest |x| 0.123 m).
+  Per-particle tunes (NAFF, COMPUTE_TUNES=1): computed from the same monitor rows without the state, so
+  a lost particle gets a tune from zeros or repeated rows (read in the code, not run).
+  Readers of the samples in the repository: `analysis_ramp.ipynb` only (min, max, max of |.| for the
+  axis limits, scatter). With NaN: HDF5 float32 and scatter accept it; `np.max(np.abs(.))` returns NaN and
+  `set_xlim` then raises ValueError (checked), min and max print NaN. Three lines to change to the
+  NaN-aware functions.
+  Proposal (not applied, waits for approval): NaN in the samples and in the per-particle tunes where the
+  monitor state is not above 0; NaN-aware limits in the notebook. A NaN fails loudly in one known
+  place; the present zeros and repeats plot as beam.
+- Timeout margin on short queues (explained 2026-12-30). `ExperimentManager` stops the run at the first
+  chunk end with less than DEFAULT_TIMEOUT_MARGIN = 1800 s left before the job limit, capped at half the
+  limit. The 1800 s were sized for chunks of about 15 min, so that a chunk started before the margin
+  ends before the limit. On the 1 h flash queue the margin is 30 min, whatever the chunk time (B48 L50:
+  274 s per chunk). Proposal (not applied): margin from the measured time of the longest chunk so far
+  (twice that, plus the write), with a floor.
 - LQ47c is void: the driver did not switch the quadrupole radiation off (found 2026-12-30, before the
   reading). The run code slices the lattice; after `configure_radiation` every slice carries its own
   radiation flag (xtrack `line.py`: the flag is written to every element that has one; a slice follows
