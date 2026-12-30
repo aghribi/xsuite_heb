@@ -278,8 +278,9 @@ Examples:
                         help='Disable checkpointing')
 
     # Graceful timeout: the job time limit comes from tools/xsh-submit (XSH_TIME_S)
-    parser.add_argument('--timeout-margin', type=int, default=1800,
-                        help='Seconds before job end to start graceful shutdown (default: 1800 = 30min)')
+    parser.add_argument('--timeout-margin', type=int, default=300,
+                        help='Floor [s] of the margin before the job limit; the margin is twice the '
+                             'longest chunk plus write measured in the job (default: 300)')
 
     return parser.parse_args()
 
@@ -446,8 +447,8 @@ def main():
         if exp_manager._job_wall_time:
             wt = exp_manager._job_wall_time
             print(f"Wall time:           {wt}s ({wt/3600:.1f}h)")
-            actual_margin = exp_manager._timeout_margin
-            print(f"Timeout margin:      {actual_margin}s ({actual_margin/60:.0f}min)")
+            print(f"Timeout margin:      {exp_manager._timeout_margin:.0f}s at least, "
+                  f"{exp_manager.MARGIN_FACTOR} x (longest chunk + write)")
         print(f"Output:              {paths['output_statistics_file']}")
         print("="*80)
         print()

@@ -5250,6 +5250,44 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   ends before the limit. On the 1 h flash queue the margin is 30 min, whatever the chunk time (B48 L50:
   274 s per chunk). Proposal (not applied): margin from the measured time of the longest chunk so far
   (twice that, plus the write), with a floor.
+- Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
+  Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
+  formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
+- KNOWN_ISSUES 48, samples and tunes (fix and benchmark B48b, criteria before the runs).
+  Fix: in `_track`, the phase-space samples of Rank 0 are NaN where the monitor state is not above 0; in
+  `_compute_statistics`, no NAFF tune (NaN) for a sampled particle that is not alive at every row of the
+  chunk. `analysis_ramp.ipynb`: nanmin, nanmax in the six lines that take limits of the samples (the
+  tune readers already mask non-finite values: interplay cell 10, spacecharge cells 9, 11, 13).
+  Unit level (done before the runs): `tests/test_stats_losses.py` gains a tune check (NaN for the 288
+  lost of 1000 sampled, NAFF value for the rest): passes on the fix, fails on the code before.
+  Runs (CC flash, new worktree at the fix commit, driver of B48): N = L100 of B48 (lattice, 120 nm, 300
+  turns, chunk 100) with COMPUTE_TUNES=1; M2 = M of B48 (map, 4000 turns, no loss).
+  Pass, all: (Q1) for each of the 5000 sampled particles of Rank 0 and each turn t below 200, the six
+  sample datasets are NaN if and only if the particle object gives it lost with at_turn below t (the
+  convention of P2 of B48); (Q2) where not NaN, the samples are bit-identical to those of 1030157; (Q3)
+  the 16 bunch datasets of N are bit-identical to 1030157 (same flash node group); (Q4) tunes/qx and
+  qy of N: for each chunk, NaN if and only if the particle (rank r, index drawn with seed 1 as the code)
+  is lost with at_turn below the last turn of the chunk; (Q5) M2: bunch datasets and samples
+  bit-identical to 1015933, no NaN; (Q6) the limits of the notebook (nanmax of |sample| times 1.12) are
+  finite on N. Control: 1030157 (code before) fails Q1 (zeros and repeats where N must hold NaN).
+- Timeout margin (change and benchmark BM, criteria before the run). Not a KNOWN_ISSUES entry (no result
+  is wrong; runs stop early on short queues): no tag.
+  Change: `ExperimentManager` margin = max(floor, 2 x (longest chunk + longest write and checkpoint
+  measured in this job)), at most half the job limit; floor 300 s, the lead of the scheduler warning
+  (signal=B:USR1@300 in every submit script); `--timeout-margin` sets the floor. The factor 2 covers a
+  next chunk and write slower than any seen; measured spread within a run in hand: chunk times of LQ47d
+  (tqdm running means) 534 to 604 s, max over median 1.06. Not covered by a factor 2: a chunk more than
+  twice the longest before it (onset of an instability with per-chunk cost that jumps: not seen so far);
+  the scheduler warning and the batch-level resubmit of `_resubmit_lib.sh` remain behind it.
+  Run BM: plain `submit_tmci.sh`, lattice, no wake, 2e4 macroparticles, 800 turns, chunk 50 (about 274 s
+  per chunk on flash, B48 L50), flash 1 h, AUTO_RESUBMIT=1.
+  Pass, all: (M1) the first job stops itself: status interrupted, exit code 2, Slurm state not TIMEOUT;
+  (M2) its checkpoint turn is above 250 (the turn where the old margin stopped B48 L50 on the same
+  queue); (M3) the margin printed at the stop equals 2 x (longest chunk + write) of its own line within
+  1 s and the time left at the stop is below margin plus one chunk; (M4) the job ends before its limit
+  (Elapsed below 1 h); (M5) the resumed job completes: 800 turns written, n_alive 20000 at every turn.
+  Not covered: chunks longer than 15 min (the case the old 1800 s was sized for; the new margin is larger
+  there by construction), sites other than CC.
 - LQ47c is void: the driver did not switch the quadrupole radiation off (found 2026-12-30, before the
   reading). The run code slices the lattice; after `configure_radiation` every slice carries its own
   radiation flag (xtrack `line.py`: the flag is written to every element that has one; a slice follows

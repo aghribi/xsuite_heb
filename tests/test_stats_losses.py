@@ -3,13 +3,15 @@
 _compute_statistics on monitor-shaped arrays per rank, with state 0
 for 30 % of the particles on one rank from turn 10, then
 _combine_statistics, against numpy on the alive particles pooled;
-f_out_window, the fraction outside the wake window (KNOWN_ISSUES 42).
+f_out_window, the fraction outside the wake window (KNOWN_ISSUES 42);
+no per-particle tune for a lost particle (KNOWN_ISSUES 48).
 
     PYTHONPATH=code python tests/test_stats_losses.py
 """
 import sys
 from types import SimpleNamespace
 
+import nafflib as nl
 import numpy as np
 from _classes.utilities62 import _collective_
 
@@ -84,6 +86,20 @@ def main():
     ok = got["n_alive"][0] == 2 * N and np.all(got["n_alive"][LOST_FROM:] == alive)
     fails += not ok
     print(f"  {'PASS' if ok else 'FAIL'}  n_alive  {got['n_alive'][[0, -1]]}")
+    # per-particle tunes: none for a particle lost in the chunk
+    sim.__dict__.update(compute_tunes=True, seed=1)
+    tunes = sim._compute_statistics(mons[0], TURNS)
+    picked = np.random.default_rng(seed=1).choice(N, size=1000, replace=False)
+    lost = picked < int(0.3 * N)
+    ok = True
+    for q, k in (("qx", "x"), ("qy", "y")):
+        naff = np.array([np.abs(nl.get_tune(getattr(mons[0], k)[i]))
+                         for i in picked[~lost]])
+        ok &= bool(np.all(np.isnan(tunes[q][lost])) and np.array_equal(
+            tunes[q][~lost, 0], naff, equal_nan=True))
+    fails += not ok
+    print(f"  {'PASS' if ok else 'FAIL'}  tunes    NaN for the "
+          f"{lost.sum()} lost of {lost.size} sampled, NAFF for the rest")
     print(f"{fails} failure(s)")
     sys.exit(1 if fails else 0)
 

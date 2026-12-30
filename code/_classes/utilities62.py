@@ -2570,9 +2570,12 @@ class _collective_():
             selected_indices = rng.choice(n_part, size=self.n_sample, replace=False)
             x_sample = np.array(mx[selected_indices, :])  # small: n_sample x chunk
             y_sample = np.array(my[selected_indices, :])
-            _qx = np.zeros((self.n_sample, chunk_size))
-            _qy = np.zeros((self.n_sample, chunk_size))
-            for ii in range(self.n_sample):
+            # No tune for a particle lost in the chunk: its rows are not
+            # recorded from the loss on (KNOWN_ISSUES 48).
+            kept = alive_t[selected_indices].all(axis=1)
+            _qx = np.full((self.n_sample, chunk_size), np.nan)
+            _qy = np.full((self.n_sample, chunk_size), np.nan)
+            for ii in np.flatnonzero(kept):
                 _qx[ii] = np.abs(nl.get_tune(x_sample[ii, :]))
                 _qy[ii] = np.abs(nl.get_tune(y_sample[ii, :]))
             stats["qx"] = _qx
@@ -2823,6 +2826,7 @@ class _collective_():
             t1 = i_chunk * self.chunk_size
             t2 = min((i_chunk + 1) * self.chunk_size, self.n_turns)
             n_turns_chunk = t2 - t1
+            t_chunk = time()
 
             if self.rank == 0:
                 pbar.set_description(f"Turns {t1}-{t2}")
@@ -2885,19 +2889,27 @@ class _collective_():
             pending.append(self._compute_statistics(mon, n_turns_chunk))
             t_keep = min(n_turns_chunk, self.n_phasespace_turns - t1)
             if self.rank == 0 and t_keep > 0:
+                # A lost particle is not recorded: NaN from its loss on
+                # (KNOWN_ISSUES 48).
+                lost = np.asarray(mon.state[ps_idx, :t_keep]) <= 0
                 for k in pending_ps:
-                    pending_ps[k].append(np.array(getattr(mon, k)[ps_idx, :t_keep], dtype='f4'))
+                    sample = np.array(getattr(mon, k)[ps_idx, :t_keep], dtype='f4')
+                    sample[lost] = np.nan
+                    pending_ps[k].append(sample)
             current_turn = t2
             self._mark_progress(current_turn)
 
             if checkpointing and current_turn < self.n_turns:
+                exp_manager.record_chunk(time() - t_chunk)
                 stop = rank0_flag(exp_manager.timeout_received)
                 if stop or rank0_flag(exp_manager.should_checkpoint):
+                    t_write = time()
                     self._write_turns(pending, pending_ps, written, current_turn)
                     written, pending = current_turn, []
                     pending_ps = {k: [] for k in pending_ps}
                     self._checkpoint(exp_manager, particles_local, current_turn,
                                      "interrupted" if stop else "running")
+                    exp_manager.record_write(time() - t_write)
                     if stop:
                         if self.rank == 0:
                             print(f"\nTimeout: checkpoint at turn {current_turn}, stopping")

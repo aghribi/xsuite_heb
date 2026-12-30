@@ -140,9 +140,14 @@ class ExperimentManager:
     # Checkpoint interval in seconds (default: 2 hours)
     DEFAULT_CHECKPOINT_INTERVAL = 7200
 
-    # Safety margin before job timeout (default: 30 minutes)
-    # Must be longer than chunk duration (~15min) to ensure graceful shutdown
-    DEFAULT_TIMEOUT_MARGIN = 1800
+    # The run stops at the first chunk end with less than the margin
+    # left before the job limit. Margin: MARGIN_FACTOR times the longest
+    # chunk plus the longest write and checkpoint measured in this job,
+    # so that one more chunk and its write end before the limit.
+    # Floor: the lead of the scheduler warning (signal=B:USR1@300 in the
+    # submit scripts).
+    DEFAULT_TIMEOUT_MARGIN = 300
+    MARGIN_FACTOR = 2
 
     def __init__(
         self,
@@ -164,7 +169,8 @@ class ExperimentManager:
             checkpoint_interval: Seconds between checkpoints (default 2h)
             rank: MPI rank (only rank 0 handles I/O)
             size: MPI world size
-            timeout_margin: Seconds before job end to trigger graceful shutdown
+            timeout_margin: Floor [s] of the margin before the job limit
+                (see DEFAULT_TIMEOUT_MARGIN)
         """
         self.rank = rank
         self.size = size
@@ -181,17 +187,9 @@ class ExperimentManager:
         self._job_start_time = float(os.environ.get("XSH_JOB_START") or time.time())
         self._job_wall_time = job_wall_time
 
-        # Cap timeout margin at 50% of wall time to ensure job can actually run
-        # This prevents short test jobs from immediately triggering timeout
-        if job_wall_time is not None:
-            max_margin = int(job_wall_time * 0.5)
-            if timeout_margin > max_margin:
-                if self.rank == 0:
-                    print(f"\n⚠️  Timeout margin ({timeout_margin}s) exceeds 50% of wall time ({job_wall_time}s)")
-                    print(f"   Capping timeout margin to {max_margin}s")
-                timeout_margin = max_margin
-
-        self._timeout_margin = timeout_margin
+        self._margin_floor = timeout_margin
+        self._longest_chunk = 0.0
+        self._longest_write = 0.0
 
         # Setup signal handler for SLURM timeout warning (backup method)
         if self.rank == 0:
@@ -236,6 +234,24 @@ class ExperimentManager:
         print(f"{'='*60}\n")
         self._timeout_received = True
 
+    def record_chunk(self, seconds: float):
+        """Time of one chunk (tracking and statistics), for the margin."""
+        self._longest_chunk = max(self._longest_chunk, seconds)
+
+    def record_write(self, seconds: float):
+        """Time of one write and checkpoint, for the margin."""
+        self._longest_write = max(self._longest_write, seconds)
+
+    @property
+    def _timeout_margin(self) -> float:
+        """Margin [s] before the job limit, at most half the limit so
+        that a short job can run."""
+        margin = max(self._margin_floor, self.MARGIN_FACTOR
+                     * (self._longest_chunk + self._longest_write))
+        if self._job_wall_time is not None:
+            margin = min(margin, 0.5 * self._job_wall_time)
+        return margin
+
     def _check_wall_time_timeout(self) -> bool:
         """Check if we're approaching job wall time limit."""
         if self._job_wall_time is None:
@@ -249,7 +265,10 @@ class ExperimentManager:
                 print(f"\n{'='*60}")
                 print(f"TIMEOUT WARNING: Wall time limit approaching")
                 print(f"  Elapsed: {elapsed/3600:.2f}h / {self._job_wall_time/3600:.2f}h")
-                print(f"  Remaining: {remaining/60:.1f} minutes")
+                print(f"  Remaining: {remaining/60:.1f} minutes, margin "
+                      f"{self._timeout_margin/60:.1f} (longest chunk "
+                      f"{self._longest_chunk:.0f} s, write "
+                      f"{self._longest_write:.0f} s)")
                 print("Preparing for graceful shutdown...")
                 print(f"{'='*60}\n")
                 self._timeout_received = True
