@@ -5289,6 +5289,19 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   is lost with at_turn below the last turn of the chunk; (Q5) M2: bunch datasets and samples
   bit-identical to 1015933, no NaN; (Q6) the limits of the notebook (nanmax of |sample| times 1.12) are
   finite on N. Control: 1030157 (code before) fails Q1 (zeros and repeats where N must hold NaN).
+  Submitted 2026-12-30 (CC flash, worktree xsuite_heb.v23-m49 at 56e7a0d): N 1050885, M2 1050886.
+  B48b result (2026-12-31; `a120/b48b.py`, b48b.log, s3_b48b_20261231.png): PASS as written. Q1: NaN in
+  451842 sample entries, exactly those of the 2310 sampled particles lost within the 200 sample turns
+  (particle object, at_turn below t). Q2: the other samples bit-identical to 1030157. Q3: 16 of 16 bunch
+  datasets identical to 1030157. Q4: tunes NaN for 1854 of the 4000 sampled particles in each of the
+  three chunks, exactly the lost ones. Q5: M2 identical to 1015933 in the bunch datasets and the samples,
+  no NaN. Q6: the notebook limit is finite (the old expression gives nan). Control: 1030157 fails Q1 (no
+  NaN; zeros in 441684 of the 451842 entries, a repeat of the first chunk in the rest).
+  KNOWN_ISSUES 48 is closed with this, apart from the list of the stored runs with losses. Tag v23.9.11.
+- LQ47c control, s 1 (1026767, resumed as 1043057 on ccwslurm0359; read 2026-12-31): 4000 turns written;
+  14 of 16 bunch datasets differ from LQ47b (1015930) and from the LQ47d on arm (1033492) at rounding
+  level, growing to 4.9e-7 in emit_x and 6.8e-8 in emit_y: the node-group difference of C47c, smaller at
+  the smaller amplitude. Not separated here: the resume (plain script) from the node group.
 - Timeout margin (change and benchmark BM, criteria before the run). Not a KNOWN_ISSUES entry (no result
   is wrong; runs stop early on short queues): no tag.
   Change: `ExperimentManager` margin = max(floor, 2 x (longest chunk + longest write and checkpoint
