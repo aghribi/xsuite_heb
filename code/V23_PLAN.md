@@ -5251,6 +5251,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   (the mask of issue 48 is not needed on the fixed code).
   Added control: the off arms must differ from the on arms (D_20 not identically zero), and the on arms
   must have the bunch datasets of LQ47b where no particle is lost (the fix does not touch such a run).
+  Submitted 2026-12-30 (CC htc, limit 12 h, worktree xsuite_heb.v23-i48 at cef4436, untracked driver): on
+  s 1, 10, 20: 1033492, 1033494, 1033496; off: 1033493, 1033495, 1033497.
 - A120b (design, before the runs): what sets the 91 nm boundary, measured without the run code.
   Rivals: (b1) the lattice design: sextupoles and optics at Q' 0, a 4d dynamic aperture; (b2) the thin
   slicing of the run code (Teapot 2, bends 3, quadrupoles 5, sextupoles 3, tunes rematched: KNOWN_ISSUES
@@ -5279,6 +5281,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Limits: 4d, 100 turns, ideal lattice, one J_y, 16 phases; a boundary finer than 5 nm is not resolved.
   The fix follows the reading: if b1, the lattice cannot hold the saturated map states and the map needs
   a stated validity bound or a loss model; if b2, the lattice model of the run code is to be corrected.
+  Submitted 2026-12-30 (CC flash, 8 threads, worktree xsuite_heb.v23-i48, untracked script): S0 1033489,
+  T0 1033490, T2 1033491.
 - V3b step 1 (design, before the runs; approved 2026-12-30): is the solver clean at low population?
   Reason: V3 (c) above; and at the base grid the natural sigma_delta (1.649e-4) spans 4.5 cells in delta
   (step 3.70e-5), 8.9 on the halved grid. V2g found the window mean at 1e11 to move by 17 % with the grid.
