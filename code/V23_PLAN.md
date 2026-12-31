@@ -5738,6 +5738,44 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   the 91 nm boundary; the earlier growth with 16 kicks is not explained and is what B46.3 tests at
   low intensity (consequence (g) of the design: longitudinal kicks at points with dispersion).
   Step 1 is complete: code, B46.1 pass, B46.2 pass, smokes run. Step 2 (B46.3) waits for the user.
+- Decisions of the user (2026-12-31, evening): KNOWN_ISSUES 46 step 2 approved, and the earlier
+  blow-up at 16 kicks is to be explained; CRIANN part 2 approved (remove the archived runs and the old
+  environments, move the three other projects to the group space); PR 1025 result and draft to show;
+  the node-group fix to explain.
+- B46.3, set as run (step 2; written before the submission). `submit_wake_beta_bench.sh b463`: the
+  run settings of the Q' 2 test (e11: IBS off, matched start, 5e4, 1024 turns, emittances x 0.01,
+  centroid offset 0.1 sigma, natural chromaticity), table `heb_wake_rf800_ref.csv` (0.4 mm; the RF
+  table is on its grid, not on that of the default `heb_wake_total.csv`), WAKE_DZ 7.547e-05 m (0.4 mm
+  / 5.3, the table default). N 1e9, 2.5e9, 5e9, 1e10 with all columns and with the longitudinal
+  column only (reference of r', KNOWN_ISSUES 35), plus the wake off, seeds 1 to 3. Arms: map one
+  kick; map n 16 with the RF table; lattice n 16 with the RF table (the wake-off run is one per
+  origin: without wake there is no kick point). 51 map jobs, 27 lattice jobs (4 x 28 cores, limit
+  4 h 30 as step 6). Pass as designed: beta_eff of map n 16 against map n 1, and of lattice n 16
+  against map n 16, within the seed limit or 2 %, both planes.
+- E5, earlier blow-up with 16 kicks (design, before any reading or run). Seen in the smokes at 1e11,
+  T0.2: emit_x rises earlier with 16 and 32 kicks than with one or 8, on the map (onset near turn 70
+  against 100) and on the lattice (first loss at turn 59 against 84). The 8 points are the straights
+  (D_x 0); from 16 on, half the points are in the arc dipoles (D_x 0.12 to 0.13 m).
+  Rivals: (d1) seed: the longitudinal wake kick at a point with dispersion moves x by -D times the
+  energy kick, which depends on z; the bunch gets a static x against z pattern of micrometres, above
+  the shot noise of the centroid, and the same instability starts from a larger amplitude: same
+  growth rate, earlier onset. (d2) rate: the dipolar kicks spread over points of different beta and
+  phase raise the growth rate. (d3) the bunch is denser with 16 kicks (no artificial lengthening),
+  which raises the rate. (d4) the frames or the insertion are wrong at the arc points (a bug).
+  Reading of the stored smokes (free): exponential rate of emit_x minus its start over the rise from
+  2 to 20 times the start value, per arm; first moment of x against z (mom_x order 1) over turns 5 to
+  30, before any growth.
+  Runs (CC flash, map, the smoke settings, 1e5, 300 turns, seed 1): X1, n 16 with the RF table,
+  longitudinal column only (no transverse wake: d1 predicts the x against z pattern without growth;
+  growth here would be d4); X2, n 16 with the RF table, all columns, map dispersion off; X3, one
+  kick, all columns, map dispersion off (reference of X2).
+  d1 holds if (i) the rates of the one-kick and 16-kick arms agree within 15 %; (ii) the pattern of
+  X1 is present from the first turns and its size, over that of the one-kick arm, matches exp(rate x
+  onset shift) within a factor 3; (iii) with dispersion off the onset of X2 is within 10 turns of
+  X3. d2 or d3: rates differ by more than 15 % (d3 if sigma_z at the onset differs by the amount the
+  rate needs; not separated further here). d4: growth in X1, or a pattern in X2.
+  Limits: one seed, 1e5, the map only (the lattice has no dispersion switch); a seed effect is the
+  machine's own physics if d1 holds (the wall is in the arcs), not an artefact.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
