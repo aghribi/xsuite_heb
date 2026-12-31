@@ -5342,6 +5342,39 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   (5 to 10 s per turn at 2e4), so the lattice arm is checked at first order only (B46.3); the 12 to
   20 % of T0.2 below the solver is not addressed by the fix (the solver grid check V2g differs by 17 %
   itself); the RF share in (e).
+- KNOWN_ISSUES 46, questions of the user on the design figure and decision (2026-12-31).
+  Correction of wording in (e): the percentages are the peak of |W| of each component over the peak of
+  |W| of the total. The peaks sit at different s, so they do not add to 100 %.
+  Q1, why the longitudinal wake at 0.2 mm is so much higher than at 0.4 mm (`d46/d46b_fig.py`,
+  s3_d46b.png; component files, no run). The reference wall is NEG 150 nm on copper. Negative peak of
+  the resistive-wall wake potential at 0.4, 0.2, 0.1 mm [kV/pC]: Cu 13.8, 39.6, 117.0 (exponents in
+  1 / sigma 1.52, 1.56); NEG 50 nm 17.4, 55.8, 200.8 (1.69, 1.85); NEG 150 nm 25.5, 95.0, 390.9 (1.90,
+  2.04); NEG 300 nm 38.4, 158.5, 615.0 (2.04, 1.96). So 0.4 to 0.2 mm is x3.73 on the reference wall
+  (x4.32 on the positive peak), x2.88 on bare copper. Reading: bare copper follows sigma^-3/2, the law
+  of the resistive-wall wake potential of a Gaussian bunch (textbook, A. Chao 1993 ch. 2: [UNVERIFIED]
+  in the source this session; the Cu files give 1.52). The coating adds a term of exponent 2 and
+  bipolar shape, as an inductive wake (proportional to the slope of the line density, peak as
+  1 / sigma^2): the wake grows with the coating thickness and turns bipolar (min / max at 0.4 mm: Cu
+  -13.8 / +6.3, NEG 300 nm -38.4 / +29.5), while the loss factor at 0.4 mm moves little (Cu 6345, NEG 50
+  6401, NEG 150 6633, NEG 300 7454 V/pC). Not explained: at 0.2 to 0.1 mm the positive peak and the
+  loss factor of the coated walls grow faster than sigma^-2 (NEG 150: x7.28 and x5.92).
+  Q2, why the total at 0.4 mm is below the resistive wall. On the positive lobe the three geometric
+  components have the opposite sign (negative is an energy loss in the table convention, KNOWN_ISSUES
+  11). At s +0.50 mm: wall +16846.5, RF -482.5, BPM -152.5, bellows -1113.2, total +15098.4 V/pC. On
+  the negative peak (s -0.31 mm) they add: wall -25473.8, total -25934.2. The sum of the four
+  components equals the upstream total file within 0.02 V/pC.
+  Decision of the user: "Ok for both". Read as: step 1 approved, and the RF component at the
+  cavities with the rest spread (the alternative of (e)); to be corrected by the user if the second
+  was meant otherwise.
+  Amendment of the design, replacing (e), before any code. Option `--wake_local <table>`
+  (`WAKE_LOCAL`): the table of the components that are local in the machine (the RF cavities; same
+  format and time grid as the wake table, written by rf_scaling from the same component files). The
+  run spreads (table - local) over the n points and applies local in one kick at the exit of the
+  cavity segment (an existing map cut; after the last cavity on the lattice), dipolar columns times
+  <beta> / beta there, in its own frame on the map. Without the option everything is spread. Recorded
+  in the run inputs: the file and its sha256. B46.1 adds: local and (table - local) at one place
+  against the full table within 1e-12. B46.2 unchanged (no option, n 1). B46.3 and B46.4 run with the
+  RF table; the n 8 longitudinal-only arm against T46 runs without it.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
