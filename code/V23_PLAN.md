@@ -5776,6 +5776,49 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   rate needs; not separated further here). d4: growth in X1, or a pattern in X2.
   Limits: one seed, 1e5, the map only (the lattice has no dispersion switch); a seed effect is the
   machine's own physics if d1 holds (the wall is in the arcs), not an artefact.
+- Decisions of the user (2026-12-31, night): PR 1025: "don't speculate. Run what needs to be run and
+  explain what needs to be explained. and re-read both comments. Don't post anything yet"; CRIANN:
+  the LIONS data is coordinated with the CIME session before anything is done to it; node groups:
+  "ok do it" (the fix is approved; benchmark and issue entry below).
+- P4, xtrack PR 1025, what the answer still asserts without a test (design, before any run).
+  (a) Re-read through the API, today: the PR text, every comment of the PR and of xsuite/xsuite#1060.
+  Recorded: what the +-3 % refers to (lattice, quantity, who measured it) in the author's words.
+  (b) Which placement is closer to a thick bend (twiss only, seconds). Ring4 with the bends after QF
+  in n = 1, 2, 4, 8, 16, 32, 64 slices (bends after QD at 64): eps_x and sigma_x for the three
+  placements at each n, against their common value at n 64. Reported: the error of each placement
+  against n and its exponent. Control: the three placements agree within 1e-4 at n 64, else n is
+  raised. No criterion: it is a measurement; the statement in the answer is the table.
+  (c) The residue against "exit" (eps_x -0.83 +- 0.51 %, sigma_x -0.22 +- 0.21 %) and sigma_zeta
+  +0.21 +- 0.15 % above every placement. Rivals: (r1) statistics (16 seeds, 8 groups); (r2) the
+  estimator (finite sample, 450 particles per seed: a covariance with the mean removed is low by
+  1 / N = 0.22 %; read in the reading script before anything else); (r3) the tracking is not
+  exactly the exit placement (the photon statistics taken at the particle's own field and angle
+  after the kick); (r4) the start not yet forgotten or a slow drift. Test: 48 more seeds on ring4
+  (64 in all, interval halved), the estimator read and, if biased, corrected with the correction
+  stated; block means over turns 1000 to 3000 and 3000 to 6000 for (r4). Residue real if 0 stays
+  outside the 64-seed interval after the estimator check; then (r3) is examined on the code, one
+  cause named or the residue stated as open with its size.
+  (d) FCC-ee thin lattice. Step 0 only (twiss, minutes): the three placements on the lattice the
+  comment names, to reproduce its figure; the cost of a 16-seed tracking there is estimated from one
+  short run (100 turns). Tracking is run if it fits in 16 jobs of at most 12 h on CRIANN; else the
+  sentence on that lattice leaves the answer and the cost is reported.
+  The answer is redrafted from (a) to (d): measured statements only, each with its number.
+- KNOWN_ISSUES 49 (to enter with the fix), results differ in the last bits between CC processor
+  sets (E2). Fix approved 2026-12-31: numpy's AVX-512 code paths off in the job environment
+  (`NPY_DISABLE_CPU_FEATURES` in `_job_env.sh`, every site), feature names read from the numpy of the
+  image, not from memory.
+  B49, criteria before the run. Probe of E2 with the variable set, on one node with AVX-512 (class
+  of 0155) and one without (0314): (N1) the hashes of exp, log, tan, arctan, power, dot are equal on
+  the two nodes and equal to the E2 values of the set without AVX-512; (N2) the other hashes
+  (sin, cos, sqrt, sum, the C library, the tracking) are unchanged from E2; (N3) numpy reports the
+  AVX-512 features as disabled. Run code: lattice, 2e4, 100 turns, no wake, seed 1, plain
+  `submit_tmci.sh` on both nodes with the variable: (N4) 16 of 16 bunch datasets bit for bit between
+  the two nodes; control without the variable on the same two nodes: they differ (else the test
+  does not see the effect, and N4 proves nothing). Reported: time per chunk with and without the
+  variable on the AVX-512 node. Fail of N4 with N1 passing: another library dispatches on the
+  processor; it is searched (BLAS threads, scipy), not patched blind. Tag only on a pass.
+  Stated: runs on AVX-512 nodes change in the last bits from the tag on; no stored result is redone
+  for it.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
