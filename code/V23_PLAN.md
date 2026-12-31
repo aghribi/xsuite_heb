@@ -5697,6 +5697,47 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   +- 0.31 %). Not run: tracking on the FCC-ee thin lattice, where the PR reports +-3 % between
   entrance and exit. Draft answer for the PR thread in `p3/DRAFT_ANSWER.md`, not posted.
   Consequence for this code: none in production (kick_as_co; lattice sliced).
+- KNOWN_ISSUES 46 fix, step 1, runs (2026-12-31; CC flash, ccwslurm0314; `b46/b462.py`, b462.log,
+  smoke.py, smoke.log, s3_b46_smoke.png).
+  First submission (9cf2785; 1059119 to 1059128): the two reference arms completed, the eight jobs of
+  the new code failed at the start. Two bugs of the step 1 code. (1) The kick points were written
+  through the inputs group of the result file, closed since `_set_params`: now through
+  `_rewrite_output` on a fresh run (2f4f809). (2) Every map with more than one kick point: the segment
+  between the cavity exit (s 79304.231 m, the point of the local table and an existing cut) and the
+  kick point at 79314.231 m holds no radiation, and its closed-orbit energy change came out at
+  +2.776e-6 eV (1.4e-16 of p0c, the rounding of ptau); the negative share failed the assert of
+  LineSegmentMap on the damping rate. Now: share 0 when the gain is below 4 eps p0c, an error naming
+  the segment above that (99f417d). Wrong statement of mine in between, corrected: the fixed-energy
+  maps had not passed with 16 points (three logs read out of eight). The end mails of the first ten
+  jobs were not staged (job ids not registered on my side); found by one look at the queue.
+  B46.2 Identity: PASS. Map 1e5 x 300 turns, reference 1059119 (56e7a0d) against new 1059790
+  (2f4f809, WAKE_KICKS=1): 16 of 16 bunch datasets bit for bit. Lattice 2e4 x 100 turns, reference
+  1059121 against new 1059791: 16 of 16. One kick point, the line end, weight 1. The change of
+  99f417d acts only on a segment of negative share, which the one-kick map does not have (it built
+  before the change); the identity was not rerun at 99f417d.
+  Smokes (99f417d unless stated; map, 1e11, T0.2, equilibrium start, 1e5, 300 turns, seed 1), last
+  50 turns, sigma_delta [1e-3], sigma_z [mm], emit_x [nm], emit_y [pm]: one kick (1059790) 1.185,
+  5.300, 106.2, 68.3; n 8 with the RF table (1060803) 1.018, 4.866, 123.9, 63.1; n 16 with it
+  (1060804) 1.017, 4.868, 108.7, 51.8; n 32 with it (1060805) 1.019, 4.870, 112.0, 52.4; n 16 all
+  spread (1060806) 1.012, 4.859, 115.1, 51.2. No loss, f_out_window 0, weights of the spread points
+  sum to 1 within 1e-12. With one kick sigma_delta rises through the 300 turns; with 8 to 32 kicks it
+  stays near the start value with a synchrotron-period ripple. emit_x reaches 1e-7 m in all arms
+  within 100 turns (the horizontal instability of the full table at 1e11, known). Not a result: 300
+  turns, one seed, 1e5.
+  Time per 100 turns at 1e5 on flash (4 ranks x 8 threads, mean of the 3 chunks, compile included):
+  46 s at n 8, 59 s at n 16, 68 s at n 32 with the RF table, 77 s at n 16 all spread (one job each,
+  shared node: not a scaling). The limits of B46.4 need a timing at 1e6, not taken here.
+  Ramp smoke (1060807, map, n 16, default table, 300 turns): completes, 1e5 alive, all bunch
+  datasets finite; cuts and frames built at the start of the cycle, as before the fix.
+  Lattice smoke (1059796, 2f4f809, n 16 with the RF table, 2e4, 100 turns, matched start): completes;
+  16 points at 0.0625 each (0.06248 and 0.06252), alternately in the arc dipoles (D_x 0.121 and
+  0.132 m, beta_x 36 to 45 m) and in the straights (D_x 0; beta_x 77 and 187 m), the local table at
+  the cavity exit. Seen, no verdict: 6590 of 20000 lost by turn 100 against 6252 with one kick (the
+  one-kick arm is bit-identical to the code before); first loss at turn 59 against 84, emit_x x9 at
+  turn 50 against x1.08. Matched start at 1e11 on the lattice is the known transient with losses at
+  the 91 nm boundary; the earlier growth with 16 kicks is not explained and is what B46.3 tests at
+  low intensity (consequence (g) of the design: longitudinal kicks at points with dispersion).
+  Step 1 is complete: code, B46.1 pass, B46.2 pass, smokes run. Step 2 (B46.3) waits for the user.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
