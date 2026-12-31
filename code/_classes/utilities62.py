@@ -401,9 +401,14 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, diffusion, dispersion):
     for s, a, b in zip(segs, idx[:-1], idx[1:]):
         s['share'] = (tw.eneloss_turn - loss_out if s['rf'] else -s['de']) / tw.eneloss_turn
         if s['share'] < 0:
-            raise ValueError(
-                f"map segment {tw.name[a]} to {tw.name[b]} (s {tw.s[a]:.3f} to {tw.s[b]:.3f} m) "
-                f"gains {s['de']:.3e} eV on the closed orbit: no damping share for it")
+            # A segment without radiation: its closed-orbit energy is
+            # constant to the rounding of ptau (order 1 in p0c units)
+            if s['de'] > 4 * np.finfo(float).eps * tw.particle_on_co.p0c[0]:
+                raise ValueError(
+                    f"map segment {tw.name[a]} to {tw.name[b]} (s {tw.s[a]:.3f} to "
+                    f"{tw.s[b]:.3f} m) gains {s['de']:.3e} eV on the closed orbit: "
+                    f"no damping share for it")
+            s['share'] = 0.0
     return segs
 
 
