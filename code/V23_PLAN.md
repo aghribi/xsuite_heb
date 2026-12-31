@@ -5410,6 +5410,20 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   the bunch density. The tables differ only for density structure shorter than about 0.4 mm, which
   the 0.4 mm table cannot kick and the 0.2 mm table can: the subject of the smoothing study and of
   KNOWN_ISSUES 46.
+- How the test-bunch length enters the wake kick in tracking (user question, 2026-12-31; read in the
+  code: xwakes `wakefield_from_table.py`, `wit/component.py` ComponentFromArrays, `wake_table.py`;
+  `d46/d46e_fig.py`, s3_d46e.png). It is not corrected. xwakes takes the table as the wake function:
+  linear interpolation on the table times, negative times included, zero outside. The kick on a
+  particle is the sum over the slices of (charge of the slice) x table(distance). So the beam gets
+  point wake * Gaussian(sigma_w) * its own density: the wake of the bunch lengthened to
+  sqrt(sigma_z^2 + sigma_w^2), 3.943 mm to 3.963 mm with the 0.4 mm table (+0.5 %), 3.948 mm with
+  0.2 mm (+0.13 %). A density ripple of frequency f is kicked by the true kick times
+  exp(-(2 pi f sigma_w / c)^2 / 2): at 150 GHz 0.45, 0.82, 0.95 for 0.4, 0.2, 0.1 mm; at 300 GHz 0.04,
+  0.45, 0.82. The slices (sigma_w / 5.3 wide) add their own, smaller averaging (T1: no change from
+  m 5.3 to 10.5). Earlier check on the smooth bunch: Haissinski loss 6.960, 6.962, 7.005 MeV for T0.4,
+  T0.2, T0.1 (A2). No deconvolution is applied anywhere; a point-charge wall wake exists upstream
+  (W_rw_long_point_charge.txt, named in the header of the wall files as their source; not in this
+  repo); the CST components have none.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
