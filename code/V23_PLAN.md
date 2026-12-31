@@ -5819,6 +5819,36 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   processor; it is searched (BLAS threads, scipy), not patched blind. Tag only on a pass.
   Stated: runs on AVX-512 nodes change in the last bits from the tag on; no stored result is redone
   for it.
+- E5 result (2026-12-31; stored smokes and CC flash 1062970 to 1062972 at c652bf4; `b46/e5_read.py`,
+  e5_read.log, e5_fig.py, s3_e5.png). Onset turn (emit_x minus start above twice the start), rate per
+  turn over the rise to 20 times: one kick 79, 0.1592; n 8 with the RF table 74, 0.1697; n 16 with it
+  48, 0.1591; n 32 with it 52, 0.1583; n 16 all spread 43, 0.1567. X1 (n 16, longitudinal column
+  only): no growth (emit_x 1.007 of the start at most). X2 (n 16, dispersion off): 80, 0.1593. X3
+  (one kick, dispersion off): 79, 0.1589.
+  Criteria of d1: (i) rates within 15 %: met (7 % at most). (iii) dispersion off, onset of X2 within
+  10 turns of X3: met (1 turn). (ii) NOT met as written: the first moment of x against z over sigma_z
+  at turn 1 is 8.9 um in X1 against 0.76 um with one kick, a factor 11.8, where exp(rate x shift)
+  asks for 138 (shift 31 turns). Outside the design: the centroid itself (mean x) is 9.3 um at turn
+  1 with 16 kicks (7.5 um in X1) against 0.03 um with one kick and with the dispersion off, a factor
+  of about 290 at turn 1 and 25 at turn 2; it oscillates turn to turn (X1: +7.5, +2.0, -7.0 um).
+  d4 is out (no growth without transverse wake; no pattern with the dispersion off). d2 and d3 are
+  out by (i) (sigma_z at the onset 4.92 against 4.97 mm).
+  Reading: located, not fully quantified. The earlier start needs the dispersion at the kick points
+  (X2) and the transverse wake (X1); the growth rate does not change. With the wake at points with
+  dispersion, the energy the bunch loses there moves its betatron coordinate by -D times the loss:
+  about 2.8 um per arc point at 1e11 (D 0.13 m, 7 MeV per turn over 16 points, 20 GeV; estimate,
+  not a fit). The bunch starts on the closed orbit without wake, so it starts off the orbit with wake
+  and oscillates by micrometres from turn 1: a larger start amplitude for the same instability. It is
+  the transverse counterpart of KNOWN_ISSUES 44 (start away from the stable point with wake).
+  Not shown: the size of the seed against the onset shift (factor 12 or 290 by the measure, 138
+  needed); which measure of the start amplitude the unstable mode takes. Limits: one seed, 1e5, map.
+  Consequences. For B46.3 (1e10 at most, centroid offset 0.1 sigma at emittances x 0.01): the same
+  orbit offset scales with N, about 0.9 um at 1e10 against an offset of the order of 1 um; the tune
+  is read from the oscillation frequency, which a static orbit shift does not change, but the check
+  is on the reading (reported with B46.3: centroid mean of the n 16 arms against the one-kick arm).
+  For B46.4 (full table, 1e11): the horizontal blow-up starts 30 turns earlier, of 61000; the late
+  state is what is read. Candidate fix, to propose with B46.4, not applied: start the bunch on the
+  closed orbit with wake (transverse part of the equilibrium start).
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
