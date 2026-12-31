@@ -4497,8 +4497,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   NEG 0.5 to 1 um, 1e-6 to 1e-5 Ohm m. Same direction as our ladder (finer smoothing, more blow-up);
   our 0.2 mm table does not reach our 0.9 THz peak (window 8e-4 there), so L2 does not explain the 0.4 to
   0.2 mm step by itself. They state the NEG conductivity at high frequency is uncertain (C7).
-  [UNVERIFIED] K. Oide, weak instability with a purely resistive wake, about 1995 (KEK; cited by L1 as
-  ref. 5, not read). [UNVERIFIED] E. Belli et al., Phys. Rev. Accel. Beams 21, 111002 (2018), NEG
+  (Verified 2026-12-31, see the entry of that date.) K. Oide, weak instability with a purely resistive wake, about 1995 (KEK; cited by L1 as
+  ref. 5, not read). E. Belli et al., Phys. Rev. Accel. Beams 21, 111002 (2018), NEG
   thickness and FCC-ee single-bunch thresholds (search abstract only, authorship not confirmed).
   Consequence for the next test: the second instrument should be a bunched-beam solver with radiation
   damping and no macroparticles (Vlasov-Fokker-Planck, Warnock and Ellison, as L1), with the damping
@@ -5227,7 +5227,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   seen only with damping (fig. 1: y = 6 mm lost in a few turns at 90 GeV). No formula for the transverse
   damping. Its ref. 4 (Jowett, 4th Workshop on LEP Performance, CERN SL/94-06, 1994, p. 47) is the full
   account: not read.
-  (3) [UNVERIFIED] Jowett, EPAC 1996 (https://jowett.web.cern.ch/papers/epac96/dynpost1.pdf): behind
+  (3) Jowett et al., EPAC 1996, p. 905 (read on JACoW 2026-12-31, see the entry of that date; the file at
+  https://jowett.web.cern.ch/papers/epac96/dynpost1.pdf): behind
   the CERN login, not read; title and content not confirmed.
 - KNOWN_ISSUES 48, what is left after the fix (checked 2026-12-30 on B48 L100, 1030157; question of
   Adnan Ghribi: would NaN in the samples do more harm?).
@@ -5351,8 +5352,8 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   1 / sigma 1.52, 1.56); NEG 50 nm 17.4, 55.8, 200.8 (1.69, 1.85); NEG 150 nm 25.5, 95.0, 390.9 (1.90,
   2.04); NEG 300 nm 38.4, 158.5, 615.0 (2.04, 1.96). So 0.4 to 0.2 mm is x3.73 on the reference wall
   (x4.32 on the positive peak), x2.88 on bare copper. Reading: bare copper follows sigma^-3/2, the law
-  of the resistive-wall wake potential of a Gaussian bunch (textbook, A. Chao 1993 ch. 2: [UNVERIFIED]
-  in the source this session; the Cu files give 1.52). The coating adds a term of exponent 2 and
+  of the resistive-wall wake potential of a Gaussian bunch (A. Chao 1993 ch. 2, eq. 2.16 and 2.194,
+  read 2026-12-31: point wake and loss; the Cu files give 1.52). The coating adds a term of exponent 2 and
   bipolar shape, as an inductive wake (proportional to the slope of the line density, peak as
   1 / sigma^2): the wake grows with the coating thickness and turns bipolar (min / max at 0.4 mm: Cu
   -13.8 / +6.3, NEG 300 nm -38.4 / +29.5), while the loss factor at 0.4 mm moves little (Cu 6345, NEG 50
@@ -5486,6 +5487,116 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   squared for y1). Reading: the arm that removes the rise names the cause; the 5-turn period is checked
   against the fractional vertical tune (period 1 / |2 q_y - k|). Submitted after the inventory, with
   the LQ47d design, since both use the LQ47 drivers.
+- V3b step 1, reading (2026-12-31; five of six runs, 1030166 to 1030170; 1030171, T0.2 at 3e10, still
+  running; `mech/vfp_v3b.py`, vfp_v3b.log, s3_vfp_v3b.png). Window mean of sigma_delta over
+  natural - 1, halved grid against base grid: T0.4 1e10 +0.01 % against +20.6 %; T0.4 2e10 +177.6 %
+  against +42.8 %; T0.4 3e10 +240.0 % against +251.3 % (halved over base 0.968); T0.2 1e10 +0.01 %
+  against a base mean that is not finite (3649 NaN turns; +16.4 % without them); T0.2 2e10 +6.25 %
+  against +34.5 %.
+  Clean: NO as written, final whatever 1030171 gives. T0.4 2e10: minimum density -1.3 % of the peak
+  (limit -1 %). T0.2 2e10: minimum of sigma_delta in the window 0.9515 of natural (limit 0.98). The
+  three other runs pass (1e10: sigma_delta 1.0001 of natural at every turn of the window, minimum
+  density -9e-8 and -1e-7). Density criterion taken over the whole run (the design does not say; the
+  window alone gives the same verdict). Step 2 is not designed.
+  Reading as written: T0.4 1e10 grid artefact; T0.2 2e10 grid artefact; T0.4 2e10 partial (the excess
+  grows on the halved grid: bursts between 1.16 and 4.3 of natural from about turn 25000, thirds of the
+  window 2.99, 2.67, 2.67); T0.2 1e10 no reading as written (base mean not finite), the halved grid sits
+  at natural.
+  Reported: T0.4 step from 2e10 to 3e10 x1.22 on the halved grid (base x2.46); T0.2 over T0.4 on the
+  halved grid 1.0000 at 1e10 and 0.383 at 2e10. Waiting for 1030171: every T0.2 quantity at 3e10.
+  Not explained: the T0.4 2e10 excess rising with the finer grid; the dip of sigma_delta to 0.95 of
+  natural at T0.2 2e10 with a clean density. Outside the design: on the halved grid both tables are at
+  natural at 1e10, T0.4 bursts at 2e10 and T0.2 barely moves, so the base-grid V3 thresholds (1e10 and
+  2e10) do not stand for T0.4. The moment arrays were extracted on CC (`mech/vfp/v3b_mom/`); the full
+  files stay there. Consequence: the solver is not a clean reference below 3e10; `vfp.py` stays a
+  study script.
+- BM, reading (2026-12-31; CC flash, ccwslurm0314, 1050887, 1051143, 1051362, one experiment id; logs,
+  run state and result in `a120/bm/`). PASS on M1 to M5 as written. M1: first job status interrupted,
+  exit code 2, Slurm state FAILED (not TIMEOUT). M2: checkpoint at turn 300 (old margin: 250). M3: margin
+  printed 14.9 min for a longest chunk of 446.6 s and a write of 0 s (2 x 446.6 s = 14.89 min; the print
+  resolves 6 s, not the 1 s of the criterion); 9.8 min left at the stop, below margin plus one chunk
+  (22.3 min). M4: elapsed 50:21 of 1 h. M5: 800 turns written, contiguous, n_alive 20000 at every turn;
+  steps of sigma_z, sigma_e, emit_x, emit_y at turns 300 and 550 between 0.2 and 2.0 of the median
+  turn-to-turn step.
+  The chain took three jobs: the second also stopped itself (turn 550, 15.0 min left against a margin of
+  15.0 min, exit 2) and the third completed (43:58). The longest chunk of each job is its first, with
+  the kernel compile (447 and 451 s against 373 to 415 s after); the factor 2 on it costs one chunk per
+  job here (a sixth chunk of about 390 s would have fitted in the second job). About 10 min per job go
+  before tracking starts. Chunks were slower than sized for (274 s, B48 L50).
+  Seen, not part of the criteria: `inputs/is_resumed` of the result file is False for a resumed run; the
+  margin is tested at chunk ends only, so the first job stopped 5 min inside its margin. No tag.
+- References verified in the source (2026-12-31; Crossref, INSPIRE, arXiv; PDFs read; copies in the
+  scratchpad `lit/`).
+  Resistive wall: A. W. Chao, Physics of Collective Beam Instabilities in High Energy Accelerators
+  (Wiley, 1993), ch. 2 (archived copy of the SLAC file): eq. 2.16, field behind a point charge as
+  |z|^-3/2; eq. 2.76, impedance as |omega|^1/2; eq. 2.194, energy loss of a Gaussian bunch as
+  sigma_z^-3/2 with Gamma(3/4). Verified: the point wake and the loss. Not printed there: the wake
+  potential of a Gaussian bunch as sigma^-3/2 F(s / sigma); it follows from the point wake by scaling
+  (derived here, checked on the Cu files: exponents 1.52, 1.56).
+  Coating as an inductance: M. Migliorati, E. Belli, M. Zobov, Phys. Rev. Accel. Beams 21, 041001
+  (2018), doi:10.1103/PhysRevAccelBeams.21.041001, eq. 8, coating thinner than its skin depth:
+  Z / C = Z0 omega / (4 pi c b) {[sgn(omega) - i] delta_2 - 2 i Delta (1 - sigma_1 / sigma_2)}, called
+  "an inductive perturbation proportional to the thickness". Same form as the L derived here
+  (mu0 d C (1 - rho_Cu / rho_NEG) / (2 pi b)) with Z0 / c = mu0. Not in the paper: the wake term in the
+  slope of the line density (a consequence of Z in -i omega, derived here).
+  E. Belli, P. Costa Pinto, G. Rumolo, A. Sapountzis, T. Sinkovits, M. Taborelli, B. Spataro, M. Zobov,
+  G. Castorina, M. Migliorati, Electron cloud buildup and impedance effects on beam dynamics in the
+  Future Circular e+e- Collider and experimental characterization of thin TiZrV vacuum chamber
+  coatings, Phys. Rev. Accel. Beams 21, 111002 (2018), doi:10.1103/PhysRevAccelBeams.21.111002: NEG
+  thickness 1000 to 50 nm against the microwave and TMCI thresholds; wake input a 0.4 mm Gaussian bunch.
+  K. Oide, A Mechanism of Longitudinal Single-Bunch Instability in Storage Rings, Part. Accel. 51
+  (1995) 43-52 (KEK Preprint 94-138): purely resistive wake, threshold intensity zero.
+  J. M. Jowett, Y. Alexahin, F. Ruggiero, S. Tredwell, The Dynamic Aperture of LEP at High Energy,
+  Proc. EPAC 1996, p. 905-907 (MOP028L): limits from radiative beta-synchrotron coupling and the
+  radiation loss in quadrupoles at large amplitude; no formula. Whether the file `dynpost1.pdf` is
+  this paper: [UNVERIFIED] (CERN login).
+  J. M. Jowett, Dynamic aperture for LEP: physics and calculations, Proc. 4th Workshop on LEP
+  Performance, CERN SL/94-06 (1994), p. 47-71: reference confirmed on INSPIRE; text not read (CERN
+  login), so whether it gives the formula stays [UNVERIFIED].
+  arXiv:1811.04554 is published: A. Bogomyagkov, S. Sinyatkin, S. Glukhov, E. Levichev, Phys. Rev.
+  Accel. Beams 22, 021001 (2019), doi:10.1103/PhysRevAccelBeams.22.021001 (matched by title and
+  authors on Crossref; the journal text was not opened).
+  Still [UNVERIFIED]: the conductivity model of the IW2D run (not a literature item; E1), the loss
+  factors of the impedance model against k_loss (line of issue 44).
+- E0, inventory of the unexplained (2026-12-31; read only; `e0/inventory.md` in the scratchpad, copied
+  to the analysis archive). 37 distinct findings: 21 open rows, 8 explained by a later entry, 8
+  superseded by a fix or a redesign. Open, by what they can change: (1) T0.2 mean below the solver
+  (E3); (2) solver grid, 17 % (V3b above: not clean); (3) 0.4 mm table, 1e6 runs oscillate and 2.5e5
+  do not; (4) white-noise estimate 1.8 above the 0.1 mm heating; (5) 91 nm boundary, cause inside the
+  lattice; (6) LQ47d excess 1.109 and 1.137; (7) 4.4-turn oscillation of emit_y (1 / 0.225, the
+  fractional horizontal tune: a candidate, not checked); (8) emit_y first-turn rise (E4); (9) IBS
+  lattice minus map +0.19 % at 1e11; (10) coated wall below 0.2 mm (E1); (11) which transverse term
+  drives the horizontal instability; (12) tune spread at saturation near Qs; (13) CC node groups (E2);
+  (14) D1 against the full wake; (15) static x offset -4.5 um on the lattice; (16) y slope below
+  DELPHI mode 0; (17) map seed spread above the lattice one; (18, 19) zeta centroid on ring2 and what
+  kick_as_co evaluates (upstream); (20) five marks below the resolution of their tests; (21) three
+  non-physics marks. Items 3 and 4 ride on B46.4; 6, 7, 11, 12, 14, 15, 17 need stored data or seconds
+  of twiss only: designs to follow, one entry each, before any reading.
+- KNOWN_ISSUES 46 fix, step 1, code (9cf2785; 2026-12-31). `--wake_kicks n` (`WAKE_KICKS`) and
+  `--wake_local <table>` (`WAKE_LOCAL`) in `run_simulation.py`, `submit_tmci.sh`, `submit_ramp.sh`;
+  `--wake_split` removed. Kick points: `wake_kick_points` (first element at or after k C / n; the
+  line end last); weights the length since the previous point over C. Map: the interior points are
+  map cuts; each transverse kick sits in a ChromaticFrame pair built from the fit of its own cut
+  (`segment_chromaticity` now returns the fit of every cut). Lattice: the wake elements go in before
+  the element of the point; the index of the IBS kick and of the coupling noise is shifted by the
+  elements inserted before it. Local table: `rf_scaling.py --rf_only` writes the RF term alone
+  (`heb_wake_rf800_ref_rfonly.csv` on the grid of the tables of the ladder, `_rfonly_grw.csv` on the
+  0.003 mm grid); the run refuses a local table on another time grid (the default
+  `heb_wake_total.csv` is on another grid: no local table with it). Recorded: `inputs/wake_kick_points`
+  (name, s, weight, local, beta_x, beta_y, dx) and the local file with its sha256 in the input record.
+  Not done in step 1: `submit_wake_beta_bench.sh` (B46.3, step 2).
+  B46.1 (`tests/test_wake_kicks.py`, laptop, seconds): PASS. One point: the line end, weight exactly
+  1. 8, 16, 32 points: weights sum to 1. Kicks in px, py, delta of 2e4 particles, largest difference
+  over the largest kick: 8 elements of weights w_k against one 3.2e-16, 32 against one 8.5e-16, local
+  and the rest against the full table 4.8e-16, local and 16 elements of the rest 4.8e-16 (limit 1e-12).
+  Submitted (CC flash, jobping jp-05f6a8, worktrees xsuite_heb.v23-k46 at 9cf2785 and, for the
+  reference arms, xsuite_heb.v23-m49 at 56e7a0d: no code change between 56e7a0d and 1c9887c). B46.2,
+  seed 1, 1e11, T0.2, window 10 sigma_z: map 1e5 x 300 turns, equilibrium start, reference 1059119,
+  new with WAKE_KICKS=1 1059120; lattice 2e4 x 100 turns, matched start, reference 1059121, new
+  1059122. Smokes: map n 8, 16, 32 with the RF table 1059123 to 1059125, map n 16 without it 1059126,
+  ramp on the map n 16 (default table, 300 turns) 1059128. Added to the design: a lattice smoke at
+  n 16 with the RF table (1059127), since the insertion in the lattice is new code and B46.2 does not
+  exercise it.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
@@ -6017,6 +6128,7 @@ Checked 2026-12-15 on INSPIRE and Crossref (existence, authors, ids). Content of
 
 Read in the source 2026-12-30 (study 3, issue 47 and A120):
 - A. Bogomyagkov, E. Levichev, S. Sinyatkin, S. Glukhov, Dynamic aperture limitation in e+e- colliders
-  due to synchrotron radiation in quadrupoles, arXiv:1811.04554v1 (2018). Journal reference not checked.
+  due to synchrotron radiation in quadrupoles, arXiv:1811.04554v1 (2018); published as Phys. Rev.
+  Accel. Beams 22, 021001 (2019), doi:10.1103/PhysRevAccelBeams.22.021001 (Crossref, 2026-12-31).
 - F. Barbarin, F. C. Iselin, J. M. Jowett, Particle Dynamics in LEP at Very High Energy, Proc. EPAC 1994,
   p. 193-195 (JACoW, e94/PDF/EPAC1994_0193.PDF). No DOI.
