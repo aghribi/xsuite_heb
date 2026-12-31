@@ -398,8 +398,12 @@ def map_segments(line, tw, idx, dmu1, dmu2, dzeta, diffusion, dispersion):
         segs[-1].update(segment_orbit(
             tw, a, b, eta, segs[-1]['slippage_length']))
     loss_out = -sum(s['de'] for s in segs if not s['rf'])
-    for s in segs:
+    for s, a, b in zip(segs, idx[:-1], idx[1:]):
         s['share'] = (tw.eneloss_turn - loss_out if s['rf'] else -s['de']) / tw.eneloss_turn
+        if s['share'] < 0:
+            raise ValueError(
+                f"map segment {tw.name[a]} to {tw.name[b]} (s {tw.s[a]:.3f} to {tw.s[b]:.3f} m) "
+                f"gains {s['de']:.3e} eV on the closed orbit: no damping share for it")
     return segs
 
 
@@ -2394,15 +2398,8 @@ class _collective_():
                           f"{', local table' if p['local'] else ''}, beta {p['beta'][0]:.3f} / "
                           f"{p['beta'][1]:.3f} m (<beta> {avg[0]:.3f} / {avg[1]:.3f} m, factors "
                           f"{p['scale'][1]:.4f} / {p['scale'][2]:.4f}), D_x {p['dx']:.4f} m")
-                if self._inputs_group is not None:
-                    g = self._inputs_group.create_group('wake_kick_points')
-                    g.create_dataset('name', data=np.array(
-                        [p['name'] for p in self.wake_points], dtype='S'))
-                    for key, value in (
-                            ('s', 's'), ('weight', 'weight'), ('local', 'local'), ('dx', 'dx'),
-                            ('beta_x', lambda p: p['beta'][0]), ('beta_y', lambda p: p['beta'][1])):
-                        g.create_dataset(key, data=[
-                            value(p) if callable(value) else p[value] for p in self.wake_points])
+                if not getattr(self, 'is_resumed', False):
+                    self._rewrite_output(self._record_wake_points)
             else:
                 tables = None
             tables = comm.bcast(tables, root=0)
@@ -2483,6 +2480,17 @@ class _collective_():
         line.element_names = line.element_names[:-1]
         line.append_element(element, name)
         line.append_element(line.env.elements[out], out)
+
+    def _record_wake_points(self, h5):
+        """Wake kick points of the run in inputs/wake_kick_points."""
+        g = h5['inputs'].create_group('wake_kick_points')
+        g.create_dataset('name', data=np.array(
+            [p['name'] for p in self.wake_points], dtype='S'))
+        for key, value in (
+                ('s', 's'), ('weight', 'weight'), ('local', 'local'), ('dx', 'dx'),
+                ('beta_x', lambda p: p['beta'][0]), ('beta_y', lambda p: p['beta'][1])):
+            g.create_dataset(key, data=[
+                value(p) if callable(value) else p[value] for p in self.wake_points])
 
     def _insert_collective(self, line, element, name, point, transverse):
         """Insert a collective element at a wake kick point inside the
