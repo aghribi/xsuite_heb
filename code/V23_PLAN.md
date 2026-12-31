@@ -5643,6 +5643,28 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   not tested), so that every CC node gives the bits of the second set. It changes results at rounding
   level on the first set: a KNOWN_ISSUES entry and a benchmark (the probe on both sets) come first.
   Seen in the job logs: the CC home is at 92 % of its quota.
+- P2 result (2026-12-31; CRIANN debug 3557555, diagnostic 3557561; `pr1025/p2/` on CRIANN and in the
+  scratchpad, pr1025_p2.png). Ring3 = ring2 with one thin kick per bend (Teapot(1); qx 8.860, qy 9.381,
+  qs 0.0920, Q' 0). Control: pass (half and half against the PR 4.6e-7, limit 1e-5; table closes to
+  1.4e-15). Gate: MISSED. Entrance against exit: 0.035 % at most (sigma_pzeta, eps_zeta), 0.017 % in
+  eps_x, 0.0006 % in sigma_x, against the 1 % required. No tracking, as written.
+  Why (diagnostic outside the design): the excitation of the bends after QF alone gives (entrance -
+  exit) / half and half = -9.80 % in eps_x (-6.80 % in sigma_x^2), the bends after QD alone +9.78 %
+  (+6.80 %); the two families cancel by the mirror symmetry of the FODO cell (D' jumps across a thin
+  bend from -0.166 to -0.089 after QF and from +0.088 to +0.166 after QD). A symmetric ring cannot
+  test the placement, whatever the slicing. Not looked into: the 0.035 % in the longitudinal metrics,
+  which does not cancel between the families.
+- P3, third ring (design, before any run; follows the gate of P2). Ring4 = ring2 with the bends after
+  QF as one thin kick and the bends after QD in 16 slices, so that the placement of the QD family
+  matters little and that of the QF family does not cancel. Step 0, control and gate as P2 (half and
+  half against the PR within 1e-5, table closes within 1e-8; entrance against exit 1 % or more on at
+  least one of the 8 metrics). Expected from the P2 diagnostic, not computed on this ring: about 10 %
+  in eps_x. Tracking (gate met), interval and reading as P2. Added check before the reading: the
+  tracking of ring4 with radiation and no excitation reproduces the damping constants of the twiss
+  within 1 % (the tracking is valid on a thin bend). Limits as P2; in addition the ring is asymmetric
+  by construction, far from a real lattice: the test says whether the split of the PR is right for a
+  thin radiating kick, not how much it matters on a sliced lattice (0.014 % on ours, 3 % on the
+  FCC-ee thin lattice by the PR's own statement, not checked here).
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
