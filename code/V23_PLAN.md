@@ -5269,6 +5269,79 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   below the solver; the RF was left lumped at the cavities.
   Next (to propose, user decision): the fix of KNOWN_ISSUES 46, the wake applied at several points of
   the ring with every column, which needs the optics and the frame of each kick point.
+- KNOWN_ISSUES 46, design of the fix (2026-12-31; written before any code or run; waits for the user's
+  approval).
+  Problem. The wake of the whole ring is applied in one kick per turn. A density ripple of wavelength l
+  is phase mixed between two kicks by 2 pi * 0.84 mm * (sigma_delta / 1e-3) / (n l) rad rms, n the
+  number of kicks per turn (alpha_p C = 0.837 m). With n 1 this is 5.3 rad at 300 GHz: the map lets the
+  bunch see a ripple the ring would have mixed. Solver (V2) and tracking (T46) both lose the 0.4 to
+  0.2 mm step when the wake acts in several kicks.
+  Analysis before the runs.
+  (a) Kicks. n points at s_k = k C / n from the line start (the first element at or after s_k; k = n is
+  the line end, the kick point of today). Weight w_k = length since the previous point / C; sum 1 by
+  construction. n 8 gives the points ip_2 to ip_8 and the line end, the cuts of T46.
+  (b) Longitudinal. Kick k carries w_k of the longitudinal column. Total loss unchanged to first order
+  in the slip between the kicks.
+  (c) Transverse. The dipolar columns are weighted to <beta> (KNOWN_ISSUES 12); kick k at local beta_k
+  carries w_k <beta> / beta_k per plane. First-order coherent tune shift: sum_k beta_k w_k <beta> /
+  beta_k = <beta>, the value of one kick. On the map each kick sits in its own ChromaticFrame pair
+  with the lattice optics in delta of its point (KNOWN_ISSUES 36): `segment_chromaticity` already holds
+  beta and alpha against delta at every cut and keeps the line end only. On the lattice no frame.
+  (d) Phase mixing left per kick interval at 300 GHz (the band the 0.2 mm table adds) and 1e-3: 0.66 rad
+  at n 8, 0.33 at 16, 0.16 at 32; at 600 GHz (0.1 mm table) twice that. "Small against 1" is not a
+  rule: the number of kicks is shown converged in tracking (B46.4). Solver reference: n_s 16 against 4,
+  sigma_delta +4.1 % (T0.4) and -0.6 % (T0.2), ratio T0.2 / T0.4 1.039 against 1.088.
+  (e) What is spread. The total table, every component by length. Checked on the component files
+  2026-12-31 (rf_scaling.model, peak of |W|): the resistive wall is 98.2 % (0.4 mm) and 99.2 % (0.2 mm)
+  of the longitudinal peak, the RF cavities 2.6 % and 0.7 %, bellows 4.3 % and 1.2 %, BPM below 1 %; in
+  dipole_x the RF is 32 % and 19 % of the peak. The RF cavities sit in one straight, so their wake is
+  one kick per turn in the machine: spreading it misplaces at most 2.6 % of the longitudinal peak, and
+  in the transverse planes keeps the first-order tune shift (c). Alternative not taken: RF component
+  at the cavities, the rest spread (needs a component table per run in place of one total table).
+  (f) Not changed: RF at the cavities (T46 reproduced the solver with it lumped), IBS kick point,
+  damper (one device), wake window and slices, equilibrium start (it uses the summed table).
+  (g) Stated consequence: kick points inside the arcs have dispersion, so the longitudinal kick there
+  moves the betatron coordinate by -D delta_kick. This is the machine's own coupling (the wall is in
+  the arcs); with one kick at the line end it was taken at one point. emit_x is reported for it.
+  Code (final shape, one option). `--wake_kicks n` (`WAKE_KICKS`), map and lattice, every column;
+  `--wake_split` is removed (T46 stays reproducible at fcf2ff1). Map: the n - 1 interior points become
+  map cuts beside the existing ones (line start, IBS kick point, cavities, MAP_CUTS); the wake kicks
+  at the n points only. Lattice: the wake elements are inserted at the same elements. Recorded in the
+  run inputs: n, the element name, s, beta_x, beta_y, D_x and weight of each kick. Default 1 until
+  B46.4 is read; the default after it is a user decision (it changes every result with wake).
+  Benchmarks, criteria before the runs.
+  B46.1 Linearity (test in tests/, seconds, no cluster). n wake elements of weights w_k at one place
+  against one element of the full table, one bunch, all columns: kicks equal within 1e-12 relative.
+  B46.2 Identity. `--wake_kicks 1` against the commit before: 16 of 16 bunch datasets bit for bit, map
+  (1e5, 300 turns) and lattice (2e4, 100 turns), both on the flash node (one node group).
+  B46.3 Transverse, first order. The step 6 set (`submit_wake_beta_bench.sh`: N 0, 1e9, 2.5e9, 5e9,
+  1e10, 3 seeds, beta_eff = -dQ / dX per plane), three arms at the new commit: map n 1, map n 16,
+  lattice n 16. Pass: beta_eff of map n 16 against map n 1, and of lattice n 16 against map n 16,
+  within the seed limit or 2 % in both planes (the criterion of step 6).
+  B46.4 Convergence in n. Map, 1e11, full table, equilibrium start, 1e6, window 10 sigma_z, 61000
+  turns; T0.4 and T0.2; n 8, 16, 32; seeds 1, 2, 3 (18 runs). Metric: sigma_delta over turns 30000 to
+  61000 (decision of 2026-12-28), seed mean; seed spread = (max - min) / mean over the 3 seeds.
+  Control: at n 32, the same cuts with one kick (seed 1, both tables) within 3 % of the one-kick runs
+  without cuts (1.5185e-3, 0.7300e-3), as T46 (found there: 0.3 and 1.9 %); else the cuts move the
+  state and the scan is void.
+  Converged at n: |sigma_delta(n) / sigma_delta(32) - 1| not above the larger seed spread of the two,
+  on both tables. Adopted n: the smallest converged one. If 16 does not agree with 32: not converged,
+  n 64 is designed next and nothing is adopted. Fix effective: ratio T0.2 / T0.4 at the adopted n
+  below 1.2 (the reading of T46). Stated resolution: a bursting state, so the seed spread is a few
+  percent (T46: 1.3 and 3.8 % between two seeds); a change smaller than that is not seen.
+  Reported, no criterion: T0.1 at n 16 and 32 (seeds 1, 2); n 8 with the longitudinal column only,
+  seeds 1 and 2, against T46 arm S; emit_x, emit_y, burst range and period, f_out_window, losses,
+  5000-turn blocks, time per turn against n.
+  Sizing. Smoke on flash first (1e5, 300 turns, n 8, 16, 32, all columns): time per turn, weights,
+  beta_k and D_k printed. T46 took 28 to 35 h at 10 longitudinal kicks; the limits of B46.4 come from
+  the smoke (htc, 7 days at most). Ramp: a 300-turn map ramp smoke at n 16 (runs, cuts and frames
+  built along the cycle).
+  Steps, each with the user's approval: 1 code, B46.1, B46.2, smokes; 2 B46.3; 3 B46.4; 4 default,
+  KNOWN_ISSUES 46 with the list of affected runs, tag. No tag before B46.3 and B46.4 pass as written.
+  Limits. One intensity (1e11) and one optics in the scan; the lattice is not run to the late state
+  (5 to 10 s per turn at 2e4), so the lattice arm is checked at first order only (B46.3); the 12 to
+  20 % of T0.2 below the solver is not addressed by the fix (the solver grid check V2g differs by 17 %
+  itself); the RF share in (e).
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
