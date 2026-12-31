@@ -33,6 +33,13 @@ export XSH_JOB_START="$(date +%s)"   # with XSH_TIME_S (tools/xsh-submit): the j
 export XSH_JOB_NAME="${SLURM_JOB_NAME:-${XSH_JOB_NAME:-local}}"
 export XSH_NTASKS="${SLURM_NTASKS:-${XSH_NTASKS:-1}}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-${XSH_CPUS:-1}}"
+# One numerical code path on every x86 processor (KNOWN_ISSUES 49): numpy
+# and its OpenBLAS otherwise take AVX-512 kernels where the node has them,
+# and results differ in the last bits between nodes.
+if [ "$(uname -m)" = x86_64 ]; then
+    export NPY_DISABLE_CPU_FEATURES="AVX512F AVX512CD AVX512_KNL AVX512_KNM AVX512_SKX AVX512_CLX AVX512_CNL AVX512_ICL AVX512_SPR"
+    export OPENBLAS_CORETYPE=Haswell
+fi
 export CFLAGS="-w -Wno-maybe-uninitialized"
 export PYTHONUNBUFFERED=1
 export HDF5_USE_FILE_LOCKING=FALSE

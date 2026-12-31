@@ -770,3 +770,29 @@ Benchmark B48b (CC 1050885, 1050886, flash): NaN exactly where the particle obje
 (451842 sample entries, 1854 of 4000 tune rows per chunk), the other samples and the 16 bunch datasets
 bit-identical to the run before the change, a map run without loss identical to its stored partner with no NaN,
 the notebook limits finite; the code before fails the first criterion. B48b passes; v23.9.11.
+
+## 49. Results differ in the last bits between processors with and without AVX-512
+
+The same commit, seed and inputs give bunch statistics that differ between two sets of CC nodes: from the
+float32 resolution at the first turns to 4.9e-7 in emit_x at turn 4000 (C47c, 2026-12-30), and 7e-5 in emit_x
+by turn 100 on a lattice run with IBS (B49 control). Runs repeat exactly within a set. Cause (E2, 2026-12-31):
+the sets are processors with AVX-512 (EPYC 9335, 9745) and without (EPYC 7453, 7302). numpy 2.3.5 selects
+AVX-512 code for exp, log, tan, arctan and power where the processor has it, and the OpenBLAS bundled with
+numpy and scipy (0.3.30, DYNAMIC_ARCH) selects its kernel by processor (np.dot). Both round the last bit
+differently. sin, cos, sqrt, sum, the C library and the compiled tracking kernel give the same bits on the 7
+nodes probed; library versions are identical.
+
+Affected: any comparison bit for bit, or below the growth of a rounding difference along the run, between runs
+on the two sets. No physics result: the differences are rounding. Stored runs are not redone; the node of a run
+is in its job log.
+
+Fix (approved 2026-12-31): on x86_64, `_job_env.sh` exports `NPY_DISABLE_CPU_FEATURES` with the nine AVX-512
+dispatch names of the image's numpy and `OPENBLAS_CORETYPE=Haswell`. Benchmark B49 (V23_PLAN.md study 3;
+CC 1063249 to 1063254, ccwslurm0155 with AVX-512 against ccwslurm0314 without): with the variables the six
+functions give the same hashes on both nodes, equal to the values without AVX-512; the other hashes and the
+tracking are unchanged; a lattice run (2e4, 100 turns, no wake, seed 1) gives 16 of 16 bunch datasets bit for
+bit between the two nodes, where the control without the variables differs in 14 of 16; on the node without
+AVX-512 the run is bit-identical with and without the variables. B49 passes; v23.9.12. From this tag, runs on
+AVX-512 nodes differ in the last bits from earlier runs on the same nodes. Not covered: other processor
+classes and sites (tested on two classes at CC), runs with wake, the map. The x86_64 guard was added after
+the benchmark (the Haswell kernel name means nothing on ARM); on x86_64 the exports are the ones tested.

@@ -5849,6 +5849,34 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   For B46.4 (full table, 1e11): the horizontal blow-up starts 30 turns earlier, of 61000; the late
   state is what is read. Candidate fix, to propose with B46.4, not applied: start the bunch on the
   closed orbit with wake (transverse part of the equilibrium start).
+- B49 result (2026-12-31; CC 1063249 to 1063254, jobping jp-1a6290, worktree xsuite_heb.v23-e2 at
+  1c9887c with the edit of `_job_env.sh` uncommitted; `b49/b49_probe.py`, b49_read.py, b49_read.log).
+  PASS on N1 to N4, control valid.
+  Deviation, found before the jobs: np.dot does not follow numpy's dispatch. numpy bundles OpenBLAS
+  0.3.30 (DYNAMIC_ARCH; scipy a second copy), which picks its kernel by processor: SkylakeX on a
+  node with AVX-512 (read on the login node), Haswell with `OPENBLAS_CORETYPE=Haswell`. The fix is
+  two variables: `NPY_DISABLE_CPU_FEATURES` with the nine AVX-512 names of `__cpu_dispatch__` of the
+  image (AVX512F, AVX512CD, AVX512_KNL, AVX512_KNM, AVX512_SKX, AVX512_CLX, AVX512_CNL, AVX512_ICL,
+  AVX512_SPR; none in the baseline SSE, SSE2, SSE3) and `OPENBLAS_CORETYPE=Haswell`. They reach
+  python through the environment that apptainer exec passes (recorded by the probe inside the image).
+  N1: exp, log, tan, arctan, power 1.5, dot equal on ccwslurm0155 (EPYC 9335) and ccwslurm0314 (EPYC
+  7453) and equal to the E2 values without AVX-512. N2: the 10 other function hashes and the 64
+  tracking entries unchanged from E2. N3: the nine names off on 0155 (sub-features AVX512VL, BW, DQ
+  and others still listed by numpy; it dispatches on the group names). N4: lattice, 2e4, 100 turns,
+  no wake, IBS on, seed 1, 4 ranks x 8 threads: 16 of 16 bunch datasets bit for bit between the two
+  nodes (1063251, 1063252). Control without the variables (1063253, 1063254; the run script with one
+  unset line): 14 of 16 differ, first at turns 22 to 27, at most 7.2e-5 in emit_x, 2.3e-5 in
+  sigma_e, 1.7e-5 in sigma_z. Added: on 0314 the run with the variables is bit-identical to the run
+  without, so the set without AVX-512 keeps its bits.
+  Time per 50-turn chunk, with against without (jobs side by side on each node, not a clean
+  timing): 314 against 363 s on 0155, 466 against 557 s on 0314. No slowdown seen.
+  Not covered: other processor classes (EPYC 9745, 7302, Intel) and sites, runs with wake, the map.
+  Not identified, and no longer needed on these two classes: which numpy call of the run code
+  carried the difference.
+  Committed with a guard added after the benchmark: the two exports only on x86_64 (the kernel name
+  Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
+  KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
+  B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
