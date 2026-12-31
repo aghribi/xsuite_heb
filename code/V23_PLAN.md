@@ -5620,6 +5620,29 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Limits: DC conductivities (NEG near 1 THz uncertain), no roughness (`neg_cu_rough` not covered),
   three walls circular with the model. [UNVERIFIED] in a source: the resonance formula (same form
   recalled for the synchronous mode of a pipe with a thin layer, Bane and Novokhatski; not read).
+- E2 result (2026-12-31; CC 1059091 to 1059097, one probe job per named node, worktree
+  xsuite_heb.v23-e2 at 1c9887c; `e2/e2_probe.py`, e2_read.py, e2_read.log): g1 holds as written.
+  Nodes: 0155 (EPYC 9335), 0373 (EPYC 9745), 2081 and 2064 (EPYC 9335) have AVX-512; 0360 and 0314
+  (EPYC 7453) and 0086 (EPYC 7302) do not. The C47c groups are these two sets (0155, 0373 against
+  0314, 0360; 0156 and 0363 not probed, same Slurm class as 0155 and 0360). numpy 2.3.5 dispatches
+  on it (AVX512F to AVX512_ICL found or not). Hashes on 1e6 fixed doubles: np.exp, np.log, np.tan,
+  np.arctan, power 1.5 and np.dot take two values, split exactly along AVX-512; np.sin, np.cos,
+  np.sqrt, np.sum and the C library through math (sin, cos, exp, atan, log, sqrt) are identical on
+  the 7 nodes. Tracking (file lattice, slicing of the run code, mean radiation, 100 particles on a
+  fixed grid, 10 turns, serial context): 65 of 65 hashes identical on the 7 nodes, so g2 is out
+  for the kernel alone. Versions identical (numpy 2.3.5, glibc 2.39, xtrack 0.98.12, xobjects
+  0.5.12); the host kernel minor release differs but not along the split: g3 out.
+  Deviations: lattice without the RF knobs of the run code; tan, arctan, power, dot, sum and the
+  math hashes added; jobs placed with --nodelist. No figure (a table of hashes).
+  Not shown: which numpy call of the run code carries the difference into a run (bunch
+  generation, twiss, taper, matching or statistics; mean_x differs from turn 1 in C47c). The
+  kernel being identical, the entry is on the Python side. Consequence until that is found: paired
+  comparisons run on one processor set (AVX-512 or not), and the node is recorded with the run.
+  Candidate fix, to propose, not applied: switch the AVX-512 dispatch of numpy off in the job
+  environment (NPY_DISABLE_CPU_FEATURES; numpy documents the variable, its effect on these hashes is
+  not tested), so that every CC node gives the bits of the second set. It changes results at rounding
+  level on the first set: a KNOWN_ISSUES entry and a benchmark (the probe on both sets) come first.
+  Seen in the job logs: the CC home is at 92 % of its quota.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
