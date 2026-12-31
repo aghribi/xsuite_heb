@@ -5401,6 +5401,15 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   0.1 mm the fit fails (121 nH). The layer is no longer a pure inductance towards the 0.9 THz
   resonance of the coated wall (zspec entry of 2026-12-25). This is where the faster-than-sigma^-2
   growth from 0.2 to 0.1 mm sits; consistent with the resonance, not shown to be it.
+- Q1, third reading (user: "I mean the increase from 0.4 to 0.2 for RW"; `d46/d46d_fig.py`,
+  s3_d46d.png). The two tables are one wall wake seen through two test bunches (0.4 and 0.2 mm), not
+  two wakes. The point wake is singular at short distance; a shorter test bunch averages it less, so
+  the table peak is higher. Check: the 0.2 mm table smoothed to 0.4 mm gives the 0.4 mm table (peak
+  -25475.3 against -25473.8 V/pC, 6e-5); smoothed to 1 and 4 mm both give -5200.7 and -542.0 V/pC
+  (5e-6 and 7e-8). For the 4 mm beam the x3.73 does not exist: the tracking convolves the table with
+  the bunch density. The tables differ only for density structure shorter than about 0.4 mm, which
+  the 0.4 mm table cannot kick and the 0.2 mm table can: the subject of the smoothing study and of
+  KNOWN_ISSUES 46.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
