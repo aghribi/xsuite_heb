@@ -5424,6 +5424,68 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   T0.2, T0.1 (A2). No deconvolution is applied anywhere; a point-charge wall wake exists upstream
   (W_rw_long_point_charge.txt, named in the header of the wall files as their source; not in this
   repo); the CST components have none.
+- Decisions of the user (2026-12-31, afternoon): go for the second ring test of xtrack PR 1025, then a
+  draft answer (not posted without a word); CRIANN cleanup approved; explain the unexplained; verify the
+  unverified references; read the finished runs; start step 1 of the KNOWN_ISSUES 46 fix.
+- xtrack PR 1025, second ring (design P2, before any run). Question: does tracking with quantum
+  excitation support the placement of the PR (excitation of an element half at its entrance, half at its
+  exit) against all at the entrance or all at the exit?
+  Ring: ring2 of the first check (40 FODO cells, 25 GeV, one cavity per cell, Q' 0) with each bend as one
+  thin kick instead of 5 slices, so that the excitation of a bend sits at one point. PR head cb6a7fe for
+  the twiss, own rebuild (`rebuild.py`) for the three placements; tracking code as released.
+  Step 0 (seconds): the three placements and the PR on the 8 metrics of the first check (start: sigma_x,
+  sigma_zeta, sigma_pzeta, eps_x, eps_zeta; mid ring: the three sigmas). Control: half and half equals
+  the PR within 1e-5, table closes within 1e-8. Gate for tracking: entrance against exit differs by 1 %
+  or more on at least one metric (the first check resolved 0.13 to 0.39 %). Gate missed: no tracking; the
+  size is reported and a coarser ring is proposed, not run.
+  Tracking (gate met): 16 seeds x 450 particles x 6000 turns, 95 % interval, Student t over the 8
+  particle groups, as the first check; start from the half-and-half equilibrium.
+  Reading, per metric where entrance and exit differ by more than the interval half width: a placement
+  is excluded when 0 is outside the interval of tracking / placement - 1. The PR placement stands if it
+  is excluded on no such metric and each of the two others is excluded on at least one. Any other
+  outcome is reported as it is, no verdict.
+  Limits: one ring, one energy, flat (no vertical excitation), thin single-kick bends far from the
+  sliced thick elements of our lattices; the tracking places its photon kicks its own way in a thin
+  element, which is part of what is tested.
+- The unexplained, designs (2026-12-31, before any run; user: "Explain the unexplained").
+  E0 Inventory: every "not explained" or "unexplained" mark of this plan and of KNOWN_ISSUES is listed
+  with its state (explained later, with the pointer; superseded; open) and, for the open ones, the
+  rival explanations and the cheapest test that separates them. No run. The open ones get a design each.
+  E1 Coated wall, 0.2 to 0.1 mm (positive peak x7.28, loss factor x5.92 on NEG 150 nm, above the x4 of
+  an inductance). Rivals: (h1) the coating is no longer thin for the 0.1 mm bunch: the exact two-layer
+  surface impedance departs from copper plus a constant inductance; (h2) the wall model of the budget
+  has more than two layers or a frequency-dependent conductivity; (h3) a table artefact (grid of the
+  0.1 mm file). Test (laptop, seconds): longitudinal impedance of a round pipe from the exact two-layer
+  surface impedance, radius, resistivities and thicknesses read from the budget inputs (not from
+  memory), wake potential for Gaussian bunches of 0.4, 0.2, 0.1 mm, against the four wall files (Cu,
+  NEG 50, 150, 300 nm). h1 holds if the negative peak, the positive peak and the loss factor agree
+  with the files within 5 % for the four walls and three lengths, the x7.28 included. If only the
+  0.1 mm values miss: h3 examined on the file grid. Else h2: the budget inputs are read for the model.
+  E2 CC node groups (lattice runs repeat within a group of nodes and differ across groups at rounding
+  level, C47c). Rivals: (g1) the processor: instruction-set dispatch in numpy or the C library; (g2)
+  the compiled tracking kernel (built or selected per node); (g3) the software image or library
+  versions differ between nodes. Test: one probe job of minutes per hardware group seen by Slurm, same
+  image as the runs; it records the processor model and flags, the numpy dispatch and library versions,
+  the sha256 of sin, cos, exp, log, sqrt on a fixed array of 1e6 doubles, and the sha256 of the
+  particles after 10 turns of the LQ47b lattice at 100 particles, mean radiation, no collective
+  element. g1 holds if the processor differs between the C47c groups and the function hashes split the
+  same way; g2 if the function hashes agree and the tracking hash splits; g3 if versions differ. Named
+  in the result: which function splits. The fix follows the cause (stated then, not now).
+  E3 T0.2 mean with the wake over 10 kicks (0.72e-3) below the solver (0.82 to 0.90e-3). Rivals: (s1)
+  the solver grid (V2g: 17 % at 1e11); (s2) macroparticle noise seeding the bursts in tracking; (s3)
+  the window mean of a bursting state (burst phase); (s4) the RF lumped in tracking against the solver
+  form. The option of T46 is removed by the fix, so the test rides on B46.4 once step 3 is approved:
+  T0.2 at n 16 with 2.5e5 and 4e6 macroparticles (s2), the mean over three windows of 10000 turns (s3),
+  the solver at n_s 16 on the halved grid (s1). No run before step 3.
+  E4 emit_y on the lattice (LQ47b): rise in the first turns (+0.13 % at s 10, +0.30 % at s 20 by turn
+  100), then a 5-turn oscillation. Rivals: (y1) the start is matched to the linear optics of the map
+  frame and the lattice filaments it (amplitude detuning, chromatic terms, Q' 2 stored); (y2)
+  dispersion or coupling terms missing in the matching; (y3) radiation in the quadrupoles at large
+  amplitude (issue 47). Test (CC flash, 4 short lattice runs, 2e4, 300 turns, s 20): radiation off;
+  radiation on with quadrupole radiation off; Q' matched to 0; start rms halved (rise as amplitude
+  squared for y1). Reading: the arm that removes the rise names the cause; the 5-turn period is checked
+  against the fractional vertical tune (period 1 / |2 q_y - k|). Submitted after the inventory, with
+  the LQ47d design, since both use the LQ47 drivers.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
