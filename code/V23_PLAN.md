@@ -5597,6 +5597,29 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   ramp on the map n 16 (default table, 300 turns) 1059128. Added to the design: a lattice smoke at
   n 16 with the RF table (1059127), since the insertion in the lattice is new code and B46.2 does not
   exercise it.
+- E1 result (2026-12-31; `e1/e1_wall.py`, e1_wall.log, s3_e1.png). Inputs read in
+  impedance_investigations/scripts/rw_wall_variants.py (dcd0e7d): radius 30 mm, NEG 1e-6 Ohm m, Cu
+  1.66e-8 Ohm m, DC, no relaxation time, no roughness, length 90644.836 m, round-pipe denominator
+  1 + j k b Zs / (2 Z0) kept. Model: exact two-layer surface impedance, wake potential by direct
+  integration over frequency (0.25 GHz to 12 THz). Against the files, 4 walls x 3 lengths x (negative
+  peak, positive peak, loss factor): worst 0.84 %, limit 5 %. h1 holds as written; h3, h2 not needed.
+  Stated: the Cu, NEG 50 and NEG 300 nm files were written with the same formula (circular); the
+  independent case is NEG 150 nm (IW2D point-charge wake), within 0.8 %.
+  The mechanism named in h1 is not the cause. The layer stays thin: its inductance is within 4.4 % of
+  mu0 d (1 - rho_Cu / rho_NEG) up to 0.95 THz at 150 nm (10 % off at 2.6 THz; 0.67 THz at 300 nm).
+  Growth 0.2 to 0.1 mm, NEG 150 nm (positive peak, loss factor, negative peak): file x7.28, x5.93,
+  x4.15; exact x7.28, x5.93, x4.15; copper plus constant inductance x7.98, x6.13, x4.28; the same
+  without the pipe denominator x3.75, x2.83, x3.50; copper x3.13, x3.03, x2.96. Cause: with an
+  inductive wall the denominator vanishes at omega = c sqrt(2 / (b d')), d' = d (1 - rho_Cu /
+  rho_NEG) (derived here, no source read): 1.76, 1.01, 0.72 THz for 50, 150, 300 nm; peak of Re Z,
+  damped by the copper, at 1.34, 0.91, 0.68 THz (1.2, 2.4, 2.7 MOhm). Bunch spectrum amplitude at
+  1.01 THz: 2e-16, 1.2e-4, 0.10 for 0.4, 0.2, 0.1 mm; the 0.1 mm wake rings at 0.33 mm (0.9 THz).
+  The constant-inductance picture ends where the bunch spectrum reaches that resonance: between 0.2
+  and 0.1 mm at 150 nm, already at 0.2 mm at 300 nm (the inductance fit that failed there). The
+  0.9 THz peak noted in the mechanism entry is this resonance.
+  Limits: DC conductivities (NEG near 1 THz uncertain), no roughness (`neg_cu_rough` not covered),
+  three walls circular with the model. [UNVERIFIED] in a source: the resonance formula (same form
+  recalled for the synchronous mode of a pipe with a thin layer, Bane and Novokhatski; not read).
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
