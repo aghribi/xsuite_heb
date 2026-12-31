@@ -5665,6 +5665,38 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   by construction, far from a real lattice: the test says whether the split of the PR is right for a
   thin radiating kick, not how much it matters on a sliced lattice (0.014 % on ours, 3 % on the
   FCC-ee thin lattice by the PR's own statement, not checked here).
+- P3 result (2026-12-31; CRIANN debug 3557570, array 3557580; `pr1025/p3/` on CRIANN and in the
+  scratchpad: step0.py, damp.py, track4.py, read3.py, read3.log, pr1025_p3.png). Ring4: 4361 rows, qx
+  8.862, qy 9.381, qs 0.0934, Q' 0. Control: pass (half and half against the PR 1.13e-6, limit 1e-5;
+  table closes to 1.8e-15). Gate: met, entrance against exit 8.83 % in eps_x, 3.15 % in sigma_x
+  (longitudinal metrics 0.02 % at most). kick_as_co against the PR: eps_x -0.009 %. Damping check
+  (xtrack 0.120.2, mean radiation, 64 particles, 600 turns): x +0.006 %, y +0.003 %, zeta -0.001 %
+  of the twiss: pass (1 %).
+  Tracking (0.120.2, 16 seeds x 450 particles x 6000 turns, start from the half-and-half equilibrium,
+  no loss; 95 % interval, Student t over 8 groups), tracking / placement - 1 [%], entrance, half and
+  half, exit: start eps_x +8.775 +- 0.562, +3.752 +- 0.536, -0.827 +- 0.513; start sigma_x +3.026 +-
+  0.217, +1.363 +- 0.214, -0.222 +- 0.211; mid sigma_x +2.984 +- 0.226, +1.322 +- 0.222, -0.263 +-
+  0.219. These three metrics count (entrance against exit above the half width); the five
+  longitudinal ones do not.
+  Reading as written: NO VERDICT. The three placements are each excluded on the three metrics that
+  count; the PR placement does not stand on this ring (eps_x 3.75 % below the tracking, 7 half
+  widths). The tracking sits closest to "all at the exit" (1.05 to 1.6 half widths away).
+  Outside the design, read in xtrack 0.120.2 (track_magnet.h, WITH_RADIATION;
+  track_magnet_radiation.h): the tracking runs the step of the element, then emits the photons once,
+  after it. On one thin kick that is the exit placement. So twiss (PR) and tracking place the
+  excitation of a thin kick differently; the difference is 0.014 % on our rings with 5 slices per
+  bend and 3.75 % in eps_x here. Which one is closer to a thick bend is not tested.
+  The PR's test (tests/test_radiation_equilibrium_full.py, test_full_equilibrium_covariance, re-read
+  in the diff): its reference applies half the variance before the transport and half after, the
+  split of the code; it does not test the placement. Issue number: xsuite/xsuite#1060 (the PR text
+  says "Fixes #1013").
+  Deviations: step 0 on the PR head (0.122.0), damping check and tracking on 0.120.2 as the first
+  check; damping check at 0.3 sigma with y at a tenth of x.
+  Not explained: tracking against exit just outside its interval (eps_x -0.83 +- 0.51 %, sigma_x
+  -0.22 +- 0.21 %); sigma_zeta +0.21 +- 0.15 % above every placement at both points (eps_zeta +0.36
+  +- 0.31 %). Not run: tracking on the FCC-ee thin lattice, where the PR reports +-3 % between
+  entrance and exit. Draft answer for the PR thread in `p3/DRAFT_ANSWER.md`, not posted.
+  Consequence for this code: none in production (kick_as_co; lattice sliced).
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
