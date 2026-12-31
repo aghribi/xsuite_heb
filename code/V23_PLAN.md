@@ -5375,6 +5375,32 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   in the run inputs: the file and its sha256. B46.1 adds: local and (table - local) at one place
   against the full table within 1e-12. B46.2 unchanged (no option, n 1). B46.3 and B46.4 run with the
   RF table; the n 8 longitudinal-only arm against T46 runs without it.
+- Q1 again, the cause (user: "That does not explain why"; 2026-12-31; `d46/d46c_fig.py`, s3_d46c.png;
+  component files, no run). The wake potential in V/pC is the point-charge wake w convolved with the
+  line density of unit charge. Two causes, both checked on the files.
+  (1) Bare copper. The wall impedance rises as sqrt(omega) (skin depth as omega^-1/2), so the point
+  wake is homogeneous, w(s) as s^-3/2. With s = sigma u the convolution gives W(s; sigma) =
+  sigma^-3/2 F(s / sigma) (derived here): a bunch half as long has twice the peak current per unit
+  charge and reaches twice the frequency, where the wall is sqrt(2) more resistive: 2 sqrt(2) = 2.83.
+  Check: the Cu files at 0.4, 0.2, 0.1 mm times (sigma / 0.4 mm)^1.5 against s / sigma fall on one
+  curve (peaks 13.8, 14.0, 14.6 kV/pC; x2.88 and x2.96 per halving).
+  (2) Coating. NEG is 60 times more resistive than Cu (1e-6 against 1.66e-8 Ohm m, IW2D inputs) and
+  thin against its skin depth (1.6 um at 100 GHz, estimate from the resistivity). The image current
+  flows in the copper and the magnetic field fills the layer: an inductance. Thin-layer limit of the
+  two-layer surface impedance (derived here): Z_s = Z_Cu + j omega mu0 d (1 - rho_Cu / rho_NEG), so
+  L = mu0 d C (1 - rho_Cu / rho_NEG) / (2 pi b). The wake of an inductance is L c^2 lambda'(s):
+  bipolar, no net loss, peak as 1 / sigma^2 (twice the current slope from the current, twice from the
+  time): x4 per halving. Check: (NEG - Cu) of the files fitted with L c^2 lambda'(s) at 0.4 mm gives
+  |L| 30.5, 91.9, 184.5 nH for 50, 150, 300 nm (ratios 1 : 3.01 : 6.05) and the shape of lambda'. The
+  formula with C 90644.84 m gives these L for b 29.0 to 29.2 mm; the pipe radius of the model was not
+  re-read today (30 mm in the note on the budget repository: 3 % apart).
+  Sum on the reference wall: at 0.4 mm the copper part and the coating part have about the same peak
+  (13.8 and 12.5 kV/pC), one growing x2.83 and the other x4: x3.73 as found.
+  Limit of (2): the fitted L rises as the bunch shortens (150 nm: 91.9, 101.9, 112.2 nH at 0.4, 0.2,
+  0.1 mm) and at 0.2 mm the files are shifted against lambda' with a 10 % higher peak; at 300 nm and
+  0.1 mm the fit fails (121 nH). The layer is no longer a pure inductance towards the 0.9 THz
+  resonance of the coated wall (zspec entry of 2026-12-25). This is where the faster-than-sigma^-2
+  growth from 0.2 to 0.1 mm sits; consistent with the resonance, not shown to be it.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
