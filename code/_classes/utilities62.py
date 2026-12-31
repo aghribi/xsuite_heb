@@ -196,14 +196,44 @@ def check_monitor_memory(n_local, chunk_size, ranks_per_node):
             f"{need / 2**30:.0f} GiB per node, {have / 2**30:.0f} GiB "
             f"allocated: raise --mem or lower --chunk_size (KNOWN_ISSUES 43)")
 
-def map_cut_indices(line, kick, user_cuts):
+def wake_kick_points(s, n):
+    """Indices of the n wake kick points in s, the element positions
+    with the line end last: the first element at or after k C / n,
+    k = 1 to n. With them the weight of each kick, the length since
+    the previous point over C (KNOWN_ISSUES 46)."""
+    idx = [int(i) for i in np.searchsorted(
+        s[:-1], s[-1] * np.arange(1, n) / n)] + [len(s) - 1]
+    if len(set(idx)) != n or idx[0] == 0:
+        raise ValueError(f"wake_kicks {n}: two kick points at one element")
+    return idx, np.diff(np.r_[0.0, s[idx]]) / s[-1]
+
+
+def wake_tables(wake_df, local_df=None):
+    """Wake tables by kick kind: False the table spread over the kick
+    points, True the local one kicked once (the spread one is then the
+    table minus the local one, on the same time grid)."""
+    if local_df is None:
+        return {False: wake_df}
+    if not np.array_equal(local_df['time'], wake_df['time']):
+        raise ValueError("local wake table: not on the time grid of the wake table")
+    return {True: local_df, False: wake_df.assign(**{
+        c: wake_df[c] - local_df[c] for c in WAKE_COLUMNS})}
+
+
+def scaled_wake(table, scale):
+    """The wake table with its columns (longitudinal, dipole_x,
+    dipole_y) times scale."""
+    return table.assign(**{c: table[c] * f for c, f in zip(WAKE_COLUMNS, scale)})
+
+
+def map_cut_indices(line, kick, user_cuts, wake_points=()):
     """Element indices where the map is cut: the line start, the kick
-    point, around the cavities (one segment holds them alone) and the
-    user cuts (names joined by ':'). The map then starts, kicks, and
-    applies the RF where the lattice does."""
+    point, around the cavities (one segment holds them alone), the
+    user cuts (names joined by ':') and the wake kick points. The map
+    then starts, kicks, and applies the RF where the lattice does."""
     names = list(line.element_names)
     cav = [i for i, e in enumerate(line.elements) if isinstance(e, xt.Cavity)]
-    idx = {0, kick, cav[0], cav[-1] + 1}
+    idx = {0, kick, cav[0], cav[-1] + 1, *wake_points}
     if user_cuts:
         idx |= {names.index(n) for n in user_cuts.split(':')}
     idx.discard(len(names))
@@ -216,7 +246,7 @@ def segment_chromaticity(line, idx, delta_co):
     delta delta_co of each segment exit, shape (2, segments); d zeta /
     d delta [m] at the cuts at delta 0. Quartic fits of 4d twiss at
     delta0 in 5e-4 steps over +-2e-3 about each delta_co (about 0 for
-    d zeta). Last, the line end beta_x, alpha_x, beta_y, alpha_y as
+    d zeta). Last, per cut, beta_x, alpha_x, beta_y, alpha_y as
     quartics in delta over the whole scan (increasing powers), for
     ChromaticFrame.
 
@@ -249,8 +279,9 @@ def segment_chromaticity(line, idx, delta_co):
     near = np.abs(deltas) <= 2e-3 + 1e-12
     dzeta = np.polyfit(deltas[near], np.array(
         [t.zeta[idx] for t, k in zip(tws, near) if k]), 4)[-2]
-    end = np.polyfit(deltas, ab[:, [2, 0, 3, 1], -1], 4)[::-1].T
-    return idx, dmu1, dmu2, dzeta, end
+    frames = [np.polyfit(deltas, ab[:, [2, 0, 3, 1], i], 4)[::-1].T
+              for i in range(len(idx))]
+    return idx, dmu1, dmu2, dzeta, frames
 
 
 def segment_diffusion(ebe, tw, idx):
@@ -803,10 +834,13 @@ class _collective_():
 
         if getattr(self, 'map_cuts', None) and getattr(self, 'origin', None) != 'map':
             errors.append("map_cuts requires origin='map'")
-        if getattr(self, 'wake_split', False) and (
-                getattr(self, 'origin', None) != 'map'
-                or getattr(self, 'wake_columns', 'all') != 'longitudinal'):
-            errors.append("wake_split requires origin='map' and wake_columns='longitudinal'")
+        if getattr(self, 'wake_kicks', 1) < 1:
+            errors.append("wake_kicks must be 1 or more")
+        local = getattr(self, 'wake_local', None)
+        if local and not getattr(self, 'wake', False):
+            errors.append("wake_local requires wake=True")
+        if local and not os.path.exists(local):
+            errors.append(f"Local wake file not found: {local}")
         if getattr(self, 'ramp', False) and getattr(self, 'energy_point', 'injection') != 'injection':
             errors.append("a ramp starts at injection: energy_point must be 'injection'")
 
@@ -856,6 +890,8 @@ class _collective_():
             files['params_xlsx'] = self.param.xlsx_filename
         if self.wake:
             files['wake'] = self.wakefile
+            if self.wake_local:
+                files['wake_local'] = self.wake_local
         if self.ramp:
             files['ramp'] = self.ramp_file
         return files
@@ -888,8 +924,10 @@ class _collective_():
             self.wake_window = 20.0   # half-width of the slicing window, in sigma_z of the matched bunch
         if not hasattr(self, 'wake_columns'):
             self.wake_columns = 'all'
-        if not hasattr(self, 'wake_split'):
-            self.wake_split = False   # True: one wake kick after every map segment (KNOWN_ISSUES 46)
+        if not hasattr(self, 'wake_kicks'):
+            self.wake_kicks = 1   # wake kick points per turn, C / n apart (KNOWN_ISSUES 46)
+        if not hasattr(self, 'wake_local'):
+            self.wake_local = None   # table of the components kicked once, at the cavities
         if not hasattr(self, 'detuning_cross'):
             self.detuning_cross = True   # False: det_xy, det_yx of the map set to zero
         if not hasattr(self, 'chunk_size'):
@@ -1321,9 +1359,24 @@ class _collective_():
                 physics_params['lag_taper'] = float(np.average(
                     [c.lag_taper for c in cav],
                     weights=[abs(c.voltage) for c in cav]))
+                # Wake kick points (KNOWN_ISSUES 46): n over the ring
+                # and, with a local table, the exit of the cavities
+                end = len(line_for_twiss.element_names)
+                points = []
+                if self.wake:
+                    points = list(zip(
+                        *wake_kick_points(tw.s, self.wake_kicks), [False] * self.wake_kicks))
+                    if self.wake_local:
+                        points.append((1 + max(
+                            i for i, e in enumerate(line_for_twiss.elements)
+                            if isinstance(e, xt.Cavity)), 1.0, True))
+                points = [{'index': i, 'name': tw.name[i], 's': tw.s[i], 'weight': w,
+                           'local': local, 'beta': (tw.betx[i], tw.bety[i]), 'dx': tw.dx[i]}
+                          for i, w, local in points]
+                physics_params['wake_points'] = points
                 if self.origin == 'map':
-                    cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts)
-                    end = len(line_for_twiss.element_names)
+                    cuts = map_cut_indices(line_for_twiss, idx, self.map_cuts,
+                                           [p['index'] for p in points])
                     ebe = line_for_twiss.compute_one_turn_matrix_finite_differences(
                         particle_on_co=tw.particle_on_co.copy(),
                         steps_r_matrix=tw.steps_r_matrix,
@@ -1336,14 +1389,20 @@ class _collective_():
                     physics_params['map_segments'] = map_segments(
                         line_for_twiss, tw, *chroma[:4], diffusion,
                         self.dispersion)
-                    # Lattice optics in delta at the map line end, where
-                    # the collective elements kick (KNOWN_ISSUES 36)
-                    physics_params['chromatic_frame'] = {
-                        'fit': chroma[4], 'delta_co': tw.delta[-1],
-                        'beta0': [tw.betx[-1], tw.bety[-1]],
-                        'alpha0': [tw.alfx[-1], tw.alfy[-1]],
-                        'disp': [d * tw[f][-1]
-                                 for f in ('dx', 'dpx', 'dy', 'dpy')]}
+                    # Lattice optics in delta where the collective
+                    # elements kick (KNOWN_ISSUES 36): the map line end
+                    # and the wake kick points
+                    def frame(i):
+                        return {
+                            'fit': chroma[4][chroma[0].index(i)],
+                            'delta_co': tw.delta[i],
+                            'beta0': [tw.betx[i], tw.bety[i]],
+                            'alpha0': [tw.alfx[i], tw.alfy[i]],
+                            'disp': [d * tw[f][i]
+                                     for f in ('dx', 'dpx', 'dy', 'dpy')]}
+                    physics_params['chromatic_frame'] = frame(end)
+                    for p in points:
+                        p['frame'] = frame(p['index'])
                     if not self.ramp and self.dispersion:
                         # Lattice segment matrices for SegmentLinear
                         # (_set_map), with mean radiation
@@ -1371,6 +1430,7 @@ class _collective_():
         self.ddqx, self.ddqy = physics_params['ddqx'], physics_params['ddqy']
         self.map_segments = physics_params.get('map_segments')
         self.chromatic_frame = physics_params.get('chromatic_frame')
+        self.wake_points = physics_params.get('wake_points', [])
         self.map_kick_segment = physics_params.get('map_kick_segment')
         self.map_cut_indices = physics_params.get('map_cut_indices')
         self.alpha = physics_params['alpha_p']
@@ -2321,27 +2381,35 @@ class _collective_():
                     raise FileNotFoundError(f"Wake file not found: {self.wakefile}")
                 print(f'Loading wake field from {os.path.basename(self.wakefile)}')
                 wake_df = read_wake_table(self.wakefile)
-                # Table weighted to <beta>, kick at the wake element
-                # (KNOWN_ISSUES 12): the line end on both origins.
-                for col, avg, b in zip(WAKE_COLUMNS[1:], beta_avg(self.wakefile), self.beta_end):
-                    wake_df[col] *= avg / b
-                    print(f'   {col}: <beta> {avg:.3f} m, local beta {b:.3f} m, '
-                          f'factor {avg / b:.4f}')
+                # Local components kick once, the rest at the n points
+                tables = wake_tables(wake_df, read_wake_table(self.wake_local)
+                                     if self.wake_local else None)
+                # Table weighted to <beta>, kick at beta of its point
+                # (KNOWN_ISSUES 12); weight of the point (KNOWN_ISSUES 46)
+                avg = beta_avg(self.wakefile)
+                for p in self.wake_points:
+                    p['scale'] = [p['weight'], *(p['weight'] * a / b
+                                                 for a, b in zip(avg, p['beta']))]
+                    print(f"   Wake kick at {p['name']}: s {p['s']:.2f} m, weight {p['weight']:.6f}"
+                          f"{', local table' if p['local'] else ''}, beta {p['beta'][0]:.3f} / "
+                          f"{p['beta'][1]:.3f} m (<beta> {avg[0]:.3f} / {avg[1]:.3f} m, factors "
+                          f"{p['scale'][1]:.4f} / {p['scale'][2]:.4f}), D_x {p['dx']:.4f} m")
+                if self._inputs_group is not None:
+                    g = self._inputs_group.create_group('wake_kick_points')
+                    g.create_dataset('name', data=np.array(
+                        [p['name'] for p in self.wake_points], dtype='S'))
+                    for key, value in (
+                            ('s', 's'), ('weight', 'weight'), ('local', 'local'), ('dx', 'dx'),
+                            ('beta_x', lambda p: p['beta'][0]), ('beta_y', lambda p: p['beta'][1])):
+                        g.create_dataset(key, data=[
+                            value(p) if callable(value) else p[value] for p in self.wake_points])
             else:
-                wake_df = None
-            wake_df = comm.bcast(wake_df, root=0)
+                tables = None
+            tables = comm.bcast(tables, root=0)
+            self.wake_points = comm.bcast(self.wake_points, root=0)
 
             columns = (WAKE_COLUMNS if self.wake_columns == 'all'
                        else tuple(self.wake_columns.split('+')))
-            # One kick at the line end, or with wake_split one after
-            # every map segment, weighted by the segment length
-            # (KNOWN_ISSUES 46)
-            if self.wake_split:
-                lengths = np.array([seg['length'] for seg in self.map_segments])
-                ends = [*self.map_first[1:], None]
-                kicks = [(w, end) for w, end in zip(lengths / lengths.sum(), ends) if w > 0]
-            else:
-                kicks = [(1.0, None)]
 
             # Step 6: Apply to active lines
             target_lines = []
@@ -2350,24 +2418,23 @@ class _collective_():
 
             for l in target_lines:
                 l.discard_tracker()
-                for k, (weight, end) in enumerate(kicks):
+                for k, p in enumerate(self.wake_points):
                     wf_xw = xw.WakeFromTable(
-                        wake_df.assign(longitudinal=wake_df['longitudinal'] * weight)
-                        if self.wake_split else wake_df, list(columns))
+                        scaled_wake(tables[p['local']], p['scale']), list(columns))
                     wf_xw.configure_for_tracking(
                         zeta_range=(self.initial_cut_tail_z, self.initial_cut_head_z),
                         num_slices=self.n_slices_wake
                     )
                     # One bunch over all ranks (KNOWN_ISSUES 9)
                     sum_slices_over_ranks(wf_xw._wake_tracker.slicer, comm)
-                    name = f'wake_field_{k}' if self.wake_split else 'wake_field'
-                    self._append_collective(l, wf_xw, name,
-                                            transverse=len(columns) > 1)
-                    if end is not None:
-                        # From the line end to the end of its segment
-                        names = list(l.element_names[:-1])
-                        names.insert(names.index(end), name)
-                        l.element_names = names
+                    name = ('wake_field' if len(self.wake_points) == 1
+                            else 'wake_field_local' if p['local'] else f'wake_field_{k}')
+                    if p['name'] == '_end_point':
+                        self._append_collective(l, wf_xw, name,
+                                                transverse=len(columns) > 1)
+                    else:
+                        self._insert_collective(l, wf_xw, name, p,
+                                                transverse=len(columns) > 1)
                 context = self.context2 if self.kernel != 'cpu' else self.context
                 l.build_tracker(_context=context)
 
@@ -2375,10 +2442,7 @@ class _collective_():
                 print(f'✓ Wake field configured, columns {", ".join(columns)} ({self.n_slices_wake} slices over '
                       f'[{self.initial_cut_tail_z * 1e3:.2f}, {self.initial_cut_head_z * 1e3:.2f}] mm, '
                       f'width {self.wake_dz * 1e6:.2f} um = {self.wake_dz / self.sigmaz:.3g} sigma_z, '
-                      f'summed over {self.size} ranks)')
-                if self.wake_split:
-                    print('   Wake split over the map segments, weights '
-                          + ', '.join(f'{w:.4f}' for w, _ in kicks))
+                      f'summed over {self.size} ranks, {len(self.wake_points)} kick(s) per turn)')
         else:
             if self.rank == 0: print('No wake field')
 
@@ -2419,6 +2483,30 @@ class _collective_():
         line.element_names = line.element_names[:-1]
         line.append_element(element, name)
         line.append_element(line.env.elements[out], out)
+
+    def _insert_collective(self, line, element, name, point, transverse):
+        """Insert a collective element at a wake kick point inside the
+        line: before the lattice element of the point, or between the
+        map segments cut there, a transverse one in a ChromaticFrame
+        pair of its own with the lattice optics of the point
+        (KNOWN_ISSUES 36, 46)."""
+        new = [(name, element)]
+        if self.origin == 'map':
+            before = self.map_first[self.map_cut_indices.index(point['index'])]
+            if transverse:
+                frames = [(f'{name}_frame_{end}', chromatic_frame(
+                    **point['frame'], sign=sign)) for sign, end in ((1, 'in'), (-1, 'out'))]
+                new = [frames[0], *new, frames[1]]
+        else:
+            before = point['name']
+        for n, e in new:
+            line.append_element(e, n)
+        names = list(line.element_names[:-len(new)])
+        at = names.index(before)
+        line.element_names = names[:at] + [n for n, _ in new] + names[at:]
+        if self.origin == 'lattice' and at <= self.index:
+            # The IBS kick and the coupling noise go in by index later
+            self.index += len(new)
 
     #@timeit
     def _set_transverse_damper(self):

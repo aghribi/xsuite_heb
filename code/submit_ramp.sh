@@ -36,6 +36,8 @@ CHROMA=${CHROMA:-1}            # 1=natural chromaticity (default), 0=Q' matched 
 BUNCH=${BUNCH:-unmatched}      # matched | unmatched | equilibrium (RF and wake, origin map)
 WAKE_DZ=${WAKE_DZ:-}               # wake and damper slice width [m]; empty = from the wake table (smoothing / 5.3); required with DAMPER=1 and WAKE=0
 WAKE_WINDOW=${WAKE_WINDOW:-20}    # wake window half-width in matched sigma_z
+WAKE_KICKS=${WAKE_KICKS:-}     # wake kick points per turn, C / n apart; empty = 1
+WAKE_LOCAL=${WAKE_LOCAL:-}     # table of the local wake components (RF cavities), kicked once at the cavities; empty = all spread
 JITTER_L=${JITTER_L:-0}
 JITTER_L_AMP=${JITTER_L_AMP:-1.0}
 JITTER_T=${JITTER_T:-0}
@@ -88,6 +90,7 @@ else
         --wake $WAKE --ibs $IBS --damper $DAMPER \
         --chromaticity $CHROMA --bunch $BUNCH \
         ${WAKE_DZ:+--wake_dz $WAKE_DZ} --wake_window $WAKE_WINDOW \
+        ${WAKE_KICKS:+--wake_kicks $WAKE_KICKS} ${WAKE_LOCAL:+--wake_local $WAKE_LOCAL} \
         --jitter_l $JITTER_L --jitter_l_amplitude $JITTER_L_AMP \
         --jitter_t $JITTER_T --jitter_t_amplitude $JITTER_T_AMP \
         --jitter_d $JITTER_D --jitter_d_amplitude $JITTER_D_AMP \

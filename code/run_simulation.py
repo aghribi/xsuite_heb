@@ -246,10 +246,14 @@ Examples:
                                  'longitudinal+dipole_y'],
                         help='wake table columns: all (default), longitudinal only (reference of the '
                              'wake beta benchmark), or longitudinal with one dipolar plane')
-    parser.add_argument('--wake_split', type=int, choices=[0, 1], default=0,
-                        help='1 = one wake kick after every map segment (see --map_cuts), weighted by '
-                             'the segment length, in place of one kick per turn; origin map, '
-                             'longitudinal column only (KNOWN_ISSUES 46)')
+    parser.add_argument('--wake_kicks', type=int, default=1,
+                        help='wake kick points per turn, C / n apart from the line start, each with '
+                             'the share of the table of its length; map and lattice, every column '
+                             '(KNOWN_ISSUES 46)')
+    parser.add_argument('--wake_local', type=str, default=None,
+                        help='table of the wake components that are local in the machine (RF cavities; '
+                             'time grid of --wakefile, rf_scaling.py --rf_only): kicked once at the '
+                             'cavities, the rest of the table at the --wake_kicks points')
     parser.add_argument('--wake_window', type=float, default=20.0,
                         help='wake slicing window half-width in sigma_z of the matched bunch (default 20); '
                              'particles outside get no kick, recorded in bunch/f_out_window')
@@ -361,7 +365,8 @@ def build_config(args) -> dict:
         'wake_window': args.wake_window,
         'wake_columns': args.wake_columns,
         'detuning_cross': bool(args.detuning_cross),
-        'wake_split': bool(args.wake_split),
+        'wake_kicks': args.wake_kicks,
+        'wake_local': args.wake_local,
         'seed': args.seed if args.seed is not None else secrets.randbits(53),   # 53 bits: exact as float64 in the run index
     }
 
@@ -497,7 +502,8 @@ def main():
         'wake_window': config.get('wake_window', 20.0),
         'wake_columns': config.get('wake_columns', 'all'),
         'detuning_cross': config.get('detuning_cross', True),
-        'wake_split': config.get('wake_split', False),
+        'wake_kicks': config.get('wake_kicks', 1),
+        'wake_local': config.get('wake_local'),
         'seed': config.get('seed'),   # None: run created before v22.17 (unseeded)
         'comments': f'Scenario: {config.get("scenario", "tmci")} | Experiment: {exp_manager.exp_id}',
         'is_resumed': exp_manager.is_resumed,

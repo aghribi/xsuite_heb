@@ -337,12 +337,13 @@ WAKE_OUT = INPUTS / "wake_scaled"
 def wake_filename(f_rf: float, variant: str, smooth_mm: float = SIGMA_SMOOTH_MM,
                   cut_mm: float | None = None,
                   rw_sigma_mm: float = SIGMA_SMOOTH_MM, wall: str = WALL_REF,
-                  rw_only: bool = False, grid: str = "upstream") -> Path:
+                  rw_only: bool = False, grid: str = "upstream",
+                  rf_only: bool = False) -> Path:
     tag = "ref" if f_rf == F_REF else variant
     s = "" if smooth_mm == SIGMA_SMOOTH_MM else f"_s{smooth_mm:g}"
     rw = "" if rw_sigma_mm == SIGMA_SMOOTH_MM else f"_rw{rw_sigma_mm:g}"
     w = "" if wall == WALL_REF else f"_{wall}"
-    only = "_rwonly" if rw_only else ""
+    only = "_rwonly" if rw_only else "_rfonly" if rf_only else ""
     cut = "" if cut_mm is None else f"_c{cut_mm:g}"
     g = "" if grid == "upstream" else f"_g{grid}"
     return WAKE_OUT / f"heb_wake_rf{f_rf/1e6:.0f}_{tag}{s}{w}{only}{rw}{g}{cut}.csv"
@@ -366,6 +367,9 @@ if __name__ == "__main__":
                     help="resistive wall (default: upstream NEG 150 nm on Cu)")
     ap.add_argument("--rw_only", action="store_true",
                     help="resistive-wall term alone, without RF, BPM, bellows")
+    ap.add_argument("--rf_only", action="store_true",
+                    help="RF-cavity term alone: the local table of "
+                         "run_simulation.py --wake_local (KNOWN_ISSUES 46)")
     ap.add_argument("--grid", default="rw", choices=list(GRID_FILES),
                     help="table grid: RW source files (0.003 mm, default; "
                          "KNOWN_ISSUES 41) or the upstream total wake "
@@ -373,10 +377,15 @@ if __name__ == "__main__":
     args = ap.parse_args()
     if args.rw_sigma_mm != SIGMA_SMOOTH_MM and args.smooth_mm != SIGMA_SMOOTH_MM:
         ap.error("--smooth_mm needs one bunch length for all terms; not with --rw_sigma_mm")
+    if args.rf_only and (args.rw_only or args.rw_sigma_mm != SIGMA_SMOOTH_MM
+                         or args.wall != WALL_REF):
+        ap.error("--rf_only has no resistive-wall term: not with "
+                 "--rw_only, --rw_sigma_mm, --wall")
     for f in args.f_rf:
         for var in ([args.variant[0]] if f == F_REF else args.variant):
-            ws = total(model(f, var, args.rw_sigma_mm, args.wall,
-                             args.rw_only, args.grid))
+            parts = model(f, var, args.rw_sigma_mm, args.wall,
+                          args.rw_only, args.grid)
+            ws = parts["rf"] if args.rf_only else total(parts)
             note = "" if args.wall == WALL_REF else f", RW wall {args.wall}"
             if args.rw_sigma_mm != SIGMA_SMOOTH_MM:
                 note += f", RW term at a {args.rw_sigma_mm:g} mm bunch"
@@ -390,11 +399,14 @@ if __name__ == "__main__":
             if args.cut_mm is not None:
                 ws = ws.cut(args.cut_mm)
                 note += f", zero beyond {args.cut_mm:g} mm"
+            rf = (f"RF cavities scaled to {f/1e6:.0f} MHz, {var}, "
+                  f"n_cav={n_cav(f, var):.1f}")
             what = ("RW only (upstream)" if args.rw_only else
-                    f"RW+BPM+bellows (upstream) + RF cavities scaled to "
-                    f"{f/1e6:.0f} MHz, {var}, n_cav={n_cav(f, var):.1f}")
+                    rf + " only" if args.rf_only else
+                    "RW+BPM+bellows (upstream) + " + rf)
             out = ws.write_ecsv(wake_filename(f, var, args.smooth_mm, args.cut_mm,
                                               args.rw_sigma_mm, args.wall,
-                                              args.rw_only, args.grid),
+                                              args.rw_only, args.grid,
+                                              args.rf_only),
                                 comment=what + note)
             print(f"wrote {out.relative_to(_CODE_DIR)}")
