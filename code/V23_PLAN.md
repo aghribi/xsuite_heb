@@ -5877,6 +5877,24 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- B46.3, result (2027-01-02; step 2 of KNOWN_ISSUES 46; code c652bf4 for the three arms; CC lattice
+  jobs of 1062973 to 1063050, map jobs 1083821 to 1083871, extraction 1084709; scratch
+  `s3conv/b46`: b463_read.py, b463_read.log, s3_b463.png; CC archive `s3conv/b46/b463`).
+  PASS as written. beta_eff (longitudinal-only reference, 3 seeds, mean +- std), x and y [m]:
+  map n 1 56.17 +- 0.30, 69.098 +- 0.028; map n 16 55.95 +- 0.63, 69.628 +- 0.022; lattice n 16
+  56.33 +- 0.54, 69.345 +- 0.063. Map n 16 against map n 1: x -0.38 % (inside the seed limit), y
+  +0.77 % (outside the seed limit of 0.042 m, inside 2 %). Lattice n 16 against map n 16: x
+  +0.67 % (inside the seed limit), y -0.41 % (outside the seed limit of 0.077 m, inside 2 %).
+  The vertical differences are resolved beyond the seeds and pass by the 2 % clause only.
+  Deviation: the 51 map jobs of the first submission (among 1062973 to 1063050) were refused
+  after 15 s by the monitor memory guard (KNOWN_ISSUES 43: 25 GiB asked, 16 GiB requested by
+  `submit_wake_beta_bench.sh`); resubmitted at the same commit with 32 GiB; script fixed (6ca9ca2).
+  The reading takes the kick factor from the table of the runs (`heb_wake_rf800_ref.csv`).
+  E5 check (centroid means over turns 0 to 1023, seed mean): map n 1 x +0.001 um at every N; map
+  n 16 x -0.062, -0.060, -0.057, -0.050 um at 1e9, 2.5e9, 5e9, 1e10; lattice n 16 -0.029, -0.026,
+  -0.022, -0.016 um; y 0.000 everywhere. The part that grows with N is +0.012 um at 1e10, where E5
+  expected about 0.9 um; an offset of -0.06 um (map) and -0.03 um (lattice) is there at the lowest
+  N. Neither is explained. Step 3 (B46.4) waits for the user.
 - Taper and radiation flag in xtrack, understood (2027-01-01, exploratory; CRIANN 3559622, 3559673,
   3559679; `pr1025/p4/h/`: taper.py, taper2.py, taper3.py and logs). Code: in 0.120.2 and in the
   PR head (0.122.0, `track_magnet.h`) the taper of a magnet is applied only inside
