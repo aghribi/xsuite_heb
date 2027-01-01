@@ -5931,6 +5931,37 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   0.120.2 in the job against 7.0923e-10 of the PR head; holds if they differ by more than 0.1 %.
   None holds: stated open with its size; the sentence on this lattice in the answer says only what
   was measured.
+- P4 (c), follow-up Q, result (2027-01-01; CRIANN 3558481 step 0, array 3558482, 64 of 64; control
+  3558611; `pr1025/p4/q/`: read4q.log, step0q_3558481.log, shareq_3558611.log, pr1025_p4q.png).
+  Step 0 with the radiation off in the quadrupole and sextupole slices: rebuild against the PR 4.1e-7,
+  table closes to 2.1e-15, entrance against exit 8.83 % in eps_x.
+  As written: r5 does NOT hold (Q1 and Q2 met, Q3 missed).
+  Q1 met: tracking / exit - 1, 64 seeds: eps_x +0.201 +- 0.386 %, sigma_x +0.075 +- 0.136 % (start),
+  +0.061 +- 0.144 % (mid); with the radiation on everywhere it was -0.676 +- 0.243 %, -0.207 +- 0.108 %,
+  -0.219 +- 0.107 %.
+  Q2 met: zeta centroid +0.00618 +- 0.00031 sigma_zeta (standard error over the 64 seeds) against the
+  RF curvature term 0.00566: 1.7 standard errors; with the radiation on everywhere +0.0353 +- 0.0003.
+  Q3 missed: the exit prediction of step 0 moves from P3 by -0.166 % in eps_x, +0.081 % in eps_zeta,
+  -0.046 % in sigma_x, +0.040 % in sigma_zeta (limit 0.05 %). The premise of Q3 was wrong: the linear
+  prediction holds a part of the quadrupole radiation. The energy loss per turn is unchanged to 7
+  digits (3.455632e8 eV); the cause of the move was not looked into.
+  Control: the share of the excitation in qf, qd, sf, sd is 0 in step 0; it is uninformative, since the
+  share is 1e-12 or less with the radiation on everywhere (closed orbit centred in the quadrupoles).
+  Reported: sigma_zeta +0.032 +- 0.056 %, eps_zeta +0.026 +- 0.106 %, sigma_pzeta -0.006 +- 0.056 %
+  against the prediction (radiation on: sigma_zeta +0.202 +- 0.081 %); the two blocks of turns agree.
+  Size in the tracking: eps_x rises by 0.72 % when the quadrupole and sextupole radiation is switched
+  off, a shift of +0.88 % against the prediction, where the estimate of the design gave 0.26 %
+  (compatible only at the edge of the intervals).
+  Reading outside the criteria: the residue against the exit placement and the zeta centroid offset
+  both go away without the radiation in the quadrupoles and sextupoles. Not explained: the move of
+  the linear prediction at unchanged loss; the factor of about 3 between the measured shift and the
+  estimate.
+  Deviations: first launch stopped on a slice-count assert (1120 flagged slices, not 800), no number
+  read; two jobs of the main session (3558477, 3558478) cancelled by the fork as duplicates, then
+  rerun as 3558481, 3558482; control job added after the tracking was read; in read4q.log the block
+  headed "16 seeds of P3" is seeds 1 to 16 of this run.
+  Draft answer for the PR thread redrafted in `pr1025/p4/DRAFT_ANSWER.md`: measured statements only;
+  on the FCC-ee lattice it states the measurement and that it is not explained. Not posted.
 - V3b, sixth run read (2027-01-01; CC 1030171, T0.2 at 3e10, halved grid; `mech/vfp_v3b.py`, same
   reading). Window mean of sigma_delta +197.7 % above natural (base grid +247.4 %), range 2.56 to
   3.75 of natural, density minimum -0.80 % of the peak in the window (-7.6 % over the whole run).
