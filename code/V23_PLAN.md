@@ -5877,6 +5877,28 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- P4 (c), follow-up Q (design, 2026-12-31, before any result of it; standing go of the user for
+  tests that serve an explanation). Reading with 64 seeds (`pr1025/p4/read4.log`): the residue of
+  the tracking against "all at the exit" is real as written: eps_x -0.676 +- 0.243 %, sigma_x
+  -0.207 +- 0.108 % (start), -0.219 +- 0.107 % (mid); sigma_zeta +0.202 +- 0.081 % as stored,
+  +0.139 +- 0.081 % with the static centroid offset removed. The two blocks of turns agree (r4
+  out). The estimator takes the moments about the twiss closed orbit, so it has no 1 / N bias; the
+  static centroid offset accounts for 0.063 % of sigma_zeta only (r2 out for eps_x and sigma_x).
+  Rival (r5): radiation of off-axis particles in the quadrupoles, which the linear twiss does not
+  hold. Estimate (zoff.py, CRIANN 3557951): mean extra loss 2.60e-3 of U0; with the RF curvature
+  it gives a zeta centroid of 1309.5 um against 1315 um measured. Derived here, not from a source
+  [UNVERIFIED]: the same loss lowers eps_x by 0.26 %.
+  Test Q: ring4 with the radiation off in every quadrupole and sextupole slice (radiation_flag 0,
+  set again after each configure_radiation), in the twiss (step 0, PR head) and in the tracking
+  (0.120.2). 64 seeds x 450 particles x 6000 turns, estimator and interval as (c).
+  r5 holds if, all three: (Q1) tracking / exit - 1 for eps_x and the two sigma_x has 0 inside its
+  interval; (Q2) the zeta centroid over sigma_zeta equals the RF curvature term alone (0.0057)
+  within 3 standard errors; (Q3) the exit prediction of step 0 moves by less than 0.05 % from P3
+  (the linear prediction does not hold the effect). Control: the share of the excitation in the
+  quadrupole and sextupole slices is 0 in step 0. Reported: sigma_zeta and eps_zeta against the
+  prediction. Not r5: the residue stays, stated open with its size.
+  First launch (CRIANN 3558002) stopped in the script before any number: it asserted 800 slices
+  with a radiation flag and found 1120. The count is printed by type instead; no result was read.
 - Decisions of the user (2026-12-30, evening): NaN in the samples and tunes of lost particles: yes.
   Timeout margin from the measured chunk time: yes. LQ47d: not accepted before the excess over the
   formula and the scatter are understood. The 91 nm boundary: no validity bound; explain, then fix.
