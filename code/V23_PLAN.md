@@ -5877,6 +5877,20 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- P4 (d), follow-up G, result (2027-01-01; CRIANN array 3559181, 16 of 16, no loss;
+  `pr1025/p4/g/`: fcc_read_g.py, fcc_read_g.log, pr1025_p4g.png; 1.8e6 samples).
+  Controls met: second moments equal (d) within 1.9e-15; eps_x of the snapshots against "exit"
+  +8.864 +- 0.407 % ((d): +8.844 +- 0.410 %).
+  c1 out (h1): with the optics and the orbit of step M at the pzeta of each particle, eps_x against
+  "exit" +8.850 +- 0.406 %; against the on-momentum action -0.016 +- 0.006 %, the size predicted by
+  step M. 6.2e-5 of the samples are beyond 4 sigma (clipped).
+  c2 (h2) neither holds nor is out as written: the median of J_x / ln 2 against "exit" is
+  +6.01 +- 0.58 % (0 outside), and it is 2.62 +- 0.32 % below the moment value. Estimates from the
+  quantiles 0.25, 0.75, 0.9, 0.99: +5.2 +- 0.8, +7.4 +- 0.5, +9.4 +- 0.5, +14.9 +- 0.7 %. The excess
+  grows with the amplitude; tails carry about 3 of the 8.8 %, the core is about 5 to 6 % above.
+  Reported: mean J_x by third of |pzeta| against "exit": +8.5 +- 0.5, +8.6 +- 0.6, +9.4 +- 0.5 %.
+  Not explained: the excess of the core. No hypothesis left in the design; the next one is to be
+  written before any further reading of the stored coordinates.
 - P4 (d), follow-up G, step M result (2027-01-01; CRIANN 3559179; `pr1025/p4/g/`: chrom.npz,
   chrom_read.py, chrom_read.log, pr1025_p4m.png). Control met: tapered 6d against on-momentum 4d,
   betx +0.53 %, alfx -3e-4. betx at the start moves by +3.5 % at -4 sigma and +14.3 % at +4 sigma,
