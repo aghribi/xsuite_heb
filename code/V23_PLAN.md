@@ -5931,6 +5931,12 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   0.120.2 in the job against 7.0923e-10 of the PR head; holds if they differ by more than 0.1 %.
   None holds: stated open with its size; the sentence on this lattice in the answer says only what
   was measured.
+- V3b, sixth run read (2027-01-01; CC 1030171, T0.2 at 3e10, halved grid; `mech/vfp_v3b.py`, same
+  reading). Window mean of sigma_delta +197.7 % above natural (base grid +247.4 %), range 2.56 to
+  3.75 of natural, density minimum -0.80 % of the peak in the window (-7.6 % over the whole run).
+  Halved over base 0.857 (T0.4 at 3e10: 0.968). Step 2e10 to 3e10 on the halved grid: T0.2 x2.80,
+  T0.4 x1.22. T0.2 over T0.4 on the halved grid: 1.0000, 0.383, 0.876 at 1, 2, 3 e10. Verdict of
+  step 1 unchanged: not clean over the six runs (the two misses at 2e10). No step 2.
 - P4 (d), follow-up F, method of arm off amended before any result (2027-01-01). The smoke
   (CRIANN 3558483, 20 turns) stopped in the twiss: "No coordinates respond to variations of y".
   Probe 3558484: with radiation_flag 0 on the slices (or on the parents), a particle at y = 1 um is
