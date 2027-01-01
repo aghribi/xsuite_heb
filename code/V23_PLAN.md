@@ -5877,6 +5877,35 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- Taper and radiation flag in xtrack, understood (2027-01-01, exploratory; CRIANN 3559622, 3559673,
+  3559679; `pr1025/p4/h/`: taper.py, taper2.py, taper3.py and logs). Code: in 0.120.2 and in the
+  PR head (0.122.0, `track_magnet.h`) the taper of a magnet is applied only inside
+  `if (radiation_flag)`. `configure_radiation(model=None)` drops radiation and taper together;
+  the case met in F is a flag at 0 on some elements of a tapered lattice. xsuite_heb only uses
+  the global switch. On the tapered FCC-ee H lattice (taper -0.78 to +0.80 %, as the delta of the
+  closed orbit): first-order tune change without the taper of the quadrupoles +0.009 and -0.057,
+  but the sum of the absolute terms is 4.1 and 20.6; single final-focus quadrupoles carry about
+  1 in the vertical plane (qc1l2.2 -1.006, qc1l2.1 +0.990), with opposite signs on either side of
+  the interaction point. One turn from the line start: with the taper, y + 1 um grows to 3.0 mm
+  (factor 3000) and survives; with the flag at 0, y + 1 nm grows to 1.4 mm (factor 1.4e6) and
+  y + 1 um is lost at s 65.3 km; the twiss fails ("No coordinates respond to variations of y").
+  Reading: the lattice is linearly unstable without the taper of the final-focus quadrupoles; the
+  small net tune change is a cancellation. Not reported upstream (decision of the user pending).
+- P4 (d), follow-up H, first results (2027-01-01; CRIANN 3559619 Ha, 3559620 step 0 on the cycled
+  lattice, 3559673 precheck; `pr1025/p4/h/`).
+  Ha, as written: Gaussian mean of rad_int_eq_gemitt_x over the on-momentum value +4.51 %, inside
+  the window (4.4 to 17.7 %): k3 stays, at the edge. eq_gemitt_x 6.01e-10, 6.88e-10, 8.34e-10 at
+  -1, 0, +1 sigma; damping partition 1 - I4x / I2 1.151, 1.000, 0.849; I5x +1.74 % in the mean.
+  Computed after the result, not a criterion: with the excitation and the damping averaged
+  separately over the momentum (synchrotron period 32 turns against a damping time of 127) the
+  excess is +1.70 %; the linear change of I4x cancels. Which average holds is not settled. The
+  I4x term is carried by the quadrupoles, whose radiation made no difference in F.
+  Hb, control met: on the lattice cycled to qd3.169..4 (s 9924.8 m, betx 16.0, bety 85.7, dx
+  0.068) the placements give eps_x 6.8777e-10, 7.0924e-10, 7.3072e-10, within 0.012 % of those at
+  the interaction point. Smoke passed; array 3559621 (16 seeds) running.
+  Hc not run: with every sextupole at k2 0 the 4d twiss fails ("One-turn matrix is unstable"), no
+  chromaticity read (the first precheck, in 3559619, set no sextupole: it looked among the line
+  elements, the parents are not there). Another test of k4 is to be designed.
 - P4 (d), follow-up H (design, 2027-01-01, before any run of it; decisions of the user: "I think
   we need to do the tests"; the answer on the PR waits for the explanation; it is to be in the
   user's voice).
