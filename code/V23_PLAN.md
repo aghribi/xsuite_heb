@@ -5877,6 +5877,12 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- P4 (d), follow-up G, step M result (2027-01-01; CRIANN 3559179; `pr1025/p4/g/`: chrom.npz,
+  chrom_read.py, chrom_read.log, pr1025_p4m.png). Control met: tapered 6d against on-momentum 4d,
+  betx +0.53 %, alfx -3e-4. betx at the start moves by +3.5 % at -4 sigma and +14.3 % at +4 sigma,
+  alfx by 0.03 at most. Predicted excess of eps_x: optics 0.004 %, orbit 0.013 %, sum 0.017 %,
+  against a gap of 8.8 %. h1 is out at the screening level (below 0.9 %). Run G continues
+  (smoke 3559180 passed, array 3559181 running); c1 and c2 are read as written.
 - P4 (d), follow-up G (design, 2027-01-01, before any run of it; standing go of the user for tests
   that serve an explanation). Question: the 8.8 % of eps_x left by F. Hypothesis (h1): the optics
   at the observation point (line start, sigma_x 13 um) depend on the momentum; the prediction and
