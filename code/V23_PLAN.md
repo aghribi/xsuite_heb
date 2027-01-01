@@ -5877,6 +5877,35 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- P4 (d), follow-up H (design, 2027-01-01, before any run of it; decisions of the user: "I think
+  we need to do the tests"; the answer on the PR waits for the explanation; it is to be in the
+  user's voice).
+  Literature (search by a subagent, references confirmed in Crossref or INSPIRE; abstracts only
+  unless said): no document found with a several-percent excess of the tracked eps_x over the
+  linear value on FCC-ee, SuperKEKB or CEPC. Named mechanism: equilibrium emittance raised by the
+  chromaticity, K. Oide, H. Koiso, Phys. Rev. E 49, 4474 (1994), doi 10.1103/PhysRevE.49.4474;
+  vertical emittance quadratic in the chromaticity, J. Tang, X. Huang, PRAB 25, 074002 (2022),
+  doi 10.1103/PhysRevAccelBeams.25.074002. FCC-ee benchmark of tools (vertical emittance; matrix
+  methods differ from tracking, "under investigation"): L. van Riesen-Haupt et al., IPAC'24 WEPR05,
+  doi 10.18429/JACoW-IPAC2024-WEPR05 (text read).
+  Hypotheses: (k1) the excess is an emittance of the whole ring; (k2) it is local to the line
+  start (an interaction point); (k3) the excitation depends on the momentum (dispersion invariant
+  in the dipoles off momentum), the static part of the chromatic mechanism; (k4) sextupole
+  nonlinearity.
+  Ha (twiss only, `pr1025/p4/h/h_twiss.py`, lattice without radiation and taper): 4d twiss with
+  radiation integrals at delta0 from -4 to +4 sigma_pzeta in steps of 0.5; Gaussian mean of
+  rad_int_eq_gemitt_x over its on-momentum value. Screening as step M: k3 stays if the excess is
+  between 4.4 and 17.7 %, out below 0.9 %. Same job: chromaticities with every sextupole at k2 0.
+  Hb (tracking, 16 seeds, as G): the same lattice cycled to start at the element of index
+  n / 8 (middle of the first arc; name, betx, dx printed), step 0 (PR head) and tracking
+  (0.120.2) on the cycled file, unchanged scripts. Control: the three placements of step 0 on the
+  cycled line within 0.1 % of those at the interaction point in eps_x (the eigen-emittance is
+  read at another point of the same ring; else reported and read against its own values).
+  k1 holds if tracking against "exit" at the arc point is within the joint interval of the value
+  at the interaction point (+8.84 +- 0.41 %); k2 holds if 0 is inside its interval; else in
+  between, reported. Median estimate reported as in G.
+  Hc (k4; tracking with the sextupoles off): run only if |chromaticity| x sigma_pzeta of Ha is
+  below 0.1 in both planes; else not run, said so, and another test of k4 is designed.
 - P4 (d), follow-up G, result (2027-01-01; CRIANN array 3559181, 16 of 16, no loss;
   `pr1025/p4/g/`: fcc_read_g.py, fcc_read_g.log, pr1025_p4g.png; 1.8e6 samples).
   Controls met: second moments equal (d) within 1.9e-15; eps_x of the snapshots against "exit"
