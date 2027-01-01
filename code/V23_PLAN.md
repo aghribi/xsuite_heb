@@ -5877,6 +5877,60 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- P4 results, (a) to (d) (2027-01-01; scratch `pr1025/p4`: api/, scan_fig.log, read4.log, fcc0.json,
+  fcc_read.log; CRIANN 3557952 scan, 3557857 48 seeds, 3557858 FCC-ee step 0, 3557953 FCC-ee
+  tracking; figures pr1025_p4_slicing.png, pr1025_p4_residue.png, pr1025_p4_fcc.png).
+  (a) Re-read through the API (PR 1025 open, head cb6a7fe; issue xsuite/xsuite#1060 open). The
+  -3 % and +3 % are G. Iadarola's (2026-12-30): FCC-ee H test lattice, horizontal emittance with
+  the excitation at the entrance and at the exit of each element, against the fast method;
+  averaging gives about 0.01 % on the nominal thin lattice. ybtang123 (2026-12-30): the average is
+  a trapezoidal rule for thick elements (second order in the slice length) and cancels the first
+  order term across a thin bend. Neither comment compares with tracking. The test of the lattice
+  in xtrack (`test_radiation_equilibrium_emittances.py`) compares tracking with 50 particles over
+  400 turns within 10 to 30 %.
+  (b) Placement against slicing (twiss, ring4 with the bends after QF in n slices; control at n 64:
+  entrance / exit - 1 = -2.7e-6 in eps_x, limit 1e-4, pass). eps_x against the n 64 value [%],
+  entrance, half, exit: n 1 -4.12, +0.76, +5.65; n 2 -1.32, +1.08, +3.47; n 4 -0.90, +0.26, +1.42;
+  n 8 -0.48, +0.065, +0.61; n 16 -0.22, +0.015, +0.25; n 32 -0.075, +0.003, +0.081. Exponent in n
+  over n 4 to 32: -1.19, -2.14, -1.37. The half and half placement is the closest to the thick
+  bend at every n and converges at second order; the other two at first order.
+  (c) Residue with 64 seeds (28800 particles): tracking / prediction - 1 at the start [%]: eps_x
+  entrance +8.94 +- 0.27, half +3.91 +- 0.26, exit -0.68 +- 0.24; sigma_x +3.04 +- 0.11, +1.38 +-
+  0.11, -0.21 +- 0.11. The tracking of a thin bend follows the exit placement, with a residue that
+  is real as written (0 outside the interval). The two blocks of turns agree (exit eps_x -0.63 +-
+  0.48 and -0.62 +- 0.35, 48 seeds): r4 out. r1 out. r2 out for eps_x and sigma_x (the estimator
+  has no 1 / N bias); the static zeta offset (0.035 sigma) accounts for 0.063 of the +0.20 % of
+  sigma_zeta, the rest (+0.14 +- 0.08 %) stays. Follow-up Q below.
+  (d) FCC-ee H thin lattice. Step 0 (PR head, 114891 rows): eps_x against kick_as_co: entrance
+  -3.035 %, half -0.010 %, exit +3.016 %, PR -0.010 %: the figures of the comment are reproduced.
+  Cost 4.0 s per turn for 450 particles: tracking run (16 seeds x 450 x 6000 turns, 0.120.2, 6.6 to
+  6.8 h each, no loss). Tracking / prediction - 1 [%], entrance, half, exit: eps_x +15.64 +- 0.44,
+  +12.14 +- 0.42, +8.84 +- 0.41; sigma_x +7.70 +- 0.40, +6.05 +- 0.39, +4.48 +- 0.39; sigma_zeta
+  +0.98 +- 0.15 for the three (+0.66 with the static offset, 0.080 sigma, removed); sigma_pzeta
+  +0.17 +- 0.15; eps_zeta +1.15 +- 0.30. NOT expected: the tracking is above the three placements
+  by more than their spread (6 %); the order is the one of ring4 (exit closest), but this run does
+  not test the placement on this lattice. Not explained. Follow-up F below.
+- P4 (d), follow-up F (design, 2027-01-01, before any run of it; standing go of the user for tests
+  that serve an explanation). Question: why the tracking on the FCC-ee lattice is 8.8 % above the
+  closest placement in eps_x. Rivals: (g1) radiation of off-axis particles in the quadrupoles and
+  sextupoles, absent from the linear prediction; (g2) the second moments are raised by tails
+  (nonlinear lattice), the core is not; (g3) not yet at equilibrium (damping 127 turns, 1000
+  dropped); (g4) the prediction (0.122.0, PR head) and the tracking (0.120.2) do not see the same
+  linear lattice.
+  Runs (CRIANN, `pr1025/p4/f/fcc_track_f.py`, 450 particles, 6000 turns): arm off, seeds 1 to 16,
+  radiation_flag 0 on the 23220 quadrupole and 2368 sextupole thin slices after each
+  configure_radiation; arm on, seeds 1 to 4, as (d). Both store the two blocks of turns and the
+  fourth moments of the normalised coordinates.
+  Controls: arm on reproduces the second moments of (d) for the same seeds within 1e-6 relative;
+  arm off moves the zeta centroid by more than 3 standard errors from (d) (else the flags did
+  nothing and the arm proves nothing).
+  g1 holds if eps_x and sigma_x of arm off against "exit" have 0 inside their intervals; partly if
+  the gap falls by more than 3 intervals and 0 stays outside. g2 holds if the kurtosis of the
+  normalised x or px in arm on is above 3.1 (out if within 3 +- 0.05). g3 holds if the blocks
+  differ by more than their joint interval in arm on. g4: eq_gemitt_x of kick_as_co printed by
+  0.120.2 in the job against 7.0923e-10 of the PR head; holds if they differ by more than 0.1 %.
+  None holds: stated open with its size; the sentence on this lattice in the answer says only what
+  was measured.
 - P4 (c), follow-up Q (design, 2026-12-31, before any result of it; standing go of the user for
   tests that serve an explanation). Reading with 64 seeds (`pr1025/p4/read4.log`): the residue of
   the tracking against "all at the exit" is real as written: eps_x -0.676 +- 0.243 %, sigma_x
