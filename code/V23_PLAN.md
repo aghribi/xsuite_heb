@@ -5931,6 +5931,18 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   0.120.2 in the job against 7.0923e-10 of the PR head; holds if they differ by more than 0.1 %.
   None holds: stated open with its size; the sentence on this lattice in the answer says only what
   was measured.
+- P4 (d), follow-up F, method of arm off amended before any result (2027-01-01). The smoke
+  (CRIANN 3558483, 20 turns) stopped in the twiss: "No coordinates respond to variations of y".
+  Probe 3558484: with radiation_flag 0 on the slices (or on the parents), a particle at y = 1 um is
+  lost within one turn. Cause read in the code (0.120.2, `track_magnet.h`): the taper of a magnet
+  is applied only where its radiation flag is set, so the switch removed the taper of every
+  quadrupole and sextupole (-0.78 % to +0.80 %). Amended method: the taper of the slices is folded
+  into the strength of their parent (the slices of one parent share it within 3e-17), then the flag
+  is set to 0. Probe 3558486 (twiss, mean model) before against after: qx, qy within 4e-12, eq_gemitt_x
+  -2.8e-6, eq_gemitt_zeta +1.1e-6, energy loss -2.9e-9, beta beat 6e-8 at most; the job asserts
+  qx, qy, eq_gemitt_x within 1e-5. Criteria and controls of F unchanged.
+  g4 is out (same probe): kick_as_co of 0.120.2 gives eq_gemitt_x 7.09233e-10, the PR head
+  7.09233e-10.
 - P4 (c), follow-up Q (design, 2026-12-31, before any result of it; standing go of the user for
   tests that serve an explanation). Reading with 64 seeds (`pr1025/p4/read4.log`): the residue of
   the tracking against "all at the exit" is real as written: eps_x -0.676 +- 0.243 %, sigma_x
