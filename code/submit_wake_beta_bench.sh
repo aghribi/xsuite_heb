@@ -40,8 +40,9 @@ SEEDS="1 2 3"
 RUN="IBS=0 DAMPER=0 CHROMA=1 BUNCH=matched MOMENTS=0 COMPUTE_TUNES=0 \
 TURNS=1024 CHUNK_SIZE=128 PARTICLES=50000 JITTER_T=1 JITTER_T_AMPLITUDE=0.1 \
 AUTO_RESUBMIT=0"
-MAP="--ntasks 1 --cpus 4 --mem 16G --time 00:30:00 --name v23_wbeta_map"
-MAP_E="--ntasks 1 --cpus 4 --mem 16G --time 01:00:00 --name v23_wbeta_E"
+# Map memory: the monitor guard (KNOWN_ISSUES 43) asks 25 GiB at 5e4
+MAP="--ntasks 1 --cpus 4 --mem 32G --time 00:30:00 --name v23_wbeta_map"
+MAP_E="--ntasks 1 --cpus 4 --mem 32G --time 01:00:00 --name v23_wbeta_E"
 # Lattice time: rung 4 (step 7) ran 2 h 32 to 2 h 49 at 1024 turns
 LATTICE="--ntasks 4 --cpus 28 --mem 64G --time 04:30:00 --name v23_wbeta_lat"
 
