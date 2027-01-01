@@ -5877,6 +5877,53 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   Haswell means nothing on the ARM nodes or the laptop); on x86_64 the exports are those tested.
   KNOWN_ISSUES 49 entered; tag v23.9.12. Site worktrees with runs in flight are not redeployed:
   B46.3 (xsuite_heb.v23-k46) runs without the variables, and its criterion (2 %) does not see them.
+- P4 (d), follow-up G (design, 2027-01-01, before any run of it; standing go of the user for tests
+  that serve an explanation). Question: the 8.8 % of eps_x left by F. Hypothesis (h1): the optics
+  at the observation point (line start, sigma_x 13 um) depend on the momentum; the prediction and
+  the estimator use the on-momentum optics, so a beam matched at each momentum shows a larger
+  second moment. Rival (h2): tails (g2 of F sharpened). Kept open: anything else.
+  Step M (twiss only, CRIANN, `pr1025/p4/g/fcc_chrom.py`; analysis before tracking): lattice
+  without radiation and without taper, 4d twiss at delta0 from -4 to +4 sigma_pzeta (1.0345e-3) in
+  steps of 0.5; betx, alfx, x, px at the start. Predicted excess of eps_x for a beam of the same
+  emittance matched at each momentum: Gaussian mean over delta of
+  (bet0 gam(d) + gam0 bet(d) - 2 alf0 alf(d)) / 2 plus the orbit term
+  (gam0 u^2 + 2 alf0 u v + bet0 v^2) / (2 eps), u = x(d) - x(0) - dx0 d, v likewise for px, eps the
+  "exit" prediction. Control: betx and alfx of the 6d twiss of the tapered lattice (mean model)
+  against the on-momentum 4d ones within 1 % of betx and 0.01 in alfx (else M is not read).
+  Screening only, not a verdict: h1 stays if the predicted excess is between half and twice the
+  gap (4.4 to 17.7 %); out at this level below 0.9 %. The estimate assumes the same emittance at
+  every momentum and that the betatron motion follows the momentum adiabatically [UNVERIFIED].
+  Run G (CRIANN, `g/fcc_track_g.py`, as arm on of F, seeds 1 to 16): also stores the coordinates
+  of the 450 particles about the closed orbit every 20 turns after turn 1000 (250 snapshots).
+  Controls: the second moments reproduce (d) for the same seeds within 1e-6; eps_x of the
+  snapshots with the on-momentum optics against "exit" within the interval of (d) (+8.84 +- 0.41).
+  Reading (8 groups, 95 % Student t, as before):
+  c1 (h1): eps_x = mean of J_x with the optics and the orbit of step M interpolated at the pzeta
+  of each particle, against "exit": holds if 0 is inside the interval; partly if the gap falls by
+  more than 3 joint intervals and 0 stays outside; out otherwise.
+  c2 (h2): median of J_x (on-momentum optics) / ln 2 against "exit": holds if 0 is inside the
+  interval; out if it stays within its interval of the moment value.
+  Reported: mean J_x by third of |pzeta|. None holds: stated open with its size.
+- P4 (d), follow-up F, result (2027-01-01; CRIANN smoke 3558551, arrays 3558552 arm off 16 of 16,
+  3558553 arm on 4 of 4; `pr1025/p4/f/`: fcc_read_f.py, fcc_read_f.log, pr1025_p4f.png). No loss.
+  Controls met: arm on equals (d) for seeds 1 to 4 (second moments within 8e-16); arm off moves
+  the zeta centroid from +0.0796 +- 0.0002 to +0.0298 +- 0.0002 sigma_zeta (153 standard errors).
+  g1 does NOT hold: arm off against "exit" eps_x +9.57 +- 0.52 % ((d): +8.84 +- 0.41 %), sigma_x
+  +4.85 +- 0.26 % (+4.48 +- 0.39 %). The gap does not fall; it rises by 0.67 +- 0.71 % in eps_x (by
+  group), not resolved. sigma_zeta falls from +0.98 +- 0.15 % to +0.35 +- 0.18 %, eps_zeta from
+  +1.15 +- 0.30 % to +0.44 +- 0.36 %.
+  g2 holds as written, at the edge: kurtosis of the normalised x 3.133 +- 0.024, px 3.133 +- 0.031
+  in arm on (4 seeds); 3.112 +- 0.019 and 3.125 +- 0.020 in arm off (16 seeds); zeta 3.044, pzeta
+  3.000. The criterion does not say whether the core sits on the prediction: a kurtosis of 3.13 is
+  met both by a tail (14 % of the particles at 1.7 times the variance) and by a nearly Gaussian
+  beam larger as a whole. Not decided; c2 of G.
+  g3 out: blocks of turns against "exit", arm on, eps_x +8.20 +- 1.84 % and +9.37 +- 1.57 %; arm
+  off +9.50 +- 0.81 % and +9.61 +- 0.80 %.
+  g4 out (amendment entry below).
+  The prediction was not recomputed with the radiation off in the quadrupoles (the mean-model
+  twiss of 0.120.2 moved by -2.8e-6). The normalised y and py have a kurtosis of several hundred
+  (predicted eps_y 1.5e-46 m); not looked into.
+  Not explained: the 8.8 % of eps_x (4.5 % of sigma_x) above the closest placement.
 - P4 results, (a) to (d) (2027-01-01; scratch `pr1025/p4`: api/, scan_fig.log, read4.log, fcc0.json,
   fcc_read.log; CRIANN 3557952 scan, 3557857 48 seeds, 3557858 FCC-ee step 0, 3557953 FCC-ee
   tracking; figures pr1025_p4_slicing.png, pr1025_p4_residue.png, pr1025_p4_fcc.png).
