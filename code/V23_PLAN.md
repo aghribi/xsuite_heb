@@ -5909,6 +5909,22 @@ user request 2026-12-27: no unsupported or unverified claim left in the explanat
   y + 1 um is lost at s 65.3 km; the twiss fails ("No coordinates respond to variations of y").
   Reading: the lattice is linearly unstable without the taper of the final-focus quadrupoles; the
   small net tune change is a cancellation. Not reported upstream (decision of the user pending).
+- P4 (d), follow-up H, Hb result (2027-01-02; CRIANN array 3559621, 16 of 16, no loss, 6.8 h per
+  seed; `pr1025/p4/h/`: fcc_read_h.py, fcc_read_h.log, pr1025_p4h.png; the reader recomputes the
+  interaction point from the G files and returns +8.844 +- 0.410 %, as (d)).
+  Arc point (qd3.169..4): eps_x against "exit" +9.448 +- 0.343 % (entrance +16.29, half +12.76);
+  sigma_x +3.185 +- 0.096 % (betatron and dispersive parts); median of J_x / ln 2 +6.48 +- 0.41 %,
+  median against moment -2.70 +- 0.34 % (interaction point: +6.01 +- 0.58 %, -2.62 +- 0.32 %);
+  kurtosis of the normalised x, px 3.142 +- 0.016, 3.140 +- 0.019 (3.125, 3.136).
+  Against the criteria as written: k2 does not hold (0 is 27 intervals away: the excess is not
+  local to the interaction point). k1 does not hold as written either: arc against interaction
+  point +0.604 %, joint interval 0.535 %; "in between, reported". The difference is 1.1 joint
+  intervals, with 8 groups per point; not explained, not pursued without a design.
+  Observed, not a criterion: the density of J_x over the exponential of the exit placement is the
+  same curve at the two points (0.95 at J_x 0, 2 near 7 eps_x, about 10 at 12 eps_x): the tail
+  is heavier than any single exponential and is carried around the ring.
+  Standing: k2 out; the excess is a property of the ring (9 % in the second moments, 6 % in the
+  median); k3 partial candidate (+4.5 or +1.7 %), k4 not tested. The 8.8 % stays unexplained.
 - P4 (d), follow-up H, first results (2027-01-01; CRIANN 3559619 Ha, 3559620 step 0 on the cycled
   lattice, 3559673 precheck; `pr1025/p4/h/`).
   Ha, as written: Gaussian mean of rad_int_eq_gemitt_x over the on-momentum value +4.51 %, inside
